@@ -1,0 +1,102 @@
+import { test, expect, type Page, type Route } from '@playwright/test';
+
+const ids = {
+  class: '00000000-0000-4000-8000-000000000001',
+  subject: '00000000-0000-4000-8000-000000000002',
+  tutor: '00000000-0000-4000-8000-000000000003',
+  student: '00000000-0000-4000-8000-000000000004',
+  material: '00000000-0000-4000-8000-000000000005',
+};
+
+async function json(route: Route, body: unknown, status = 200) {
+  await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+}
+
+async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
+  const user = { id: role === 'admin' ? ids.tutor : role === 'teacher' ? ids.tutor : ids.student,
+    email: role + '@example.invalid', fullName: role === 'admin' ? 'Admin CI' : role === 'teacher' ? 'Tutor CI' : 'Siswa CI', role };
+  await page.route('**/api/**', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const method = request.method();
+    if (url.pathname === '/api/auth/me') return json(route, { error: 'unauthorized' }, 401);
+    if (url.pathname === '/api/auth/login') return json(route, { user });
+    if (url.pathname === '/api/auth/logout') return json(route, {}, 204);
+    if (url.pathname === '/api/admin/users') return json(route, { users: [
+      { id: ids.tutor, email: 'tutor@example.invalid', full_name: 'Tutor CI', role: 'teacher', is_active: true },
+      { id: ids.student, email: 'siswa@example.invalid', full_name: 'Siswa CI', role: 'student', is_active: true },
+    ] }, method === 'POST' ? 201 : 200);
+    if (url.pathname === '/api/admin/classes') return json(route, { classes: [
+      { id: ids.class, name: 'Kelas CI', school_level: 'SD', grade: 5, academic_year: '2026/2027', description: null, is_active: true, student_count: 1, teachers: [{ id: ids.tutor, fullName: 'Tutor CI' }] },
+    ] });
+    if (url.pathname === '/api/admin/subjects') return json(route, { subjects: [
+      { id: ids.subject, code: 'MAT-SD', name: 'Matematika', school_level: 'SD', is_active: true },
+    ] }, method === 'POST' ? 201 : 200);
+    if (url.pathname === `/api/admin/classes/${ids.class}/subjects`) return json(route, { status: 'linked' }, 201);
+    if (url.pathname === '/api/teacher/classes') return json(route, { classes: [
+      { id: ids.class, name: 'Kelas CI', school_level: 'SD', grade: 5, academic_year: '2026/2027', student_count: 1, material_count: 1, subjects: [{ id: ids.subject, name: 'Matematika' }] },
+    ] });
+    if (url.pathname === `/api/teacher/classes/${ids.class}/students`) return json(route, { students: [
+      { id: ids.student, full_name: 'Siswa CI', email: 'siswa@example.invalid', enrolled_at: '2026-12-01T00:00:00.000Z' },
+    ] });
+    if (url.pathname === '/api/teacher/results') return json(route, { results: [
+      { student_id: ids.student, student_name: 'Siswa CI', material_id: ids.material, material_title: 'Materi CI', attempts_count: 1, best_score: 1, completed: true, last_completed_at: '2026-12-01T00:00:00.000Z' },
+    ] });
+    if (url.pathname === `/api/teacher/classes/${ids.class}/materials`) return json(route, { materials: [
+      { id: ids.material, title: 'Materi CI', description: 'Materi uji', content_kind: 'text', content_data: { body: 'Isi materi' }, publication_status: 'published', subject_name: 'Matematika' },
+    ] });
+    if (url.pathname === '/api/teacher/materials' && method === 'POST') return json(route, { material: { id: ids.material } }, 201);
+    if (url.pathname === `/api/teacher/materials/${ids.material}` && method === 'PATCH') return json(route, { status: 'published' });
+    if (url.pathname === '/api/student/classes') return json(route, { classes: [
+      { id: ids.class, name: 'Kelas CI', school_level: 'SD', grade: 5, academic_year: '2026/2027', subjects: [{ id: ids.subject, name: 'Matematika' }] },
+    ] });
+    if (url.pathname === '/api/student/materials') return json(route, { materials: [
+      { id: ids.material, title: 'Materi CI', description: 'Materi untuk siswa', content_kind: 'text', content_data: { body: 'Isi materi siswa' }, class_name: 'Kelas CI', subject_name: 'Matematika', completion_status: 'completed', best_score: 1, attempts_count: 1 },
+    ] });
+    if (url.pathname === '/api/student/progress') return json(route, { progress: [
+      { material_id: ids.material, title: 'Materi CI', completion_status: 'completed', best_score: 1, attempts_count: 1 },
+    ] });
+    return json(route, { error: 'unmocked_api_' + url.pathname }, 500);
+  });
+  await page.goto('/');
+  await page.getByLabel('Email').fill(user.email);
+  await page.getByLabel('Password').fill('Integration-Password-2026!');
+  await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
+  await expect(page.getByText(user.fullName, { exact: true })).toBeVisible();
+}
+
+test('Admin workspace exposes user, class and subject management screens', async ({ page }) => {
+  await mockApi(page, 'admin');
+  await page.getByRole('button', { name: 'Pengguna' }).click();
+  await expect(page.getByRole('heading', { name: 'Pengelolaan pengguna' })).toBeVisible();
+  await expect(page.getByText('Tutor CI', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Kelas', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Pengelolaan kelas' })).toBeVisible();
+  await expect(page.getByText('Kelas CI', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Mata pelajaran' }).click();
+  await expect(page.getByRole('heading', { name: 'Mata pelajaran' })).toBeVisible();
+  await expect(page.getByText('Matematika', { exact: true })).toBeVisible();
+});
+
+test('Tutor workspace exposes assigned classes, roster, materials and results', async ({ page }) => {
+  await mockApi(page, 'teacher');
+  await page.getByRole('button', { name: 'Kelas saya' }).click();
+  await expect(page.getByRole('heading', { name: 'Kelas dan materi' })).toBeVisible();
+  await expect(page.getByText('Materi CI', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Daftar siswa' }).click();
+  await expect(page.getByRole('heading', { name: 'Daftar siswa' })).toBeVisible();
+  await expect(page.getByText('Siswa CI', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Hasil belajar' }).click();
+  await expect(page.getByRole('heading', { name: 'Hasil belajar' })).toBeVisible();
+  await expect(page.getByText('Materi CI', { exact: true })).toBeVisible();
+});
+
+test('Student workspace exposes enrolled classes, published materials and own progress', async ({ page }) => {
+  await mockApi(page, 'student');
+  await page.getByRole('button', { name: 'Kelas saya' }).click();
+  await expect(page.getByText('Kelas CI', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Materi belajar' }).click();
+  await expect(page.getByText('Materi untuk siswa')).toBeVisible();
+  await page.getByRole('button', { name: 'Progres' }).click();
+  await expect(page.getByText('completed · 1 percobaan · nilai terbaik 1')).toBeVisible();
+});
