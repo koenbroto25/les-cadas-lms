@@ -1,39 +1,49 @@
 # Wave 2 Acceptance Evidence
 
-**Status: IN PROGRESS / NOT COMPLETE**
-**Last code HEAD recorded:** 7740282159e207568747686c85247ee27aaafae7 (branch main).
-**No production deployment, migration, or student data mutation was performed in this finalization session.**
+**Overall status: IN PROGRESS / NOT COMPLETE.** Automated Wave 2 acceptance has materially advanced; manual UX/UAT and production-readiness gates remain open.
 
-| Acceptance criterion | Current status | Evidence / remaining proof |
+**Last implementation HEAD:** `8b9eeb214936001b74677dc606d8bee70fd9fd37` (branch `main`).
+**CI #69:** SUCCESS — [workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51371421681), exact implementation SHA above.
+**Environment boundary:** PostgreSQL integration tests ran against an ephemeral GitHub Actions PostgreSQL 16 service with synthetic `.invalid` accounts. No Neon production test data, production migration, first Admin bootstrap, or deployment was performed.
+
+| Acceptance criterion | Status | Evidence / boundary |
 |---|---|---|
-| Admin user and class workflows | PARTIAL | Admin API/UI exists; no live DB UAT with isolated synthetic fixtures in this session. |
-| Admin subject catalogue and class-subject mapping | PARTIAL | AdminSubjects.tsx and catalog.ts; CI build passes, DB UAT remains open. |
-| Tutor assigned classes and materials | PARTIAL | Tutor API and workspace exist; DB integration and role-negative tests remain open. |
-| Tutor roster | PARTIAL | Query corrected from nonexistent created_at to schema field enrolled_at; live DB query not run in this session. |
-| Tutor results | PARTIAL | API/UI exists; requires persisted activity attempts to prove. |
-| Student classes, materials and progress | PARTIAL | Student workspace and class listing exist; end-to-end role/enrollment checks remain open. |
-| H5P archive validation | PASS | CI fixture generator, archive validator and negative tests; CI #49/#50 passed. |
-| H5P Player dependency/build integration | PASS | h5p-standalone pinned to 3.8.2; player assets copied into frontend public build; CI #50 production build passed. |
-| Both H5P fixtures play in browser | NOT VERIFIED | No browser playback test or screenshot evidence has been run. |
-| xAPI event capture from actual H5P runtime | NOT VERIFIED | React event listener is wired; no browser-observed event yet. |
-| xAPI validation and actor identity handling | PASS (unit-level) | backend/src/xapi.ts and backend/test/xapi-validation.test.cjs; forged actor is discarded. |
-| xAPI attempt and progress persistence | PARTIAL | Transactional SQL path, advisory lock, unique event ID and progress upsert implemented; no Neon DB integration test. |
-| Identity and enrollment authorization | PARTIAL | Server session identity and published/enrolled material filter implemented; cross-role DB negative tests remain open. |
-| Idempotency | PARTIAL | Unique event ID conflict no-op and serialized attempt numbering implemented; concurrent DB integration test remains open. |
-| Automated typecheck, tests and production build | PASS on recorded code SHAs | CI #49 PASS: 20749118094b6a2d3d786da77607d0518ac85684; CI #50 PASS: 02d83773617a349e6b7e2ef19c0cf8475f2ee1b3. CI #51 on 7740282159e207568747686c85247ee27aaafae7 must be verified. |
-| Security negative tests | PARTIAL | Origin guard and xAPI normalization unit tests exist; API-level cross-role/foreign-class DB tests remain open. |
-| UX/UAT Admin, Tutor, Student | NOT VERIFIED | No browser/manual UAT run or viewport screenshots in this session. |
-| Final CI on exact documentation HEAD | OPEN | Must be run and pass after documentation commit. |
+| Admin create user, create class, assign Tutor, enroll Student | PASS — automated integration | `backend/test/database-integration.test.cjs`; authenticated Admin API exercised against ephemeral PostgreSQL. |
+| Admin subject catalogue and class-subject mapping | PASS — automated integration | CI creates subject and maps it to class with assigned lead Tutor. |
+| Tutor assigned-class roster and class boundary | PASS — automated integration | Assigned Tutor sees enrolled student in own class and no students in another Tutor's class. |
+| Tutor create/publish material | PASS — automated integration | Authenticated Tutor creates a published text material; assignment-scoped API exercised. |
+| Tutor results UI and full result workflow | PARTIAL | API/UI exist; full browser/manual Tutor UAT remains open. |
+| Student enrolled classes and published materials | PASS — automated integration | Student sees only enrolled class and published enrolled materials in ephemeral PostgreSQL test. |
+| Student progress API after activity | PASS — automated integration | Progress record and attempt count verified after xAPI ingestion. |
+| H5P archive structure and safety validation | PASS | Both generated fixtures validated; negative archive tests run in CI. |
+| SD Mathematics fixture browser playback | PASS | Playwright test in CI #69 selected an answer and completed browser playback. |
+| SMP English fixture browser playback | PASS | Playwright test in CI #69 selected an answer and completed browser playback. |
+| Actual H5P runtime xAPI answered event forwarding | PASS — fixture runtime | Browser test observed answered statement forwarded to mocked API with UUID, matching object IRI, bounded score, and completion. |
+| xAPI validation and server-derived identity | PASS — automated integration | Backend rejects malformed/mismatched statements and role violations; browser-supplied actor is discarded. |
+| xAPI persistence to activity_attempts and student_progress | PASS — ephemeral PostgreSQL | CI verified persisted attempt, progress, completion, best score, and sanitized event payload. Not a Neon production write. |
+| Duplicate event idempotency | PASS — ephemeral PostgreSQL | Repeated event ID returns duplicate and does not create another attempt or increment progress. |
+| Enrollment/publication authorization | PASS — automated integration | Outsider Student cannot submit for a non-enrolled material; unpublished/non-enrolled scope enforced by query. |
+| Runtime database role hardening | PASS — ephemeral PostgreSQL | CI verifies `les_cadas_runtime` is neither superuser nor BYPASSRLS and tests data access in transaction-scoped RLS context. |
+| Typecheck, tests, production build | PASS | CI #69 completed all workflow steps successfully on implementation SHA `8b9eeb214936001b74677dc606d8bee70fd9fd37`. |
+| Manual UX/UAT Admin, Tutor, Student | NOT VERIFIED | Desktop/tablet/mobile screenshots, keyboard/accessibility review, and human acceptance still required. |
+| Lumi Desktop export compatibility | NOT VERIFIED | Fixtures are original LES CADAS test packages, not Lumi exports or third-party content types. |
+| Secure H5P upload/storage and package authorization | NOT ENABLED | Upload/storage remains intentionally disabled pending storage and package security implementation. |
+| Neon production runtime smoke test | NOT RUN | No production student data or test events were written. |
+| First Admin bootstrap | NOT RUN | Requires a separately controlled, explicitly approved operation. |
+| Production hosting/deployment | NOT RUN | No hosting deployment was requested or performed. |
+| Final CI on documentation commit | PENDING | Must pass on the exact SHA created by this documentation update. |
 
-## Commits in this session
+## CI evidence and remediation
 
-- 20749118094b6a2d3d786da77607d0518ac85684 — roster schema fix and guarded/idempotent xAPI endpoint.
-- 02d83773617a349e6b7e2ef19c0cf8475f2ee1b3 — H5P Standalone 3.8.2 player integration and fixture extraction at build.
-- 7740282159e207568747686c85247ee27aaafae7 — UUID xAPI statement IDs and Student enrolled-class view.
+- CI #67: SUCCESS on `8118ecefdf18745e56e55608f2e6683474b120a1`; browser playback and xAPI forwarding passed.
+- CI #68: FAILURE on `593c66e842bc25a454340bc348f17805cd3c6998`. H5P browser test passed; PostgreSQL integration failed because a runtime-role read did not establish transaction-scoped RLS context, and the readiness test expected no configured database despite the CI PostgreSQL service.
+- Commit `8b9eeb214936001b74677dc606d8bee70fd9fd37` corrected the RLS-context assertion and made readiness expectations reflect the configured database.
+- CI #69: SUCCESS on `8b9eeb214936001b74677dc606d8bee70fd9fd37`; all workflow steps passed, including H5P browser tests, PostgreSQL integration, and production build.
 
 ## Explicit non-claims
 
-- Passing archive validation is not browser playback proof.
-- Passing xAPI normalization unit tests is not Neon persistence proof.
-- Passing CI build is not manual UX/UAT proof.
-- No first Admin account was provisioned; production student records were not created.
+- The browser proof covers the two self-authored LES CADAS fixtures only; it does not certify arbitrary Lumi exports or every H5P library.
+- PostgreSQL persistence proof is against an ephemeral CI database, not Neon production.
+- Automated API/browser checks do not replace manual role-based UX/UAT on desktop, tablet, and mobile.
+- H5P upload/storage is not enabled.
+- Wave 2 and MVP are not declared complete until the remaining open gates are evidenced.
