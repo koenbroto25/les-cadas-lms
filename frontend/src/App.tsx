@@ -1,2 +1,91 @@
-const cards = [{title:'Kelas saya',value:'0',detail:'Kelas yang diikuti'},{title:'Materi belajar',value:'0',detail:'Materi tersedia'},{title:'Aktivitas selesai',value:'0',detail:'Progres belajar'}];
-export default function App(){return <main className="layout"><aside className="sidebar"><div className="mark">LC</div><b>LES CADAS</b><small>LEARNING SPACE</small><nav><a className="selected" href="#home">Beranda</a><a href="#classes">Kelas</a><a href="#materials">Materi belajar</a><a href="#progress">Progres</a></nav><p className="tagline">Belajar bertahap, tumbuh hebat.</p></aside><section className="main" id="home"><header>Learning Management System <span className="avatar">LC</span></header><section className="hero"><div><p className="eyebrow">RUANG BELAJAR LES CADAS</p><h1>Selamat datang di<br/><i>ruang belajarmu.</i></h1><p>Semua kelas dan materi belajar akan tersusun rapi di sini.</p></div><div className="art" aria-hidden="true">✦</div></section><p className="eyebrow">RINGKASAN</p><h2>Aktivitas belajar</h2><div className="cards">{cards.map(c=><article key={c.title}><span>{c.title}</span><strong>{c.value}</strong><small>{c.detail}</small></article>)}</div><section className="empty" id="classes"><b>Perjalanan belajarmu dimulai di sini</b><p>Setelah admin mendaftarkan akun dan kelasmu, materi pembelajaran akan muncul pada halaman ini.</p></section><footer>LES CADAS · Balikpapan <span>Belajar jadi lebih mudah.</span></footer></section></main>}
+import { useEffect, useState } from 'react';
+
+type User = { id: string; email: string; fullName: string; role: 'admin' | 'teacher' | 'student' };
+type AuthState = 'loading' | 'signed_out' | 'signed_in';
+
+const roleLabel: Record<User['role'], string> = { admin: 'Administrator', teacher: 'Tutor', student: 'Siswa' };
+const navItems: Record<User['role'], string[]> = {
+  admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran', 'Materi'],
+  teacher: ['Ringkasan', 'Kelas saya', 'Daftar siswa', 'Materi', 'Hasil belajar'],
+  student: ['Beranda', 'Kelas saya', 'Materi belajar', 'Progres'],
+};
+
+function Login({ onLogin }: { onLogin: (user: User) => void }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setError('');
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error === 'database_unavailable' ? 'Layanan login belum terhubung ke database.' : 'Email atau password tidak sesuai.');
+      onLogin(data.user as User);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Tidak dapat menghubungi server.');
+    } finally { setBusy(false); }
+  }
+
+  return <main className="login-page">
+    <section className="login-brand"><div className="brand-mark">LC</div><p className="eyebrow">LES CADAS · BALIKPAPAN</p><h1>Belajar bertahap,<br/><em>tumbuh hebat.</em></h1><p>Ruang belajar untuk siswa, tutor, dan pengelola LES CADAS.</p><div className="login-orbit" aria-hidden="true">✳</div></section>
+    <section className="login-panel"><div className="login-card"><p className="eyebrow">LEARNING SPACE</p><h2>Selamat datang</h2><p className="muted">Masuk untuk melanjutkan kegiatan belajar.</p>
+      <form onSubmit={submit}>
+        <label htmlFor="email">Email</label><input id="email" type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="nama@email.com" required maxLength={254}/>
+        <label htmlFor="password">Password</label><input id="password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan password" required maxLength={256}/>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="primary-button" disabled={busy}>{busy ? 'Memeriksa...' : 'Masuk ke LMS'}</button>
+      </form><p className="login-footnote">Akun diberikan oleh Admin LES CADAS.</p></div></section>
+  </main>;
+}
+
+function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
+  const [active, setActive] = useState(navItems[user.role][0]);
+  const firstName = user.fullName.trim().split(/\s+/)[0] || 'Pengguna';
+  const cards = user.role === 'admin'
+    ? [{ label: 'Total siswa', value: '—', note: 'Data akan tampil setelah akun dibuat' }, { label: 'Tutor aktif', value: '—', note: 'Pengelolaan tutor' }, { label: 'Kelas berjalan', value: '—', note: 'Tahun ajaran aktif' }]
+    : user.role === 'teacher'
+      ? [{ label: 'Kelas saya', value: '—', note: 'Kelas yang ditugaskan' }, { label: 'Siswa', value: '—', note: 'Siswa terdaftar' }, { label: 'Materi', value: '—', note: 'Materi pembelajaran' }]
+      : [{ label: 'Kelas saya', value: '—', note: 'Kelas yang diikuti' }, { label: 'Materi belajar', value: '—', note: 'Materi tersedia' }, { label: 'Progres', value: '—', note: 'Aktivitas belajar' }];
+
+  async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined);
+    onLogout();
+  }
+
+  return <main className="app-shell">
+    <aside className="sidebar"><div className="brand-lockup"><div className="brand-mark small">LC</div><div><b>LES CADAS</b><small>LEARNING SPACE</small></div></div>
+      <div className="side-caption">MENU UTAMA</div><nav>{navItems[user.role].map(item=><button key={item} className={active===item?'nav-item active':'nav-item'} onClick={()=>setActive(item)}>{item}</button>)}</nav>
+      <div className="sidebar-bottom"><div className="side-avatar">{firstName.slice(0,1).toUpperCase()}</div><div className="side-user"><b>{user.fullName}</b><small>{roleLabel[user.role]}</small></div><button className="logout-button" onClick={logout} aria-label="Keluar">↗</button></div>
+    </aside>
+    <section className="workspace"><header className="topbar"><span>LES CADAS / {active.toUpperCase()}</span><span className="topbar-role">{roleLabel[user.role]}</span></header>
+      <section className="welcome"><div><p className="eyebrow">RUANG BELAJAR LES CADAS</p><h1>{user.role==='student'?'Halo,':'Selamat datang,'}<br/><em>{firstName}.</em></h1><p>{user.role==='admin'?'Kelola kelas, tutor, siswa, dan materi pembelajaran dari satu tempat.':user.role==='teacher'?'Pantau kelas dan siapkan pengalaman belajar terbaik untuk siswa.':'Semua kegiatan belajarmu akan tersusun rapi di sini.'}</p></div><div className="welcome-symbol" aria-hidden="true">✳</div></section>
+      <div className="section-heading"><div><p className="eyebrow">RINGKASAN</p><h2>{active==='Ringkasan'||active==='Beranda'?'Aktivitas hari ini':active}</h2></div><span className="data-note">Data akun terverifikasi</span></div>
+      <div className="stat-grid">{cards.map(card=><article className="stat-card" key={card.label}><span>{card.label}</span><strong>{card.value}</strong><small>{card.note}</small></article>)}</div>
+      <section className="empty-state"><div className="empty-icon">✦</div><div><b>{user.role==='admin'?'Mulai siapkan ruang belajar':user.role==='teacher'?'Kelas yang ditugaskan akan muncul di sini':'Perjalanan belajarmu dimulai di sini'}</b><p>{user.role==='admin'?'Tambahkan akun tutor dan siswa, lalu susun kelas serta mata pelajaran.':user.role==='teacher'?'Setelah Admin menetapkan kelas, daftar siswa dan materi akan tampil di sini.':'Setelah Admin mendaftarkan akun dan kelasmu, materi pembelajaran akan muncul di halaman ini.'}</p></div></section>
+      <footer>LES CADAS · Balikpapan <span>Belajar jadi lebih mudah.</span></footer>
+    </section>
+  </main>;
+}
+
+export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [state, setState] = useState<AuthState>('loading');
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/auth/me', { credentials: 'same-origin' })
+      .then(async response => response.ok ? response.json() : null)
+      .then(data => { if (alive) { setUser(data?.user ?? null); setState(data?.user ? 'signed_in' : 'signed_out'); } })
+      .catch(() => { if (alive) setState('signed_out'); });
+    return () => { alive = false; };
+  }, []);
+  if (state === 'loading') return <main className="loading-screen"><div className="brand-mark">LC</div><p>Menyiapkan ruang belajar...</p></main>;
+  if (!user) return <Login onLogin={next=>{setUser(next);setState('signed_in');}}/>;
+  return <Dashboard user={user} onLogout={()=>{setUser(null);setState('signed_out');}}/>;
+}

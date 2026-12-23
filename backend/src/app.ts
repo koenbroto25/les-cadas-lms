@@ -1,8 +1,12 @@
 import express from 'express';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import { checkDatabase } from './db';
+import { authRouter } from './auth';
 
 export const app = express();
 app.disable('x-powered-by');
+app.use(helmet());
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', (_request, response) => {
@@ -17,4 +21,15 @@ app.get('/api/ready', async (_request, response) => {
   } catch {
     return response.status(503).json({ status: 'not_ready', database: 'unavailable' });
   }
+});
+
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false });
+app.use('/api/auth/login', loginLimiter);
+app.use('/api/auth', authRouter);
+
+app.use((_request, response) => response.status(404).json({ error: 'not_found' }));
+app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
+  // Do not expose database or implementation details to callers.
+  process.stderr.write(`API error: ${error instanceof Error ? error.message : 'unknown'}\n`);
+  response.status(500).json({ error: 'internal_server_error' });
 });

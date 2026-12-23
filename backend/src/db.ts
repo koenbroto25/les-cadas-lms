@@ -1,12 +1,31 @@
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
+import type { AuthUser } from './auth';
 
 const connectionString = process.env.DATABASE_URL;
 export const pool = connectionString
-  ? new Pool({ connectionString, max: 5, connectionTimeoutMillis: 5000, idleTimeoutMillis: 10000 })
+  ? new Pool({ connectionString, max: 5, connectionTimeoutMillis: 5000, idleTimeoutMillis: 10000, ssl: process.env.DATABASE_SSL === 'disable' ? false : undefined })
   : null;
 
 export async function checkDatabase(): Promise<boolean> {
   if (!pool) return false;
   await pool.query('SELECT 1');
   return true;
+}
+
+/** Runs application queries with transaction-local identity settings consumed by PostgreSQL RLS policies. */
+export async function withUserContext<T>(user: AuthUser, work: (client: PoolClient) => Promise<T>): Promise<T> {
+  if (!pool) throw new Error('Database is not configured');
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query("SELECT set_config('app.user_id', $1, true), set_config('app.user_role', $2, true)", [user.id, user.role]);
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 }

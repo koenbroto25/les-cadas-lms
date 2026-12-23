@@ -4,14 +4,14 @@ LMS Basic untuk kegiatan belajar LES CADAS, Balikpapan.
 
 ## Dokumen acuan utama
 
-**[Master Roadmap F0–F9](docs/ROADMAP.md)** — sumber kebenaran untuk fase, checklist, workstream paralel, acceptance gates, evidence, dan kriteria MVP final. Baca Bagian 0.0 sebelum setiap sesi: hanya GitHub `main` dan NeonDB production `main`; branch baru dilarang.
+**[Master Roadmap F0–F9](docs/ROADMAP.md)** — sumber kebenaran fase, checklist, workstream paralel, acceptance gates, evidence, dan kriteria MVP final. Baca Bagian 0.0 sebelum setiap sesi: hanya GitHub `main` dan NeonDB production `main`; branch baru dilarang.
 
 ## Stack
 
 - Frontend: React + TypeScript + Vite (`frontend/`)
 - Backend: Node.js + Express + TypeScript (`backend/`)
-- Database: NeonDB PostgreSQL (`les_cadas_lms`)
-- H5P: Lumi authoring + runtime yang lolos compatibility test
+- DB: NeonDB PostgreSQL (`les_cadas_lms`)
+- H5P: Lumi authoring + runtime setelah compatibility validation
 - CI: GitHub Actions pada push ke `main`
 
 ## Menjalankan lokal
@@ -27,15 +27,22 @@ npm run dev --workspace @les-cadas/frontend
 npm run dev --workspace @les-cadas/backend
 ```
 
-Salin `.env.example` menjadi `.env` untuk backend. `DATABASE_URL` hanya boleh disimpan di environment backend dan tidak boleh dimasukkan ke frontend atau Git. Jangan gunakan credential production pada mesin/perangkat yang tidak tepercaya.
+Salin `.env.example` menjadi `.env` untuk backend. `DATABASE_URL` hanya boleh disimpan pada environment backend dan tidak boleh masuk Git atau frontend. Jangan gunakan credential production pada perangkat yang tidak tepercaya.
 
-## Health endpoint
+Frontend Vite meneruskan request `/api` ke backend lokal port 3001. Production harus menyajikan frontend dan API melalui same-origin HTTPS.
 
-Backend menyediakan `GET /api/health` pada port 3001 (atau `PORT` yang ditetapkan). Endpoint ini hanya pemeriksaan hidup proses, bukan readiness database.
+## Authentication
 
-## Branch / database policy
+- Session acak disimpan sebagai SHA-256 hash di `app_sessions`.
+- Password menggunakan scrypt dengan salt unik.
+- Cookie session HttpOnly, SameSite=Lax, Secure pada production.
+- Login dibatasi 10 percobaan per 15 menit per IP.
+- Akun admin pertama harus diprovisikan melalui prosedur out-of-band yang disetujui; tidak ada kredensial default.
+- Migration 002 menambahkan RLS. Setiap query data pengguna harus berjalan melalui transaction-local `app.user_id` dan `app.user_role` (helper `withUserContext`).
 
-- GitHub: hanya `main`, tidak pernah membuat branch lain.
+## Branch/database policy
+
+- GitHub: hanya `main`; jangan pernah membuat branch lain.
 - NeonDB: hanya project LES-CADAS-LMS, database `les_cadas_lms`, default branch `main` sebagai production.
-- Jangan gunakan tool migrasi/query tuning yang membuat temporary Neon branch.
+- Jangan gunakan tool migration/query tuning yang membuat temporary Neon branch.
 - Jangan commit `.env`, password, connection string, atau data pribadi siswa.
