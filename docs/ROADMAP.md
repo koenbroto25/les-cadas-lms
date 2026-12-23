@@ -2,9 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.14
-- Status sesi terakhir: Wave 2 automated acceptance now includes five passing Playwright browser smoke tests (two H5P fixture playback/xAPI flows plus Admin, Tutor, Student workspace navigation), 19 passing backend tests including ephemeral PostgreSQL integration, typecheck and production build. CI #75 SUCCESS on exact code SHA 8701f8f142871c7a349897cdabeb3dd0af6ea193. Wave 2 remains IN PROGRESS / NOT COMPLETE: manual UX/UAT, Lumi export compatibility, secure H5P upload/storage, Neon production runtime smoke test, first Admin bootstrap, and approved hosting/deployment remain open. CI now checks out the triggering commit SHA rather than a moving main ref. No production data or migration changes were made.\n- Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
-
+- Versi: 1.15
+- Status sesi terakhir: Wave 2 automated gates passed: five Playwright browser tests (two H5P playback/xAPI plus three Admin/Tutor/Student workspace smoke tests), 19 backend tests including ephemeral PostgreSQL integration, typecheck, fixture validation, and production build. CI #75 SUCCESS on code SHA 8701f8f142871c7a349897cdabeb3dd0af6ea193; CI #79 SUCCESS on documentation SHA aed2de53e5d44ee05103c889a19e8fb638314250. Current remaining gates: manual UX/UAT, Lumi export compatibility, secure H5P upload/storage, Neon production runtime smoke test, first Admin bootstrap, and approved hosting/deployment. No production data or migration changes were made.\n
 ## 0. Aturan pengelolaan
 
 ### 0.0 ATURAN MUTLAK BRANCH DAN PRODUCTION — WAJIB DIBACA SETIAP SESI
@@ -817,3 +816,12 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Evidence matrix: `docs/WAVE2_ACCEPTANCE_EVIDENCE.md`; H5P compatibility record: `docs/H5P_COMPATIBILITY_SPIKE.md`; API/security integration record: `docs/API_AUTH.md`.
 - Remaining gates: manual UX/UAT with real sessions and desktop/tablet/mobile review; Lumi Desktop export compatibility; secure H5P upload/storage; Neon production runtime smoke test; first Admin bootstrap; hosting/deployment approval; final CI on the final documentation SHA.
 - No new branch, Neon production test data, production migration, first Admin bootstrap, or deployment was created/performed.
+
+
+### 12.16 Final documentation baseline — CI verified
+
+- CI #79 SUCCESS pada exact documentation SHA `aed2de53e5d44ee05103c889a19e8fb638314250` setelah seluruh dokumen Wave 2 disinkronkan.
+- Semua langkah CI pada baseline tersebut PASS: H5P fixture/archive validation, dependency install, Chromium install, typecheck, lima Playwright browser tests, 19 backend tests termasuk PostgreSQL integration, dan production build.
+- Branch audit terakhir tetap hanya `main`. CI workflow menggunakan triggering `github.sha` agar setiap run menguji commit pemicunya, bukan branch head yang dapat bergerak.
+- Wave 2 tetap belum dinyatakan selesai karena manual UAT, Lumi export compatibility, secure H5P upload/storage, Neon production runtime smoke test, first Admin bootstrap, dan hosting/deployment belum dilakukan.
+- Tidak ada branch tambahan, Neon production test data, production migration, bootstrap Admin, atau deployment.
