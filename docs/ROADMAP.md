@@ -2,7 +2,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.4
+- Versi: 1.5
 - Baseline: 23 Desember 2026
 - Status sesi terakhir: F0 baseline CI PASS; F1 role-aware login/dashboard shell tersedia; F2 migration 002 dan RLS aktif di Neon production main; F3 authentication foundation tersedia tetapi API authorization/UAT belum selesai. MVP belum siap produksi.
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
@@ -510,7 +510,7 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Evidence ID | Fase/task | Bukti | Commit SHA / URL | Status |
 |---|---|---|---|---|
 | EV-000 | F0 | Repository baseline | `main`; public; push/admin verified | DONE |
-| EV-001 | F0–F3 | Final CI run | [#19](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51348018713) — SHA `bdc8ec28f48429719a109221dacc8bc70c0f61ae` | PASS |
+| EV-001 | F0–F3 | Final CI run | [#20](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51348365548) — SHA `0663b0d1680bcf0645fa873bbcb6e8f399d524e6` | PASS |
 | EV-101 | F1 | UI screenshots desktop/mobile | TBD | TODO |
 | EV-201 | F2 | [ERD](ERD.md), migration 001 applied; 12 tables verified | `database/migrations/001_initial_lms_schema.sql`; Neon project `orange-sea-38609437` / `main` | DONE |
 | EV-301 | F2/F3 | Migration 002 RLS + session schema; 24 policies; runtime no-context access check | Neon production `main`; `docs/SECURITY.md`; CI #15 | APPLIED / BASELINE VERIFIED |
@@ -532,7 +532,7 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Backend | IN PROGRESS | Login/me/logout, scrypt, hashed sessions, Helmet/rate limit, RLS context helper; CRUD API dan authorization integration tests belum selesai |
 | NeonDB | RLS SMOKE TEST PASS | Project `orange-sea-38609437`; satu branch `main`; 13 tables; 11 user-owned tables RLS enabled; 24 policies; student/teacher/admin isolation tested; all temporary fixtures cleaned |
 | Lumi/H5P | NOT STARTED | Mulai dari compatibility spike kecil |
-| CI | PASS | CI #19 pada SHA `bdc8ec28f48429719a109221dacc8bc70c0f61ae`: install, typecheck, tests, production build PASS |
+| CI | PASS | CI #20 pada SHA `0663b0d1680bcf0645fa873bbcb6e8f399d524e6`: install, typecheck, tests, production build PASS |
 | Production hosting | DEFERRED | Pilih setelah MVP siap |
 | Domain | DEFERRED | Hubungkan saat production release |
 
@@ -554,6 +554,7 @@ Tambahkan entri terbaru di bagian atas setiap sesi.
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.5 | 2026-12-23 | CI #20 PASS; latest main-only audit, Neon RLS smoke-test evidence, roadmap and next parallel plan reconciled | 
 | 1.4 | 2026-12-23 | Final CI #19 PASS on latest main; production-main RLS smoke-test evidence and fixture cleanup; next parallel wave recorded | 
 | 1.3 | 2026-12-23 | Runtime-role RLS smoke test evidence and fixture cleanup verified; roadmap status updated | 
 | 1.2 | 2026-12-23 | Wave 1 auth UX, session security, Neon migration 002/RLS evidence, security/API docs, CI status | 
@@ -640,3 +641,11 @@ Execution order:
 5. Run full CI on the final `main` SHA, repeat failed checks after fixes, and update this roadmap at the end.
 
 No branch or temporary Neon environment may be created for any item in this plan.
+
+
+### 12.5 Final verification for this session
+
+- CI #20 completed SUCCESS on commit `0663b0d1680bcf0645fa873bbcb6e8f399d524e6`: dependency install, typecheck, tests, production build all PASS.
+- The subsequent roadmap-only update records this CI result; the new roadmap commit will receive its own push-triggered CI run.
+- Final database audit: exactly one Neon branch `main`; migration registry contains 001 and 002; 13 tables; 11 RLS-enabled application tables; 24 policies; zero persisted users/classes/subjects/materials/sessions/attempts/progress after RLS fixture cleanup.
+- GitHub branch audit: exactly one branch `main`.
