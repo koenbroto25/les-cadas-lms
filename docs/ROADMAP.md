@@ -851,6 +851,14 @@ No branch or temporary Neon environment may be created for any item in this plan
 
 ### 12.19 Responsive mobile overflow — CSS containment hardening
 
-- CI #83 (first run after correcting the role locator) executed 12 browser tests successfully and identified real page-level horizontal overflow in the Admin and Tutor mobile workspaces at 375px; the Student mobile case and all tablet/desktop cases passed.
-- Shared mobile layout containment was hardened: app shell and workspace now permit shrinking below intrinsic child width; sidebar has zero minimum width; horizontal navigation scroll is explicitly contained within the sidebar.
-- The CSS fix must be verified by the next exact-SHA CI. Do not mark responsive acceptance complete until all 14 browser tests (5 existing + 9 viewport matrix) pass.
+- CI #83 and #84 both failed in the shared mobile login assertion because the test file still used the full-name element in the sidebar profile. That profile is hidden on mobile by design. These runs did not establish a layout overflow result; the responsive matrix did not reach its overflow assertions.
+- The test correction is now being reapplied on top of the current HEAD tree (not an older base tree) so the responsive cases and cross-viewport role assertion are both retained.
+- CSS containment hardening was applied in the prior commit but is not yet verified as a fix for any measured overflow. The next exact-SHA CI must run all 14 browser tests before the responsive gate can be marked PASS.
+
+
+### 12.20 CI #83/#84 — test-tree reconciliation and exact responsive rerun
+
+- CI #83 and #84 both failed in the shared login helper because the committed test source still asserted that the full-name profile text was visible at mobile widths; the sidebar profile is hidden by the existing mobile design.
+- Root cause of the failed correction: a Git tree was assembled from an older base tree, which unintentionally restored the old test helper even though the preceding commit had corrected it. This is a repository-tree composition issue, not a CI workflow issue.
+- Reapplied the visible topbar-role assertion against the actual current main tree and preserved the nine responsive test cases. The next run must confirm the new source is present at its exact triggering SHA before evaluating layout.
+- The CSS min-width/overflow containment adjustments remain under test; no claim of responsive acceptance is made yet.

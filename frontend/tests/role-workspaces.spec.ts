@@ -62,7 +62,8 @@ async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password').fill('Integration-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
-  await expect(page.getByText(user.fullName, { exact: true })).toBeVisible();
+  const visibleRole = role === 'admin' ? 'Administrator' : role === 'teacher' ? 'Tutor' : 'Siswa';
+  await expect(page.locator('.topbar-role')).toHaveText(visibleRole);
 }
 
 test('Admin workspace exposes user, class and subject management screens', async ({ page }) => {

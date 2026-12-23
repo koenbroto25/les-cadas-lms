@@ -81,3 +81,10 @@
 - Corrected CI #82's mobile identity locator issue; the next run demonstrated a genuine page-level overflow in Admin and Tutor at 375px (12 browser tests passed, 2 failed).
 - Shared responsive containment CSS has been hardened on app shell, sidebar, workspace, and horizontal navigation. The Student mobile case plus all tablet/desktop cases already passed.
 - Exact-SHA verification of this CSS correction is pending. The manual UAT gate remains open even after automated viewport checks pass.
+
+
+## CI #83/#84 test-tree reconciliation
+
+- CI #83 and #84 failed before responsive overflow assertions because the test helper still targeted the sidebar full-name element, hidden by design on mobile.
+- The attempted helper correction had been lost when a later Git tree was created from an older base tree. The repository tree is now being corrected from the current main HEAD to retain both the responsive test matrix and the mobile-safe topbar-role assertion.
+- No mobile overflow conclusion is drawn from these two runs. Exact-SHA CI must pass all responsive cases before this automated gate is accepted.
