@@ -7,6 +7,7 @@ import sys
 import zipfile
 from pathlib import PurePosixPath
 
+
 MAX_ARCHIVE_BYTES = 20 * 1024 * 1024
 MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
 MAX_FILES = 500
@@ -73,7 +74,10 @@ def validate(path: str) -> dict:
         for entry_name in names:
             if not entry_name.startswith("libraries/") or not entry_name.endswith("/library.json"):
                 continue
-            library = json.loads(archive.read(entry_name))
+            try:
+                library = json.loads(archive.read(entry_name))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                raise PackageValidationError("library_json_invalid") from None
             machine = library.get("machineName")
             version = (library.get("majorVersion"), library.get("minorVersion"))
             if not machine or machine in libraries:
@@ -96,6 +100,15 @@ def validate(path: str) -> dict:
             if actual is None or actual[0] != (dependency.get("majorVersion"), dependency.get("minorVersion")):
                 raise PackageValidationError("declared_dependency_missing_or_version_mismatch")
             folder = actual[1]
+            semantics_path = f"{folder}/semantics.json"
+            if semantics_path not in names:
+                raise PackageValidationError("library_semantics_missing")
+            try:
+                semantics = json.loads(archive.read(semantics_path))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                raise PackageValidationError("library_semantics_invalid") from None
+            if not isinstance(semantics, list):
+                raise PackageValidationError("library_semantics_invalid")
             for resource_type in ("preloadedJs", "preloadedCss"):
                 for resource in actual[2].get(resource_type, []):
                     relative = resource.get("path", "")
