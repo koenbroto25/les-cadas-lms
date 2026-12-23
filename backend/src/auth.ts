@@ -61,11 +61,10 @@ export async function requireAuth(request: Request, response: Response, next: Ne
     if (!pool) { response.status(503).json({ error: 'database_unavailable' }); return; }
     const token = readCookie(request.headers.cookie, COOKIE_NAME);
     if (!token || token.length > 128) { response.status(401).json({ error: 'authentication_required' }); return; }
+    // app_users has RLS enabled. Resolve the session through the narrow SECURITY DEFINER
+    // function instead of joining app_users without a transaction-local identity context.
     const result = await pool.query(
-      `SELECT u.id, u.email, u.full_name, u.role
-       FROM app_sessions s JOIN app_users u ON u.id = s.user_id
-       WHERE s.session_token_hash = $1 AND s.expires_at > now() AND u.is_active = true
-       LIMIT 1`,
+      'SELECT id, email, full_name, role FROM app_auth_lookup_session($1)',
       [hashSessionToken(token)],
     );
     const row = result.rows[0] as { id: string; email: string; full_name: string; role: AuthUser['role'] } | undefined;

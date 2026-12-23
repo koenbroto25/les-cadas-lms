@@ -1,6 +1,6 @@
 # Security baseline — LES CADAS LMS
 
-Status: authentication foundation and production-main RLS smoke test exist; mutation Origin guard and one-time first-Admin bootstrap are implemented in code and require CI verification. CRUD authorization, full integration tests, and UAT remain open.
+Status: authentication foundation, Origin guard, first-Admin bootstrap, and production-main RLS smoke test are implemented. Session lookup now has an RLS-safe migration 003 prepared in GitHub; it is NOT yet applied to Neon production. CRUD authorization, full integration tests, and UAT remain open.
 
 ## Authentication
 - Passwords use scrypt with unique random salts; plaintext is never persisted.
@@ -8,9 +8,10 @@ Status: authentication foundation and production-main RLS smoke test exist; muta
 - Cookie: HttpOnly, SameSite=Lax, Path=/, Secure in production; seven-day lifetime.
 - Login limit: 10 requests per IP per 15 minutes.
 - No default/shared password or seeded real student identity exists.
+- Session identity resolution must call `app_auth_lookup_session(text)` after migration 003 is approved and applied; do not join `app_sessions` to RLS-protected `app_users` without an authorized context.
 
 ## First Admin bootstrap
-- Run only as a one-time out-of-band operation against the existing Neon production database `les_cadas_lms` on branch `main`.
+- Run only as a one-time out-of-band operation against existing Neon production database `les_cadas_lms` on branch `main`.
 - Requires explicit `--confirm-production`, privileged non-runtime database role, environment-provided email/name/password, and database-name verification.
 - An advisory transaction lock serializes attempts; script refuses if any Admin exists.
 - Password is hashed with the existing scrypt helper; plaintext is not written to DB or logs.
@@ -23,14 +24,15 @@ Status: authentication foundation and production-main RLS smoke test exist; muta
 - Local Vite proxy permits loopback hostnames with differing ports only.
 - Cookie-authenticated mutations without Origin are rejected.
 - Cross-origin credentialed CORS is not enabled.
-- Revisit this control if the deployment topology changes; configure a stable same-origin HTTPS frontend/API host.
+- Revisit this control if deployment topology changes; configure a stable same-origin HTTPS frontend/API host.
 
 ## RLS and trusted context
 - Migration 002 enables RLS on the 11 user-owned application tables.
-- Backend queries must use transaction-local `app.user_id` and `app.user_role` via `withUserContext`.
+- Backend user-scoped SQL must use transaction-local `app.user_id` and `app.user_role` via `withUserContext`.
 - `withSystemUserContext` is backend-only for validated H5P ingestion/progress projection.
 - Never accept role, user ID, or system-context flags from browser payloads.
 - `app_sessions` is intentionally backend-only without RLS; browser never connects to Neon.
+- Migration 003 defines the narrow SECURITY DEFINER session lookup, revokes PUBLIC execution, and grants execution only to `les_cadas_runtime`. Apply only after review and explicit production migration approval.
 
 ## Verified RLS smoke test
 A focused test using synthetic fixtures on Neon production `main` passed student, teacher, admin, activity-attempt, and progress visibility checks. All fixtures were removed; cleanup counts returned zero. See [RLS test report](RLS_TEST_REPORT.md). This is not complete security certification.

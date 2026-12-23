@@ -12,7 +12,7 @@ Failure codes: 400 `invalid_credentials_format`, 401 `invalid_email_or_password`
 
 ## GET /me
 
-Requires the session cookie. Success: HTTP 200 with `{ "user": ... }`. Unauthenticated/expired session: HTTP 401.
+Requires the session cookie. Success: HTTP 200 with `{ "user": ... }`. Unauthenticated/expired session: HTTP 401. The backend resolves the identity through the narrow `app_auth_lookup_session(text)` SECURITY DEFINER function added in migration 003; migration 003 must be applied before this code is enabled against Neon.
 
 ## POST /logout
 

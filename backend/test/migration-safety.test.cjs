@@ -28,6 +28,19 @@ test('security migration enables RLS on every user-owned table', () => {
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
 
+test('session identity lookup is narrow, RLS-safe, and not executable by PUBLIC', () => {
+  const sql = fs.readFileSync(path.join(base, '003_auth_session_lookup.sql'), 'utf8');
+  assert.match(sql, /CREATE OR REPLACE FUNCTION app_auth_lookup_session\(p_token_hash text\)/i);
+  assert.match(sql, /SECURITY DEFINER/i);
+  assert.match(sql, /SET search_path = pg_catalog, public/i);
+  assert.match(sql, /s\.session_token_hash = p_token_hash/i);
+  assert.match(sql, /s\.expires_at > now\(\)/i);
+  assert.match(sql, /u\.is_active = true/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION app_auth_lookup_session\(text\) FROM PUBLIC/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION app_auth_lookup_session\(text\) TO les_cadas_runtime/i);
+  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+});
+
 test('students see published enrolled materials; teachers see assigned class results', () => {
   const sql = fs.readFileSync(path.join(base, '002_auth_sessions_rls.sql'), 'utf8');
   assert.match(sql, /publication_status = 'published'/i);
