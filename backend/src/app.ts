@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import { checkDatabase } from './db';
 import { authRouter } from './auth';
 import { adminRouter } from './admin';
+import { learningRouter } from './learning';
 import { sameOriginMutationGuard } from './origin-guard';
 
 export const app = express();
@@ -30,6 +31,7 @@ const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHe
 app.use('/api/auth/login', loginLimiter);
 app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api', learningRouter);
 
 app.use((_request, response) => response.status(404).json({ error: 'not_found' }));
 app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {

@@ -2,9 +2,9 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.8
+- Versi: 1.9
 - Baseline: 23 Desember 2026
-- Status sesi terakhir: Wave 2 berjalan; Migration 003 sudah diterapkan dan diverifikasi pada Neon production main setelah persetujuan pengguna. Function lookup aktif untuk les_cadas_runtime; PUBLIC tidak memiliki EXECUTE. Data aplikasi tetap kosong. Teacher/Student workflows, H5P runtime proof, full API integration tests, dan UAT masih terbuka. MVP belum siap produksi.
+- Status sesi terakhir: Wave 2 berjalan. Migration 003 sudah diterapkan dan diverifikasi pada Neon production main; CI #28 PASS pada SHA b5ac9c99b95c31d591f2046c4b62a14068367631. Admin API/UI selesai tahap awal; Tutor/Student API batch ditambahkan. Frontend Tutor/Student, Admin subject management, H5P runtime proof, full API integration tests, dan UAT masih terbuka. MVP belum siap produksi.
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
 
 ## 0. Aturan pengelolaan
@@ -726,3 +726,17 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Neon branch audit tetap menunjukkan satu branch: `main`.
 
 **Catatan:** Migration 003 sudah ada di production database. API belum otomatis ter-deploy; tidak ada deployment. Perlu runtime smoke test setelah aplikasi dijalankan pada hosting yang disetujui. First Admin bootstrap belum dijalankan.
+
+
+### 12.9 Wave 2 — Tutor/Student API batch dan koreksi status dokumen
+
+- Baseline sebelum perubahan: GitHub `main` HEAD `b5ac9c99b95c31d591f2046c4b62a14068367631`; CI #28 completed SUCCESS (install, typecheck, tests, production build).
+- Audit ulang Neon production: satu branch existing `main`; 13 tabel aplikasi; tidak ada branch tambahan.
+- Menambahkan `backend/src/learning.ts` dan mendaftarkan router pada `backend/src/app.ts`.
+- Tutor API: daftar kelas yang ditugaskan, daftar materi kelas, create/update materi text/link/video/file (draft default, publish eksplisit), dan ringkasan hasil aktivitas per kelas.
+- Student API: daftar kelas enrollment aktif, materi published dari enrollment aktif, dan progress milik siswa yang sedang login.
+- Seluruh endpoint memakai autentikasi server session, pemeriksaan role, `withUserContext`, serta query yang membatasi kelas berdasarkan assignment/enrollment. Identitas siswa berasal dari server session.
+- H5P upload/player/xAPI sengaja belum diaktifkan karena dua paket Lumi nyata dan runtime belum dibuktikan. Tidak boleh mengklaim H5P end-to-end selesai.
+- Memperbaiki status di `docs/SECURITY.md` dan `docs/API_AUTH.md`: Migration 003 sudah applied; dokumentasi lama yang menyatakan belum diterapkan dikoreksi.
+- Sisa Wave 2: Tutor/Student frontend, Admin subject CRUD dan class-subject assignment, UI materi, H5P compatibility proof dan runtime, integration/negative tests, responsive UAT, dan verifikasi final CI.
+- Tidak ada perubahan data aplikasi, tidak ada migration baru, tidak ada branch baru, dan tidak ada deployment.

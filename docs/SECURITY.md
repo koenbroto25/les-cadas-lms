@@ -1,6 +1,6 @@
 # Security baseline — LES CADAS LMS
 
-Status: authentication foundation, Origin guard, first-Admin bootstrap, and production-main RLS smoke test are implemented. Session lookup now has an RLS-safe migration 003 prepared in GitHub; it is NOT yet applied to Neon production. CRUD authorization, full integration tests, and UAT remain open.
+Status: authentication foundation, Origin guard, first-Admin bootstrap, and production-main RLS smoke test are implemented. Session lookup migration 003 has been applied and verified on Neon production `main`. Admin user/class APIs and screens are implemented; Tutor/Student APIs are being added, while frontend workflows, complete integration tests, H5P proof, and UAT remain open.
 
 ## Authentication
 - Passwords use scrypt with unique random salts; plaintext is never persisted.
@@ -8,7 +8,7 @@ Status: authentication foundation, Origin guard, first-Admin bootstrap, and prod
 - Cookie: HttpOnly, SameSite=Lax, Path=/, Secure in production; seven-day lifetime.
 - Login limit: 10 requests per IP per 15 minutes.
 - No default/shared password or seeded real student identity exists.
-- Session identity resolution must call `app_auth_lookup_session(text)` after migration 003 is approved and applied; do not join `app_sessions` to RLS-protected `app_users` without an authorized context.
+- Session identity resolution calls `app_auth_lookup_session(text)`. Migration 003 is applied on production `main`; EXECUTE is granted to `les_cadas_runtime` and revoked from PUBLIC. Runtime-role invocation with a dummy token returned zero rows as expected.
 
 ## First Admin bootstrap
 - Run only as a one-time out-of-band operation against existing Neon production database `les_cadas_lms` on branch `main`.
@@ -32,15 +32,16 @@ Status: authentication foundation, Origin guard, first-Admin bootstrap, and prod
 - `withSystemUserContext` is backend-only for validated H5P ingestion/progress projection.
 - Never accept role, user ID, or system-context flags from browser payloads.
 - `app_sessions` is intentionally backend-only without RLS; browser never connects to Neon.
-- Migration 003 defines the narrow SECURITY DEFINER session lookup, revokes PUBLIC execution, and grants execution only to `les_cadas_runtime`. Apply only after review and explicit production migration approval.
+- Migration 003 defines the narrow SECURITY DEFINER session lookup, revokes PUBLIC execution, and grants execution only to `les_cadas_runtime`; its application is recorded in `schema_migrations` on production `main`.
 
 ## Verified RLS smoke test
 A focused test using synthetic fixtures on Neon production `main` passed student, teacher, admin, activity-attempt, and progress visibility checks. All fixtures were removed; cleanup counts returned zero. See [RLS test report](RLS_TEST_REPORT.md). This is not complete security certification.
 
 ## Outstanding — not production-ready
-- Implement admin/teacher/student CRUD and ensure every query uses the correct RLS context.
+- Complete Admin subject catalogue and class-subject assignment endpoints/UI.
+- Complete Tutor and Student UI integration with the teacher/student APIs.
 - Add session/API integration tests and complete cross-user/cross-class negative tests.
-- Add audit trail for sensitive mutations.
+- Add audit trail for sensitive learning-material mutations.
 - Validate H5P archives, storage access, upload limits, and event idempotency.
 - Review backup/restore, secrets, HTTPS cookies, and operational monitoring.
 - Do not load real student data before F6 security/UAT exit gates.

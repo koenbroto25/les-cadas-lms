@@ -27,9 +27,31 @@ All endpoints are same-origin. State-changing requests pass the global Origin gu
 - Role, actor ID, and current user identity are never accepted from request payloads.
 - Sensitive account/class mutations append audit_events in the same database transaction.
 - Duplicate email/class/assignment/enrollment conflicts return HTTP 409.
-- The session lookup function in migration 003 must be applied to Neon production main before /me and Admin APIs can be relied on against production.
+- Migration 003 (`app_auth_lookup_session(text)`) is applied on Neon production `main`; execution is granted to `les_cadas_runtime` and revoked from PUBLIC.
 - No CRUD API should be used with real student records before API integration tests, migration approval, and UAT are complete.
 
 ## First Admin provisioning
 
 The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY.md. Do not store privileged DATABASE_URL or password in GitHub.
+
+
+## Tutor APIs
+
+- GET /api/teacher/classes — assigned active classes with active student and material counts.
+- GET /api/teacher/classes/:classId/materials — materials for a class assigned to the authenticated Tutor.
+- POST /api/teacher/materials — creates a text/link/video/file material as draft by default; H5P package upload is excluded until compatibility and secure storage are proven.
+- PATCH /api/teacher/materials/:materialId — updates assigned material metadata/content and publication state.
+- GET /api/teacher/results?classId=... — aggregated activity attempts for students in the authenticated Tutor's class.
+
+## Student APIs
+
+- GET /api/student/classes — active enrolled classes.
+- GET /api/student/materials — published materials from active enrollments only, with progress summary.
+- GET /api/student/progress — the authenticated Student's own progress records.
+
+## Role and content restrictions
+
+- Tutor endpoints require the `teacher` role and verify class assignment in the query as well as RLS context.
+- Student endpoints require the `student` role and derive student identity exclusively from the server session.
+- H5P is not playable yet. No H5P package upload or xAPI ingestion endpoint is enabled until two real Lumi packages have been validated against the selected runtime.
+- Teacher-created materials are limited to `text`, `link`, `video`, and `file` content kinds. Publishing is explicit; new materials default to draft.
