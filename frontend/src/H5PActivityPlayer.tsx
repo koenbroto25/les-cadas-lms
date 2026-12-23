@@ -20,6 +20,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, onRecorded }
       setError('Paket aktivitas belum tersedia atau belum disetujui.'); setStatus('');
       return;
     }
+    const fixturePath = '/h5p-fixtures/' + fixtureKey;
     const submitEvent = async (statement: unknown) => {
       if (submitting || disposed) return;
       submitting = true;
@@ -38,7 +39,10 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, onRecorded }
     void (async () => {
       try {
         await new H5P(target.current!, {
-          id: materialId, h5pJsonPath: '/h5p-fixtures/' + fixtureKey,
+          id: materialId,
+          h5pJsonPath: fixturePath,
+          librariesPath: fixturePath + '/libraries',
+          contentJsonPath: fixturePath + '/content',
           frameJs: '/h5p-player/frame.bundle.js', frameCss: '/h5p-player/styles/h5p.css',
           frame: true, icon: false, reportingIsEnabled: true,
           xAPIObjectIRI: 'urn:les-cadas:h5p:' + materialId,
