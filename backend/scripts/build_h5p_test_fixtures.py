@@ -64,6 +64,26 @@ LIBRARY = {
     "preloadedJs": [{"path": "js/quiz.js"}],
     "preloadedCss": [{"path": "css/quiz.css"}],
 }
+SEMANTICS = [
+    {"name": "question", "type": "text", "label": "Question"},
+    {
+        "name": "answers",
+        "type": "list",
+        "label": "Answers",
+        "entity": "answer",
+        "min": 2,
+        "defaultNum": 3,
+        "field": {
+            "name": "answer",
+            "type": "group",
+            "label": "Answer",
+            "fields": [
+                {"name": "text", "type": "text", "label": "Answer text"},
+                {"name": "correct", "type": "boolean", "label": "Correct answer", "default": False},
+            ],
+        },
+    },
+]
 QUIZZES = [
     {
         "filename": "sd-mathematics.h5p",
@@ -91,14 +111,12 @@ def write_package(output: Path, definition: dict) -> Path:
         "embedTypes": ["div"],
         "preloadedDependencies": [{"machineName": "H5P.LesCadasQuiz", "majorVersion": 1, "minorVersion": 0}],
     }
-    content = {
-        "question": definition["question"],
-        "answers": definition["answers"],
-    }
+    content = {"question": definition["question"], "answers": definition["answers"]}
     entries = {
         "h5p.json": json.dumps(manifest, ensure_ascii=False, indent=2),
         "content/content.json": json.dumps(content, ensure_ascii=False, indent=2),
         f"libraries/{library_dir}/library.json": json.dumps(LIBRARY, indent=2),
+        f"libraries/{library_dir}/semantics.json": json.dumps(SEMANTICS, indent=2),
         f"libraries/{library_dir}/js/quiz.js": QUIZ_JS,
         f"libraries/{library_dir}/css/quiz.css": CSS,
     }
