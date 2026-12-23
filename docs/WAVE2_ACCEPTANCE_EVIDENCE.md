@@ -88,3 +88,13 @@
 - CI #83 and #84 failed before responsive overflow assertions because the test helper still targeted the sidebar full-name element, hidden by design on mobile.
 - The attempted helper correction had been lost when a later Git tree was created from an older base tree. The repository tree is now being corrected from the current main HEAD to retain both the responsive test matrix and the mobile-safe topbar-role assertion.
 - No mobile overflow conclusion is drawn from these two runs. Exact-SHA CI must pass all responsive cases before this automated gate is accepted.
+
+
+## Responsive viewport acceptance — CI #85 PASS
+
+- Exact SHA: `bec2e4b0cfc8fd82cb15faf1d800f3f19fda3484`.
+- CI #85: [SUCCESS](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51378046429).
+- Playwright browser suite: **14/14 PASS**. The nine added responsive checks cover Admin, Tutor, and Student workspaces at 375×812 (mobile), 768×1024 (tablet), and 1440×900 (desktop); each verifies role-specific screen visibility and absence of page-level horizontal overflow.
+- Backend suite: **19/19 PASS**, including ephemeral PostgreSQL integration. H5P archive validation, install, Chromium, typecheck, and production build all PASS.
+- CI #82–#84 failures were remediated: mobile-safe role assertion was retained on the correct Git tree, and the responsive checks now execute and pass. The earlier failures did not represent a production backend or data issue.
+- This is automated viewport evidence only. Human UX/UAT with real accounts, keyboard/screen-reader review, and signed acceptance remain NOT VERIFIED.

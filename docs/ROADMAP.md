@@ -2,7 +2,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.16
+- Versi: 1.17
 - Status sesi terakhir: Wave 2 automated gates passed: five Playwright browser tests (two H5P playback/xAPI plus three Admin/Tutor/Student workspace smoke tests), 19 backend tests including ephemeral PostgreSQL integration, typecheck, fixture validation, and production build. CI #81 SUCCESS on exact SHA 25f6a176add34235d4627376826a7eb3045d7eff. A responsive viewport smoke matrix (Admin/Tutor/Student × mobile/tablet/desktop) is added in the current update and awaits exact-SHA CI. Current remaining gates: manual UX/UAT, Lumi export compatibility, secure H5P upload/storage, Neon production runtime smoke test, first Admin bootstrap, and approved hosting/deployment. No production data or migration changes were made.\n
 ## 0. Aturan pengelolaan
 
@@ -862,3 +862,16 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Root cause of the failed correction: a Git tree was assembled from an older base tree, which unintentionally restored the old test helper even though the preceding commit had corrected it. This is a repository-tree composition issue, not a CI workflow issue.
 - Reapplied the visible topbar-role assertion against the actual current main tree and preserved the nine responsive test cases. The next run must confirm the new source is present at its exact triggering SHA before evaluating layout.
 - The CSS min-width/overflow containment adjustments remain under test; no claim of responsive acceptance is made yet.
+
+
+### 12.21 Responsive role-workspace matrix — exact-SHA CI PASS
+
+<badge>CI #85 SUCCESS</badge>
+
+- Verified exact SHA: `bec2e4b0cfc8fd82cb15faf1d800f3f19fda3484`.
+- CI #85 run: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51378046429
+- All workflow steps PASS: H5P fixture/archive validation, dependency installation, Playwright Chromium, typecheck, browser tests, backend tests, and production build.
+- Browser suite: **14/14 PASS** — five existing H5P/role workspace tests plus nine responsive role checks (Admin/Tutor/Student at 375×812, 768×1024, 1440×900). No page-level horizontal overflow was detected by the automated checks.
+- Backend suite: **19/19 PASS**, including ephemeral PostgreSQL integration. Production build PASS.
+- This closes the automated responsive viewport gate only. Real-account human UAT, keyboard/screen-reader review, Lumi Desktop export compatibility, durable private H5P object storage, Neon production runtime smoke, first Admin provisioning, and hosting/deployment approval remain open.
+- Branch audit: only `main`; no extra branch, Neon migration/write, Admin bootstrap, or deployment.

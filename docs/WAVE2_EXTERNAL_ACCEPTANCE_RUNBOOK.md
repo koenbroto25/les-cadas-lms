@@ -5,8 +5,8 @@
 ## 1. Responsive browser matrix
 
 - [x] Add Playwright checks for Admin, Tutor, and Student at 375×812, 768×1024, and 1440×900.
-- [ ] Require the exact-SHA CI run containing these nine cases to pass.
-- [ ] Human review of screenshots at all three viewports; inspect keyboard focus, tab order, labels, contrast, table overflow, and touch target usability.
+- [x] CI #85 passed on exact SHA `bec2e4b0cfc8fd82cb15faf1d800f3f19fda3484`: 14/14 browser tests, including all nine responsive role/viewport cases. [Workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51378046429).
+- [ ] Human review of screenshots at all three viewports; inspect keyboard focus, tab order, labels, contrast, table overflow, and touch target usability. Automated layout PASS does not replace this.
 - Evidence: CI run URL + screenshots + reviewer/date + issue list.
 
 ## 2. Real Lumi Desktop export compatibility

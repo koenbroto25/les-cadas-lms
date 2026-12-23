@@ -109,3 +109,9 @@ Selected runtime: h5p-standalone 3.8.2 (pinned in frontend/package.json). A Reac
 - A follow-on nine-case responsive matrix has been added for the Admin, Tutor, and Student workspaces at mobile, tablet, and desktop viewport widths. Its status is pending until the CI run for its exact commit completes successfully.
 - Lumi Desktop compatibility remains unverified until an actual exported `.h5p` package and its content-type/library dependencies are tested. The self-authored fixture is not a substitute.
 - Durable private package storage remains disabled. Do not use local ephemeral application disk as a production substitute; choose a private object-storage provider, define credentials/retention/authorization, and verify checksum round-trip before enabling upload.
+
+
+## Responsive CI confirmation
+
+- CI #85 on exact SHA `bec2e4b0cfc8fd82cb15faf1d800f3f19fda3484` completed SUCCESS. Browser suite 14/14 PASS; backend suite 19/19 PASS; typecheck, H5P fixture validation, and production build PASS.
+- This run confirms the self-authored fixture browser proof remains green after responsive CSS/test changes. It does not establish Lumi Desktop export compatibility or private durable upload/storage.
