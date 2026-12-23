@@ -150,7 +150,7 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 - [x] F0.2.2 CI menjalankan typecheck. CI #4 PASS.
 - [x] F0.2.3 CI menjalankan tests backend dan migration guard. CI #4 PASS.
 - [x] F0.2.4 CI menjalankan production build. CI #4 PASS.
-- [ ] F0.2.5 Dokumentasikan menjalankan frontend dan backend lokal.
+- [x] F0.2.5 Dokumentasikan menjalankan frontend dan backend lokal pada README.md.
 - [ ] F0.2.6 Verifikasi clean install dari clone baru.
 
 ### F0.3 Product baseline
@@ -229,7 +229,7 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 **Tujuan:** API aman dan login/role berfungsi.
 
 ### F3.1 Backend foundation
-[~] F3.1.1 Express foundation tersedia; config validation belum lengkap.
+- [~] F3.1.1 Express foundation tersedia; config validation belum lengkap.
 - [ ] F3.1.2 Centralized error handling.
 - [ ] F3.1.3 Request validation dan response format.
 - [x] F3.1.4 Health/readiness endpoints tersedia; readiness menguji DB bila DATABASE_URL dikonfigurasi.
@@ -510,7 +510,7 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Evidence ID | Fase/task | Bukti | Commit SHA / URL | Status |
 |---|---|---|---|---|
 | EV-000 | F0 | Repository baseline | `main`; public; push/admin verified | DONE |
-| EV-001 | F0 | CI run | [#4](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51344603996) — SHA `b659b1438ef48b53724c90ce68111f156a4135ac` | PASS |
+| EV-001 | F0 | CI run | [#5](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51345022810) — SHA `bfb9b45572046d2c937a89369fa6367e9483ea3b` | PASS |
 | EV-101 | F1 | UI screenshots desktop/mobile | TBD | TODO |
 | EV-201 | F2 | [ERD](ERD.md), migration 001 applied; 12 tables verified | `database/migrations/001_initial_lms_schema.sql`; Neon project `orange-sea-38609437` / `main` | DONE |
 | EV-301 | F3 | Auth/API test report | TBD | TODO |
@@ -531,7 +531,7 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Backend | IN PROGRESS | Express, health/readiness, pg pool, dan test awal; auth/API bisnis belum selesai |
 | NeonDB | SCHEMA BASELINE APPLIED | Project `orange-sea-38609437`; satu branch `main`; 12 tabel; belum ada data pengguna; RLS belum aktif |
 | Lumi/H5P | NOT STARTED | Mulai dari compatibility spike kecil |
-| CI | PASS | CI #4 pada SHA b659b1438ef48b53724c90ce68111f156a4135ac: install, typecheck, tests, build PASS |
+| CI | PASS | CI #5 pada SHA bfb9b45572046d2c937a89369fa6367e9483ea3b: install, typecheck, tests, build PASS |
 | Production hosting | DEFERRED | Pilih setelah MVP siap |
 | Domain | DEFERRED | Hubungkan saat production release |
 
@@ -580,7 +580,7 @@ Setiap sesi development wajib membaca dan mematuhi Bagian 0.0. Ketidakpatuhan te
 ### 12.1 Sesi 23 Desember 2026 — baseline teknis
 
 - GitHub `main` HEAD setelah perubahan aplikasi: `b659b1438ef48b53724c90ce68111f156a4135ac`.
-- CI #4: PASS — [workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51344603996).
+- CI #4: PASS — [workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51344603996). CI #5: PASS — [workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51345022810) pada SHA `bfb9b45572046d2c937a89369fa6367e9483ea3b`.
 - Neon project: `LES-CADAS-LMS` / `orange-sea-38609437`; database `les_cadas_lms`; hanya branch `main` (`br-dawn-bird-bi6yp89z`).
 - Migration: `001_initial_lms_schema.sql`, Git blob `71fd0e48f07f6ec370d0330ea6f8a1ccfc328e6b`; 20 statements applied transactionally; schema registry confirms applied.
 - Post-migration verification: 12 tables, 25 public indexes, 0 users/classes/subjects/materials; RLS-enabled tables = 0 (security work remains open).
