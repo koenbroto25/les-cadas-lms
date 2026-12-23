@@ -2,7 +2,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.10
+- Versi: 1.11
 - Baseline: 23 Desember 2026
 - Status sesi terakhir: Wave 2 berjalan. Migration 003 sudah diterapkan dan diverifikasi pada Neon production main; CI #28 PASS pada SHA b5ac9c99b95c31d591f2046c4b62a14068367631. Admin API/UI selesai tahap awal; Tutor/Student API dan workspace UI awal sudah ditambahkan; Admin subject catalogue dan class-subject assignment API tersedia. Admin subject UI, fitur Tutor/Student lanjutan, H5P runtime proof, full API integration tests, dan UAT masih terbuka. MVP belum siap produksi.
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
@@ -301,16 +301,16 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 
 ### F5.1 Lumi workflow
 - [ ] F5.1.1 Dokumentasikan instalasi/versi Lumi.
-- [ ] F5.1.2 Buat paket uji .h5p.
+- [x] F5.1.2 Buat dua paket uji mandiri .h5p (SD Matematika dan SMP English) melalui generator repo; bukan ekspor Lumi. Automated validation berjalan di CI.
 - [ ] F5.1.3 Tetapkan penamaan, metadata, versi konten.
 - [ ] F5.1.4 Tetapkan review sebelum publikasi.
 - [ ] F5.1.5 Catat library/content type yang dipakai.
 
 ### F5.2 H5P runtime spike
-- [ ] F5.2.1 Evaluasi H5P Player/standalone yang layak.
-- [ ] F5.2.2 Verifikasi kompatibilitas paket Lumi.
-- [ ] F5.2.3 Uji minimal satu quiz.
-- [ ] F5.2.4 Uji minimal satu content type kedua.
+- [~] F5.2.1 Evaluasi H5P Player/standalone; kandidat h5p-standalone 3.x dan @lumieducation/h5p-server terdokumentasi, belum dipilih final.
+- [~] F5.2.2 Validasi struktur/dependency untuk self-authored fixtures selesai di CI; Lumi export compatibility tetap tambahan, bukan blocker.
+- [~] F5.2.3 Fixture quiz dan validasi paket tersedia; browser playback/interaksi masih perlu dibuktikan.
+- [~] F5.2.4 Dua fixture topik sudah dibuat; keduanya memakai content type uji internal yang sama. Content type H5P kedua masih terbuka.
 - [ ] F5.2.5 Uji responsive, browser, asset loading.
 - [ ] F5.2.6 Dokumentasikan batasan content type/library.
 
@@ -754,3 +754,15 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Sisa Wave 2 yang belum lulus: Admin subject UI; roster siswa dan hasil belajar Tutor UI; integrasi hasil aktivitas H5P; dua paket Lumi nyata dan runtime/player compatibility proof; upload/storage aman; API integration/negative tests; responsive manual UAT; bootstrap Admin pertama dan runtime smoke test pada aplikasi yang dijalankan.
 - CI #30: `https://github.com/koenbroto25/les-cadas-lms/actions/runs/51355537782` — SUCCESS pada SHA `d241109dcaf4a88dee40e88245dddfa20e93fcb6`.
 - Tidak ada perubahan data produksi, tidak ada migration tambahan, tidak ada branch baru, dan tidak ada deployment.
+
+
+### 12.11 Wave 2 — H5P self-authored fixtures and archive validation
+
+- Tiga file baru di backend/scripts/ dan backend/scripts/test_h5p_packages.py membangun dua paket .h5p mandiri: SD Mathematics dan SMP English.
+- Paket memuat h5p.json, content/content.json, library.json, JavaScript, dan CSS untuk library runnable H5P.LesCadasQuiz 1.0; seluruh dependency yang dideklarasikan harus ada.
+- Validator memeriksa ZIP integrity, struktur H5P, JSON manifest, main library/dependency closure, resource references, path traversal, duplicate paths, encryption, ukuran arsip/uncompressed, jumlah file, dan compression ratio.
+- Negative tests mencakup path traversal, missing content, dan wrong extension.
+- GitHub Actions CI ditambah step untuk menjalankan Python unit tests, generate fixtures, dan validate kedua arsip.
+- Fixtures adalah konten uji asli LES CADAS, bukan Lumi Desktop export dan bukan library pihak ketiga. Lulusnya validator belum membuktikan browser playback, xAPI forwarding, ataupun penyimpanan hasil.
+- Keputusan: H5P runtime proof tidak memblokir workstream LMS lain. Lanjutkan Admin subject UI, Tutor roster/results, Student material experience, API integration tests, dan UX paralel. H5P upload/playback hanya diaktifkan setelah runtime/security/persistence proof.
+- Tidak ada migration Neon, data produksi, branch baru, atau deployment dalam pekerjaan ini.
