@@ -89,3 +89,9 @@
 
 - CI #91 passed target-guard tests for local seed/bootstrap URLs.
 - CI #92 now runs the bootstrap and synthetic data seed against a separate ephemeral PostgreSQL database, then verifies Admin, Tutor, and Student API workflows using the runtime role. This is automated integration evidence, not a production deployment or owner review.
+
+
+## Credential lifecycle work in progress
+
+- Admin-assisted password reset is implemented in backend and Admin UI; password hashing, session revocation, and audit metadata have integration regression coverage pending the next exact-SHA CI.
+- Self-service password change, password recovery/reset token delivery, and forced password rotation are still open; do not mark the complete password lifecycle done yet.

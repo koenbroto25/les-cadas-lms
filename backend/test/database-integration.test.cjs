@@ -85,8 +85,24 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
       .send({ subjectId: subject.id, leadTeacherId: tutor.id });
     assert.equal(mapping.status, 201, JSON.stringify(mapping.body));
 
+    const oldTutorAgent = request.agent(app);
+    const oldTutorLogin = await oldTutorAgent.post('/api/auth/login').set('Origin', 'http://localhost').send({ email: tutor.email, password });
+    assert.equal(oldTutorLogin.status, 200);
+    const resetPassword = 'Cadas-Reset-Password-2026!';
+    const reset = await adminAgent.patch('/api/admin/users/' + tutor.id).set('Origin', 'http://localhost').send({ password: resetPassword });
+    assert.equal(reset.status, 200, JSON.stringify(reset.body));
+    const oldSession = await oldTutorAgent.get('/api/auth/me');
+    assert.equal(oldSession.status, 401, 'password reset must revoke all existing sessions');
+    const oldPasswordAgent = request.agent(app);
+    const oldPasswordLogin = await oldPasswordAgent.post('/api/auth/login').set('Origin', 'http://localhost').send({ email: tutor.email, password });
+    assert.equal(oldPasswordLogin.status, 401, 'old password must stop working after reset');
+    const auditReset = await adminDb.query("SELECT metadata FROM audit_events WHERE action='user.updated' AND entity_id=$1 ORDER BY id DESC LIMIT 1", [tutor.id]);
+    assert.equal(auditReset.rows.length, 1);
+    assert.equal(auditReset.rows[0].metadata.passwordChanged, true);
+    assert.equal(auditReset.rows[0].metadata.sessionsRevoked, true);
+
     const tutorAgent = request.agent(app);
-    const tutorLogin = await tutorAgent.post('/api/auth/login').set('Origin', 'http://localhost').send({ email: tutor.email, password });
+    const tutorLogin = await tutorAgent.post('/api/auth/login').set('Origin', 'http://localhost').send({ email: tutor.email, password: resetPassword });
     assert.equal(tutorLogin.status, 200);
     const roster = await tutorAgent.get(`/api/teacher/classes/${classA.id}/students`);
     assert.equal(roster.status, 200, JSON.stringify(roster.body));

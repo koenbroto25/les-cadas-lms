@@ -62,6 +62,18 @@ export default function AdminManagement({ section }: { section: Section }) {
     finally { setBusy(false); }
   }
 
+  async function resetPassword(event: FormEvent<HTMLFormElement>, user: AdminUser) {
+    event.preventDefault(); setBusy(true); setError(''); setSuccess('');
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    try {
+      await api('/api/admin/users/' + user.id, { method: 'PATCH', body: JSON.stringify({ password: data.get('password') }) });
+      form.reset();
+      setSuccess('Password diperbarui dan seluruh sesi akun lama dicabut.');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal memperbarui password.'); }
+    finally { setBusy(false); }
+  }
+
   async function createClass(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setSuccess('');
     const form = new FormData(event.currentTarget);
@@ -105,7 +117,7 @@ export default function AdminManagement({ section }: { section: Section }) {
         <button className="primary-button compact" disabled={busy}>{busy ? 'Memproses...' : 'Buat akun'}</button>
       </form>
       <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-        {loading ? <tr><td colSpan={5}>Memuat data...</td></tr> : users.map(user=><tr key={user.id}><td>{user.full_name}</td><td>{user.email}</td><td>{user.role === 'teacher' ? 'Tutor' : user.role === 'student' ? 'Siswa' : 'Admin'}</td><td><span className={user.is_active ? 'status-active' : 'status-inactive'}>{user.is_active ? 'Aktif' : 'Nonaktif'}</span></td><td>{user.role !== 'admin' && <button className="text-button" disabled={busy} onClick={()=>void updateUser(user)}>{user.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>}</td></tr>)}
+        {loading ? <tr><td colSpan={5}>Memuat data...</td></tr> : users.map(user=><tr key={user.id}><td>{user.full_name}</td><td>{user.email}</td><td>{user.role === 'teacher' ? 'Tutor' : user.role === 'student' ? 'Siswa' : 'Admin'}</td><td><span className={user.is_active ? 'status-active' : 'status-inactive'}>{user.is_active ? 'Aktif' : 'Nonaktif'}</span></td><td>{user.role !== 'admin' && <><button className="text-button" disabled={busy} onClick={()=>void updateUser(user)}>{user.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button><form onSubmit={event=>void resetPassword(event,user)}><input aria-label={`Password baru untuk ${user.full_name}`} name="password" type="password" minLength={12} maxLength={256} autoComplete="new-password" placeholder="Password baru" required/><button className="text-button" disabled={busy}>Reset password</button></form></>}</td></tr>)}
         {!loading && users.length === 0 && <tr><td colSpan={5}>Belum ada akun. Tambahkan tutor atau siswa pertama.</td></tr>}
       </tbody></table></div>
     </> : <>

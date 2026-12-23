@@ -141,3 +141,11 @@
 - Run: [CI #91](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51436472734) — **SUCCESS**.
 - All workflow steps passed, including typecheck, H5P browser playback/xAPI, full tests (including local-only target guard tests), and production build.
 - The subsequent CI #92 adds execution of the bootstrap/seed CLI and Admin/Tutor/Student API smoke on a second ephemeral PostgreSQL database.
+
+
+## CI #92 — exact SHA verification
+
+- Commit: `ccfda23da15a34922ae93e03eecb9da5f776a80c`.
+- Run: [CI #92](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51436999909) — **SUCCESS**.
+- All workflow steps passed, including isolated local DB bootstrap, synthetic Admin/Tutor/Student login, role-scoped class/roster/material APIs, and forbidden Admin API access for Student.
+- No Neon production database or deployment was used.

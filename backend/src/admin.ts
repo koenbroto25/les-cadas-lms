@@ -83,24 +83,33 @@ router.patch('/users/:userId', async (request, response, next) => {
       : typeof request.body.fullName === 'string' ? request.body.fullName.trim() : '';
     const isActive = request.body?.isActive === undefined ? null
       : typeof request.body.isActive === 'boolean' ? request.body.isActive : 'invalid';
+    const password = request.body?.password === undefined ? null
+      : typeof request.body.password === 'string' ? request.body.password : '';
     if (fullName === '' || (fullName !== null && fullName.length < 2) || (fullName !== null && fullName.length > 160)) {
       response.status(400).json({ error: 'invalid_full_name' }); return;
     }
     if (isActive === 'invalid') { response.status(400).json({ error: 'invalid_is_active' }); return; }
-    if (fullName === null && isActive === null) { response.status(400).json({ error: 'no_changes' }); return; }
+    if (password !== null && (password.length < 12 || password.length > 256)) {
+      response.status(400).json({ error: 'invalid_password' }); return;
+    }
+    if (fullName === null && isActive === null && password === null) { response.status(400).json({ error: 'no_changes' }); return; }
+    const passwordHash = password === null ? null : await hashPassword(password);
     if (userId === actor(request).id && isActive === false) {
       response.status(409).json({ error: 'cannot_deactivate_current_admin' }); return;
     }
     const updated = await withUserContext(actor(request), async client => {
       const result = await client.query(
-        'UPDATE app_users SET full_name = COALESCE($2, full_name), is_active = COALESCE($3, is_active), updated_at = now() WHERE id = $1 RETURNING id, email, full_name, role, is_active, created_at',
-        [userId, fullName, isActive],
+        'UPDATE app_users SET full_name = COALESCE($2, full_name), is_active = COALESCE($3, is_active), password_hash = COALESCE($4, password_hash), updated_at = now() WHERE id = $1 RETURNING id, email, full_name, role, is_active, created_at',
+        [userId, fullName, isActive, passwordHash],
       );
       const user = result.rows[0];
       if (!user) return null;
+      if (passwordHash !== null || isActive === false) {
+        await client.query('DELETE FROM app_sessions WHERE user_id = $1', [user.id]);
+      }
       await client.query(
         'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
-        [actor(request).id, 'user.updated', 'app_user', user.id, JSON.stringify({ fullNameChanged: fullName !== null, isActiveChanged: isActive !== null })],
+        [actor(request).id, 'user.updated', 'app_user', user.id, JSON.stringify({ fullNameChanged: fullName !== null, isActiveChanged: isActive !== null, passwordChanged: passwordHash !== null, sessionsRevoked: passwordHash !== null || isActive === false })],
       );
       return user;
     });
