@@ -123,7 +123,7 @@ router.get('/classes', async (request, response, next) => {
     const classes = await withUserContext(actor(request), async client => {
       const result = await client.query(
         `SELECT c.id, c.name, c.school_level, c.grade, c.academic_year, c.description, c.is_active, c.created_at,
-          count(DISTINCT ce.student_id)::int AS student_count,
+          count(DISTINCT ce.student_id) FILTER (WHERE ce.status = 'active')::int AS student_count,
           COALESCE(json_agg(DISTINCT jsonb_build_object('id', u.id, 'fullName', u.full_name))
             FILTER (WHERE u.id IS NOT NULL), '[]'::json) AS teachers,
           COALESCE(json_agg(DISTINCT jsonb_build_object('id', student_user.id, 'fullName', student_user.full_name, 'status', ce.status))
