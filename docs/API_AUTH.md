@@ -61,3 +61,9 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 - Student endpoints require the `student` role and derive student identity exclusively from the server session.
 - H5P is not playable yet. No H5P package upload or xAPI ingestion endpoint is enabled until two real Lumi packages have been validated against the selected runtime.
 - Teacher-created materials are limited to `text`, `link`, `video`, and `file` content kinds. Publishing is explicit; new materials default to draft.
+
+
+## Tutor class insights
+
+- GET /api/teacher/classes/:classId/students — lists active enrolled students only when the authenticated Tutor is assigned to the requested class. The student identity is resolved by the server session; the class ID is validated and the SQL query joins class_teachers, class_enrollments, and active app_users.
+- GET /api/teacher/results?classId=:classId — returns aggregated attempts and completion summaries for students/materials in the authenticated Tutor's assigned class.
