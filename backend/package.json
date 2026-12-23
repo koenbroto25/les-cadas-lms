@@ -6,7 +6,8 @@
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test test/*.test.cjs",
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json",
+    "provision:first-admin": "npm run build && node dist/provision-admin.js --confirm-production"
   },
   "dependencies": {
     "express": "^4.21.2",

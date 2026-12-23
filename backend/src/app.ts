@@ -3,11 +3,13 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { checkDatabase } from './db';
 import { authRouter } from './auth';
+import { sameOriginMutationGuard } from './origin-guard';
 
 export const app = express();
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(express.json({ limit: '1mb' }));
+app.use('/api', sameOriginMutationGuard);
 
 app.get('/api/health', (_request, response) => {
   response.status(200).json({ status: 'ok', service: 'les-cadas-api' });
@@ -29,7 +31,6 @@ app.use('/api/auth', authRouter);
 
 app.use((_request, response) => response.status(404).json({ error: 'not_found' }));
 app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
-  // Do not expose database or implementation details to callers.
   process.stderr.write(`API error: ${error instanceof Error ? error.message : 'unknown'}\n`);
   response.status(500).json({ error: 'internal_server_error' });
 });
