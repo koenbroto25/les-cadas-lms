@@ -92,3 +92,12 @@ Selected runtime: h5p-standalone 3.8.2 (pinned in frontend/package.json). A Reac
 - CI #68 browser stage passed; its database test failures were corrected by transaction-scoped RLS context in the runtime-role assertion and by making readiness expectations database-aware. CI #69 then passed all steps.
 - Both packages remain original LES CADAS fixtures, not Lumi Desktop exports. Compatibility with actual Lumi exports and arbitrary third-party content libraries remains unverified.
 - H5P upload/storage remains disabled. No Neon production test data was written.
+
+
+## Additional browser verification — CI #75
+
+- CI #75 SUCCESS on code SHA `8701f8f142871c7a349897cdabeb3dd0af6ea193`.
+- Five Playwright tests passed: two H5P fixtures loaded and forwarded answered events; three Admin/Tutor/Student workspace smoke tests also passed.
+- The role workspace smoke tests use mocked API responses. They verify the UI screens/navigation, not full live-session UAT or Neon connectivity.
+- Backend test suite: 19/19 PASS, including the ephemeral PostgreSQL persistence/idempotency integration test.
+- The CI workflow now checks out `${{ github.sha }}` (triggering commit) so the run is tied to the SHA that caused it, not a potentially moving `main` head.
