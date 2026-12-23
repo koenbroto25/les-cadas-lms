@@ -1,29 +1,41 @@
 # LES CADAS LMS
 
-LMS Basic untuk kegiatan belajar LES CADAS.
+LMS Basic untuk kegiatan belajar LES CADAS, Balikpapan.
 
 ## Dokumen acuan utama
 
-**[Master Roadmap F0–F9](docs/ROADMAP.md)** — sumber kebenaran untuk seluruh fase, subfase, checklist, parallel workstreams, acceptance gates, evidence register, dan kriteria MVP final.
+**[Master Roadmap F0–F9](docs/ROADMAP.md)** — sumber kebenaran untuk fase, checklist, workstream paralel, acceptance gates, evidence, dan kriteria MVP final. Baca Bagian 0.0 sebelum setiap sesi: hanya GitHub `main` dan NeonDB production `main`; branch baru dilarang.
 
-Semua pekerjaan development wajib:
-1. Mengacu pada ID fase/task di roadmap.
-2. Memperbarui checklist hanya setelah acceptance criteria dan evidence terpenuhi.
-3. Mencatat commit SHA, CI run, test/UAT evidence.
-4. Memperbarui roadmap pada setiap milestone dan akhir sesi.
+## Stack
 
-## Arah teknologi
+- Frontend: React + TypeScript + Vite (`frontend/`)
+- Backend: Node.js + Express + TypeScript (`backend/`)
+- Database: NeonDB PostgreSQL (`les_cadas_lms`)
+- H5P: Lumi authoring + runtime yang lolos compatibility test
+- CI: GitHub Actions pada push ke `main`
 
-- Frontend: React + TypeScript + Vite
-- Backend: Node.js + Express + TypeScript
-- Database: NeonDB PostgreSQL
-- Authoring konten: Lumi
-- Konten interaktif: H5P
-- Source control dan CI: GitHub + GitHub Actions
-- Production: hosting Node.js ekonomis setelah MVP siap
+## Menjalankan lokal
 
-## Prinsip
+Persyaratan: Node.js 22 dan npm.
 
-Basic-first, GitHub-first, biaya rendah, workstream paralel, deployment produksi setelah MVP tervalidasi. Three.js, AI tutor, payment gateway, dan fitur lanjutan tidak termasuk scope MVP.
+```bash
+npm install --workspaces --include-workspace-root
+npm run typecheck
+npm test
+npm run build
+npm run dev --workspace @les-cadas/frontend
+npm run dev --workspace @les-cadas/backend
+```
 
-Lihat [docs/ROADMAP.md](docs/ROADMAP.md) sebelum memulai pekerjaan.
+Salin `.env.example` menjadi `.env` untuk backend. `DATABASE_URL` hanya boleh disimpan di environment backend dan tidak boleh dimasukkan ke frontend atau Git. Jangan gunakan credential production pada mesin/perangkat yang tidak tepercaya.
+
+## Health endpoint
+
+Backend menyediakan `GET /api/health` pada port 3001 (atau `PORT` yang ditetapkan). Endpoint ini hanya pemeriksaan hidup proses, bukan readiness database.
+
+## Branch / database policy
+
+- GitHub: hanya `main`, tidak pernah membuat branch lain.
+- NeonDB: hanya project LES-CADAS-LMS, database `les_cadas_lms`, default branch `main` sebagai production.
+- Jangan gunakan tool migrasi/query tuning yang membuat temporary Neon branch.
+- Jangan commit `.env`, password, connection string, atau data pribadi siswa.
