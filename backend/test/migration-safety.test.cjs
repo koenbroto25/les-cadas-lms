@@ -11,5 +11,5 @@ test('initial schema migration contains core LMS tables', () => {
 });
 
 test('initial schema migration contains no destructive table operations', () => {
-  assert.doesNotMatch(sql, /\\b(DROP\\s+TABLE|DROP\\s+SCHEMA|TRUNCATE)\\b/i);
+  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
