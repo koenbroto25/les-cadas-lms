@@ -1,6 +1,6 @@
 # H5P compatibility spike — Wave 2
 
-Status: **H5P Standalone 3.8.2 integration added; browser playback and Neon persistence remain UNVERIFIED.**
+Status: **H5P Standalone 3.8.2 browser playback and xAPI forwarding PASS for both self-authored fixtures; ephemeral PostgreSQL persistence/idempotency PASS. Lumi export compatibility and Neon production persistence remain UNVERIFIED.**
 
 ## Scope decision
 
@@ -82,3 +82,13 @@ Selected runtime: h5p-standalone 3.8.2 (pinned in frontend/package.json). A Reac
 - H5P library definition: https://h5p.org/library-definition
 - Lumi library compatibility guidance: https://help.lumi.education/en/articles/3554168-h5p-libraries
 - H5P Node.js server integration: https://docs.lumi.education/usage/integrating
+
+
+## Verification update — 23 December 2026
+
+- CI #69 SUCCESS on implementation SHA `8b9eeb214936001b74677dc606d8bee70fd9fd37`: both SD Mathematics and SMP English fixtures loaded in Playwright, accepted an answer, emitted an H5P answered xAPI event, and forwarded a statement to the test API.
+- The browser assertions verify UUID statement ID, answered verb, material-specific object IRI, bounded raw/max score, and completion.
+- The CI PostgreSQL integration test verifies server-session Student identity, active enrollment and published material constraints, actor stripping, persisted activity_attempts/student_progress, and duplicate event idempotency. It runs against ephemeral PostgreSQL 16 in GitHub Actions, not Neon production.
+- CI #68 browser stage passed; its database test failures were corrected by transaction-scoped RLS context in the runtime-role assertion and by making readiness expectations database-aware. CI #69 then passed all steps.
+- Both packages remain original LES CADAS fixtures, not Lumi Desktop exports. Compatibility with actual Lumi exports and arbitrary third-party content libraries remains unverified.
+- H5P upload/storage remains disabled. No Neon production test data was written.
