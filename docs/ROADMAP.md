@@ -9,6 +9,15 @@
 
 ## 0. Aturan pengelolaan
 
+### 0.0 ATURAN MUTLAK BRANCH DAN PRODUCTION — WAJIB DIBACA SETIAP SESI
+- **GitHub hanya menggunakan branch `main`. DILARANG membuat branch baru dalam kondisi/alasan apa pun.** Tidak ada feature, development, staging, preview, hotfix, backup, atau branch sementara; tidak menggunakan PR sebagai alur kerja.
+- Semua commit langsung ke `main`. Sebelum menulis, verifikasi HEAD `main`; sesudah menulis, verifikasi commit dan CI pada SHA yang sama.
+- **NeonDB hanya menggunakan project/database production dengan default branch `main`. DILARANG membuat branch NeonDB baru dalam kondisi/alasan apa pun**, termasuk development, preview, migration, testing, query tuning, atau temporary branch.
+- Jangan memakai fitur/tool Neon yang otomatis membuat temporary branch (termasuk prepare migration/query tuning). Validasi SQL dilakukan dengan review statis, transaksi aman, backup/recovery yang tersedia, dan pengujian read-only; perubahan production hanya melalui persetujuan eksplisit dan prosedur terkontrol.
+- Project LES CADAS terpisah: `LES-CADAS-LMS` (`orange-sea-38609437`), database `les_cadas_lms`, satu-satunya default branch `main`. Jangan memakai project PKE atau Edu3D.
+- Setiap dokumen, workflow CI, instruksi agent, dan sesi kerja wajib mempertahankan aturan ini. Jika suatu tool/workflow mensyaratkan branch baru, jangan gunakan tool/workflow tersebut.
+
+
 ### 0.1 Sumber kebenaran
 - Dokumen ini adalah master roadmap proyek.
 - Setiap pekerjaan memiliki ID fase/subfase/task.
@@ -197,11 +206,11 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 - [ ] F2.1.7 Audit timestamps dan ownership fields.
 
 ### F2.2 Neon setup
-- [ ] F2.2.1 Provision Neon development project/branch.
+- [x] F2.2.1 Provision satu project LES CADAS khusus dengan default branch `main` sebagai satu-satunya production branch. Evidence: project `orange-sea-38609437`, database `les_cadas_lms`, hanya satu branch `main` terverifikasi.
 - [ ] F2.2.2 Simpan DATABASE_URL sebagai secret backend.
 - [ ] F2.2.3 Tentukan pooled connection untuk runtime bila sesuai.
 - [ ] F2.2.4 Tentukan direct connection untuk migration bila diperlukan.
-- [ ] F2.2.5 Uji koneksi dari backend.
+- [x] F2.2.5 Uji koneksi read-only ke Neon production `main`. Evidence: PostgreSQL 17.12, database `les_cadas_lms`, role `les_cadas_app`; catalog tables kosong.
 - [ ] F2.2.6 Dokumentasikan backup/export/restore.
 
 ### F2.3 Migration and seed
@@ -469,7 +478,7 @@ Hanya dimulai setelah F7/F8 stabil. Tidak boleh menunda MVP.
 ### Ketentuan paralel
 - Wave boleh overlap jika dependency contract sudah disepakati.
 - UI, test scaffolding, dokumentasi, hosting research, dan H5P compatibility spike dapat paralel.
-- Jangan menjalankan migration production ketika schema masih berubah.
+- Jangan menjalankan migration production ketika schema masih berubah; tidak boleh membuat Neon branch untuk uji migrasi.
 - Jangan mengerjakan file/komponen sama secara bersamaan tanpa ownership yang jelas.
 - Integrasi dilakukan tiap milestone kecil; tidak menunggu semua workstream selesai.
 - Jika satu workstream blocked, lanjutkan task independen lainnya.
@@ -520,7 +529,7 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Repository | DONE | Public, branch main, permission push terverifikasi; README dan roadmap sudah ter-commit |
 | Frontend | VERIFY | Scaffold/UI awal perlu diverifikasi di branch |
 | Backend | VERIFY | API health scaffold perlu diverifikasi |
-| NeonDB | NOT STARTED | Jangan commit credential |
+| NeonDB | BASELINE READY | Project khusus; satu default branch `main`; database kosong; koneksi read-only tervalidasi |
 | Lumi/H5P | NOT STARTED | Mulai dari compatibility spike kecil |
 | CI | VERIFY | Workflow harus benar-benar berjalan |
 | Production hosting | DEFERRED | Pilih setelah MVP siap |
@@ -559,3 +568,8 @@ Tambahkan entri terbaru di bagian atas setiap sesi.
 - [ ] Roadmap, README, dan deployment guide sinkron dengan kondisi aktual.
 
 Jika seluruh kriteria terpenuhi, status proyek menjadi **MVP FINAL — RUNNING**. F9 adalah roadmap pengembangan berikutnya, bukan syarat untuk menyatakan MVP selesai.
+
+
+## 12. Mandatory branch-policy acknowledgement
+
+Setiap sesi development wajib membaca dan mematuhi Bagian 0.0. Ketidakpatuhan terhadap larangan pembuatan branch adalah release blocker. GitHub `main` dan NeonDB production `main` adalah satu-satunya target kerja.
