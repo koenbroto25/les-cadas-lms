@@ -2,8 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.24
-- Status sesi terakhir: CI #95 SUCCESS on exact SHA `328f4d6dc73171fe61cd8463e21dfaa6b8250108`; roadmap/evidence reconciliation passed. Core Admin workflows now cover account activation and password reset/session revocation, class and subject activation, plus isolated local Admin/Tutor/Student role tests. Wave 2 remains IN PROGRESS because H5P package upload/private storage/versioning, self-service password recovery, full assignment/enrollment lifecycle, pagination/search, complete authorization audit, and operational runtime packaging are not yet complete. Manual owner review remains DEFERRED until an accessible review environment exists. No deployment or Neon production mutation is authorized.
+- Versi: 1.25
+- Status sesi terakhir: CI #96 SUCCESS pada exact SHA `2a9a651042b93b9595f03693f7d93629a34ecd2d` (documentation-only). Latest code-bearing baseline remains CI #94 on `5495b41bdc2381b0da435c27707819a0de611f9c`. Wave 2 remains IN PROGRESS. Current execution prioritizes teacher material lifecycle, Admin/academic lifecycle gaps, authorization coverage, and local runtime packaging; no production mutation/deployment/manual owner UAT is authorized.
 
 ## 0. Aturan pengelolaan
 
@@ -961,3 +961,31 @@ No branch or temporary Neon environment may be created for any item in this plan
 - CI #93 verifies Admin-assisted password reset and session revocation.
 - CI #92 verifies local PostgreSQL bootstrap, synthetic seed, and role-scoped APIs.
 - This session does not declare Wave 2 complete. Outstanding engineering tasks are retained in the readiness checklist; owner review/deployment remain deferred by decision.
+
+
+## 12.30 Execution plan refresh — 2026-12-24 (pre-implementation)
+
+**Verified starting point**
+- Branch: `main`; HEAD: `2a9a651042b93b9595f03693f7d93629a34ecd2d`.
+- CI #96: SUCCESS on the exact HEAD; documentation-only. Latest code-bearing CI baseline remains CI #94 on `5495b41bdc2381b0da435c27707819a0de611f9c`.
+- Only `main` is permitted. All implementation commits must be based on the latest `main` tree and use a non-force, expected-SHA update.
+- No Neon production writes/migrations, first Admin provisioning, deployment, DNS changes, or owner UAT before a reviewable application environment exists.
+
+**Marathon workstreams (execute in parallel where files/contracts do not overlap)**
+1. **W-A Tutor content lifecycle:** complete edit/archive/reorder controls using the existing teacher-scoped PATCH API; add sort-order validation and mutation audit events; test teacher ownership and Student visibility after archive.
+2. **W-B Admin and academic lifecycle:** inspect assignment/enrollment transitions and implement safe removal/suspend/reactivate operations with audit events and database integration tests where the current schema supports them.
+3. **W-C Security and authorization:** map every registered route to its role gate and RLS context; add negative tests for unauthenticated, wrong-role, same-class, and cross-class access. Never relax RLS to make tests pass.
+4. **W-D Runtime/operations:** add one-command local startup, validate required runtime configuration, verify same-origin frontend/API serving, and document backup/restore plus migration recovery. Local-only synthetic data and ephemeral CI PostgreSQL only.
+5. **W-E H5P lifecycle:** implement provider-neutral package lifecycle contracts and safe archive validation/storage abstraction only where the repository can test them without selecting/provisioning a real provider. Real durable object storage remains gated on explicit provider/credential approval.
+6. **W-F UX/integration:** improve loading/empty/error/retry and responsive workflow continuity alongside the APIs; no inert controls.
+7. **W-G Regression/evidence:** add tests with each feature, run full exact-SHA CI, repair failures without weakening assertions, and update acceptance evidence.
+8. **W-H Roadmap/release control:** reconcile this roadmap, readiness checklist, acceptance evidence, and README after the implementation batch.
+
+**Execution order**
+- Wave 0: inspect latest `main`, CI, docs, API contracts and current tests (no stale-tree commits).
+- Wave 1: implement independent Admin/Tutor/Student and runtime tasks in small integrated batches.
+- Wave 2: complete H5P provider-neutral safety/lifecycle work and authorization matrix; mark external dependencies separately.
+- Wave 3: run all unit, PostgreSQL integration, browser, typecheck, fixture validation, and production-build checks; fix and rerun until green or report a hard blocker.
+- Wave 4: update roadmap/readiness/evidence on the final code SHA and wait for CI on the final documentation SHA.
+
+**Acceptance rule:** do not label Wave 2 or any workstream DONE solely because UI/mocks exist. Each item needs implementation plus relevant automated evidence. Genuine Lumi export compatibility, durable cloud storage, Neon production smoke, first Admin provisioning, owner UAT, and hosting/deployment remain external/approval-gated.
