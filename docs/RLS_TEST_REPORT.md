@@ -1,0 +1,45 @@
+# Neon production-main RLS smoke-test report
+
+Date: 23 December 2026  
+Project: `LES-CADAS-LMS` (`orange-sea-38609437`)  
+Database: `les_cadas_lms`  
+Branch: `main` only  
+Database role used for policy assertions: `les_cadas_runtime`
+
+## Test method
+
+Temporary synthetic fixtures using reserved UUIDs and `@example.invalid` emails were inserted into the existing production `main` database, then all assertions were executed while connected as `les_cadas_runtime` with transaction-local `app.user_id` and `app.user_role` settings. Fixtures were removed after the test. No Neon branch was created.
+
+## Observed read boundaries
+
+| Context | Visible users | Visible classes | Visible materials | Visible enrollments |
+|---|---:|---:|---:|---:|
+| Student A, enrolled in Class A | 1 | 1 | 1 | 1 |
+| Teacher A, assigned to Class A | 2 (self + enrolled student) | 1 | 2 (published + draft in assigned class) | 1 |
+| Admin | 5 | 2 | 3 | 2 |
+
+Student A could not see Class B or its material. Teacher A could not see Teacher B's class.
+
+## Attempt and progress boundaries
+
+- Trusted server `system` context successfully inserted one test activity attempt and one progress projection for Student A's published material.
+- Teacher A, assigned to that class, could read the test attempt.
+- Teacher B, assigned only to Class B, saw zero matching attempts.
+- Student B, enrolled only in Class B, saw zero matching attempts and zero matching progress rows for Class A.
+
+## Cleanup verification
+
+After the test, cleanup returned:
+- Remaining synthetic users: 0
+- Remaining synthetic classes: 0
+- Remaining synthetic subjects: 0
+- Remaining synthetic attempts: 0
+- Remaining synthetic progress rows: 0
+
+Production data counts remain zero for real users, classes, subjects, and learning materials.
+
+## Result and limitations
+
+**PASS — initial student/teacher/admin read isolation and trusted activity/progress write path.**
+
+This is a focused smoke test, not complete security certification. Remaining work includes broader negative tests for every CRUD operation, session expiry/revocation tests against a populated auth fixture, admin bootstrap, CSRF/Origin protection, API-level authorization, H5P upload validation, and full UAT. Do not load real student data until the F3/F6 exit gates pass.

@@ -39,6 +39,10 @@ The Neon runtime role `les_cadas_runtime` is separate from the database owner. R
 
 `withSystemUserContext` is a backend-only helper reserved for server-validated H5P event ingestion and progress projection. Never accept a role, user ID, or system-context flag from request JSON, query parameters, or browser storage. The authenticated user identity must be derived from the verified server session.
 
+## Verified RLS smoke test
+
+A focused test using temporary synthetic fixtures on Neon production `main` passed student, teacher, admin, activity-attempt, and progress visibility checks. All fixtures were removed and cleanup counts returned zero. See [RLS test report](RLS_TEST_REPORT.md). This is not complete security certification.
+
 ## Outstanding security work — do not treat as production-ready
 
 - Implement full admin/teacher/student API routes and ensure every data query uses the correct context.
