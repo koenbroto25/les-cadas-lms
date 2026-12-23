@@ -129,7 +129,7 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 **Tujuan:** repository menjadi pusat kerja, dokumentasi, dan CI.
 
 ### F0.1 Repository baseline
-- [ ] F0.1.1 Verifikasi repository public, branch main, dan izin push.
+- [x] F0.1.1 Verifikasi repository public, branch main, dan izin push. Evidence: repository metadata terverifikasi; visibility public, default branch main, permission push/admin tersedia.
 - [ ] F0.1.2 Buat struktur frontend, backend, database, docs.
 - [ ] F0.1.3 README dengan setup lokal yang valid.
 - [ ] F0.1.4 .gitignore dan .env.example.
@@ -517,7 +517,7 @@ Setiap milestone harus menambah atau memperbarui evidence.
 
 | Area | Status awal | Catatan |
 |---|---|---|
-| Repository | VERIFY | Public repository dibuat; verifikasi commit/push awal |
+| Repository | DONE | Public, branch main, permission push terverifikasi; README dan roadmap sudah ter-commit |
 | Frontend | VERIFY | Scaffold/UI awal perlu diverifikasi di branch |
 | Backend | VERIFY | API health scaffold perlu diverifikasi |
 | NeonDB | NOT STARTED | Jangan commit credential |
@@ -536,7 +536,7 @@ Tambahkan entri terbaru di bagian atas setiap sesi.
 
 | Tanggal | Fase/task | Perubahan | Commit SHA | CI/evidence | Status |
 |---|---|---|---|---|---|
-| 2026-12-23 | Baseline | Master roadmap F0–F9 dan parallel waves disusun | TBD | TBD | IN PROGRESS |
+| 2026-12-23 | F0.1.1 / Baseline | Repository diverifikasi; Master Roadmap F0–F9 dan README acuan dibuat | 4afa75c (roadmap awal); fcd19ec (README) | File diverifikasi melalui GitHub fetch | IN PROGRESS |
 
 ## 10. Change log
 
