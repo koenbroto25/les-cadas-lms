@@ -13,12 +13,12 @@ export async function checkDatabase(): Promise<boolean> {
 }
 
 /** Runs application queries with transaction-local identity settings consumed by PostgreSQL RLS policies. */
-export async function withUserContext<T>(user: AuthUser, work: (client: PoolClient) => Promise<T>): Promise<T> {
+async function withContext<T>(user: AuthUser, contextRole: string, work: (client: PoolClient) => Promise<T>): Promise<T> {
   if (!pool) throw new Error('Database is not configured');
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query("SELECT set_config('app.user_id', $1, true), set_config('app.user_role', $2, true)", [user.id, user.role]);
+    await client.query("SELECT set_config('app.user_id', $1, true), set_config('app.user_role', $2, true)", [user.id, contextRole]);
     const result = await work(client);
     await client.query('COMMIT');
     return result;
@@ -28,4 +28,13 @@ export async function withUserContext<T>(user: AuthUser, work: (client: PoolClie
   } finally {
     client.release();
   }
+}
+
+/** Trusted server-only context for validated activity ingestion and progress projection. Never expose this to browser input. */
+export function withUserContext<T>(user: AuthUser, work: (client: PoolClient) => Promise<T>): Promise<T> {
+  return withContext(user, user.role, work);
+}
+
+export function withSystemUserContext<T>(user: AuthUser, work: (client: PoolClient) => Promise<T>): Promise<T> {
+  return withContext(user, 'system', work);
 }

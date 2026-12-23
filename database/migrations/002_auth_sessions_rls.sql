@@ -159,7 +159,8 @@ USING (
 );
 CREATE POLICY activity_attempts_student_insert ON activity_attempts FOR INSERT
 WITH CHECK (
-  student_id = app_current_user_id()
+  app_current_user_role() = 'system'
+  AND student_id = app_current_user_id()
   AND EXISTS (
     SELECT 1 FROM learning_materials lm
     JOIN class_subjects cs ON cs.id = lm.class_subject_id
@@ -182,8 +183,8 @@ USING (
   )
 );
 CREATE POLICY student_progress_student_write ON student_progress FOR ALL
-USING (student_id = app_current_user_id())
-WITH CHECK (student_id = app_current_user_id());
+USING (app_current_user_role() IN ('admin', 'system'))
+WITH CHECK (app_current_user_role() IN ('admin', 'system'));
 
 CREATE POLICY audit_events_admin_read ON audit_events FOR SELECT
 USING (app_current_user_role() = 'admin');
