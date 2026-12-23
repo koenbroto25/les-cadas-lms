@@ -122,6 +122,14 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
     const foreignRoster = await tutorAgent.get(`/api/teacher/classes/${classB.id}/students`);
     assert.equal(foreignRoster.status, 200);
     assert.equal(foreignRoster.body.students.length, 0);
+    const teacherCannotUnassign = await tutorAgent.delete(`/api/admin/classes/${classB.id}/teachers/${otherTutor.id}`).set('Origin', 'http://localhost');
+    assert.equal(teacherCannotUnassign.status, 403);
+    const unassigned = await adminAgent.delete(`/api/admin/classes/${classB.id}/teachers/${otherTutor.id}`).set('Origin', 'http://localhost');
+    assert.equal(unassigned.status, 200, JSON.stringify(unassigned.body));
+    const assignmentCheck = await adminDb.query('SELECT count(*)::int AS count FROM class_teachers WHERE class_id=$1 AND teacher_id=$2', [classB.id, otherTutor.id]);
+    assert.equal(assignmentCheck.rows[0].count, 0);
+    const unassignAudit = await adminDb.query("SELECT metadata FROM audit_events WHERE action='class.teacher_unassigned' AND entity_id=$1 ORDER BY id DESC LIMIT 1", [classB.id]);
+    assert.equal(unassignAudit.rows[0].metadata.teacherId, otherTutor.id);
 
     const textMaterial = await tutorAgent.post('/api/teacher/materials').set('Origin', 'http://localhost')
       .send({ classSubjectId: mapping.body.classSubjectId ?? (await adminDb.query('SELECT id FROM class_subjects WHERE class_id=$1 AND subject_id=$2', [classA.id, subject.id])).rows[0].id,
@@ -164,6 +172,21 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
     const afterArchive = await studentAgent.get('/api/student/materials');
     assert.equal(afterArchive.status, 200);
     assert.equal(afterArchive.body.materials.some(row => row.id === textMaterial.body.material.id), false);
+
+    const wrongRoleEnrollment = await tutorAgent.patch(`/api/admin/classes/${classA.id}/students/${student.id}`).set('Origin', 'http://localhost').send({ status: 'suspended' });
+    assert.equal(wrongRoleEnrollment.status, 403);
+    const suspendEnrollment = await adminAgent.patch(`/api/admin/classes/${classA.id}/students/${student.id}`).set('Origin', 'http://localhost').send({ status: 'suspended' });
+    assert.equal(suspendEnrollment.status, 200, JSON.stringify(suspendEnrollment.body));
+    assert.equal(suspendEnrollment.body.enrollment.status, 'suspended');
+    const suspendedClasses = await studentAgent.get('/api/student/classes');
+    assert.equal(suspendedClasses.status, 200);
+    assert.equal(suspendedClasses.body.classes.length, 0);
+    const reactivateEnrollment = await adminAgent.patch(`/api/admin/classes/${classA.id}/students/${student.id}`).set('Origin', 'http://localhost').send({ status: 'active' });
+    assert.equal(reactivateEnrollment.status, 200);
+    const reactivatedClasses = await studentAgent.get('/api/student/classes');
+    assert.equal(reactivatedClasses.body.classes.length, 1);
+    const enrollmentAudit = await adminDb.query("SELECT metadata FROM audit_events WHERE action='class.enrollment_status_changed' AND entity_id=$1 ORDER BY id DESC LIMIT 1", [classA.id]);
+    assert.equal(enrollmentAudit.rows[0].metadata.status, 'active');
 
     const eventId = 'a3c11c1d-1b42-4c2f-9c31-83e6f1a5a401';
     const statement = {

@@ -13,6 +13,7 @@ async function json(route: Route, body: unknown, status = 200) {
 }
 
 async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
+  const classRow = { id: ids.class, name: 'Kelas CI', school_level: 'SD', grade: 5, academic_year: '2026/2027', description: null, is_active: true, student_count: 1, teachers: [{ id: ids.tutor, fullName: 'Tutor CI' }], students: [{ id: ids.student, fullName: 'Siswa CI', status: 'active' as const }] };
   const user = { id: role === 'admin' ? ids.tutor : role === 'teacher' ? ids.tutor : ids.student,
     email: role + '@example.invalid', fullName: role === 'admin' ? 'Admin CI' : role === 'teacher' ? 'Tutor CI' : 'Siswa CI', role };
   const materialRow = { id: ids.material, title: 'Materi CI', description: 'Materi uji', content_kind: 'text', content_data: { body: 'Isi materi' }, publication_status: 'published', sort_order: 0, subject_name: 'Matematika' };
@@ -27,9 +28,15 @@ async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
       { id: ids.tutor, email: 'tutor@example.invalid', full_name: 'Tutor CI', role: 'teacher', is_active: true },
       { id: ids.student, email: 'siswa@example.invalid', full_name: 'Siswa CI', role: 'student', is_active: true },
     ] }, method === 'POST' ? 201 : 200);
-    if (url.pathname === '/api/admin/classes') return json(route, { classes: [
-      { id: ids.class, name: 'Kelas CI', school_level: 'SD', grade: 5, academic_year: '2026/2027', description: null, is_active: true, student_count: 1, teachers: [{ id: ids.tutor, fullName: 'Tutor CI' }] },
-    ] });
+    if (url.pathname === '/api/admin/classes' && method === 'GET') return json(route, { classes: [classRow] });
+    if (url.pathname === `/api/admin/classes/${ids.class}/teachers/${ids.tutor}` && method === 'DELETE') {
+      classRow.teachers = classRow.teachers.filter(x => x.id !== ids.tutor);
+      return json(route, { status: 'unassigned' });
+    }
+    if (url.pathname === `/api/admin/classes/${ids.class}/students/${ids.student}` && method === 'PATCH') {
+      classRow.students[0].status = (await request.postDataJSON()).status;
+      return json(route, { enrollment: classRow.students[0] });
+    }
     if (url.pathname === '/api/admin/subjects') return json(route, { subjects: [
       { id: ids.subject, code: 'MAT-SD', name: 'Matematika', school_level: 'SD', is_active: true },
     ] }, method === 'POST' ? 201 : 200);
@@ -86,6 +93,12 @@ test('Admin workspace exposes user, class and subject management screens', async
   await page.getByRole('button', { name: 'Kelas', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Pengelolaan kelas' })).toBeVisible();
   await expect(page.getByText('Kelas CI', { exact: true })).toBeVisible();
+  await expect(page.getByText('Tutor CI', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Lepas tutor Tutor CI' }).click();
+  await expect(page.getByText('Belum ada tutor ditetapkan')).toBeVisible();
+  const enrollmentStatus = page.getByLabel('Status siswa Siswa CI di Kelas CI');
+  await enrollmentStatus.selectOption('suspended');
+  await expect(enrollmentStatus).toHaveValue('suspended');
   await page.getByRole('button', { name: 'Mata pelajaran' }).click();
   await expect(page.getByRole('heading', { name: 'Mata pelajaran', exact: true })).toBeVisible();
   await expect(page.getByText('Matematika', { exact: true })).toBeVisible();

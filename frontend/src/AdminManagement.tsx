@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 type Section = 'users' | 'classes';
 type AdminUser = { id: string; email: string; full_name: string; role: 'admin' | 'teacher' | 'student'; is_active: boolean; created_at: string };
-type AdminClass = { id: string; name: string; school_level: 'SD' | 'SMP'; grade: number; academic_year: string; description: string | null; is_active: boolean; student_count: number; teachers: { id: string; fullName: string }[] };
+type AdminClass = { id: string; name: string; school_level: 'SD' | 'SMP'; grade: number; academic_year: string; description: string | null; is_active: boolean; student_count: number; teachers: { id: string; fullName: string }[]; students: { id: string; fullName: string; status: 'active' | 'suspended' | 'completed' }[] };
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, { credentials: 'same-origin', ...init, headers: { ...(init?.headers ?? {}), ...(init?.body ? { 'Content-Type': 'application/json' } : {}) } });
@@ -107,6 +107,24 @@ export default function AdminManagement({ section }: { section: Section }) {
     finally { setBusy(false); }
   }
 
+  async function removeTeacher(classId: string, teacherId: string) {
+    setBusy(true); setError(''); setSuccess('');
+    try {
+      await api('/api/admin/classes/' + classId + '/teachers/' + teacherId, { method: 'DELETE' });
+      setSuccess('Penugasan tutor dilepas.'); await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal melepas tutor.'); }
+    finally { setBusy(false); }
+  }
+
+  async function updateEnrollment(classId: string, studentId: string, status: 'active' | 'suspended' | 'completed') {
+    setBusy(true); setError(''); setSuccess('');
+    try {
+      await api('/api/admin/classes/' + classId + '/students/' + studentId, { method: 'PATCH', body: JSON.stringify({ status }) });
+      setSuccess('Status pendaftaran siswa diperbarui.'); await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal memperbarui pendaftaran.'); }
+    finally { setBusy(false); }
+  }
+
   const tutors = users.filter(user => user.role === 'teacher' && user.is_active);
   const students = users.filter(user => user.role === 'student' && user.is_active);
 
@@ -145,7 +163,8 @@ export default function AdminManagement({ section }: { section: Section }) {
         {loading ? <p>Memuat kelas...</p> : classes.map(item=><article className="class-admin-card" key={item.id}>
           <div className="class-admin-heading"><div><b>{item.name}</b><small>{item.school_level} · Kelas {item.grade} · {item.academic_year} · {item.is_active ? 'Aktif' : 'Nonaktif'}</small></div><span>{item.student_count} siswa</span></div>
           <button className="text-button" disabled={busy} onClick={()=>void toggleClass(item)}>{item.is_active ? 'Nonaktifkan kelas' : 'Aktifkan kelas'}</button>
-          <p className="class-teachers">{item.teachers.map(teacher=>teacher.fullName).join(', ') || 'Belum ada tutor ditetapkan'}</p>
+          <div className="class-teachers">{item.teachers.length ? item.teachers.map(teacher=><span className="class-member" key={teacher.id}>{teacher.fullName}<button className="text-button" aria-label={`Lepas tutor ${teacher.fullName}`} disabled={busy} onClick={()=>void removeTeacher(item.id,teacher.id)}>Lepas</button></span>) : 'Belum ada tutor ditetapkan'}</div>
+          {item.students.length > 0 && <div className="class-enrollments"><b>Pendaftaran siswa</b>{item.students.map(student=><label key={student.id}>{student.fullName}<select aria-label={`Status siswa ${student.fullName} di ${item.name}`} value={student.status} disabled={busy} onChange={event=>void updateEnrollment(item.id,student.id,event.target.value as 'active'|'suspended'|'completed')}><option value="active">Aktif</option><option value="suspended">Ditangguhkan</option><option value="completed">Selesai</option></select></label>)}</div>}
           <div className="class-actions">
             <form onSubmit={event=>void addMember(event,item.id,'teachers')}><select name="teacherId" required defaultValue=""><option value="" disabled>Pilih tutor</option>{tutors.map(tutor=><option key={tutor.id} value={tutor.id}>{tutor.full_name}</option>)}</select><button disabled={busy || tutors.length===0}>Tetapkan tutor</button></form>
             <form onSubmit={event=>void addMember(event,item.id,'students')}><select name="studentId" required defaultValue=""><option value="" disabled>Pilih siswa</option>{students.map(student=><option key={student.id} value={student.id}>{student.full_name}</option>)}</select><button disabled={busy || students.length===0}>Daftarkan siswa</button></form>

@@ -125,9 +125,12 @@ router.get('/classes', async (request, response, next) => {
         `SELECT c.id, c.name, c.school_level, c.grade, c.academic_year, c.description, c.is_active, c.created_at,
           count(DISTINCT ce.student_id)::int AS student_count,
           COALESCE(json_agg(DISTINCT jsonb_build_object('id', u.id, 'fullName', u.full_name))
-            FILTER (WHERE u.id IS NOT NULL), '[]'::json) AS teachers
+            FILTER (WHERE u.id IS NOT NULL), '[]'::json) AS teachers,
+          COALESCE(json_agg(DISTINCT jsonb_build_object('id', student_user.id, 'fullName', student_user.full_name, 'status', ce.status))
+            FILTER (WHERE student_user.id IS NOT NULL), '[]'::json) AS students
          FROM classes c
-         LEFT JOIN class_enrollments ce ON ce.class_id = c.id AND ce.status = 'active'
+         LEFT JOIN class_enrollments ce ON ce.class_id = c.id
+         LEFT JOIN app_users student_user ON student_user.id = ce.student_id
          LEFT JOIN class_teachers ct ON ct.class_id = c.id
          LEFT JOIN app_users u ON u.id = ct.teacher_id
          GROUP BY c.id ORDER BY c.created_at DESC LIMIT 200`,
@@ -262,6 +265,54 @@ router.post('/classes/:classId/students', async (request, response, next) => {
     if (result.status === 'student_not_found') { response.status(404).json({ error: result.status }); return; }
     if (result.status === 'already_enrolled') { response.status(409).json({ error: result.status }); return; }
     response.status(201).json({ status: result.status });
+  } catch (error) { next(error); }
+});
+
+router.delete('/classes/:classId/teachers/:teacherId', async (request, response, next) => {
+  try {
+    const classId = Array.isArray(request.params.classId) ? request.params.classId[0] : request.params.classId;
+    const teacherId = Array.isArray(request.params.teacherId) ? request.params.teacherId[0] : request.params.teacherId;
+    if (!UUID.test(classId) || !UUID.test(teacherId)) { response.status(400).json({ error: 'invalid_class_or_teacher_id' }); return; }
+    const removed = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        'DELETE FROM class_teachers WHERE class_id = $1 AND teacher_id = $2 RETURNING class_id',
+        [classId, teacherId],
+      );
+      if (!result.rowCount) return false;
+      await client.query('UPDATE class_subjects SET lead_teacher_id = NULL WHERE class_id = $1 AND lead_teacher_id = $2', [classId, teacherId]);
+      await client.query(
+        'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
+        [actor(request).id, 'class.teacher_unassigned', 'class', classId, JSON.stringify({ teacherId })],
+      );
+      return true;
+    });
+    if (!removed) { response.status(404).json({ error: 'assignment_not_found' }); return; }
+    response.json({ status: 'unassigned' });
+  } catch (error) { next(error); }
+});
+
+router.patch('/classes/:classId/students/:studentId', async (request, response, next) => {
+  try {
+    const classId = Array.isArray(request.params.classId) ? request.params.classId[0] : request.params.classId;
+    const studentId = Array.isArray(request.params.studentId) ? request.params.studentId[0] : request.params.studentId;
+    const status = request.body?.status;
+    if (!UUID.test(classId) || !UUID.test(studentId)) { response.status(400).json({ error: 'invalid_class_or_student_id' }); return; }
+    if (!['active', 'suspended', 'completed'].includes(status)) { response.status(400).json({ error: 'invalid_enrollment_status' }); return; }
+    const enrollment = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        'UPDATE class_enrollments SET status = $3 WHERE class_id = $1 AND student_id = $2 RETURNING class_id, student_id, status, enrolled_at',
+        [classId, studentId, status],
+      );
+      const row = result.rows[0];
+      if (!row) return null;
+      await client.query(
+        'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
+        [actor(request).id, 'class.enrollment_status_changed', 'class', classId, JSON.stringify({ studentId, status })],
+      );
+      return row;
+    });
+    if (!enrollment) { response.status(404).json({ error: 'enrollment_not_found' }); return; }
+    response.json({ enrollment });
   } catch (error) { next(error); }
 });
 
