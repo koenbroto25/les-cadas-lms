@@ -46,7 +46,7 @@ if (process.env.NODE_ENV === 'production') {
   const indexFile = join(frontendDist, 'index.html');
   if (!existsSync(indexFile)) throw new Error('Production frontend build is missing. Run the workspace build before starting the server.');
   app.use(express.static(frontendDist, { index: false }));
-  app.get(/^\\/(?!api(?:\\/|$)).*/, (_request, response) => response.sendFile(indexFile));
+  app.get(new RegExp('^/(?!api(?:/|$)).*'), (_request, response) => response.sendFile(indexFile));
 }
 
 app.use((_request, response) => response.status(404).json({ error: 'not_found' }));
