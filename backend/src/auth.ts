@@ -35,7 +35,7 @@ authRouter.post('/login', async (request: Request, response: Response, next: Nex
       return response.status(400).json({ error: 'invalid_credentials_format' });
     }
     const result = await pool.query(
-      'SELECT id, email, full_name, password_hash, role FROM app_users WHERE lower(email) = $1 AND is_active = true LIMIT 1',
+      'SELECT id, email, full_name, password_hash, role FROM app_auth_lookup_user($1)',
       [email],
     );
     const account = result.rows[0] as { id: string; email: string; full_name: string; password_hash: string; role: AuthUser['role'] } | undefined;
@@ -43,6 +43,7 @@ authRouter.post('/login', async (request: Request, response: Response, next: Nex
     if (!account || !valid) return response.status(401).json({ error: 'invalid_email_or_password' });
 
     const token = createSessionToken();
+    await pool.query('DELETE FROM app_sessions WHERE expires_at <= now()');
     const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
     await pool.query(
       'INSERT INTO app_sessions (session_token_hash, user_id, expires_at) VALUES ($1, $2, $3)',

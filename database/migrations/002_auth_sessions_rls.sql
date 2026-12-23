@@ -21,7 +21,21 @@ AS $$ SELECT NULLIF(current_setting('app.user_id', true), '')::uuid $$;
 
 CREATE OR REPLACE FUNCTION app_current_user_role()
 RETURNS text LANGUAGE sql STABLE
-AS $$ SELECT NULLIF(current_setting('app.user_role', true), '') $$;
+AS $ SELECT NULLIF(current_setting('app.user_role', true), '') $;
+
+-- Narrow SECURITY DEFINER lookup used only before a login session exists.
+CREATE OR REPLACE FUNCTION app_auth_lookup_user(p_email text)
+RETURNS TABLE (id uuid, email text, full_name text, password_hash text, role text)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $
+  SELECT u.id, u.email, u.full_name, u.password_hash, u.role
+  FROM public.app_users u
+  WHERE lower(u.email) = lower(p_email) AND u.is_active = true
+  LIMIT 1
+$;
+GRANT EXECUTE ON FUNCTION app_auth_lookup_user(text) TO les_cadas_runtime;
 
 ALTER TABLE app_users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE subjects ENABLE ROW LEVEL SECURITY;
