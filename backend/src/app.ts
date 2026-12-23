@@ -5,6 +5,7 @@ import { checkDatabase } from './db';
 import { authRouter } from './auth';
 import { adminRouter } from './admin';
 import { learningRouter } from './learning';
+import { catalogRouter } from './catalog';
 import { sameOriginMutationGuard } from './origin-guard';
 
 export const app = express();
@@ -31,6 +32,7 @@ const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHe
 app.use('/api/auth/login', loginLimiter);
 app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/admin', catalogRouter);
 app.use('/api', learningRouter);
 
 app.use((_request, response) => response.status(404).json({ error: 'not_found' }));
