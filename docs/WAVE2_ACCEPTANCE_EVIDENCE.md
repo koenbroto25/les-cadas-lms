@@ -74,3 +74,10 @@
 - CI #82 on `fb4655b35fe2c19e898d9f432305c3940b89e3ca`: 11 browser cases passed and 3 mobile cases failed at the shared login helper because it asserted visibility of the full-name element in the desktop sidebar profile. That profile is intentionally hidden by the mobile layout; this was a test locator assumption, not evidence of horizontal overflow.
 - Remediation: assert the persistent topbar role label (Administrator/Tutor/Siswa), which is visible at all supported viewport sizes. No product code was altered for this failure.
 - Corrected exact-SHA CI result is pending.
+
+
+## Responsive overflow remediation
+
+- Corrected CI #82's mobile identity locator issue; the next run demonstrated a genuine page-level overflow in Admin and Tutor at 375px (12 browser tests passed, 2 failed).
+- Shared responsive containment CSS has been hardened on app shell, sidebar, workspace, and horizontal navigation. The Student mobile case plus all tablet/desktop cases already passed.
+- Exact-SHA verification of this CSS correction is pending. The manual UAT gate remains open even after automated viewport checks pass.

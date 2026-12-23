@@ -847,3 +847,10 @@ No branch or temporary Neon environment may be created for any item in this plan
 - All three failures were the same assertion in the test helper: it expected the full-name text in the sidebar profile to be visible, while the responsive mobile layout intentionally hides that profile area.
 - The tests now assert the always-visible topbar role label instead. This is a test-only correction; no UI behavior was changed based on the locator failure.
 - CI must be rerun on the corrected exact SHA. The responsive matrix is not PASS until all nine new cases pass and the entire workflow completes.
+
+
+### 12.19 Responsive mobile overflow — CSS containment hardening
+
+- CI #83 (first run after correcting the role locator) executed 12 browser tests successfully and identified real page-level horizontal overflow in the Admin and Tutor mobile workspaces at 375px; the Student mobile case and all tablet/desktop cases passed.
+- Shared mobile layout containment was hardened: app shell and workspace now permit shrinking below intrinsic child width; sidebar has zero minimum width; horizontal navigation scroll is explicitly contained within the sidebar.
+- The CSS fix must be verified by the next exact-SHA CI. Do not mark responsive acceptance complete until all 14 browser tests (5 existing + 9 viewport matrix) pass.
