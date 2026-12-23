@@ -23,13 +23,12 @@ npm install --workspaces --include-workspace-root
 npm run typecheck
 npm test
 npm run build
-npm run dev --workspace @les-cadas/frontend
-npm run dev --workspace @les-cadas/backend
+npm run dev
 ```
 
 Salin `.env.example` menjadi `.env` untuk backend. `DATABASE_URL` hanya boleh disimpan pada environment backend dan tidak boleh masuk Git atau frontend. Jangan gunakan credential production pada perangkat yang tidak tepercaya.
 
-Frontend Vite meneruskan request `/api` ke backend lokal port 3001. Production harus menyajikan frontend dan API melalui same-origin HTTPS.
+Perintah `npm run dev` menjalankan frontend Vite dan backend API secara bersamaan; tekan Ctrl+C untuk menghentikan keduanya. Frontend Vite meneruskan request `/api` ke backend lokal port 3001. Untuk backend lokal, siapkan `DATABASE_URL` dengan runtime role pada environment terminal sebelum menjalankan perintah tersebut. Pada `NODE_ENV=production`, server memvalidasi `PORT` dan `DATABASE_URL`, lalu menyajikan hasil build frontend dari `frontend/dist` bersama API pada origin yang sama.
 
 ## Security and API reference
 
@@ -74,10 +73,11 @@ Seed synthetic data using the local admin connection:
 DEV_DATABASE_ADMIN_URL="postgres://postgres:LOCAL_ADMIN_PASSWORD@localhost:5432/les_cadas_lms_dev" DEMO_PASSWORD="a-unique-demo-password" npm run seed:demo --workspace @les-cadas/backend
 ```
 
-Run the backend with a runtime-role URL (not the admin URL):
+Set runtime-role URL in the terminal environment (not the admin URL), then start both applications from the repository root:
 
 ```bash
-DATABASE_URL="postgres://les_cadas_runtime:LOCAL_RUNTIME_PASSWORD@localhost:5432/les_cadas_lms_dev" npm run dev --workspace @les-cadas/backend
+export DATABASE_URL="postgres://les_cadas_runtime:LOCAL_RUNTIME_PASSWORD@localhost:5432/les_cadas_lms_dev"
+npm run dev
 ```
 
-In a second terminal run `npm run dev --workspace @les-cadas/frontend`. Keep all values local; do not use Neon credentials for these commands.
+On Windows PowerShell, use `$env:DATABASE_URL="postgres://les_cadas_runtime:LOCAL_RUNTIME_PASSWORD@localhost:5432/les_cadas_lms_dev"` before `npm run dev`. Keep all values local; do not use Neon credentials for these commands.

@@ -1,5 +1,7 @@
 import express from 'express';
 import helmet from 'helmet';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import rateLimit from 'express-rate-limit';
 import { checkDatabase } from './db';
 import { authRouter } from './auth';
@@ -38,6 +40,14 @@ app.use('/api/admin', catalogRouter);
 app.use('/api/teacher', teacherRouter);
 app.use('/api/student', xapiRouter);
 app.use('/api', learningRouter);
+
+if (process.env.NODE_ENV === 'production') {
+  const frontendDist = resolve(__dirname, '../../frontend/dist');
+  const indexFile = join(frontendDist, 'index.html');
+  if (!existsSync(indexFile)) throw new Error('Production frontend build is missing. Run the workspace build before starting the server.');
+  app.use(express.static(frontendDist, { index: false }));
+  app.get(/^\\/(?!api(?:\\/|$)).*/, (_request, response) => response.sendFile(indexFile));
+}
 
 app.use((_request, response) => response.status(404).json({ error: 'not_found' }));
 app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {

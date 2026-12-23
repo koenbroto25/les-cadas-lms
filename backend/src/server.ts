@@ -1,3 +1,5 @@
-import {app} from './app';
-const port=Number(process.env.PORT??3001);
-app.listen(port,()=>process.stdout.write(`LES CADAS API listening on ${port}\n`));
+import { app } from './app';
+import { resolveRuntimeConfig } from './runtime-config';
+
+const { port } = resolveRuntimeConfig(process.env);
+app.listen(port, () => process.stdout.write(`LES CADAS API listening on ${port}\n`));
