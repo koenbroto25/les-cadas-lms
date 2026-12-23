@@ -2,9 +2,9 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.0
+- Versi: 1.1
 - Baseline: 23 Desember 2026
-- Status awal: F0 — repository/delivery foundation (perlu verifikasi commit dan CI)
+- Status sesi terakhir: F0 baseline selesai secara CI; F1/F2/F3 sedang berjalan paralel; MVP belum siap produksi.
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
 
 ## 0. Aturan pengelolaan
@@ -139,22 +139,22 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 
 ### F0.1 Repository baseline
 - [x] F0.1.1 Verifikasi repository public, branch main, dan izin push. Evidence: repository metadata terverifikasi; visibility public, default branch main, permission push/admin tersedia.
-- [ ] F0.1.2 Buat struktur frontend, backend, database, docs.
-- [ ] F0.1.3 README dengan setup lokal yang valid.
-- [ ] F0.1.4 .gitignore dan .env.example.
+- [x] F0.1.2 Buat struktur frontend, backend, database, docs. Evidence: folder frontend/, backend/, database/, docs/. Commit: 303a914.
+- [x] F0.1.3 README dengan setup lokal. Evidence: README.md; commit 7b0af04.
+- [x] F0.1.4 .gitignore dan .env.example. Evidence: root files committed.
 - [ ] F0.1.5 Pastikan tidak ada secret, credential, atau data siswa nyata di Git.
-- [ ] F0.1.6 Tetapkan Node.js LTS dan package manager.
+- [x] F0.1.6 Tetapkan Node.js 22 dan npm workspace.
 
 ### F0.2 CI/developer workflow
-- [ ] F0.2.1 GitHub Actions install dependencies.
-- [ ] F0.2.2 CI menjalankan typecheck.
-- [ ] F0.2.3 CI menjalankan unit tests.
-- [ ] F0.2.4 CI menjalankan production build.
+- [x] F0.2.1 GitHub Actions install dependencies. CI #4 PASS.
+- [x] F0.2.2 CI menjalankan typecheck. CI #4 PASS.
+- [x] F0.2.3 CI menjalankan tests backend dan migration guard. CI #4 PASS.
+- [x] F0.2.4 CI menjalankan production build. CI #4 PASS.
 - [ ] F0.2.5 Dokumentasikan menjalankan frontend dan backend lokal.
 - [ ] F0.2.6 Verifikasi clean install dari clone baru.
 
 ### F0.3 Product baseline
-- [ ] F0.3.1 Tetapkan role dan akses awal.
+- [x] F0.3.1 Tetapkan role awal admin/teacher/student pada roadmap dan skema. Authorization belum selesai.
 - [ ] F0.3.2 Tetapkan kelas dan mata pelajaran seed.
 - [ ] F0.3.3 Tetapkan navigasi utama per role.
 - [ ] F0.3.4 Tetapkan responsive baseline desktop/tablet/mobile.
@@ -197,13 +197,13 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 **Tujuan:** schema minimum aman dan reproducible.
 
 ### F2.1 Data design
-- [ ] F2.1.1 ERD users/profiles.
+- [x] F2.1.1 ERD identity dan relasi LMS. Evidence: docs/ERD.md.
 - [ ] F2.1.2 Role dan permission mapping.
-- [ ] F2.1.3 Classes dan memberships.
-- [ ] F2.1.4 Subjects/courses.
-- [ ] F2.1.5 Learning materials dan H5P metadata.
-- [ ] F2.1.6 Attempts, scores, completion, progress.
-- [ ] F2.1.7 Audit timestamps dan ownership fields.
+- [x] F2.1.3 Classes, class_teachers, class_enrollments pada migration 001.
+- [x] F2.1.4 Subjects dan class_subjects pada migration 001.
+- [x] F2.1.5 Learning materials dan h5p_packages pada migration 001.
+- [x] F2.1.6 Activity attempts dan student_progress pada migration 001.
+- [x] F2.1.7 Audit events, ownership fields, dan timestamps pada migration 001.
 
 ### F2.2 Neon setup
 - [x] F2.2.1 Provision satu project LES CADAS khusus dengan default branch `main` sebagai satu-satunya production branch. Evidence: project `orange-sea-38609437`, database `les_cadas_lms`, hanya satu branch `main` terverifikasi.
@@ -214,7 +214,7 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 - [ ] F2.2.6 Dokumentasikan backup/export/restore.
 
 ### F2.3 Migration and seed
-- [ ] F2.3.1 Migration 001 identity/profile.
+- [x] F2.3.1 Migration 001 initial LMS schema berhasil diterapkan pada Neon production main; registry migration terverifikasi.
 - [ ] F2.3.2 Migration 002 roles/permissions.
 - [ ] F2.3.3 Migration 003 classes/enrollments.
 - [ ] F2.3.4 Migration 004 subjects/courses/materials.
@@ -229,10 +229,10 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 **Tujuan:** API aman dan login/role berfungsi.
 
 ### F3.1 Backend foundation
-- [ ] F3.1.1 Express structure dan config validation.
+[~] F3.1.1 Express foundation tersedia; config validation belum lengkap.
 - [ ] F3.1.2 Centralized error handling.
 - [ ] F3.1.3 Request validation dan response format.
-- [ ] F3.1.4 Health/readiness endpoints.
+- [x] F3.1.4 Health/readiness endpoints tersedia; readiness menguji DB bila DATABASE_URL dikonfigurasi.
 - [ ] F3.1.5 Logging tanpa membocorkan secret/data sensitif.
 - [ ] F3.1.6 CORS, Helmet, rate limit, payload limits.
 
@@ -509,10 +509,10 @@ Setiap milestone harus menambah atau memperbarui evidence.
 
 | Evidence ID | Fase/task | Bukti | Commit SHA / URL | Status |
 |---|---|---|---|---|
-| EV-000 | F0 | Repository baseline | TBD | TODO |
-| EV-001 | F0 | CI run | TBD | TODO |
+| EV-000 | F0 | Repository baseline | `main`; public; push/admin verified | DONE |
+| EV-001 | F0 | CI run | [#4](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51344603996) — SHA `b659b1438ef48b53724c90ce68111f156a4135ac` | PASS |
 | EV-101 | F1 | UI screenshots desktop/mobile | TBD | TODO |
-| EV-201 | F2 | ERD + migration test | TBD | TODO |
+| EV-201 | F2 | [ERD](ERD.md), migration 001 applied; 12 tables verified | `database/migrations/001_initial_lms_schema.sql`; Neon project `orange-sea-38609437` / `main` | DONE |
 | EV-301 | F3 | Auth/API test report | TBD | TODO |
 | EV-401 | F4 | LMS workflow UAT | TBD | TODO |
 | EV-501 | F5 | H5P package/player/event proof | TBD | TODO |
@@ -527,11 +527,11 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Area | Status awal | Catatan |
 |---|---|---|
 | Repository | DONE | Public, branch main, permission push terverifikasi; README dan roadmap sudah ter-commit |
-| Frontend | VERIFY | Scaffold/UI awal perlu diverifikasi di branch |
-| Backend | VERIFY | API health scaffold perlu diverifikasi |
-| NeonDB | BASELINE READY | Project khusus; satu default branch `main`; database kosong; koneksi read-only tervalidasi |
+| Frontend | IN PROGRESS | React/Vite scaffold dan dashboard placeholder; role screens dan UX validation belum selesai |
+| Backend | IN PROGRESS | Express, health/readiness, pg pool, dan test awal; auth/API bisnis belum selesai |
+| NeonDB | SCHEMA BASELINE APPLIED | Project `orange-sea-38609437`; satu branch `main`; 12 tabel; belum ada data pengguna; RLS belum aktif |
 | Lumi/H5P | NOT STARTED | Mulai dari compatibility spike kecil |
-| CI | VERIFY | Workflow harus benar-benar berjalan |
+| CI | PASS | CI #4 pada SHA b659b1438ef48b53724c90ce68111f156a4135ac: install, typecheck, tests, build PASS |
 | Production hosting | DEFERRED | Pilih setelah MVP siap |
 | Domain | DEFERRED | Hubungkan saat production release |
 
@@ -545,12 +545,14 @@ Tambahkan entri terbaru di bagian atas setiap sesi.
 
 | Tanggal | Fase/task | Perubahan | Commit SHA | CI/evidence | Status |
 |---|---|---|---|---|---|
-| 2026-12-23 | F0.1.1 / Baseline | Repository diverifikasi; Master Roadmap F0–F9 dan README acuan dibuat | 4afa75c (roadmap awal); fcd19ec (README) | File diverifikasi melalui GitHub fetch | IN PROGRESS |
+| 2026-12-23 | F0–F3 baseline | Main-only policy ditegaskan; React/Vite + Express/TS scaffold; GitHub Actions CI; ERD dan migration 001; Neon project khusus hanya branch main; runtime DB role dibuat | `b659b1438ef48b53724c90ce68111f156a4135ac` | CI #4 PASS; 12 tables; zero user data; RLS belum aktif | IN PROGRESS |
+| 2026-12-23 | F0.1.1 / Baseline | Repository diverifikasi; Master Roadmap F0–F9 dan README acuan dibuat | 4afa75c (roadmap awal); fcd19ec (README) | File diverifikasi melalui GitHub fetch | DONE |
 
 ## 10. Change log
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.1 | 2026-12-23 | Main-only branch policy, Neon production project/schema baseline, CI evidence, status fase diperbarui | 
 | 1.0 | 2026-12-23 | Baseline roadmap F0–F9, checklist subfase, parallel waves, DoD, evidence register |
 
 ## 11. Final completion criteria — MVP FINAL / RUNNING
@@ -573,3 +575,15 @@ Jika seluruh kriteria terpenuhi, status proyek menjadi **MVP FINAL — RUNNING**
 ## 12. Mandatory branch-policy acknowledgement
 
 Setiap sesi development wajib membaca dan mematuhi Bagian 0.0. Ketidakpatuhan terhadap larangan pembuatan branch adalah release blocker. GitHub `main` dan NeonDB production `main` adalah satu-satunya target kerja.
+
+
+### 12.1 Sesi 23 Desember 2026 — baseline teknis
+
+- GitHub `main` HEAD setelah perubahan aplikasi: `b659b1438ef48b53724c90ce68111f156a4135ac`.
+- CI #4: PASS — [workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51344603996).
+- Neon project: `LES-CADAS-LMS` / `orange-sea-38609437`; database `les_cadas_lms`; hanya branch `main` (`br-dawn-bird-bi6yp89z`).
+- Migration: `001_initial_lms_schema.sql`, Git blob `71fd0e48f07f6ec370d0330ea6f8a1ccfc328e6b`; 20 statements applied transactionally; schema registry confirms applied.
+- Post-migration verification: 12 tables, 25 public indexes, 0 users/classes/subjects/materials; RLS-enabled tables = 0 (security work remains open).
+- Runtime DB role `les_cadas_runtime` created with read/write access scoped to `les_cadas_lms.public`; connection secret has not been placed in GitHub.
+- Neon branch protection unavailable on current plan; main-only policy is enforced operationally and must remain explicit in every session. No additional branch was created.
+- First migration attempt was rolled back due to semicolon inside an SQL comment being split by the execution wrapper; SQL comments were stripped before splitting and the full transaction then succeeded. No partial schema was left by the failed attempt.
