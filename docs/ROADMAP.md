@@ -2,9 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.12
-- Status sesi terakhir: Wave 2 masih IN PROGRESS / NOT COMPLETE. H5P Standalone 3.8.2 sudah dipasang dan player dihubungkan ke Student Workspace; fixture diekstrak saat build. Backend xAPI answered ingestion dan unit validation tests ditambahkan. Tutor roster query diperbaiki agar memakai enrolled_at. CI #49 PASS pada SHA 20749118094b6a2d3d786da77607d0518ac85684; CI #50 PASS pada SHA 02d83773617a349e6b7e2ef19c0cf8475f2ee1b3; CI #51 untuk code SHA 7740282159e207568747686c85247ee27aaafae7 sedang berjalan saat dokumen ini disusun. Browser playback, end-to-end xAPI persistence ke Neon, role/enrollment negative integration tests, manual UX/UAT, bootstrap Admin pertama, dan production hosting belum terbukti. Tidak ada deployment atau migrasi/data produksi baru. MVP belum siap produksi.
-
+- Versi: 1.13
+- Status sesi terakhir: Wave 2 automated acceptance advanced: H5P Standalone 3.8.2 browser playback and xAPI forwarding passed for both self-authored fixtures; ephemeral PostgreSQL integration passed for Admin/Tutor/Student API flows, RLS role posture, xAPI persistence, and duplicate idempotency. CI #69 SUCCESS on implementation SHA 8b9eeb214936001b74677dc606d8bee70fd9fd37. Wave 2 remains IN PROGRESS / NOT COMPLETE: manual UX/UAT, Lumi export compatibility, secure H5P upload/storage, Neon production runtime smoke test, first Admin bootstrap, and approved hosting/deployment remain open. No production data or migration changes were made in this execution.\n
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
 
 ## 0. Aturan pengelolaan
@@ -789,3 +788,19 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Tidak ada branch baru, deployment, migration baru, atau penulisan data siswa pada Neon production.
 - Remaining gates: browser playback dua fixture; bukti xAPI event dari H5P Standalone; DB integration tests untuk enrollment/authorization/idempotency/persistence; full API cross-role negative tests; manual responsive UAT Admin/Tutor/Student; final CI pada exact docs HEAD; bootstrap Admin pertama tetap terpisah dan belum dijalankan.
 - Evidence matrix: docs/WAVE2_ACCEPTANCE_EVIDENCE.md.
+
+
+### 12.14 Wave 2 Finalization — browser and PostgreSQL integration gates verified
+
+**Status: AUTOMATED ACCEPTANCE PASS / WAVE 2 NOT COMPLETE.**
+
+- Verified branch audit: only `main` exists. Implementation HEAD before documentation update: `8b9eeb214936001b74677dc606d8bee70fd9fd37`.
+- CI #67 passed browser playback and xAPI forwarding for the two self-authored H5P fixtures.
+- CI #68 passed the browser stage but failed in PostgreSQL integration: the runtime-role assertion lacked transaction-scoped RLS context, and the readiness test still expected a database-less CI environment.
+- Commit `8b9eeb214936001b74677dc606d8bee70fd9fd37` corrected both issues. Runtime-role verification now sets the expected transaction-local system context; readiness test checks the configured database state.
+- CI #69 SUCCESS on exact implementation SHA `8b9eeb214936001b74677dc606d8bee70fd9fd37`: H5P fixture validation, dependency install, Chromium, typecheck, both H5P browser playback/xAPI forwarding tests, PostgreSQL-backed integration tests, and production build all passed.
+- PostgreSQL integration uses only an ephemeral GitHub Actions PostgreSQL 16 service and synthetic test accounts. It covers Admin user/class/assignment/enrollment/subject mapping; Tutor roster and material publication; Student enrolled classes/materials/progress; xAPI validation and session identity; persisted activity attempt/progress; duplicate event idempotency; role restrictions; and runtime role non-superuser/non-BYPASSRLS posture.
+- Both browser fixtures are LES CADAS-authored test packages. Browser proof does not certify Lumi Desktop exports or arbitrary third-party H5P libraries.
+- Updated acceptance matrix: `docs/WAVE2_ACCEPTANCE_EVIDENCE.md`; H5P runtime note: `docs/H5P_COMPATIBILITY_SPIKE.md`; endpoint/security test note: `docs/API_AUTH.md`.
+- Remaining gates: manual Admin/Tutor/Student UX/UAT across desktop/tablet/mobile; Lumi export compatibility; secure H5P upload/storage; Neon production runtime smoke test; first Admin bootstrap; production hosting and deployment approval; CI on the final documentation SHA.
+- No branch was created. No Neon production test data, new production migration, first Admin bootstrap, or deployment was performed.
