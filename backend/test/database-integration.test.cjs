@@ -147,6 +147,24 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
     assert.ok(materials.body.materials.some(row => row.title === 'Materi teks CI'));
     assert.ok(materials.body.materials.some(row => row.id === h5pMaterialId));
 
+    const editMaterial = await tutorAgent.patch('/api/teacher/materials/' + textMaterial.body.material.id).set('Origin', 'http://localhost')
+      .send({ title: 'Materi teks CI diperbarui', description: 'Deskripsi baru', contentData: { body: 'Konten baru' }, sortOrder: 4 });
+    assert.equal(editMaterial.status, 200, JSON.stringify(editMaterial.body));
+    assert.equal(editMaterial.body.material.title, 'Materi teks CI diperbarui');
+    assert.equal(editMaterial.body.material.sort_order, 4);
+    const materialAudit = await adminDb.query("SELECT metadata FROM audit_events WHERE action='material.updated' AND entity_id=$1 ORDER BY id DESC LIMIT 1", [textMaterial.body.material.id]);
+    assert.equal(materialAudit.rows.length, 1);
+    assert.equal(materialAudit.rows[0].metadata.titleChanged, true);
+    const studentCannotEditMaterial = await studentAgent.patch('/api/teacher/materials/' + textMaterial.body.material.id).set('Origin', 'http://localhost')
+      .send({ publicationStatus: 'archived' });
+    assert.equal(studentCannotEditMaterial.status, 403);
+    const archiveMaterial = await tutorAgent.patch('/api/teacher/materials/' + textMaterial.body.material.id).set('Origin', 'http://localhost')
+      .send({ publicationStatus: 'archived' });
+    assert.equal(archiveMaterial.status, 200);
+    const afterArchive = await studentAgent.get('/api/student/materials');
+    assert.equal(afterArchive.status, 200);
+    assert.equal(afterArchive.body.materials.some(row => row.id === textMaterial.body.material.id), false);
+
     const eventId = 'a3c11c1d-1b42-4c2f-9c31-83e6f1a5a401';
     const statement = {
       id: eventId,

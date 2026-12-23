@@ -42,11 +42,13 @@ async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
     if (url.pathname === '/api/teacher/results') return json(route, { results: [
       { student_id: ids.student, student_name: 'Siswa CI', material_id: ids.material, material_title: 'Materi CI', attempts_count: 1, best_score: 1, completed: true, last_completed_at: '2026-12-01T00:00:00.000Z' },
     ] });
-    if (url.pathname === `/api/teacher/classes/${ids.class}/materials`) return json(route, { materials: [
-      { id: ids.material, title: 'Materi CI', description: 'Materi uji', content_kind: 'text', content_data: { body: 'Isi materi' }, publication_status: 'published', subject_name: 'Matematika' },
-    ] });
+    const materialRow = { id: ids.material, title: 'Materi CI', description: 'Materi uji', content_kind: 'text', content_data: { body: 'Isi materi' }, publication_status: 'published', sort_order: 0, subject_name: 'Matematika' };
+    if (url.pathname === `/api/teacher/classes/${ids.class}/materials`) return json(route, { materials: [materialRow] });
     if (url.pathname === '/api/teacher/materials' && method === 'POST') return json(route, { material: { id: ids.material } }, 201);
-    if (url.pathname === `/api/teacher/materials/${ids.material}` && method === 'PATCH') return json(route, { status: 'published' });
+    if (url.pathname === `/api/teacher/materials/${ids.material}` && method === 'PATCH') {
+      Object.assign(materialRow, await request.postDataJSON());
+      return json(route, { material: materialRow });
+    }
     if (url.pathname === '/api/student/classes') return json(route, { classes: [
       { id: ids.class, name: 'Kelas CI', school_level: 'SD', grade: 5, academic_year: '2026/2027', subjects: [{ id: ids.subject, name: 'Matematika' }] },
     ] });
@@ -98,6 +100,17 @@ test('Tutor workspace exposes assigned classes, roster, materials and results', 
   await page.getByRole('button', { name: 'Hasil belajar' }).click();
   await expect(page.getByRole('heading', { name: 'Hasil belajar' })).toBeVisible();
   await expect(page.getByText('Materi CI', { exact: true })).toBeVisible();
+});
+
+test('Tutor can edit and archive assigned class materials', async ({ page }) => {
+  await mockApi(page, 'teacher');
+  await page.getByRole('button', { name: 'Kelas saya' }).click();
+  await page.getByRole('button', { name: 'Edit materi' }).click();
+  await page.getByLabel('Judul materi').fill('Materi CI diperbarui');
+  await page.getByRole('button', { name: 'Simpan perubahan' }).click();
+  await expect(page.getByText('Materi CI diperbarui', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Arsipkan materi' }).click();
+  await expect(page.locator('.class-admin-heading').getByText('archived')).toBeVisible();
 });
 
 test('Student workspace exposes enrolled classes, published materials and own progress', async ({ page }) => {

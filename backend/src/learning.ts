@@ -104,12 +104,13 @@ router.patch('/teacher/materials/:materialId', requireRole('teacher'), async (re
   try {
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
     if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
-    const { title, description, contentData, publicationStatus } = request.body ?? {};
+    const { title, description, contentData, publicationStatus, sortOrder } = request.body ?? {};
     if (title !== undefined && (typeof title !== 'string' || title.trim().length < 2 || title.trim().length > 180)) { response.status(400).json({ error: 'invalid_title' }); return; }
+    if (sortOrder !== undefined && (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 1000000)) { response.status(400).json({ error: 'invalid_sort_order' }); return; }
     if (description !== undefined && description !== null && (typeof description !== 'string' || description.length > 2000)) { response.status(400).json({ error: 'invalid_description' }); return; }
     if (contentData !== undefined && (contentData === null || typeof contentData !== 'object' || Array.isArray(contentData))) { response.status(400).json({ error: 'invalid_content_data' }); return; }
     if (publicationStatus !== undefined && !['draft', 'published', 'archived'].includes(publicationStatus)) { response.status(400).json({ error: 'invalid_publication_status' }); return; }
-    if (![title, description, contentData, publicationStatus].some(value => value !== undefined)) { response.status(400).json({ error: 'no_changes' }); return; }
+    if (![title, description, contentData, publicationStatus, sortOrder].some(value => value !== undefined)) { response.status(400).json({ error: 'no_changes' }); return; }
     const updated = await withUserContext(actor(request), async client => {
       const result = await client.query(
         `UPDATE learning_materials lm SET
@@ -117,16 +118,28 @@ router.patch('/teacher/materials/:materialId', requireRole('teacher'), async (re
           description = CASE WHEN $4::boolean THEN $5 ELSE lm.description END,
           content_data = COALESCE($6::jsonb, lm.content_data),
           publication_status = COALESCE($7, lm.publication_status),
+          sort_order = COALESCE($8, lm.sort_order),
           published_at = CASE WHEN $7 = 'published' AND lm.published_at IS NULL THEN now() ELSE lm.published_at END,
           updated_at = now()
          WHERE lm.id = $1 AND EXISTS (
            SELECT 1 FROM class_subjects cs JOIN class_teachers ct ON ct.class_id = cs.class_id
            WHERE cs.id = lm.class_subject_id AND ct.teacher_id = $2
          )
-         RETURNING lm.id, lm.title, lm.description, lm.content_data, lm.publication_status, lm.updated_at`,
-        [materialId, actor(request).id, title === undefined ? null : title.trim(), description !== undefined, description ?? null, contentData === undefined ? null : JSON.stringify(contentData), publicationStatus ?? null],
+         RETURNING lm.id, lm.title, lm.description, lm.content_data, lm.publication_status, lm.sort_order, lm.updated_at`,
+        [materialId, actor(request).id, title === undefined ? null : title.trim(), description !== undefined, description ?? null, contentData === undefined ? null : JSON.stringify(contentData), publicationStatus ?? null, sortOrder ?? null],
       );
-      return result.rows[0] ?? null;
+      const material = result.rows[0] ?? null;
+      if (material) {
+        await client.query(
+          'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
+          [actor(request).id, 'material.updated', 'learning_material', materialId, JSON.stringify({
+            titleChanged: title !== undefined, descriptionChanged: description !== undefined,
+            contentChanged: contentData !== undefined, publicationStatusChanged: publicationStatus !== undefined,
+            sortOrderChanged: sortOrder !== undefined,
+          })],
+        );
+      }
+      return material;
     });
     if (!updated) { response.status(404).json({ error: 'material_not_found' }); return; }
     response.json({ material: updated });
