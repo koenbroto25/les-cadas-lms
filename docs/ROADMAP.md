@@ -2,9 +2,9 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.1
+- Versi: 1.2
 - Baseline: 23 Desember 2026
-- Status sesi terakhir: F0 baseline selesai secara CI; F1/F2/F3 sedang berjalan paralel; MVP belum siap produksi.
+- Status sesi terakhir: F0 baseline CI PASS; F1 role-aware login/dashboard shell tersedia; F2 migration 002 dan RLS aktif di Neon production main; F3 authentication foundation tersedia tetapi API authorization/UAT belum selesai. MVP belum siap produksi.
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
 
 ## 0. Aturan pengelolaan
@@ -166,23 +166,23 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 **Tujuan:** UI dasar seluruh role dapat diuji manual.
 
 ### F1.1 Design system
-- [ ] F1.1.1 Warna, typography, spacing, radius, elevation.
+- [~] F1.1.1 Warna, typography, spacing, radius, elevation — visual baseline sudah ada di `frontend/src/styles.css`; tokenisasi/design-system formal dan audit konsistensi masih berjalan.
 - [ ] F1.1.2 Komponen button, input, select, modal, table, card, badge.
-- [ ] F1.1.3 Loading, empty, error, success states.
+- [~] F1.1.3 Loading, empty, error states tersedia pada login/dashboard; success state dan komponen reusable belum lengkap.
 - [ ] F1.1.4 Accessibility dasar: keyboard, focus, label, contrast.
 
 ### F1.2 App shell
-- [ ] F1.2.1 Layout responsive dan navigasi.
-- [ ] F1.2.2 Role-aware menu admin/guru/siswa.
-- [ ] F1.2.3 Header, profil, logout state.
+- [~] F1.2.1 App shell responsive desktop/mobile sudah dibuat; tablet/manual viewport validation belum dilakukan.
+- [x] F1.2.2 Role-aware menu admin/guru/siswa tersedia pada dashboard shell.
+- [x] F1.2.3 Header, identitas profil, dan logout state tersedia.
 - [ ] F1.2.4 Routing dan not-found page.
 
 ### F1.3 Dashboard
-- [ ] F1.3.1 Dashboard siswa.
-- [ ] F1.3.2 Dashboard guru.
-- [ ] F1.3.3 Dashboard admin.
+- [~] F1.3.1 Dashboard siswa shell tersedia; data masih placeholder.
+- [~] F1.3.2 Dashboard guru shell tersedia; data masih placeholder.
+- [~] F1.3.3 Dashboard admin shell tersedia; data masih placeholder.
 - [ ] F1.3.4 Tampilan kelas, materi, tugas, dan ringkasan.
-- [ ] F1.3.5 Mock data ditandai dan mudah diganti API.
+- [x] F1.3.5 Placeholder/mock data ditampilkan sebagai tanda kosong, tidak disamarkan sebagai data produksi.
 
 ### F1.4 Manual UX validation
 - [ ] F1.4.1 Desktop.
@@ -215,7 +215,7 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 
 ### F2.3 Migration and seed
 - [x] F2.3.1 Migration 001 initial LMS schema berhasil diterapkan pada Neon production main; registry migration terverifikasi.
-- [ ] F2.3.2 Migration 002 roles/permissions.
+- [x] F2.3.2 Migration 002 auth sessions, role context, dan RLS policies diterapkan di Neon production main.
 - [ ] F2.3.3 Migration 003 classes/enrollments.
 - [ ] F2.3.4 Migration 004 subjects/courses/materials.
 - [ ] F2.3.5 Migration 005 H5P activities/attempts/progress.
@@ -229,31 +229,31 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 **Tujuan:** API aman dan login/role berfungsi.
 
 ### F3.1 Backend foundation
-- [~] F3.1.1 Express foundation tersedia; config validation belum lengkap.
+- [~] F3.1.1 Express foundation tersedia; config validation dan deployment config belum lengkap.
 - [ ] F3.1.2 Centralized error handling.
 - [ ] F3.1.3 Request validation dan response format.
 - [x] F3.1.4 Health/readiness endpoints tersedia; readiness menguji DB bila DATABASE_URL dikonfigurasi.
 - [ ] F3.1.5 Logging tanpa membocorkan secret/data sensitif.
-- [ ] F3.1.6 CORS, Helmet, rate limit, payload limits.
+- [~] F3.1.6 Helmet, login rate limit, dan payload limit tersedia; CORS sengaja tidak diaktifkan karena arsitektur same-origin; Origin/CSRF guard untuk mutation API masih harus dibuat.
 
 ### F3.2 Authentication
-- [ ] F3.2.1 Pilih dan dokumentasikan mekanisme auth.
-- [ ] F3.2.2 Login/logout.
-- [ ] F3.2.3 Password hashing dan reset policy.
-- [ ] F3.2.4 Session/token lifecycle.
-- [ ] F3.2.5 Secure cookie/CSRF strategy jika menggunakan cookie.
-- [ ] F3.2.6 Rate limit percobaan login.
+- [x] F3.2.1 Mekanisme session cookie dan scrypt didokumentasikan pada `docs/SECURITY.md` dan `docs/API_AUTH.md`.
+- [~] F3.2.2 Login/logout API dan frontend sudah dibuat; belum ada admin seed dan end-to-end DB login test.
+- [~] F3.2.3 Scrypt salted password hashing tersedia dan diuji; password reset/change belum dibuat.
+- [~] F3.2.4 Random session token, SHA-256 digest persistence, seven-day expiry, expiry pruning, logout revocation tersedia; session rotation/revocation on password change belum dibuat.
+- [~] F3.2.5 HttpOnly, SameSite=Lax, Secure pada production; CSRF/Origin guard untuk mutation belum selesai.
+- [x] F3.2.6 Login dibatasi 10 request/IP/15 menit.
 
 ### F3.3 Authorization
-- [ ] F3.3.1 Admin permissions.
-- [ ] F3.3.2 Teacher permissions.
-- [ ] F3.3.3 Student permissions.
-- [ ] F3.3.4 Class ownership/enrollment checks di server.
+- [~] F3.3.1 RLS admin policies tersedia; admin API dan bootstrap admin belum dibuat.
+- [~] F3.3.2 RLS teacher policies membatasi kelas/hasil pada assignment; API routes dan fixture negative tests belum dibuat.
+- [~] F3.3.3 RLS student policies membatasi kelas/materi/attempt/progress; API routes dan fixture negative tests belum dibuat.
+- [~] F3.3.4 Pembatasan class/enrollment di RLS tersedia; service-layer authorization checks belum lengkap.
 - [ ] F3.3.5 Negative tests lintas role/kelas.
 - [ ] F3.3.6 Audit trail perubahan penting.
 
 ### F3.4 API contract
-- [ ] F3.4.1 Auth API.
+- [~] F3.4.1 Auth API login/me/logout tersedia; integration tests dan production admin provisioning belum ada.
 - [ ] F3.4.2 User API.
 - [ ] F3.4.3 Class/enrollment API.
 - [ ] F3.4.4 Subject/course/material API.
@@ -510,10 +510,10 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Evidence ID | Fase/task | Bukti | Commit SHA / URL | Status |
 |---|---|---|---|---|
 | EV-000 | F0 | Repository baseline | `main`; public; push/admin verified | DONE |
-| EV-001 | F0 | CI run | [#5](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51345022810) — SHA `bfb9b45572046d2c937a89369fa6367e9483ea3b` | PASS |
+| EV-001 | F0/F1/F3 | CI run | [#10](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51346948752) — SHA `e64ee4b82a0568902a475f9de2e9fa88391fa0c4` | PASS |
 | EV-101 | F1 | UI screenshots desktop/mobile | TBD | TODO |
 | EV-201 | F2 | [ERD](ERD.md), migration 001 applied; 12 tables verified | `database/migrations/001_initial_lms_schema.sql`; Neon project `orange-sea-38609437` / `main` | DONE |
-| EV-301 | F3 | Auth/API test report | TBD | TODO |
+| EV-301 | F2/F3 | Migration 002 RLS + session schema; 24 policies; runtime no-context access check | Neon production `main`; `docs/SECURITY.md`; CI #10 | APPLIED / BASELINE VERIFIED |
 | EV-401 | F4 | LMS workflow UAT | TBD | TODO |
 | EV-501 | F5 | H5P package/player/event proof | TBD | TODO |
 | EV-601 | F6 | Security + UAT report | TBD | TODO |
@@ -527,11 +527,11 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Area | Status awal | Catatan |
 |---|---|---|
 | Repository | DONE | Public, branch main, permission push terverifikasi; README dan roadmap sudah ter-commit |
-| Frontend | IN PROGRESS | React/Vite scaffold dan dashboard placeholder; role screens dan UX validation belum selesai |
-| Backend | IN PROGRESS | Express, health/readiness, pg pool, dan test awal; auth/API bisnis belum selesai |
-| NeonDB | SCHEMA BASELINE APPLIED | Project `orange-sea-38609437`; satu branch `main`; 12 tabel; belum ada data pengguna; RLS belum aktif |
+| Frontend | IN PROGRESS | Login screen dan role-aware Admin/Tutor/Siswa dashboard shell; live data CRUD dan manual UX validation belum selesai |
+| Backend | IN PROGRESS | Login/me/logout, scrypt, hashed sessions, Helmet/rate limit, RLS context helper; CRUD API dan authorization integration tests belum selesai |
+| NeonDB | RLS BASELINE APPLIED | Project `orange-sea-38609437`; satu branch `main`; 13 tables; 11 user-owned tables RLS enabled; 24 policies; zero users/classes/subjects/materials |
 | Lumi/H5P | NOT STARTED | Mulai dari compatibility spike kecil |
-| CI | PASS | CI #5 pada SHA bfb9b45572046d2c937a89369fa6367e9483ea3b: install, typecheck, tests, build PASS |
+| CI | PASS | CI #10 pada SHA `e64ee4b82a0568902a475f9de2e9fa88391fa0c4`: install, typecheck, tests, build PASS |
 | Production hosting | DEFERRED | Pilih setelah MVP siap |
 | Domain | DEFERRED | Hubungkan saat production release |
 
@@ -545,6 +545,7 @@ Tambahkan entri terbaru di bagian atas setiap sesi.
 
 | Tanggal | Fase/task | Perubahan | Commit SHA | CI/evidence | Status |
 |---|---|---|---|---|---|
+| 2026-12-23 | F1/F2/F3 Wave 1 | Login UX + role dashboard shell; scrypt/password session auth; login/me/logout; security headers/rate limit; migration 002 sessions + 11 RLS tables/24 policies; security/API docs | Code SHA `e64ee4b82a0568902a475f9de2e9fa88391fa0c4`; docs SHA `e71ad4f263a3fa41addb9623316a437adae12921` | CI #10 PASS; Neon main migration 002 applied; runtime role no-context checks return 0 rows; no student data | IN PROGRESS |
 | 2026-12-23 | F0–F3 baseline | Main-only policy ditegaskan; React/Vite + Express/TS scaffold; GitHub Actions CI; ERD dan migration 001; Neon project khusus hanya branch main; runtime DB role dibuat | `b659b1438ef48b53724c90ce68111f156a4135ac` | CI #4 PASS; 12 tables; zero user data; RLS belum aktif | IN PROGRESS |
 | 2026-12-23 | F0.1.1 / Baseline | Repository diverifikasi; Master Roadmap F0–F9 dan README acuan dibuat | 4afa75c (roadmap awal); fcd19ec (README) | File diverifikasi melalui GitHub fetch | DONE |
 
@@ -552,6 +553,7 @@ Tambahkan entri terbaru di bagian atas setiap sesi.
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.2 | 2026-12-23 | Wave 1 auth UX, session security, Neon migration 002/RLS evidence, security/API docs, CI status | 
 | 1.1 | 2026-12-23 | Main-only branch policy, Neon production project/schema baseline, CI evidence, status fase diperbarui | 
 | 1.0 | 2026-12-23 | Baseline roadmap F0–F9, checklist subfase, parallel waves, DoD, evidence register |
 
@@ -587,3 +589,18 @@ Setiap sesi development wajib membaca dan mematuhi Bagian 0.0. Ketidakpatuhan te
 - Runtime DB role `les_cadas_runtime` created with read/write access scoped to `les_cadas_lms.public`; connection secret has not been placed in GitHub.
 - Neon branch protection unavailable on current plan; main-only policy is enforced operationally and must remain explicit in every session. No additional branch was created.
 - First migration attempt was rolled back due to semicolon inside an SQL comment being split by the execution wrapper; SQL comments were stripped before splitting and the full transaction then succeeded. No partial schema was left by the failed attempt.
+
+
+### 12.2 Sesi 23 Desember 2026 — Wave 1 authentication, UX, RLS
+
+- Aturan Bagian 0.0 tetap mutlak. GitHub hanya branch `main`; Neon hanya production branch `main`. Tidak ada branch baru dibuat.
+- Code commit CI terakhir PASS: `e64ee4b82a0568902a475f9de2e9fa88391fa0c4`; [GitHub Actions run #10](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51346948752).
+- UI: login screen dan dashboard navigation yang berbeda untuk Admin, Tutor, Siswa; belum terhubung ke data CRUD.
+- Backend: scrypt password hash; random 32-byte session token; SHA-256 token digest in database; HttpOnly/SameSite cookie; seven-day expiry; login limiter 10/IP/15 min; Helmet; health/readiness.
+- Login lookup: SECURITY DEFINER function `app_auth_lookup_user(text)`, fixed search_path, PUBLIC execution revoked, execute granted to `les_cadas_runtime`.
+- Migration 002 Git blob: `016275fe7a4e7c1e6fd430d6d109ec4988bdcf8f`; diterapkan langsung melalui transaksi ke Neon production branch `main`, tanpa temporary branch.
+- Neon post-migration: 13 tables total; 11 user-owned tables RLS enabled; 24 policies; 2 metadata/session tables (`schema_migrations`, `app_sessions`) do not use RLS by design. RLS is not FORCE on owner; runtime role is separate from owner.
+- Runtime-role read-only checks with a synthetic, nonexistent UUID and student context: visible users=0, classes=0, sessions=0, auth lookup rows=0. This verifies unauthenticated/no-data visibility but is not a substitute for populated cross-class fixture tests.
+- Data counts remain users=0, classes=0, subjects=0, materials=0. No real student data has been added.
+- Security/API docs: `docs/SECURITY.md`, `docs/API_AUTH.md`.
+- Outstanding: secure admin bootstrap, full CRUD APIs, CSRF/Origin protection, DB integration fixtures for cross-role/class negative tests, H5P validation, manual desktop/tablet/mobile UX.
