@@ -173,3 +173,41 @@
 - Commit: `328f4d6dc73171fe61cd8463e21dfaa6b8250108`.
 - Run: [CI #95](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51438608681) — **SUCCESS**.
 - Documentation-only roadmap, readiness, and evidence reconciliation. All workflow steps passed; the latest code-bearing baseline remains CI #94.
+
+
+## Wave 2 marathon implementation — exact-SHA evidence (24 December 2026)
+
+### CI #101 — Tutor material lifecycle
+- Exact SHA: `3a0d7e550616d3bd991960b976dd0f3ab16ed53e`.
+- Run: [CI #101](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51444025704) — **SUCCESS**.
+- Tutor can edit title/description/content, archive materials, and reorder using the teacher-scoped PATCH endpoint. Sort-order validation and `material.updated` audit metadata are included.
+- PostgreSQL integration verifies edit fields, sort order, audit metadata, Student denial of Tutor API, and archived material exclusion from Student material results.
+- Browser regression verifies Tutor edit and archive UI. The test fixture was corrected to retain API state and map camelCase PATCH fields to snake_case GET response fields; assertions were not weakened.
+
+### CI #104 — Admin assignment and enrollment lifecycle
+- Exact SHA: `91c46c17a0bd66bf5faaa0defaa93d3ef3635496`.
+- Run: [CI #104](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51445260733) — **SUCCESS**.
+- Admin can remove Tutor assignment; associated lead-teacher reference is cleared; action is audited. Non-Admin role is denied.
+- Admin can set enrollment status to `active`, `suspended`, or `completed`; changes are audited. Integration confirms suspended students no longer see the class as active and reactivation restores it.
+- Admin browser workflow verifies tutor removal and enrollment status controls. Responsive, H5P, database, and production build steps all pass.
+
+### CI #106 — local runtime and final implementation baseline
+- Exact SHA: `66f61d98eb4e2976b331e12d888e794e5fc43f14`.
+- Run: [CI #106](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51445834036) — **SUCCESS**.
+- Root `npm run dev` launches backend and frontend together; child shutdown is coordinated.
+- Runtime config validates port range and PostgreSQL URL; production requires `DATABASE_URL`.
+- Production backend serves the built frontend and API from the same origin; workspace production build passed.
+- Runtime config tests, all browser tests, full backend tests, H5P fixture/archive validation, ephemeral PostgreSQL bootstrap/role workflow, and production build passed.
+
+### Interim failures and remediation record
+- CI #99/#100: browser assertion failures traced to test fixture state not persisting across requests and camelCase PATCH fields not being mapped to snake_case GET fields. Fixed in the test harness; CI #101 passed.
+- CI #102/#103: browser selector failures traced to text nodes combined with action labels and duplicate text from dropdown options. The UI structure and scoped assertion were corrected; CI #104 passed.
+- CI #105 was cancelled when the corrected runtime commit superseded it; CI #106 passed on the final runtime SHA.
+- No test was deleted or weakened to obtain a green result.
+
+### Remaining acceptance boundaries
+- Wave 2 remains **IN PROGRESS / NOT COMPLETE**.
+- H5P package upload, private durable storage, versioning, retention/deletion, dependency closure, genuine Lumi Desktop export compatibility, and failure-recovery tests remain open.
+- Full route-by-route authorization/RLS audit, self-service password recovery, pagination/search, backup/restore and migration rollback drills remain open.
+- Process-level production server HTTP smoke, owner-accessible review environment, owner UAT, Neon production smoke, first Admin provisioning, and deployment remain deferred/approval-gated.
+- CI #106 is automated engineering evidence only; it is not owner acceptance or production certification.

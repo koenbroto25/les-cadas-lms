@@ -2,8 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.25
-- Status sesi terakhir: CI #96 SUCCESS pada exact SHA `2a9a651042b93b9595f03693f7d93629a34ecd2d` (documentation-only). Latest code-bearing baseline remains CI #94 on `5495b41bdc2381b0da435c27707819a0de611f9c`. Wave 2 remains IN PROGRESS. Current execution prioritizes teacher material lifecycle, Admin/academic lifecycle gaps, authorization coverage, and local runtime packaging; no production mutation/deployment/manual owner UAT is authorized.
+- Versi: 1.26
+- Status sesi terakhir: CI #106 SUCCESS pada exact SHA `66f61d98eb4e2976b331e12d888e794e5fc43f14`. CI #106 mencakup Tutor material lifecycle, Admin assignment/enrollment lifecycle, runtime config, satu perintah local startup, H5P browser, PostgreSQL integration, dan production build. Wave 2 tetap IN PROGRESS; H5P private package lifecycle, full route authorization audit, self-service password recovery, backup/restore, dan owner review/deployment masih terbuka/terkendali.
 
 ## 0. Aturan pengelolaan
 
@@ -989,3 +989,31 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Wave 4: update roadmap/readiness/evidence on the final code SHA and wait for CI on the final documentation SHA.
 
 **Acceptance rule:** do not label Wave 2 or any workstream DONE solely because UI/mocks exist. Each item needs implementation plus relevant automated evidence. Genuine Lumi export compatibility, durable cloud storage, Neon production smoke, first Admin provisioning, owner UAT, and hosting/deployment remain external/approval-gated.
+
+
+## 12.31 Marathon implementation closeout — 2026-12-24
+
+**Final verified code baseline**
+- Branch: `main`; exact HEAD: `66f61d98eb4e2976b331e12d888e794e5fc43f14`.
+- CI #106: **SUCCESS** on the exact HEAD — [workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51445834036).
+- CI #104: **SUCCESS** on `91c46c17a0bd66bf5faaa0defaa93d3ef3635496`; Admin assignment/enrollment lifecycle.
+- CI #101: **SUCCESS** on `3a0d7e550616d3bd991960b976dd0f3ab16ed53e`; Tutor material lifecycle.
+- CI #99/#100 and #102/#103 exposed test-harness fixture/selector issues. Those assertions were preserved, the test harness was corrected, and the resulting exact-SHA CI #101/#104 passed. CI #105 was superseded/cancelled by the corrective commit; CI #106 is the final verified run.
+
+**Completed in this marathon**
+1. **Tutor material lifecycle:** teacher-scoped edit, archive, and reorder controls; sort-order validation; mutation audit events; PostgreSQL integration assertions; browser edit/archive regression. Student material listing excludes archived material.
+2. **Admin assignment lifecycle:** Admin can remove a Tutor assignment; stale class-subject lead-teacher reference is cleared; audit event written; wrong-role access denied and tested.
+3. **Admin enrollment lifecycle:** Admin can set enrollment to active, suspended, or completed; status changes are audited; suspended students no longer see the class as active; reactivation restores visibility. Browser and PostgreSQL integration tests pass.
+4. **Local runtime:** root `npm run dev` starts backend and frontend together and coordinates shutdown; runtime config validates PORT and PostgreSQL DATABASE_URL; production backend serves built frontend from `frontend/dist` on the same origin. Runtime configuration tests and production build pass.
+5. **Documentation:** README local startup instructions, this roadmap, readiness checklist, and acceptance evidence reconciled.
+
+**Not completed / approval-gated**
+- H5P upload, extraction, private durable storage, versioning, replacement/deletion/retention, dependency closure, and failure recovery are still open. No storage provider was selected or provisioned.
+- Real Lumi Desktop export compatibility is unverified because no genuine owner-provided export package was tested.
+- Full route-by-route authorization/RLS matrix remains open beyond the new Admin/Tutor lifecycle coverage.
+- Password recovery delivery and self-service password change remain open; Admin-assisted reset is not a substitute for the full recovery lifecycle.
+- Large-list pagination/search/filter and broader metadata editing remain open.
+- Backup/restore, migration rollback drills, and a process-level production-server smoke remain open.
+- No Neon production mutation, first Admin provisioning, deployment, DNS, or owner UAT was performed. Manual review remains deferred until an owner-accessible review environment is available.
+
+**Acceptance decision:** Wave 2 is still **IN PROGRESS / NOT COMPLETE**. The verified code changes are accepted at CI #106, but external dependencies and remaining engineering gates above prevent a 100% completion claim.
