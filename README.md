@@ -35,6 +35,7 @@ Frontend Vite meneruskan request `/api` ke backend lokal port 3001. Production h
 
 - [Security baseline](docs/SECURITY.md)
 - [Authentication API contract](docs/API_AUTH.md)
+- [Neon production-main RLS smoke-test report](docs/RLS_TEST_REPORT.md)
 
 ## Authentication
 

@@ -2,7 +2,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.2
+- Versi: 1.3
 - Baseline: 23 Desember 2026
 - Status sesi terakhir: F0 baseline CI PASS; F1 role-aware login/dashboard shell tersedia; F2 migration 002 dan RLS aktif di Neon production main; F3 authentication foundation tersedia tetapi API authorization/UAT belum selesai. MVP belum siap produksi.
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
@@ -513,7 +513,8 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | EV-001 | F0/F1/F3 | CI run | [#10](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51346948752) — SHA `e64ee4b82a0568902a475f9de2e9fa88391fa0c4` | PASS |
 | EV-101 | F1 | UI screenshots desktop/mobile | TBD | TODO |
 | EV-201 | F2 | [ERD](ERD.md), migration 001 applied; 12 tables verified | `database/migrations/001_initial_lms_schema.sql`; Neon project `orange-sea-38609437` / `main` | DONE |
-| EV-301 | F2/F3 | Migration 002 RLS + session schema; 24 policies; runtime no-context access check | Neon production `main`; `docs/SECURITY.md`; CI #10 | APPLIED / BASELINE VERIFIED |
+| EV-301 | F2/F3 | Migration 002 RLS + session schema; 24 policies; runtime no-context access check | Neon production `main`; `docs/SECURITY.md`; CI #15 | APPLIED / BASELINE VERIFIED |
+| EV-302 | F3 | Runtime-role RLS smoke test: student/teacher/admin boundaries; trusted system write; cleanup 0 fixtures | [RLS test report](RLS_TEST_REPORT.md); Neon `main` | PASS |
 | EV-401 | F4 | LMS workflow UAT | TBD | TODO |
 | EV-501 | F5 | H5P package/player/event proof | TBD | TODO |
 | EV-601 | F6 | Security + UAT report | TBD | TODO |
@@ -529,9 +530,9 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Repository | DONE | Public, branch main, permission push terverifikasi; README dan roadmap sudah ter-commit |
 | Frontend | IN PROGRESS | Login screen dan role-aware Admin/Tutor/Siswa dashboard shell; live data CRUD dan manual UX validation belum selesai |
 | Backend | IN PROGRESS | Login/me/logout, scrypt, hashed sessions, Helmet/rate limit, RLS context helper; CRUD API dan authorization integration tests belum selesai |
-| NeonDB | RLS BASELINE APPLIED | Project `orange-sea-38609437`; satu branch `main`; 13 tables; 11 user-owned tables RLS enabled; 24 policies; zero users/classes/subjects/materials |
+| NeonDB | RLS SMOKE TEST PASS | Project `orange-sea-38609437`; satu branch `main`; 13 tables; 11 user-owned tables RLS enabled; 24 policies; student/teacher/admin isolation tested; all temporary fixtures cleaned |
 | Lumi/H5P | NOT STARTED | Mulai dari compatibility spike kecil |
-| CI | PASS | CI #10 pada SHA `e64ee4b82a0568902a475f9de2e9fa88391fa0c4`: install, typecheck, tests, build PASS |
+| CI | PASS | CI #15 pada SHA `e64ee4b82a0568902a475f9de2e9fa88391fa0c4`: install, typecheck, tests, build PASS; docs-only commits trigger subsequent validation |
 | Production hosting | DEFERRED | Pilih setelah MVP siap |
 | Domain | DEFERRED | Hubungkan saat production release |
 
@@ -553,6 +554,7 @@ Tambahkan entri terbaru di bagian atas setiap sesi.
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.3 | 2026-12-23 | Runtime-role RLS smoke test evidence and fixture cleanup verified; roadmap status updated | 
 | 1.2 | 2026-12-23 | Wave 1 auth UX, session security, Neon migration 002/RLS evidence, security/API docs, CI status | 
 | 1.1 | 2026-12-23 | Main-only branch policy, Neon production project/schema baseline, CI evidence, status fase diperbarui | 
 | 1.0 | 2026-12-23 | Baseline roadmap F0–F9, checklist subfase, parallel waves, DoD, evidence register |
@@ -604,3 +606,15 @@ Setiap sesi development wajib membaca dan mematuhi Bagian 0.0. Ketidakpatuhan te
 - Data counts remain users=0, classes=0, subjects=0, materials=0. No real student data has been added.
 - Security/API docs: `docs/SECURITY.md`, `docs/API_AUTH.md`.
 - Outstanding: secure admin bootstrap, full CRUD APIs, CSRF/Origin protection, DB integration fixtures for cross-role/class negative tests, H5P validation, manual desktop/tablet/mobile UX.
+
+
+### 12.3 RLS smoke-test evidence — production main
+
+- Test report: [docs/RLS_TEST_REPORT.md](RLS_TEST_REPORT.md).
+- All RLS assertions ran using the actual `les_cadas_runtime` login role on the existing Neon production `main` branch.
+- Student A: 1 user, 1 class, 1 published material, 1 enrollment visible.
+- Teacher A: self + enrolled student, 1 assigned class, 2 materials (published + draft), 1 enrollment visible.
+- Admin: all 5 synthetic users, 2 classes, 3 materials, 2 enrollments visible.
+- Trusted `system` context inserted a test attempt and progress row; Teacher A could see its class result; Teacher B and Student B could not.
+- Cleanup verification returned 0 synthetic users, classes, subjects, attempts, and progress rows. No fixture remains.
+- This is a focused RLS smoke test only; API CRUD, CSRF, admin bootstrap, and complete negative test coverage remain open.
