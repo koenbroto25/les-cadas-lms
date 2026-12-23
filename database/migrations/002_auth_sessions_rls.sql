@@ -35,6 +35,7 @@ AS $
   WHERE lower(u.email) = lower(p_email) AND u.is_active = true
   LIMIT 1
 $;
+REVOKE ALL ON FUNCTION app_auth_lookup_user(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app_auth_lookup_user(text) TO les_cadas_runtime;
 
 ALTER TABLE app_users ENABLE ROW LEVEL SECURITY;
