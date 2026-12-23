@@ -2,9 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.13
-- Status sesi terakhir: Wave 2 automated acceptance advanced: H5P Standalone 3.8.2 browser playback and xAPI forwarding passed for both self-authored fixtures; ephemeral PostgreSQL integration passed for Admin/Tutor/Student API flows, RLS role posture, xAPI persistence, and duplicate idempotency. CI #69 SUCCESS on implementation SHA 8b9eeb214936001b74677dc606d8bee70fd9fd37. Wave 2 remains IN PROGRESS / NOT COMPLETE: manual UX/UAT, Lumi export compatibility, secure H5P upload/storage, Neon production runtime smoke test, first Admin bootstrap, and approved hosting/deployment remain open. No production data or migration changes were made in this execution.\n
-- Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
+- Versi: 1.14
+- Status sesi terakhir: Wave 2 automated acceptance now includes five passing Playwright browser smoke tests (two H5P fixture playback/xAPI flows plus Admin, Tutor, Student workspace navigation), 19 passing backend tests including ephemeral PostgreSQL integration, typecheck and production build. CI #75 SUCCESS on exact code SHA 8701f8f142871c7a349897cdabeb3dd0af6ea193. Wave 2 remains IN PROGRESS / NOT COMPLETE: manual UX/UAT, Lumi export compatibility, secure H5P upload/storage, Neon production runtime smoke test, first Admin bootstrap, and approved hosting/deployment remain open. CI now checks out the triggering commit SHA rather than a moving main ref. No production data or migration changes were made.\n- Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
 
 ## 0. Aturan pengelolaan
 
@@ -804,3 +803,17 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Updated acceptance matrix: `docs/WAVE2_ACCEPTANCE_EVIDENCE.md`; H5P runtime note: `docs/H5P_COMPATIBILITY_SPIKE.md`; endpoint/security test note: `docs/API_AUTH.md`.
 - Remaining gates: manual Admin/Tutor/Student UX/UAT across desktop/tablet/mobile; Lumi export compatibility; secure H5P upload/storage; Neon production runtime smoke test; first Admin bootstrap; production hosting and deployment approval; CI on the final documentation SHA.
 - No branch was created. No Neon production test data, new production migration, first Admin bootstrap, or deployment was performed.
+
+
+### 12.15 Wave 2 — role workspace browser smoke and exact-SHA CI closure
+
+**Status: AUTOMATED GATES PASS / WAVE 2 NOT COMPLETE.**
+
+- Commit `eed57fa1cb6e0f0ac069e4b997f59cb462eddfa9` added Playwright browser smoke coverage for Admin, Tutor, and Student workspaces. The role-workspace tests use mocked API responses to verify navigation and visible screens; they are not a substitute for live DB-backed UAT.
+- The first run on documentation SHA `ebccbe0c5fde2add9f30da88b737a296cc35bb39` failed because the Admin test used a non-unique heading locator for “Mata pelajaran”. H5P playback assets all returned HTTP 200; the failure was a strict locator ambiguity.
+- Commit `8701f8f142871c7a349897cdabeb3dd0af6ea193` changed the heading locator to exact matching and changed CI checkout from moving `main` to the triggering `github.sha`, ensuring each run tests its own commit.
+- CI #75 SUCCESS on exact code SHA `8701f8f142871c7a349897cdabeb3dd0af6ea193`: five Playwright tests passed (two H5P fixture playback/xAPI tests and three role-workspace smoke tests); 19 backend tests passed, including PostgreSQL integration; fixture validation, dependency install, Chromium, typecheck, and production build passed.
+- The browser workspace smoke tests use mocked API data. The separate PostgreSQL integration test covers Admin/Tutor/Student API workflows, enrollment and assignment boundaries, H5P xAPI persistence, duplicate idempotency, and RLS runtime role posture in ephemeral CI PostgreSQL 16.
+- Evidence matrix: `docs/WAVE2_ACCEPTANCE_EVIDENCE.md`; H5P compatibility record: `docs/H5P_COMPATIBILITY_SPIKE.md`; API/security integration record: `docs/API_AUTH.md`.
+- Remaining gates: manual UX/UAT with real sessions and desktop/tablet/mobile review; Lumi Desktop export compatibility; secure H5P upload/storage; Neon production runtime smoke test; first Admin bootstrap; hosting/deployment approval; final CI on the final documentation SHA.
+- No new branch, Neon production test data, production migration, first Admin bootstrap, or deployment was created/performed.
