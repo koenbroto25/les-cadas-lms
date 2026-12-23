@@ -3,7 +3,7 @@
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
 - Versi: 1.26
-- Status sesi terakhir: CI #106 SUCCESS pada exact SHA `66f61d98eb4e2976b331e12d888e794e5fc43f14`. CI #106 mencakup Tutor material lifecycle, Admin assignment/enrollment lifecycle, runtime config, satu perintah local startup, H5P browser, PostgreSQL integration, dan production build. Wave 2 tetap IN PROGRESS; H5P private package lifecycle, full route authorization audit, self-service password recovery, backup/restore, dan owner review/deployment masih terbuka/terkendali.
+- Status sesi terakhir: CI #107 SUCCESS pada exact documentation SHA `bb4919339cd9797d955b858e37af590b71ab1a75`; latest code-bearing CI #106 SUCCESS pada exact SHA `66f61d98eb4e2976b331e12d888e794e5fc43f14`. CI #106 mencakup Tutor material lifecycle, Admin assignment/enrollment lifecycle, runtime config, satu perintah local startup, H5P browser, PostgreSQL integration, dan production build. Wave 2 tetap IN PROGRESS; H5P private package lifecycle, full route authorization audit, self-service password recovery, backup/restore, dan owner review/deployment masih terbuka/terkendali.
 
 ## 0. Aturan pengelolaan
 
