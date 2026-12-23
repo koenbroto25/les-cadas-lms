@@ -2,7 +2,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.3
+- Versi: 1.4
 - Baseline: 23 Desember 2026
 - Status sesi terakhir: F0 baseline CI PASS; F1 role-aware login/dashboard shell tersedia; F2 migration 002 dan RLS aktif di Neon production main; F3 authentication foundation tersedia tetapi API authorization/UAT belum selesai. MVP belum siap produksi.
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
@@ -510,7 +510,7 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Evidence ID | Fase/task | Bukti | Commit SHA / URL | Status |
 |---|---|---|---|---|
 | EV-000 | F0 | Repository baseline | `main`; public; push/admin verified | DONE |
-| EV-001 | F0/F1/F3 | CI run | [#10](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51346948752) — SHA `e64ee4b82a0568902a475f9de2e9fa88391fa0c4` | PASS |
+| EV-001 | F0–F3 | Final CI run | [#19](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51348018713) — SHA `bdc8ec28f48429719a109221dacc8bc70c0f61ae` | PASS |
 | EV-101 | F1 | UI screenshots desktop/mobile | TBD | TODO |
 | EV-201 | F2 | [ERD](ERD.md), migration 001 applied; 12 tables verified | `database/migrations/001_initial_lms_schema.sql`; Neon project `orange-sea-38609437` / `main` | DONE |
 | EV-301 | F2/F3 | Migration 002 RLS + session schema; 24 policies; runtime no-context access check | Neon production `main`; `docs/SECURITY.md`; CI #15 | APPLIED / BASELINE VERIFIED |
@@ -532,7 +532,7 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Backend | IN PROGRESS | Login/me/logout, scrypt, hashed sessions, Helmet/rate limit, RLS context helper; CRUD API dan authorization integration tests belum selesai |
 | NeonDB | RLS SMOKE TEST PASS | Project `orange-sea-38609437`; satu branch `main`; 13 tables; 11 user-owned tables RLS enabled; 24 policies; student/teacher/admin isolation tested; all temporary fixtures cleaned |
 | Lumi/H5P | NOT STARTED | Mulai dari compatibility spike kecil |
-| CI | PASS | CI #15 pada SHA `e64ee4b82a0568902a475f9de2e9fa88391fa0c4`: install, typecheck, tests, build PASS; docs-only commits trigger subsequent validation |
+| CI | PASS | CI #19 pada SHA `bdc8ec28f48429719a109221dacc8bc70c0f61ae`: install, typecheck, tests, production build PASS |
 | Production hosting | DEFERRED | Pilih setelah MVP siap |
 | Domain | DEFERRED | Hubungkan saat production release |
 
@@ -554,6 +554,7 @@ Tambahkan entri terbaru di bagian atas setiap sesi.
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.4 | 2026-12-23 | Final CI #19 PASS on latest main; production-main RLS smoke-test evidence and fixture cleanup; next parallel wave recorded | 
 | 1.3 | 2026-12-23 | Runtime-role RLS smoke test evidence and fixture cleanup verified; roadmap status updated | 
 | 1.2 | 2026-12-23 | Wave 1 auth UX, session security, Neon migration 002/RLS evidence, security/API docs, CI status | 
 | 1.1 | 2026-12-23 | Main-only branch policy, Neon production project/schema baseline, CI evidence, status fase diperbarui | 
@@ -618,3 +619,24 @@ Setiap sesi development wajib membaca dan mematuhi Bagian 0.0. Ketidakpatuhan te
 - Trusted `system` context inserted a test attempt and progress row; Teacher A could see its class result; Teacher B and Student B could not.
 - Cleanup verification returned 0 synthetic users, classes, subjects, attempts, and progress rows. No fixture remains.
 - This is a focused RLS smoke test only; API CRUD, CSRF, admin bootstrap, and complete negative test coverage remain open.
+
+
+### 12.4 Next parallel execution plan — proposed
+
+| Workstream | Next tasks | Dependencies / gate |
+|---|---|---|
+| W-A UX | Finish reusable form/table/modal/feedback components; Admin user/class screens; Teacher class/material screens; Student class/material/progress screens; responsive manual review | API contract can be mocked temporarily; mark all mock data clearly |
+| W-B Auth/API | Secure first-admin provisioning CLI; CSRF/Origin guard; session integration tests; Admin user CRUD and class CRUD; validation/error contracts | Migration 002 and runtime role are ready; never accept role/user ID from browser payload |
+| W-C DB/RLS | Extend negative tests for every role and operation; audit event writer; class-subject and enrollment service contracts; seed catalogue design | Use existing Neon production `main` only; synthetic fixtures must be cleaned and counts verified |
+| W-D H5P | Lumi package sample; runtime/player compatibility research; event contract and package validation design | Can proceed independently; do not publish real student content |
+| W-E Quality | Add lockfile and switch CI to `npm ci`; secret/dependency audit; auth/API tests; build artifact checks | Keep all workflow triggers on `main`; no branches |
+| W-F Docs/release | Update API/ERD/security docs; compare low-cost Node.js hosts without deploying; record operational constraints | Hosting decision remains deferred until MVP/UAT |
+
+Execution order:
+1. W-A, W-B, W-C, W-D, W-E, W-F begin in parallel on independent files.
+2. Integrate authentication + first-admin bootstrap before any account CRUD UAT.
+3. Integrate Admin CRUD, then Teacher and Student workflows against the same API contract.
+4. Integrate H5P after package storage and event contract are agreed.
+5. Run full CI on the final `main` SHA, repeat failed checks after fixes, and update this roadmap at the end.
+
+No branch or temporary Neon environment may be created for any item in this plan.
