@@ -34,14 +34,13 @@ QUIZ_JS = r"""(function (H5P) {
       var correct = Boolean((self.params.answers || [])[Number(selected)].correct);
       var score = correct ? 1 : 0;
       $feedback.text(correct ? 'Correct' : 'Try again');
-      var statement = {
-        id: (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : String(Date.now()) + '-' + String(Math.random()),
-        actor: { objectType: 'Agent', account: { homePage: 'https://lescadas.net', name: 'authenticated-session' } },
-        verb: { id: 'http://adlnet.gov/expapi/verbs/answered', display: { 'en-US': 'answered' } },
-        object: { id: 'urn:les-cadas:h5p:' + contentId, objectType: 'Activity' },
-        result: { score: { scaled: score, raw: score, min: 0, max: 1 }, success: correct, completion: true }
-      };
-      self.trigger('xAPI', { data: { statement: statement } });
+      self.triggerXAPI('answered', {
+        result: {
+          score: { scaled: score, raw: score, min: 0, max: 1 },
+          success: correct,
+          completion: true
+        }
+      });
       self.trigger('lesCadasResult', { score: score, maxScore: 1, success: correct, completion: true });
     });
     this.$container.append($submit).append($feedback);
