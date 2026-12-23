@@ -114,11 +114,21 @@ def write_package(output: Path, definition: dict) -> Path:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--extract-to", type=Path, default=None)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
+    if args.extract_to:
+        args.extract_to.mkdir(parents=True, exist_ok=True)
     for definition in QUIZZES:
-        path = write_package(args.output, definition)
-        print(f"BUILT {path.name} ({path.stat().st_size} bytes)")
+        package = write_package(args.output, definition)
+        print(f"BUILT {package.name} ({package.stat().st_size} bytes)")
+        if args.extract_to:
+            folder = "sd-mathematics" if definition["filename"].startswith("sd-") else "smp-english"
+            destination = args.extract_to / folder
+            destination.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(package) as archive:
+                archive.extractall(destination)
+            print(f"EXTRACTED {folder}")
 
 
 if __name__ == "__main__":

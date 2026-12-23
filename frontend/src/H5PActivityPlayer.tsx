@@ -1,0 +1,72 @@
+import { useEffect, useRef, useState } from 'react';
+import { H5P } from 'h5p-standalone';
+
+type Dispatcher = { on: (name: string, callback: (event: unknown) => void) => void; off?: (name: string, callback: (event: unknown) => void) => void };
+type H5PWindow = Window & { H5P?: { externalDispatcher?: Dispatcher } };
+const FIXTURES = new Set(['sd-mathematics', 'smp-english']);
+
+export default function H5PActivityPlayer({ materialId, fixtureKey, onRecorded }: {
+  materialId: string; fixtureKey: string; onRecorded: () => void;
+}) {
+  const target = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState('Memuat aktivitas...');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let disposed = false;
+    let dispatcher: Dispatcher | undefined;
+    let listener: ((event: unknown) => void) | undefined;
+    let submitting = false;
+    if (!FIXTURES.has(fixtureKey) || !target.current) {
+      setError('Paket aktivitas belum tersedia atau belum disetujui.'); setStatus('');
+      return;
+    }
+    const submitEvent = async (statement: unknown) => {
+      if (submitting || disposed) return;
+      submitting = true;
+      try {
+        const response = await fetch('/api/student/materials/' + encodeURIComponent(materialId) + '/xapi', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ statement }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error ?? 'Hasil aktivitas gagal disimpan.');
+        if (!disposed) { setStatus(data.status === 'duplicate' ? 'Hasil sudah tercatat.' : 'Hasil belajar tersimpan.'); onRecorded(); }
+      } catch (cause) {
+        if (!disposed) setError(cause instanceof Error ? cause.message : 'Hasil aktivitas gagal disimpan.');
+      } finally { submitting = false; }
+    };
+    void (async () => {
+      try {
+        await new H5P(target.current!, {
+          id: materialId, h5pJsonPath: '/h5p-fixtures/' + fixtureKey,
+          frameJs: '/h5p-player/frame.bundle.js', frameCss: '/h5p-player/styles/h5p.css',
+          frame: true, icon: false, reportingIsEnabled: true,
+          xAPIObjectIRI: 'urn:les-cadas:h5p:' + materialId,
+        });
+        if (disposed) return;
+        dispatcher = (window as H5PWindow).H5P?.externalDispatcher;
+        if (!dispatcher) throw new Error('Runtime tidak menyediakan xAPI event dispatcher.');
+        listener = event => {
+          const envelope = event as { data?: { statement?: unknown }; statement?: unknown };
+          const statement = envelope?.data?.statement ?? envelope?.statement;
+          const candidate = statement as { verb?: { id?: string } } | undefined;
+          if (candidate?.verb?.id === 'http://adlnet.gov/expapi/verbs/answered') void submitEvent(statement);
+        };
+        dispatcher.on('xAPI', listener);
+        setStatus('Pilih jawaban dan kirim untuk menyimpan hasil.');
+      } catch (cause) {
+        if (!disposed) { setStatus(''); setError(cause instanceof Error ? cause.message : 'Player H5P tidak dapat dimuat.'); }
+      }
+    })();
+    return () => {
+      disposed = true;
+      if (dispatcher && listener) dispatcher.off?.('xAPI', listener);
+      target.current?.replaceChildren();
+    };
+  }, [materialId, fixtureKey, onRecorded]);
+  return <article className="h5p-activity">
+    <div className="h5p-player-status" aria-live="polite">{status}</div>
+    {error && <p className="management-alert error" role="alert">{error}</p>}
+    <div ref={target} className="h5p-player-container" />
+  </article>;
+}
