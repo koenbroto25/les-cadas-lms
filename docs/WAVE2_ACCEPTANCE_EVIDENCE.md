@@ -2,8 +2,8 @@
 
 **Overall status: IN PROGRESS / NOT COMPLETE.** Automated Wave 2 acceptance gates are passing; manual UX/UAT and production-readiness gates remain open.
 
-**Latest code HEAD:** `8701f8f142871c7a349897cdabeb3dd0af6ea193` (branch `main`).
-**CI #75:** SUCCESS — [workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51373305473), exact code SHA above.
+**Latest verified baseline before this responsive-test update:** `25f6a176add34235d4627376826a7eb3045d7eff` (branch `main`).
+**CI #81:** SUCCESS — [workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51374268369), exact SHA `25f6a176add34235d4627376826a7eb3045d7eff`. CI #81 ran all workflow steps successfully, including fixture validation, dependency install, Chromium, typecheck, five browser tests, 19 backend tests including PostgreSQL integration, and production build. A new responsive viewport matrix is added in the next commit and requires its own exact-SHA CI run.
 **CI scope:** 5 Playwright browser tests passed; 19 backend tests passed; fixture validation, typecheck, and production build passed.
 **Environment boundary:** PostgreSQL integration tests ran against ephemeral GitHub Actions PostgreSQL 16 with synthetic `.invalid` accounts. No Neon production test data, production migration, first Admin bootstrap, or deployment was performed.
 
@@ -28,7 +28,7 @@
 | Enrollment/publication authorization | PASS — automated integration | Outsider Student cannot submit for a non-enrolled material; publication/enrollment constraints enforced. |
 | Runtime database role hardening | PASS — ephemeral PostgreSQL | CI verifies `les_cadas_runtime` is neither superuser nor BYPASSRLS and tests access in transaction-scoped RLS context. |
 | Typecheck, tests, production build | PASS | CI #75 completed all workflow steps successfully on code SHA `8701f8f142871c7a349897cdabeb3dd0af6ea193`. |
-| Manual UX/UAT Admin, Tutor, Student | NOT VERIFIED | Desktop/tablet/mobile review, real sessions, keyboard/accessibility review, screenshots, and human acceptance remain required. |
+| Automated responsive viewport smoke (Admin/Tutor/Student at mobile/tablet/desktop) | IN NEXT CI | New 9-test matrix checks role screens and page-level horizontal overflow at 375px, 768px, and 1440px; exact-SHA CI must pass. This is not human UAT. |\n| Manual UX/UAT Admin, Tutor, Student | NOT VERIFIED | Desktop/tablet/mobile review with real sessions, keyboard/accessibility review, screenshots, and human acceptance remain required. |
 | Lumi Desktop export compatibility | NOT VERIFIED | Fixtures are original LES CADAS test packages, not Lumi exports or third-party content types. |
 | Secure H5P upload/storage and package authorization | NOT ENABLED | Upload/storage remains disabled pending storage and package security implementation. |
 | Neon production runtime smoke test | NOT RUN | No production student records or test events were written. |
@@ -59,3 +59,11 @@
 - CI #79 SUCCESS on documentation SHA `aed2de53e5d44ee05103c889a19e8fb638314250`.
 - All workflow steps passed: H5P fixture validation, dependency install, Playwright Chromium, typecheck, five browser tests, 19 backend tests including PostgreSQL integration, and production build.
 - The roadmap/evidence correction that records this result triggers a new CI run on its own resulting SHA; the final session report records that exact result.
+
+
+## Exact-SHA baseline refresh — 24 December 2026
+
+- CI #81 SUCCESS on exact SHA `25f6a176add34235d4627376826a7eb3045d7eff`.
+- The run completed the H5P archive validation, workspace install, Chromium setup, typecheck, H5P browser playback/xAPI tests, backend suite (19 tests including ephemeral PostgreSQL integration), and production build.
+- This evidence is deliberately scoped: it does not prove real Lumi Desktop export compatibility, live production Neon behavior, durable private package storage, real-account UAT, first Admin bootstrap, or a production deployment.
+- Added a responsive browser smoke matrix for Admin/Tutor/Student at 375px, 768px, and 1440px. It asserts the relevant workspace is visible and the page has no horizontal overflow. The new matrix must be accepted only after CI passes on the exact commit containing it.

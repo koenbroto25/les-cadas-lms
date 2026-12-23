@@ -1,0 +1,81 @@
+# Wave 2 external acceptance runbook
+
+**Purpose:** close the remaining Wave 2 gates with reproducible evidence. A green CI run alone does not complete Wave 2.
+
+## 1. Responsive browser matrix
+
+- [x] Add Playwright checks for Admin, Tutor, and Student at 375×812, 768×1024, and 1440×900.
+- [ ] Require the exact-SHA CI run containing these nine cases to pass.
+- [ ] Human review of screenshots at all three viewports; inspect keyboard focus, tab order, labels, contrast, table overflow, and touch target usability.
+- Evidence: CI run URL + screenshots + reviewer/date + issue list.
+
+## 2. Real Lumi Desktop export compatibility
+
+Required input: at least one genuine package exported by the currently supported Lumi Desktop version, plus its intended content type(s). Do not fabricate a Lumi package or claim compatibility based on repository fixtures.
+
+- [ ] Record Lumi Desktop version, export date, package title, language, main library, all preloaded dependencies and versions.
+- [ ] Run the archive validator and record checksum, file count, uncompressed size, and dependency closure.
+- [ ] Load the exact package in the pinned H5P Standalone runtime in a browser.
+- [ ] Exercise supported interactions and observe the actual xAPI events.
+- [ ] Verify event authorization, server-derived learner identity, persistence, retry/idempotency, and progress projection against the integration environment.
+- [ ] Record unsupported libraries/content types and reject them explicitly at upload time.
+- Evidence: package SHA-256, sanitized manifest/dependency report, browser test output, xAPI assertion, and compatibility decision. Never commit private/student content.
+
+## 3. Durable private H5P package storage
+
+Current state: upload is intentionally disabled. The database has an `h5p_packages` metadata table, but a production storage provider and durable private object store are not configured.
+
+- [ ] Select an object-storage provider and region; confirm data residency, retention, backup, encryption, and cost.
+- [ ] Configure backend-only credentials in the runtime secret store; never expose them to Vite/browser variables.
+- [ ] Implement private object write/read/delete, checksum verification, immutable version keys, and orphan cleanup.
+- [ ] Integrate authenticated Admin/Tutor upload with strict size/file-count/compression-ratio limits and full archive validation before storage.
+- [ ] Enforce class assignment and material publication/enrollment authorization before package delivery.
+- [ ] Serve package assets through short-lived authorized delivery or an authenticated same-origin route; bucket must not be public.
+- [ ] Add integration tests for malformed archives, unauthorized uploader, cross-class access, package replacement/versioning, checksum mismatch, object-store outage, and cleanup.
+- [ ] Verify a full upload → private storage → authorized playback → xAPI persistence round trip.
+- Evidence: provider configuration review (secrets redacted), object ACL proof, package checksum round-trip, integration test report, and access-denial tests.
+
+**Safety gate:** do not enable H5P upload or accept student packages until every storage/security test above passes. Local filesystem storage is not accepted as production persistence unless the selected host explicitly guarantees durable private volumes and backup.
+
+## 4. Neon production runtime smoke
+
+- [ ] Confirm the target is LES CADAS project `orange-sea-38609437`, database `les_cadas_lms`, existing branch `main` only.
+- [ ] Confirm runtime secret points to the least-privilege runtime role; never print credentials.
+- [ ] Run read-only health/readiness and schema/version checks first.
+- [ ] Use only an explicitly approved synthetic account or existing authorized test account; never create real student records as test fixtures.
+- [ ] Exercise login, `/api/auth/me`, logout, and role-scoped read-only Admin/Tutor/Student queries.
+- [ ] If a write test is explicitly approved, use a clearly tagged synthetic record in a transaction with verified cleanup; otherwise mark persistence write smoke as NOT RUN.
+- [ ] Confirm logs contain no password, session token, DATABASE_URL, or student PII.
+- Evidence: timestamp, target project/database/branch (no connection string), endpoint statuses, role checks, and cleanup counts.
+
+## 5. First Admin bootstrap
+
+- [ ] Confirm the intended Admin's name and email with the owner through a secure channel.
+- [ ] Obtain explicit one-time approval to create the first production Admin.
+- [ ] Verify no Admin exists and confirm the database target is the existing production `main`.
+- [ ] Run the existing guarded `npm run provision:first-admin --workspace backend` with privileged one-time environment variables and `--confirm-production` guard; do not pass secrets in chat or commit them.
+- [ ] Verify login and role via `/api/auth/me`; remove bootstrap environment variables immediately.
+- Evidence: redacted command audit, successful login check, no secret values.
+
+## 6. Hosting readiness and deployment
+
+- [ ] Select a Node.js 22 host after comparing always-on behavior, memory, logs, secrets, HTTPS, same-origin routing, backup, and monthly cost.
+- [ ] Provision a non-production deployment only after explicit approval; confirm the host does not require a forbidden extra Neon branch.
+- [ ] Configure backend-only DATABASE_URL and storage credentials in host secret manager.
+- [ ] Verify build/start, health/readiness, HTTPS Origin guard, cookie Secure behavior, and Neon connectivity.
+- [ ] Run the role workflow smoke and H5P package round trip against the candidate host.
+- [ ] Obtain explicit production deployment approval before publishing or changing DNS.
+- Evidence: host/service identifiers, configuration checklist with secrets redacted, smoke results, rollback plan, and approval record.
+
+## 7. Wave 2 completion rule
+
+Wave 2 is **100% PASS** only when:
+1. Exact-SHA CI is green, including all responsive browser cases.
+2. Human UAT is signed off for all three roles at desktop/tablet/mobile.
+3. At least one genuine Lumi Desktop export is verified end-to-end; unsupported content types are documented.
+4. Private durable H5P storage passes authorization, checksum, and lifecycle tests.
+5. Neon production runtime smoke passes without exposing credentials or using unsanctioned production writes.
+6. First Admin bootstrap is completed and login verified, if this is the first live launch.
+7. Hosting and deployment readiness are approved and smoke-tested.
+
+If any external prerequisite is unavailable, keep the gate BLOCKED/NOT RUN. Do not convert missing evidence into PASS.

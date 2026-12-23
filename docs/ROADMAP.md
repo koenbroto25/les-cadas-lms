@@ -2,8 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.15
-- Status sesi terakhir: Wave 2 automated gates passed: five Playwright browser tests (two H5P playback/xAPI plus three Admin/Tutor/Student workspace smoke tests), 19 backend tests including ephemeral PostgreSQL integration, typecheck, fixture validation, and production build. CI #75 SUCCESS on code SHA 8701f8f142871c7a349897cdabeb3dd0af6ea193; CI #79 SUCCESS on documentation SHA aed2de53e5d44ee05103c889a19e8fb638314250. Current remaining gates: manual UX/UAT, Lumi export compatibility, secure H5P upload/storage, Neon production runtime smoke test, first Admin bootstrap, and approved hosting/deployment. No production data or migration changes were made.\n
+- Versi: 1.16
+- Status sesi terakhir: Wave 2 automated gates passed: five Playwright browser tests (two H5P playback/xAPI plus three Admin/Tutor/Student workspace smoke tests), 19 backend tests including ephemeral PostgreSQL integration, typecheck, fixture validation, and production build. CI #81 SUCCESS on exact SHA 25f6a176add34235d4627376826a7eb3045d7eff. A responsive viewport smoke matrix (Admin/Tutor/Student × mobile/tablet/desktop) is added in the current update and awaits exact-SHA CI. Current remaining gates: manual UX/UAT, Lumi export compatibility, secure H5P upload/storage, Neon production runtime smoke test, first Admin bootstrap, and approved hosting/deployment. No production data or migration changes were made.\n
 ## 0. Aturan pengelolaan
 
 ### 0.0 ATURAN MUTLAK BRANCH DAN PRODUCTION — WAJIB DIBACA SETIAP SESI
@@ -825,3 +825,16 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Branch audit terakhir tetap hanya `main`. CI workflow menggunakan triggering `github.sha` agar setiap run menguji commit pemicunya, bukan branch head yang dapat bergerak.
 - Wave 2 tetap belum dinyatakan selesai karena manual UAT, Lumi export compatibility, secure H5P upload/storage, Neon production runtime smoke test, first Admin bootstrap, dan hosting/deployment belum dilakukan.
 - Tidak ada branch tambahan, Neon production test data, production migration, bootstrap Admin, atau deployment.
+
+
+### 12.17 Wave 2 — responsive browser matrix and external acceptance closure plan
+
+**Baseline verified before this commit:** CI #81 SUCCESS on `25f6a176add34235d4627376826a7eb3045d7eff`. The present commit adds nine responsive Playwright checks; do not mark this subtask PASS until CI completes successfully on this exact resulting SHA.
+
+- Added responsive browser smoke tests for Admin, Tutor, and Student workspaces at mobile 375×812, tablet 768×1024, and desktop 1440×900.
+- Each case logs in through the existing mocked API harness, opens a role-specific workspace, verifies the screen is visible, and checks for page-level horizontal overflow.
+- These tests are automated layout smoke checks only. They do not replace real-account manual UAT, keyboard/screen-reader review, or screenshot-based human acceptance.
+- Updated `docs/WAVE2_ACCEPTANCE_EVIDENCE.md` to correct the stale HEAD/CI baseline and to distinguish CI #81 evidence from the new pending matrix.
+- Added `docs/WAVE2_EXTERNAL_ACCEPTANCE_RUNBOOK.md` to make the remaining non-CI gates executable and evidence-based.
+- Still external/blocked: actual Lumi Desktop-export package(s) must be supplied for compatibility verification; durable private object storage needs a selected provider and credentials; Neon runtime smoke requires authorized production connection access and a maintenance window; first Admin provisioning requires confirmed account details and explicit one-time production approval; manual UAT requires a human reviewer; hosting selection and deployment require explicit approval.
+- No Neon production write, schema migration, first Admin provisioning, hosting selection, deployment, or branch creation was performed.

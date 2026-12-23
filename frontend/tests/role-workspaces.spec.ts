@@ -100,3 +100,41 @@ test('Student workspace exposes enrolled classes, published materials and own pr
   await page.getByRole('button', { name: 'Progres' }).click();
   await expect(page.getByText('completed · 1 percobaan · nilai terbaik 1')).toBeVisible();
 });
+
+
+// Responsive role-workspace smoke matrix. These are browser-layout checks with mocked API data,
+// not human UAT or proof against the production hosting/database environment.
+const responsiveViewports = [
+  { name: 'mobile', width: 375, height: 812 },
+  { name: 'tablet', width: 768, height: 1024 },
+  { name: 'desktop', width: 1440, height: 900 },
+] as const;
+
+for (const viewport of responsiveViewports) {
+  test(`Admin workspace has no page-level horizontal overflow at ${viewport.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await mockApi(page, 'admin');
+    await page.getByRole('button', { name: 'Pengguna' }).click();
+    await expect(page.getByRole('heading', { name: 'Pengelolaan pengguna' })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    expect(overflow, `page overflows at ${viewport.width}px`).toBe(false);
+  });
+
+  test(`Tutor workspace has no page-level horizontal overflow at ${viewport.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await mockApi(page, 'teacher');
+    await page.getByRole('button', { name: 'Daftar siswa' }).click();
+    await expect(page.getByRole('heading', { name: 'Daftar siswa' })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    expect(overflow, `page overflows at ${viewport.width}px`).toBe(false);
+  });
+
+  test(`Student workspace has no page-level horizontal overflow at ${viewport.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await mockApi(page, 'student');
+    await page.getByRole('button', { name: 'Materi belajar' }).click();
+    await expect(page.getByText('Materi untuk siswa')).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    expect(overflow, `page overflows at ${viewport.width}px`).toBe(false);
+  });
+}

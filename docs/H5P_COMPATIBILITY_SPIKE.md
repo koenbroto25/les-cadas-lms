@@ -101,3 +101,11 @@ Selected runtime: h5p-standalone 3.8.2 (pinned in frontend/package.json). A Reac
 - The role workspace smoke tests use mocked API responses. They verify the UI screens/navigation, not full live-session UAT or Neon connectivity.
 - Backend test suite: 19/19 PASS, including the ephemeral PostgreSQL persistence/idempotency integration test.
 - The CI workflow now checks out `${{ github.sha }}` (triggering commit) so the run is tied to the SHA that caused it, not a potentially moving `main` head.
+
+
+## Current acceptance boundary — CI #81 and follow-on responsive matrix
+
+- CI #81 SUCCESS on exact SHA `25f6a176add34235d4627376826a7eb3045d7eff`; the five existing browser tests, 19 backend tests including ephemeral PostgreSQL integration, typecheck, fixture validation, and production build passed.
+- A follow-on nine-case responsive matrix has been added for the Admin, Tutor, and Student workspaces at mobile, tablet, and desktop viewport widths. Its status is pending until the CI run for its exact commit completes successfully.
+- Lumi Desktop compatibility remains unverified until an actual exported `.h5p` package and its content-type/library dependencies are tested. The self-authored fixture is not a substitute.
+- Durable private package storage remains disabled. Do not use local ephemeral application disk as a production substitute; choose a private object-storage provider, define credentials/retention/authorization, and verify checksum round-trip before enabling upload.
