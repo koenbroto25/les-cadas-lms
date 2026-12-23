@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { checkDatabase } from './db';
 import { authRouter } from './auth';
+import { adminRouter } from './admin';
 import { sameOriginMutationGuard } from './origin-guard';
 
 export const app = express();
@@ -28,6 +29,7 @@ app.get('/api/ready', async (_request, response) => {
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false });
 app.use('/api/auth/login', loginLimiter);
 app.use('/api/auth', authRouter);
+app.use('/api/admin', adminRouter);
 
 app.use((_request, response) => response.status(404).json({ error: 'not_found' }));
 app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {

@@ -1,41 +1,35 @@
-# Authentication API contract
+# Authentication and Admin API contract
 
-Base path: `/api/auth`. Browser and API are same-origin in production; local Vite forwards `/api` to backend port 3001.
+All endpoints are same-origin. State-changing requests pass the global Origin guard. The browser must send credentials with same-origin requests. Admin endpoints require a valid session and the Admin role; the actor ID is always derived from the server session.
 
-## POST /login
+## Authentication
 
-Request JSON: `{ "email": "tutor@example.com", "password": "..." }`.
+- POST /api/auth/login — email/password; returns user summary and sets HttpOnly session cookie.
+- GET /api/auth/me — returns the current session identity using app_auth_lookup_session(text), added by migration 003.
+- POST /api/auth/logout — revokes the session and clears the cookie.
 
-Success: HTTP 200, sets the HttpOnly `les_cadas_session` cookie and returns `{ "user": { "id", "email", "fullName", "role" } }`.
+## Admin users
 
-Failure codes: 400 `invalid_credentials_format`, 401 `invalid_email_or_password`, 503 `database_unavailable`, 403 `origin_not_allowed`.
+- GET /api/admin/users — returns at most 200 user summaries; password hashes are never selected.
+- POST /api/admin/users — creates a teacher or student. Required: email, fullName, password (12–256 chars), role (teacher|student). Admin creation is deliberately excluded from this endpoint and remains a one-time bootstrap/recovery operation.
+- PATCH /api/admin/users/:userId — updates fullName and/or isActive. Cannot deactivate the currently authenticated Admin. Role changes and password reset are not yet supported.
 
-## GET /me
+## Admin classes
 
-Requires the session cookie. Success: HTTP 200 with `{ "user": ... }`. Unauthenticated/expired session: HTTP 401. The backend resolves the identity through the narrow `app_auth_lookup_session(text)` SECURITY DEFINER function added in migration 003; migration 003 must be applied before this code is enabled against Neon.
+- GET /api/admin/classes — lists at most 200 classes with active student count and assigned teacher summaries.
+- POST /api/admin/classes — creates a class with name, schoolLevel (SD|SMP), grade, academicYear (YYYY/YYYY), and optional description.
+- POST /api/admin/classes/:classId/teachers — assigns an active teacher using teacherId.
+- POST /api/admin/classes/:classId/students — enrolls an active student using studentId.
 
-## POST /logout
+## Security and consistency
 
-Revokes the current session when present, clears the cookie, and returns HTTP 204. Cookie-authenticated mutations require an allowed Origin.
-
-## Mutation Origin protection
-
-- All state-changing `/api` requests pass through the same-origin mutation guard.
-- Production requires an exact HTTPS Origin host match with the request Host.
-- Local development permits loopback hostnames to support the Vite-to-Express proxy's different ports.
-- Cookie-authenticated mutations without Origin are rejected.
-- Non-browser bootstrap tooling may omit Origin only when it does not send the session cookie.
-- Do not enable cross-origin credentialed API access.
+- Every Admin query runs inside withUserContext using the authenticated session identity; RLS remains the database enforcement layer.
+- Role, actor ID, and current user identity are never accepted from request payloads.
+- Sensitive account/class mutations append audit_events in the same database transaction.
+- Duplicate email/class/assignment/enrollment conflicts return HTTP 409.
+- The session lookup function in migration 003 must be applied to Neon production main before /me and Admin APIs can be relied on against production.
+- No CRUD API should be used with real student records before API integration tests, migration approval, and UAT are complete.
 
 ## First Admin provisioning
 
-Use the one-time `npm run provision:first-admin --workspace @les-cadas/backend` command only after confirming the privileged `DATABASE_URL` points to database `les_cadas_lms` on the existing Neon production `main`. Supply `ADMIN_EMAIL`, `ADMIN_FULL_NAME`, and `ADMIN_PASSWORD` as process environment variables (never command-line arguments or committed files). The script requires the explicit confirmation flag, refuses the runtime role, serializes concurrent runs, and refuses if any Admin already exists. Remove bootstrap environment variables immediately after success. Do not store the privileged connection string in frontend or GitHub.
-
-## Security contract
-
-- Never return password hashes or session token hashes.
-- Never accept a role or user ID from login payload.
-- Login lookup uses restricted `app_auth_lookup_user(text)` because RLS blocks unauthenticated direct reads from `app_users`.
-- Login rate limit: 10 requests per IP per 15 minutes.
-- Browser requests use `credentials: 'same-origin'`; production must remain same-origin HTTPS.
-- Account/class/enrollment/material/result CRUD endpoints remain unimplemented until their service authorization and integration tests are complete.
+The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY.md. Do not store privileged DATABASE_URL or password in GitHub.

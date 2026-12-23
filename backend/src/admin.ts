@@ -1,0 +1,216 @@
+import { Router, type Request, type Response, type NextFunction, type RequestHandler } from 'express';
+import { requireAuth, type AuthUser } from './auth';
+import { withUserContext } from './db';
+import { hashPassword } from './security';
+
+const router = Router();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const requireAdmin: RequestHandler = (request, response, next) => {
+  if (!request.authUser) { response.status(401).json({ error: 'authentication_required' }); return; }
+  if (request.authUser.role !== 'admin') { response.status(403).json({ error: 'admin_required' }); return; }
+  next();
+};
+
+function actor(request: Request): AuthUser {
+  if (!request.authUser) throw new Error('Authenticated actor missing');
+  return request.authUser;
+}
+
+function handleError(error: unknown, response: Response, next: NextFunction): void {
+  if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
+    response.status(409).json({ error: 'already_exists' });
+    return;
+  }
+  next(error);
+}
+
+router.use(requireAuth, requireAdmin);
+
+router.get('/users', async (request, response, next) => {
+  try {
+    const rows = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        'SELECT id, email, full_name, role, is_active, created_at FROM app_users ORDER BY created_at DESC LIMIT 200',
+      );
+      return result.rows;
+    });
+    response.json({ users: rows });
+  } catch (error) { next(error); }
+});
+
+router.post('/users', async (request, response, next) => {
+  try {
+    const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
+    const fullName = typeof request.body?.fullName === 'string' ? request.body.fullName.trim() : '';
+    const password = typeof request.body?.password === 'string' ? request.body.password : '';
+    const role = request.body?.role;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      response.status(400).json({ error: 'invalid_email' }); return;
+    }
+    if (fullName.length < 2 || fullName.length > 160) {
+      response.status(400).json({ error: 'invalid_full_name' }); return;
+    }
+    if (password.length < 12 || password.length > 256) {
+      response.status(400).json({ error: 'invalid_password' }); return;
+    }
+    // Admin creation remains reserved for the one-time bootstrap/recovery procedure.
+    if (role !== 'teacher' && role !== 'student') {
+      response.status(400).json({ error: 'invalid_role' }); return;
+    }
+    const passwordHash = await hashPassword(password);
+    const created = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        'INSERT INTO app_users (email, full_name, password_hash, role) VALUES ($1, $2, $3, $4) RETURNING id, email, full_name, role, is_active, created_at',
+        [email, fullName, passwordHash, role],
+      );
+      const user = result.rows[0];
+      await client.query(
+        'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
+        [actor(request).id, 'user.created', 'app_user', user.id, JSON.stringify({ role })],
+      );
+      return user;
+    });
+    response.status(201).json({ user: created });
+  } catch (error) { handleError(error, response, next); }
+});
+
+router.patch('/users/:userId', async (request, response, next) => {
+  try {
+    const { userId } = request.params;
+    if (!UUID.test(userId)) { response.status(400).json({ error: 'invalid_user_id' }); return; }
+    const fullName = request.body?.fullName === undefined ? null
+      : typeof request.body.fullName === 'string' ? request.body.fullName.trim() : '';
+    const isActive = request.body?.isActive === undefined ? null
+      : typeof request.body.isActive === 'boolean' ? request.body.isActive : 'invalid';
+    if (fullName === '' || (fullName !== null && fullName.length < 2) || (fullName !== null && fullName.length > 160)) {
+      response.status(400).json({ error: 'invalid_full_name' }); return;
+    }
+    if (isActive === 'invalid') { response.status(400).json({ error: 'invalid_is_active' }); return; }
+    if (fullName === null && isActive === null) { response.status(400).json({ error: 'no_changes' }); return; }
+    if (userId === actor(request).id && isActive === false) {
+      response.status(409).json({ error: 'cannot_deactivate_current_admin' }); return;
+    }
+    const updated = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        'UPDATE app_users SET full_name = COALESCE($2, full_name), is_active = COALESCE($3, is_active), updated_at = now() WHERE id = $1 RETURNING id, email, full_name, role, is_active, created_at',
+        [userId, fullName, isActive],
+      );
+      const user = result.rows[0];
+      if (!user) return null;
+      await client.query(
+        'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
+        [actor(request).id, 'user.updated', 'app_user', user.id, JSON.stringify({ fullNameChanged: fullName !== null, isActiveChanged: isActive !== null })],
+      );
+      return user;
+    });
+    if (!updated) { response.status(404).json({ error: 'user_not_found' }); return; }
+    response.json({ user: updated });
+  } catch (error) { next(error); }
+});
+
+router.get('/classes', async (request, response, next) => {
+  try {
+    const classes = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        `SELECT c.id, c.name, c.school_level, c.grade, c.academic_year, c.description, c.is_active, c.created_at,
+          count(DISTINCT ce.student_id)::int AS student_count,
+          COALESCE(json_agg(DISTINCT jsonb_build_object('id', u.id, 'fullName', u.full_name))
+            FILTER (WHERE u.id IS NOT NULL), '[]'::json) AS teachers
+         FROM classes c
+         LEFT JOIN class_enrollments ce ON ce.class_id = c.id AND ce.status = 'active'
+         LEFT JOIN class_teachers ct ON ct.class_id = c.id
+         LEFT JOIN app_users u ON u.id = ct.teacher_id
+         GROUP BY c.id ORDER BY c.created_at DESC LIMIT 200`,
+      );
+      return result.rows;
+    });
+    response.json({ classes });
+  } catch (error) { next(error); }
+});
+
+router.post('/classes', async (request, response, next) => {
+  try {
+    const name = typeof request.body?.name === 'string' ? request.body.name.trim() : '';
+    const schoolLevel = request.body?.schoolLevel;
+    const grade = request.body?.grade;
+    const academicYear = typeof request.body?.academicYear === 'string' ? request.body.academicYear.trim() : '';
+    const description = typeof request.body?.description === 'string' ? request.body.description.trim() : null;
+    if (name.length < 2 || name.length > 120) { response.status(400).json({ error: 'invalid_class_name' }); return; }
+    if (schoolLevel !== 'SD' && schoolLevel !== 'SMP') { response.status(400).json({ error: 'invalid_school_level' }); return; }
+    if (!Number.isInteger(grade) || grade < (schoolLevel === 'SD' ? 1 : 7) || grade > (schoolLevel === 'SD' ? 6 : 9)) {
+      response.status(400).json({ error: 'invalid_grade' }); return;
+    }
+    if (!/^\d{4}\/\d{4}$/.test(academicYear)) { response.status(400).json({ error: 'invalid_academic_year' }); return; }
+    if (description && description.length > 1000) { response.status(400).json({ error: 'description_too_long' }); return; }
+    const created = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        'INSERT INTO classes (name, school_level, grade, academic_year, description) VALUES ($1, $2, $3, $4, $5) RETURNING id, name, school_level, grade, academic_year, description, is_active, created_at',
+        [name, schoolLevel, grade, academicYear, description],
+      );
+      const row = result.rows[0];
+      await client.query(
+        'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
+        [actor(request).id, 'class.created', 'class', row.id, JSON.stringify({ schoolLevel, grade, academicYear })],
+      );
+      return row;
+    });
+    response.status(201).json({ class: created });
+  } catch (error) { handleError(error, response, next); }
+});
+
+router.post('/classes/:classId/teachers', async (request, response, next) => {
+  try {
+    const { classId } = request.params;
+    const teacherId = request.body?.teacherId;
+    if (!UUID.test(classId) || typeof teacherId !== 'string' || !UUID.test(teacherId)) {
+      response.status(400).json({ error: 'invalid_class_or_teacher_id' }); return;
+    }
+    const result = await withUserContext(actor(request), async client => {
+      const teacher = await client.query("SELECT id FROM app_users WHERE id = $1 AND role = 'teacher' AND is_active = true", [teacherId]);
+      if (!teacher.rowCount) return { status: 'teacher_not_found' as const };
+      const assigned = await client.query(
+        'INSERT INTO class_teachers (class_id, teacher_id) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING class_id',
+        [classId, teacherId],
+      );
+      if (!assigned.rowCount) return { status: 'already_assigned' as const };
+      await client.query(
+        'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
+        [actor(request).id, 'class.teacher_assigned', 'class', classId, JSON.stringify({ teacherId })],
+      );
+      return { status: 'assigned' as const };
+    });
+    if (result.status === 'teacher_not_found') { response.status(404).json({ error: result.status }); return; }
+    if (result.status === 'already_assigned') { response.status(409).json({ error: result.status }); return; }
+    response.status(201).json({ status: result.status });
+  } catch (error) { next(error); }
+});
+
+router.post('/classes/:classId/students', async (request, response, next) => {
+  try {
+    const { classId } = request.params;
+    const studentId = request.body?.studentId;
+    if (!UUID.test(classId) || typeof studentId !== 'string' || !UUID.test(studentId)) {
+      response.status(400).json({ error: 'invalid_class_or_student_id' }); return;
+    }
+    const result = await withUserContext(actor(request), async client => {
+      const student = await client.query("SELECT id FROM app_users WHERE id = $1 AND role = 'student' AND is_active = true", [studentId]);
+      if (!student.rowCount) return { status: 'student_not_found' as const };
+      const enrolled = await client.query(
+        "INSERT INTO class_enrollments (class_id, student_id, status) VALUES ($1, $2, 'active') ON CONFLICT DO NOTHING RETURNING class_id",
+        [classId, studentId],
+      );
+      if (!enrolled.rowCount) return { status: 'already_enrolled' as const };
+      await client.query(
+        'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
+        [actor(request).id, 'class.student_enrolled', 'class', classId, JSON.stringify({ studentId })],
+      );
+      return { status: 'enrolled' as const };
+    });
+    if (result.status === 'student_not_found') { response.status(404).json({ error: result.status }); return; }
+    if (result.status === 'already_enrolled') { response.status(409).json({ error: result.status }); return; }
+    response.status(201).json({ status: result.status });
+  } catch (error) { next(error); }
+});
+
+export const adminRouter = router;
