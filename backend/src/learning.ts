@@ -52,7 +52,7 @@ router.get('/teacher/classes', requireRole('teacher'), async (request, response,
 
 router.get('/teacher/classes/:classId/materials', requireRole('teacher'), async (request, response, next) => {
   try {
-    const { classId } = request.params;
+    const classId = Array.isArray(request.params.classId) ? request.params.classId[0] : request.params.classId;
     if (!UUID.test(classId)) { response.status(400).json({ error: 'invalid_class_id' }); return; }
     const rows = await withUserContext(actor(request), async client => {
       const result = await client.query(
@@ -102,7 +102,7 @@ router.post('/teacher/materials', requireRole('teacher'), async (request, respon
 
 router.patch('/teacher/materials/:materialId', requireRole('teacher'), async (request, response, next) => {
   try {
-    const { materialId } = request.params;
+    const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
     if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
     const { title, description, contentData, publicationStatus } = request.body ?? {};
     if (title !== undefined && (typeof title !== 'string' || title.trim().length < 2 || title.trim().length > 180)) { response.status(400).json({ error: 'invalid_title' }); return; }
