@@ -1,0 +1,42 @@
+import { test, expect } from '@playwright/test';
+
+const student = { id: '9f6b82a0-ff23-4bca-a4a8-73e7b12c5f01', email: 'student.fixture@example.invalid', fullName: 'Fixture Student', role: 'student' };
+const materialId = '3a91a9c1-47c8-4f8d-8b90-4b8e7d4b2c11';
+
+for (const fixture of [
+  { key: 'sd-mathematics', title: 'SD Mathematics — Basic Multiplication' },
+  { key: 'smp-english', title: 'SMP English — Reading Comprehension' },
+]) {
+  test(`plays ${fixture.key} and forwards a bounded answered xAPI event`, async ({ page }) => {
+    const received: Array<{ statement: Record<string, any> }> = [];
+    await page.route('**/api/auth/me', route => route.fulfill({ json: { user: student } }));
+    await page.route('**/api/student/classes', route => route.fulfill({ json: { classes: [
+      { id: 'b1e8e7d2-7c11-4d7f-8c89-17a6b5f4a001', name: 'Kelas Uji', school_level: 'SD', grade: 5, academic_year: '2026/2027', subjects: [] },
+    ] } }));
+    await page.route('**/api/student/materials', route => route.fulfill({ json: { materials: [
+      { id: materialId, title: fixture.title, description: 'Fixture browser test', content_kind: 'h5p',
+        content_data: { fixtureKey: fixture.key }, class_name: 'Kelas Uji', subject_name: 'Uji', completion_status: 'not_started' },
+    ] } }));
+    await page.route('**/api/student/progress', route => route.fulfill({ json: { progress: [] } }));
+    await page.route('**/api/student/materials/*/xapi', async route => {
+      const body = route.request().postDataJSON() as { statement: Record<string, any> };
+      received.push(body);
+      await route.fulfill({ status: 200, json: { status: 'recorded' } });
+    });
+
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Materi belajar' }).click();
+    const frame = page.frameLocator('iframe').first();
+    await expect(frame.locator('input[type="radio"]')).toHaveCount(3);
+    await frame.locator('input[type="radio"]').nth(1).check();
+    await frame.getByRole('button', { name: 'Check answer' }).click();
+    await expect.poll(() => received.length).toBe(1);
+    const statement = received[0].statement;
+    expect(statement.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+    expect(statement.verb.id).toBe('http://adlnet.gov/expapi/verbs/answered');
+    expect(statement.result.score.raw).toBe(1);
+    expect(statement.result.score.max).toBe(1);
+    expect(statement.result.completion).toBe(true);
+    await expect(page.getByText('Hasil belajar tersimpan.')).toBeVisible();
+  });
+}

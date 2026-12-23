@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "node scripts/prepare-h5p-player.mjs && vite --host 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "test": "node --test",
-    "build": "node scripts/prepare-h5p-player.mjs && tsc --noEmit && vite build"
+    "build": "node scripts/prepare-h5p-player.mjs && tsc --noEmit && vite build",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "react": "^19.0.0",
@@ -19,6 +20,7 @@
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.7.2",
-    "vite": "^6.0.1"
+    "vite": "^6.0.1",
+    "@playwright/test": "1.56.1"
   }
 }
