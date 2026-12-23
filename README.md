@@ -31,6 +31,11 @@ Salin `.env.example` menjadi `.env` untuk backend. `DATABASE_URL` hanya boleh di
 
 Frontend Vite meneruskan request `/api` ke backend lokal port 3001. Production harus menyajikan frontend dan API melalui same-origin HTTPS.
 
+## Security and API reference
+
+- [Security baseline](docs/SECURITY.md)
+- [Authentication API contract](docs/API_AUTH.md)
+
 ## Authentication
 
 - Session acak disimpan sebagai SHA-256 hash di `app_sessions`.
