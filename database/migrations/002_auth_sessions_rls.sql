@@ -120,7 +120,7 @@ CREATE POLICY learning_materials_admin_insert ON learning_materials FOR INSERT
 WITH CHECK (app_current_user_role() = 'admin' OR (
   created_by = app_current_user_id() AND EXISTS (
     SELECT 1 FROM class_subjects cs JOIN class_teachers ct ON ct.class_id = cs.class_id
-    WHERE cs.id = class_subjects_id AND ct.teacher_id = app_current_user_id()
+    WHERE cs.id = learning_materials.class_subject_id AND ct.teacher_id = app_current_user_id()
   )
 ));
 CREATE POLICY learning_materials_admin_teacher_update ON learning_materials FOR UPDATE
