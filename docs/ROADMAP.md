@@ -2,9 +2,9 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.6
+- Versi: 1.7
 - Baseline: 23 Desember 2026
-- Status sesi terakhir: Wave 2 dimulai; mutation Origin guard dan first-Admin bootstrap CLI masuk main; session lookup RLS-safe disiapkan lewat migration 003 (belum diterapkan ke Neon); CI #22 dan #23 PASS. UI CRUD, API CRUD, H5P runtime proof, dan UAT masih terbuka. MVP belum siap produksi.
+- Status sesi terakhir: Wave 2 berjalan; Origin guard, first-Admin bootstrap CLI, RLS-safe session lookup migration 003, Admin user/class API, dan Admin management UI telah masuk main. CI #22–#26 PASS. Migration 003 belum diterapkan ke Neon production; Teacher/Student workflows, H5P runtime proof, full API integration tests, dan UAT masih terbuka. MVP belum siap produksi.
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
 
 ## 0. Aturan pengelolaan
@@ -670,11 +670,11 @@ No branch or temporary Neon environment may be created for any item in this plan
 
 | Workstream | Status | Catatan |
 |---|---|---|
-| W-A UX | TODO | Role screens masih shell; CRUD UI dan responsive manual review belum dikerjakan. |
-| W-B Auth/API | IN PROGRESS | Origin guard, bootstrap CLI, dan session lookup fix sudah ada; user/class CRUD dan integration tests berikutnya. |
-| W-C DB/RLS | IN PROGRESS | Migration 003 disiapkan dan static-tested; belum diterapkan ke Neon. Admin CRUD service contracts dan negative test tambahan masih terbuka. |
+| W-A UX | IN PROGRESS | Admin user/class management screens terhubung ke API; manual desktop/tablet/mobile review dan Tutor/Siswa screens masih terbuka. |
+| W-B Auth/API | IN PROGRESS | Origin guard, bootstrap CLI, session lookup fix, Admin user/class CRUD sudah ada; session integration, API error tests, password reset, dan service coverage masih terbuka. |
+| W-C DB/RLS | IN PROGRESS | Migration 003 disiapkan dan static-tested; belum diterapkan ke Neon. Admin API memakai withUserContext dan menulis audit_events; DB integration dan negative tests masih terbuka. |
 | W-D H5P | RESEARCH | Kriteria package validation, player compatibility, dan xAPI event proof terdokumentasi; perlu dua paket uji nyata dari Lumi. |
-| W-E Quality | IN PROGRESS | CI #22/#23 PASS; package lockfile/`npm ci`, secret/dependency audit, dan API integration tests masih terbuka. |
+| W-E Quality | IN PROGRESS | CI #22–#26 PASS; package lockfile/`npm ci`, secret/dependency audit, dan API integration tests masih terbuka. |
 | W-F Docs/Release | IN PROGRESS | API/security/H5P/hosting docs diperbarui; hosting tetap deferred, tidak ada deployment. |
 
 #### Urutan lanjutan paralel
@@ -687,3 +687,15 @@ No branch or temporary Neon environment may be created for any item in this plan
 6. Setelah seluruh perubahan batch siap, jalankan CI final pada SHA terbaru `main`, perbaiki kegagalan, dan perbarui roadmap lagi.
 
 **Tidak ada perubahan database production pada sesi ini.** Data tetap tidak boleh diisi dengan akun/siswa nyata sebelum bootstrap, CRUD, RLS integration tests, dan UAT selesai.
+
+
+### 12.7 Sesi Wave 2 — Admin API/UI dan audit akhir
+
+- Commit Admin API: `c99ba5815cc3f63208a8d9de261ddf6e66556b24`. Endpoints: GET/POST users, PATCH user status/name, GET/POST classes, assign tutor, enroll student. Admin routes require authenticated Admin, derive actor identity from session, use `withUserContext`, and write audit_events in the same transaction for successful mutations. Admin creation is excluded from CRUD; first Admin uses one-time CLI.
+- CI #25: SUCCESS pada SHA `c99ba5815cc3f63208a8d9de261ddf6e66556b24`; install, typecheck, tests, production build PASS.
+- Commit Admin UI: `1017cd9aad17583c4bdce0cf2d67e36ab519a62c`. Admin screens now provide account creation/status controls, class creation, tutor assignment, and student enrollment. Screens call the Admin API; manual UX and production DB UAT remain pending.
+- CI #26: SUCCESS pada SHA `1017cd9aad17583c4bdce0cf2d67e36ab519a62c`; install, typecheck, tests, production build PASS.
+- Neon read-only audit on existing production branch `br-dawn-bird-bi6yp89z`: exactly one branch (`main`); migration registry still contains only 001 and 002; counts are users=0, classes=0, subjects=0, materials=0, sessions=0. No production migration or data mutation occurred.
+- GitHub branch audit: exactly one branch, `main`.
+- IMPORTANT integration gate: migration 003 must be applied to production `main` before `/api/auth/me` and Admin APIs using the new session lookup function are operational against production. It has not been applied. No first Admin has been provisioned.
+- Scope remaining: Teacher and Student screens/API, subject/material CRUD, full API integration and cross-role negative tests, package lockfile/clean-install verification, real Lumi package/player proof, responsive manual UAT, and final hosting selection/deployment (deployment remains approval-gated).
