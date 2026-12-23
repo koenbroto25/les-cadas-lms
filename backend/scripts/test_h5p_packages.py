@@ -39,6 +39,18 @@ class H5PPackageValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(PackageValidationError, "required_root_entry_missing"):
                 validate(str(package))
 
+    def test_rejects_missing_library_semantics(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            package = write_package(Path(temporary), QUIZZES[0])
+            incomplete = Path(temporary) / "missing-semantics.h5p"
+            with zipfile.ZipFile(package) as source, zipfile.ZipFile(incomplete, "w") as target:
+                for item in source.infolist():
+                    if item.filename.endswith("/semantics.json"):
+                        continue
+                    target.writestr(item, source.read(item.filename))
+            with self.assertRaisesRegex(PackageValidationError, "library_semantics_missing"):
+                validate(str(incomplete))
+
     def test_rejects_wrong_extension(self):
         with tempfile.TemporaryDirectory() as temporary:
             package = Path(temporary) / "not-h5p.zip"
