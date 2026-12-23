@@ -63,9 +63,16 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, onRecorded }
         if (!dispatcher) throw new Error('Runtime tidak menyediakan xAPI event dispatcher.');
         listener = event => {
           const envelope = event as { data?: { statement?: unknown }; statement?: unknown };
-          const statement = envelope?.data?.statement ?? envelope?.statement;
-          const candidate = statement as { verb?: { id?: string } } | undefined;
-          if (candidate?.verb?.id === 'http://adlnet.gov/expapi/verbs/answered') void submitEvent(statement);
+          const rawStatement = envelope?.data?.statement ?? envelope?.statement;
+          if (!rawStatement || typeof rawStatement !== 'object') return;
+          const statement = rawStatement as Record<string, unknown>;
+          const verb = statement.verb as { id?: string } | undefined;
+          if (verb?.id !== 'http://adlnet.gov/expapi/verbs/answered') return;
+          const statementWithId = {
+            ...statement,
+            id: typeof statement.id === 'string' ? statement.id : crypto.randomUUID(),
+          };
+          void submitEvent(statementWithId);
         };
         dispatcher.on('xAPI', listener);
         setStatus('Pilih jawaban dan kirim untuk menyimpan hasil.');
