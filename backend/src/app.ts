@@ -8,6 +8,7 @@ import { learningRouter } from './learning';
 import { catalogRouter } from './catalog';
 import { teacherRouter } from './teacher';
 import { sameOriginMutationGuard } from './origin-guard';
+import { xapiRouter } from './xapi';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -35,6 +36,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/admin', catalogRouter);
 app.use('/api/teacher', teacherRouter);
+app.use('/api/student', xapiRouter);
 app.use('/api', learningRouter);
 
 app.use((_request, response) => response.status(404).json({ error: 'not_found' }));

@@ -21,7 +21,7 @@ router.get('/classes/:classId/students', async (request, response, next) => {
     if (!UUID.test(classId)) { response.status(400).json({ error: 'invalid_class_id' }); return; }
     const students = await withUserContext(actor(request), async client => {
       const result = await client.query(
-        `SELECT u.id, u.full_name, u.email, ce.created_at AS enrolled_at
+        `SELECT u.id, u.full_name, u.email, ce.enrolled_at AS enrolled_at
          FROM class_teachers ct
          JOIN class_enrollments ce ON ce.class_id = ct.class_id AND ce.status = 'active'
          JOIN app_users u ON u.id = ce.student_id AND u.is_active = true
