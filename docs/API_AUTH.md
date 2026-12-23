@@ -70,3 +70,15 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 
 - GET /api/teacher/classes/:classId/students — lists active enrolled students only when the authenticated Tutor is assigned to the requested class. The student identity is resolved by the server session; the class ID is validated and the SQL query joins class_teachers, class_enrollments, and active app_users.
 - GET /api/teacher/results?classId=:classId — returns aggregated attempts and completion summaries for students/materials in the authenticated Tutor's assigned class.
+
+
+## Wave 2 integration verification — 23 December 2026
+
+- CI #69 SUCCESS on implementation SHA `8b9eeb214936001b74677dc606d8bee70fd9fd37`.
+- The ephemeral PostgreSQL integration test exercises Admin user/class creation, Tutor assignment, Student enrollment, subject mapping, Tutor roster/material publication, Student class/material/progress APIs, and xAPI ingestion.
+- xAPI integration verifies authenticated Student session identity, matching H5P material object IRI, active enrollment, published material, UUID event ID, answered verb, score bounds, completion type, and browser actor removal.
+- Persistence is verified in the ephemeral CI database: one activity attempt and one student progress row are created; replaying the same event ID returns duplicate without incrementing attempt/progress counts.
+- The test verifies `les_cadas_runtime` is not a superuser and does not have BYPASSRLS; runtime-role data verification runs under transaction-scoped RLS context.
+- CI uses synthetic accounts and an ephemeral PostgreSQL 16 service. These results do not constitute a Neon production write/read smoke test. No production data was created or changed.
+- Browser playback/xAPI forwarding for both self-authored H5P fixtures passed in CI #69. This does not certify arbitrary Lumi exports.
+- Manual UX/UAT, Neon production runtime smoke test, first Admin bootstrap, secure H5P package upload/storage, and hosting/deployment remain open.
