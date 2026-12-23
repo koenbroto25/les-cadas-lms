@@ -9,9 +9,19 @@ for (const fixture of [
 ]) {
   test(`plays ${fixture.key} and forwards a bounded answered xAPI event`, async ({ page }) => {
     const received: Array<{ statement: Record<string, any> }> = [];
-    page.on('pageerror', error => console.log('BROWSER_PAGE_ERROR', error.message));
+    page.on('pageerror', error => console.log('BROWSER_PAGE_ERROR', error.stack ?? error.message));
     page.on('console', message => { if (message.type() === 'error') console.log('BROWSER_CONSOLE_ERROR', message.text()); });
-    page.on('response', response => { if (response.status() >= 400) console.log('HTTP_ERROR', response.status(), response.url()); });
+    page.on('requestfailed', request => console.log('REQUEST_FAILED', request.method(), request.url(), request.failure()?.errorText));
+    page.on('response', async response => {
+      const url = response.url();
+      if (url.includes('/h5p-fixtures/') || url.includes('/h5p-player/')) {
+        const type = response.headers()['content-type'] ?? '';
+        const body = await response.text().catch(() => '');
+        console.log('PLAYER_ASSET_RESPONSE', response.status(), type, url, JSON.stringify(body.slice(0, 120)));
+      } else if (response.status() >= 400) {
+        console.log('HTTP_ERROR', response.status(), url);
+      }
+    });
     await page.route('**/api/auth/me', route => route.fulfill({ json: { user: student } }));
     await page.route('**/api/student/classes', route => route.fulfill({ json: { classes: [
       { id: 'b1e8e7d2-7c11-4d7f-8c89-17a6b5f4a001', name: 'Kelas Uji', school_level: 'SD', grade: 5, academic_year: '2026/2027', subjects: [] },
