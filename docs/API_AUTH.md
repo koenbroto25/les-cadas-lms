@@ -35,6 +35,12 @@ All endpoints are same-origin. State-changing requests pass the global Origin gu
 The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY.md. Do not store privileged DATABASE_URL or password in GitHub.
 
 
+## Admin subject catalogue
+
+- GET /api/admin/subjects — lists the configurable subject catalogue.
+- POST /api/admin/subjects — creates an SD/SMP/TKA subject with a unique code.
+- POST /api/admin/classes/:classId/subjects — attaches an active subject to a class; optional leadTeacherId must be an active Tutor already assigned to that class.
+
 ## Tutor APIs
 
 - GET /api/teacher/classes — assigned active classes with active student and material counts.

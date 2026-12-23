@@ -2,9 +2,9 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.9
+- Versi: 1.10
 - Baseline: 23 Desember 2026
-- Status sesi terakhir: Wave 2 berjalan. Migration 003 sudah diterapkan dan diverifikasi pada Neon production main; CI #28 PASS pada SHA b5ac9c99b95c31d591f2046c4b62a14068367631. Admin API/UI selesai tahap awal; Tutor/Student API batch ditambahkan. Frontend Tutor/Student, Admin subject management, H5P runtime proof, full API integration tests, dan UAT masih terbuka. MVP belum siap produksi.
+- Status sesi terakhir: Wave 2 berjalan. Migration 003 sudah diterapkan dan diverifikasi pada Neon production main; CI #28 PASS pada SHA b5ac9c99b95c31d591f2046c4b62a14068367631. Admin API/UI selesai tahap awal; Tutor/Student API dan workspace UI awal sudah ditambahkan; Admin subject catalogue dan class-subject assignment API tersedia. Admin subject UI, fitur Tutor/Student lanjutan, H5P runtime proof, full API integration tests, dan UAT masih terbuka. MVP belum siap produksi.
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
 
 ## 0. Aturan pengelolaan
@@ -740,3 +740,17 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Memperbaiki status di `docs/SECURITY.md` dan `docs/API_AUTH.md`: Migration 003 sudah applied; dokumentasi lama yang menyatakan belum diterapkan dikoreksi.
 - Sisa Wave 2: Tutor/Student frontend, Admin subject CRUD dan class-subject assignment, UI materi, H5P compatibility proof dan runtime, integration/negative tests, responsive UAT, dan verifikasi final CI.
 - Tidak ada perubahan data aplikasi, tidak ada migration baru, tidak ada branch baru, dan tidak ada deployment.
+
+
+### 12.10 Wave 2 — Tutor/Student workspace dan Admin subject API
+
+- Commit `434bcc6e7ec8fe67adb7e073e52619b7e8bff04d`: Tutor/Student API batch ditambahkan; dokumentasi keamanan dan API dikoreksi terkait Migration 003.
+- Commit `d4f282c2dbe2c28007c024c1303e1a48883fc260`: Admin subject catalogue dan class-subject assignment API ditambahkan. CI #29 gagal pada typecheck karena Express route params bertipe `string | string[]`; kegagalan diperbaiki pada commit berikutnya.
+- Commit `c01a8f09f057a2d70e2626251aaf07780e9bc3f9`: workspace UI awal Tutor/Student dihubungkan ke API.
+- Commit `d241109dcaf4a88dee40e88245dddfa20e93fcb6`: route params dinormalisasi untuk tipe Express; CI #30 SUCCESS pada SHA ini. Install, typecheck, test, dan production build semuanya PASS.
+- Tutor API menyediakan assigned classes, material list, create/update/publish text/link/video/file materials, dan hasil aktivitas kelas. Student API menyediakan enrolled classes, published materials, dan personal progress.
+- Admin catalog API menyediakan daftar/buat subject dan assignment subject ke kelas dengan validasi optional lead Tutor.
+- Workspace UI awal Tutor menyediakan pemilihan kelas, pembuatan draft materi, dan publish. Student UI menyediakan daftar materi dan progress.
+- Sisa Wave 2 yang belum lulus: Admin subject UI; roster siswa dan hasil belajar Tutor UI; integrasi hasil aktivitas H5P; dua paket Lumi nyata dan runtime/player compatibility proof; upload/storage aman; API integration/negative tests; responsive manual UAT; bootstrap Admin pertama dan runtime smoke test pada aplikasi yang dijalankan.
+- CI #30: `https://github.com/koenbroto25/les-cadas-lms/actions/runs/51355537782` — SUCCESS pada SHA `d241109dcaf4a88dee40e88245dddfa20e93fcb6`.
+- Tidak ada perubahan data produksi, tidak ada migration tambahan, tidak ada branch baru, dan tidak ada deployment.

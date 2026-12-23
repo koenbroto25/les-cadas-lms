@@ -1,6 +1,6 @@
 # Security baseline — LES CADAS LMS
 
-Status: authentication foundation, Origin guard, first-Admin bootstrap, and production-main RLS smoke test are implemented. Session lookup migration 003 has been applied and verified on Neon production `main`. Admin user/class APIs and screens are implemented; Tutor/Student APIs are being added, while frontend workflows, complete integration tests, H5P proof, and UAT remain open.
+Status: authentication foundation, Origin guard, first-Admin bootstrap, and production-main RLS smoke test are implemented. Session lookup migration 003 has been applied and verified on Neon production `main`. Admin user/class APIs and screens are implemented; Tutor/Student APIs and an initial Tutor/Student workspace UI are implemented. Admin subject catalogue APIs are implemented. Full feature coverage, integration tests, H5P proof, and UAT remain open.
 
 ## Authentication
 - Passwords use scrypt with unique random salts; plaintext is never persisted.
@@ -38,8 +38,8 @@ Status: authentication foundation, Origin guard, first-Admin bootstrap, and prod
 A focused test using synthetic fixtures on Neon production `main` passed student, teacher, admin, activity-attempt, and progress visibility checks. All fixtures were removed; cleanup counts returned zero. See [RLS test report](RLS_TEST_REPORT.md). This is not complete security certification.
 
 ## Outstanding — not production-ready
-- Complete Admin subject catalogue and class-subject assignment endpoints/UI.
-- Complete Tutor and Student UI integration with the teacher/student APIs.
+- Build Admin subject catalogue and class-subject assignment UI on top of the new APIs.
+- Complete Tutor and Student workspace feature coverage, including student roster/results views and responsive UAT.
 - Add session/API integration tests and complete cross-user/cross-class negative tests.
 - Add audit trail for sensitive learning-material mutations.
 - Validate H5P archives, storage access, upload limits, and event idempotency.
