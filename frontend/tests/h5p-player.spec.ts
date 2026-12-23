@@ -43,13 +43,10 @@ for (const fixture of [
       const assetResult = await page.evaluate(async url => { const response = await fetch(url); return { status: response.status, type: response.headers.get('content-type'), prefix: (await response.text()).slice(0, 60) }; }, asset);
       console.log('STATIC_ASSET', asset, JSON.stringify(assetResult));
     }
-    const frame = page.frameLocator('iframe').first();
-    console.log('PLAYER_STATUS', await page.locator('.h5p-player-status').innerText().catch(() => 'missing'));
-    console.log('PLAYER_ERROR', await page.locator('.h5p-activity [role="alert"]').innerText().catch(() => 'none'));
-    console.log('IFRAME_COUNT', await page.locator('iframe').count());
-    await expect(frame.locator('input[type="radio"]')).toHaveCount(3);
-    await frame.locator('input[type="radio"]').nth(1).check();
-    await frame.getByRole('button', { name: 'Check answer' }).click();
+    const activity = page.locator('.h5p-content');
+    await expect(activity.locator('input[type="radio"]')).toHaveCount(3);
+    await activity.locator('input[type="radio"]').nth(1).check();
+    await activity.getByRole('button', { name: 'Check answer' }).click();
     await expect.poll(() => received.length).toBe(1);
     const statement = received[0].statement;
     expect(statement.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
