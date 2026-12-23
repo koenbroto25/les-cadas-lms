@@ -11,6 +11,7 @@ for (const fixture of [
     const received: Array<{ statement: Record<string, any> }> = [];
     page.on('pageerror', error => console.log('BROWSER_PAGE_ERROR', error.message));
     page.on('console', message => { if (message.type() === 'error') console.log('BROWSER_CONSOLE_ERROR', message.text()); });
+    page.on('response', response => { if (response.status() >= 400) console.log('HTTP_ERROR', response.status(), response.url()); });
     await page.route('**/api/auth/me', route => route.fulfill({ json: { user: student } }));
     await page.route('**/api/student/classes', route => route.fulfill({ json: { classes: [
       { id: 'b1e8e7d2-7c11-4d7f-8c89-17a6b5f4a001', name: 'Kelas Uji', school_level: 'SD', grade: 5, academic_year: '2026/2027', subjects: [] },
@@ -28,6 +29,10 @@ for (const fixture of [
 
     await page.goto('/');
     await page.getByRole('button', { name: 'Materi belajar' }).click();
+    for (const asset of ['/h5p-fixtures/' + fixture.key + '/h5p.json', '/h5p-fixtures/' + fixture.key + '/content/content.json', '/h5p-fixtures/' + fixture.key + '/libraries/H5P.LesCadasQuiz-1.0/library.json', '/h5p-player/frame.bundle.js']) {
+      const assetResult = await page.evaluate(async url => { const response = await fetch(url); return { status: response.status, type: response.headers.get('content-type'), prefix: (await response.text()).slice(0, 60) }; }, asset);
+      console.log('STATIC_ASSET', asset, JSON.stringify(assetResult));
+    }
     const frame = page.frameLocator('iframe').first();
     console.log('PLAYER_STATUS', await page.locator('.h5p-player-status').innerText().catch(() => 'missing'));
     console.log('PLAYER_ERROR', await page.locator('.h5p-activity [role="alert"]').innerText().catch(() => 'none'));
