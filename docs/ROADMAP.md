@@ -2,9 +2,9 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.5
+- Versi: 1.6
 - Baseline: 23 Desember 2026
-- Status sesi terakhir: F0 baseline CI PASS; F1 role-aware login/dashboard shell tersedia; F2 migration 002 dan RLS aktif di Neon production main; F3 authentication foundation tersedia tetapi API authorization/UAT belum selesai. MVP belum siap produksi.
+- Status sesi terakhir: Wave 2 dimulai; mutation Origin guard dan first-Admin bootstrap CLI masuk main; session lookup RLS-safe disiapkan lewat migration 003 (belum diterapkan ke Neon); CI #22 dan #23 PASS. UI CRUD, API CRUD, H5P runtime proof, dan UAT masih terbuka. MVP belum siap produksi.
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
 
 ## 0. Aturan pengelolaan
@@ -649,3 +649,41 @@ No branch or temporary Neon environment may be created for any item in this plan
 - The subsequent roadmap-only update records this CI result; the new roadmap commit will receive its own push-triggered CI run.
 - Final database audit: exactly one Neon branch `main`; migration registry contains 001 and 002; 13 tables; 11 RLS-enabled application tables; 24 policies; zero persisted users/classes/subjects/materials/sessions/attempts/progress after RLS fixture cleanup.
 - GitHub branch audit: exactly one branch `main`.
+
+
+### 12.6 Sesi Wave 2 — 23 Desember 2026
+
+**Batas kerja tetap:** GitHub `main` saja dan Neon production `main` saja. Tidak ada branch GitHub/Neon baru, PR, preview environment, atau deployment.
+
+#### Hasil terverifikasi
+
+- Commit `2b064b552d4784db0376437ad0b2ce5e5c5d4f21`: mutation Origin guard, unit tests, one-time first-Admin provisioning CLI, package script, dan pembaruan docs API/security.
+- CI #22: SUCCESS pada SHA `2b064b552d4784db0376437ad0b2ce5e5c5d4f21`; install, typecheck, tests, production build PASS.
+- Commit `5a6942c0a91c11682d67e9cf1c752434e96095ba`: fungsi `app_auth_lookup_session(text)` pada migration 003, perubahan `requireAuth` agar tidak melakukan join langsung ke tabel `app_users` yang dilindungi RLS, dan migration safety test.
+- CI #23: SUCCESS pada SHA `5a6942c0a91c11682d67e9cf1c752434e96095ba`; install, typecheck, tests, production build PASS.
+- GitHub branch audit menunjukkan hanya `main`.
+- Migration 003 baru ada di repository dan belum diterapkan ke Neon production. Jangan aktifkan kode yang memanggil fungsi tersebut pada production sebelum migration disetujui dan diterapkan melalui prosedur terkontrol pada branch `main`.
+- First Admin CLI belum dijalankan; tidak ada akun Admin baru yang dibuat.
+- H5P compatibility spike dan hosting comparison masih berupa riset/dokumen; belum ada player dependency, package siswa, provider hosting, atau deployment yang dipilih.
+
+#### Wave 2 progress
+
+| Workstream | Status | Catatan |
+|---|---|---|
+| W-A UX | TODO | Role screens masih shell; CRUD UI dan responsive manual review belum dikerjakan. |
+| W-B Auth/API | IN PROGRESS | Origin guard, bootstrap CLI, dan session lookup fix sudah ada; user/class CRUD dan integration tests berikutnya. |
+| W-C DB/RLS | IN PROGRESS | Migration 003 disiapkan dan static-tested; belum diterapkan ke Neon. Admin CRUD service contracts dan negative test tambahan masih terbuka. |
+| W-D H5P | RESEARCH | Kriteria package validation, player compatibility, dan xAPI event proof terdokumentasi; perlu dua paket uji nyata dari Lumi. |
+| W-E Quality | IN PROGRESS | CI #22/#23 PASS; package lockfile/`npm ci`, secret/dependency audit, dan API integration tests masih terbuka. |
+| W-F Docs/Release | IN PROGRESS | API/security/H5P/hosting docs diperbarui; hosting tetap deferred, tidak ada deployment. |
+
+#### Urutan lanjutan paralel
+
+1. W-B/W-C: siapkan Admin user/class CRUD dengan setiap query melalui `withUserContext`; tambahkan audit events dan validation/error contracts.
+2. W-A: bangun Admin user/class screens terhadap kontrak API yang disepakati; data placeholder harus diberi label dan diganti API saat siap.
+3. W-E: tambah API integration tests untuk session, Origin, role denial, duplicate email, class assignment/enrollment, dan migration static guard; selesaikan lockfile dengan clean install yang dapat diverifikasi.
+4. W-D: buat dua paket uji Lumi (Multiple Choice dan satu content type kedua), catat versi library dan uji standalone player serta xAPI.
+5. W-F: lanjutkan setup guide dan hosting cost verification; tidak deploy sampai ada persetujuan eksplisit.
+6. Setelah seluruh perubahan batch siap, jalankan CI final pada SHA terbaru `main`, perbaiki kegagalan, dan perbarui roadmap lagi.
+
+**Tidak ada perubahan database production pada sesi ini.** Data tetap tidak boleh diisi dengan akun/siswa nyata sebelum bootstrap, CRUD, RLS integration tests, dan UAT selesai.
