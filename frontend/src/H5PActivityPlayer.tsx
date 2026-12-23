@@ -43,6 +43,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, onRecorded }
           h5pJsonPath: fixturePath,
           librariesPath: fixturePath + '/libraries',
           contentJsonPath: fixturePath + '/content',
+          embedType: 'div',
           frameJs: '/h5p-player/frame.bundle.js', frameCss: '/h5p-player/styles/h5p.css',
           frame: true, icon: false, reportingIsEnabled: true,
           xAPIObjectIRI: 'urn:les-cadas:h5p:' + materialId,
