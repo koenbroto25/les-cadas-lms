@@ -74,7 +74,7 @@ test('Admin workspace exposes user, class and subject management screens', async
   await expect(page.getByRole('heading', { name: 'Pengelolaan kelas' })).toBeVisible();
   await expect(page.getByText('Kelas CI', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Mata pelajaran' }).click();
-  await expect(page.getByRole('heading', { name: 'Mata pelajaran' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mata pelajaran', exact: true })).toBeVisible();
   await expect(page.getByText('Matematika', { exact: true })).toBeVisible();
 });
 

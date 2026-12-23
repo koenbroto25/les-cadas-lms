@@ -30,10 +30,10 @@ jobs:
       DATABASE_URL: postgres://les_cadas_runtime:ci-runtime-only@localhost:5432/les_cadas_lms
       TEST_DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/les_cadas_lms
     steps:
-      - name: Checkout main commit
+      - name: Checkout triggering commit
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.sha }}
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
