@@ -59,7 +59,10 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 
 - Tutor endpoints require the `teacher` role and verify class assignment in the query as well as RLS context.
 - Student endpoints require the `student` role and derive student identity exclusively from the server session.
-- H5P upload and xAPI ingestion are not enabled yet. Self-authored H5P fixtures and archive validation are automated in CI; Lumi Desktop export testing is supplementary, not a blocker for unrelated LMS development. Browser playback and server-side result persistence remain separate acceptance gates.
+- H5P package upload/storage is not enabled. The Student Workspace includes a pinned h5p-standalone 3.8.2 player for the two self-authored fixtures; browser playback remains unverified. Lumi Desktop export testing is supplementary, not a blocker for unrelated LMS development.
+- POST /api/student/materials/:materialId/xapi accepts only authenticated Student sessions. The backend derives student_id from the session, requires a published H5P material and active enrollment, validates UUID event ID, answered verb, LES CADAS H5P object ID, finite score bounds and completion boolean, and discards browser-supplied actor identity.
+- Event insertion uses withSystemUserContext, a transaction-scoped advisory lock per student/material, unique event_id conflict handling, and an upsert to student_progress. Supported payload fields only (verb, object ID, raw/max score, success, completion) are retained; raw answer data and browser actor are not stored.
+- xAPI normalization unit tests cover valid payloads, forged actor stripping, invalid identifiers/verbs/objects, score bounds, and completion types. This is not yet a database integration test. End-to-end playback, xAPI event forwarding, Neon persistence, and duplicate retry behavior remain acceptance gates.
 - Teacher-created materials are limited to `text`, `link`, `video`, and `file` content kinds. Publishing is explicit; new materials default to draft.
 
 

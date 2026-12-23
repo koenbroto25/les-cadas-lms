@@ -2,8 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.11
-- Status sesi terakhir: Wave 2 berjalan. Migration 003 sudah diterapkan dan diverifikasi pada Neon production main. Admin user/class UI dan API, Admin subject catalogue API/UI, Tutor/Student API/workspace awal, Tutor roster/results UI, dan endpoint roster Tutor sudah tersedia. H5P fixture generator, archive validator, dan negative tests masuk CI; browser playback, xAPI persistence, full API integration/negative tests, manual UAT, bootstrap Admin pertama, dan hosting masih terbuka. CI #37 PASS pada SHA f899782b0f31b106dd776ead74f83bc061c62760 untuk H5P fixture gate; CI #44 PASS pada SHA 00c34a81800d506f47fadb9d2b9327143e2cee8d (Admin subject UI, Tutor roster/results UI/API, typecheck, tests, build). MVP belum siap produksi.
+- Versi: 1.12
+- Status sesi terakhir: Wave 2 masih IN PROGRESS / NOT COMPLETE. H5P Standalone 3.8.2 sudah dipasang dan player dihubungkan ke Student Workspace; fixture diekstrak saat build. Backend xAPI answered ingestion dan unit validation tests ditambahkan. Tutor roster query diperbaiki agar memakai enrolled_at. CI #49 PASS pada SHA 20749118094b6a2d3d786da77607d0518ac85684; CI #50 PASS pada SHA 02d83773617a349e6b7e2ef19c0cf8475f2ee1b3; CI #51 untuk code SHA 7740282159e207568747686c85247ee27aaafae7 sedang berjalan saat dokumen ini disusun. Browser playback, end-to-end xAPI persistence ke Neon, role/enrollment negative integration tests, manual UX/UAT, bootstrap Admin pertama, dan production hosting belum terbukti. Tidak ada deployment atau migrasi/data produksi baru. MVP belum siap produksi.
 
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
 
@@ -216,9 +216,8 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 ### F2.3 Migration and seed
 - [x] F2.3.1 Migration 001 initial LMS schema berhasil diterapkan pada Neon production main; registry migration terverifikasi.
 - [x] F2.3.2 Migration 002 auth sessions, role context, dan RLS policies diterapkan di Neon production main.
-- [ ] F2.3.3 Migration 003 classes/enrollments.
-- [ ] F2.3.4 Migration 004 subjects/courses/materials.
-- [ ] F2.3.5 Migration 005 H5P activities/attempts/progress.
+- [x] F2.3.3 Migration 003 app_auth_lookup_session(text) diterapkan dan privilege diverifikasi pada Neon production main (lihat sesi 12.8).
+- [-] F2.3.4–F2.3.5 Migration terpisah 004/005 tidak diperlukan untuk tabel subjects/materials/H5P attempts/progress karena struktur tersebut sudah dibuat pada migration 001; runtime persistence tetap perlu diuji.
 - [ ] F2.3.6 Seed data development tanpa data pribadi nyata.
 - [ ] F2.3.7 Rollback/recovery strategy terdokumentasi.
 - [ ] F2.3.8 Uji migration pada database kosong dan database berisi seed.
@@ -234,14 +233,14 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 - [ ] F3.1.3 Request validation dan response format.
 - [x] F3.1.4 Health/readiness endpoints tersedia; readiness menguji DB bila DATABASE_URL dikonfigurasi.
 - [ ] F3.1.5 Logging tanpa membocorkan secret/data sensitif.
-- [~] F3.1.6 Helmet, login rate limit, dan payload limit tersedia; CORS sengaja tidak diaktifkan karena arsitektur same-origin; Origin/CSRF guard untuk mutation API masih harus dibuat.
+- [~] F3.1.6 Helmet, login rate limit, payload limit, dan same-origin Origin guard tersedia serta unit-tested; full security review dan abuse testing masih terbuka.
 
 ### F3.2 Authentication
 - [x] F3.2.1 Mekanisme session cookie dan scrypt didokumentasikan pada `docs/SECURITY.md` dan `docs/API_AUTH.md`.
 - [~] F3.2.2 Login/logout API dan frontend sudah dibuat; belum ada admin seed dan end-to-end DB login test.
 - [~] F3.2.3 Scrypt salted password hashing tersedia dan diuji; password reset/change belum dibuat.
 - [~] F3.2.4 Random session token, SHA-256 digest persistence, seven-day expiry, expiry pruning, logout revocation tersedia; session rotation/revocation on password change belum dibuat.
-- [~] F3.2.5 HttpOnly, SameSite=Lax, Secure pada production; CSRF/Origin guard untuk mutation belum selesai.
+- [~] F3.2.5 HttpOnly, SameSite=Lax, Secure pada production; same-origin Origin guard tersedia, tetapi full browser/CSRF integration tests belum selesai.
 - [x] F3.2.6 Login dibatasi 10 request/IP/15 menit.
 
 ### F3.3 Authorization
@@ -266,19 +265,19 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 **Tujuan:** alur manajemen pembelajaran dasar berjalan dengan data NeonDB.
 
 ### F4.1 Admin
-- [ ] F4.1.1 Buat/edit/nonaktifkan akun guru.
-- [ ] F4.1.2 Buat/edit/nonaktifkan akun siswa.
-- [ ] F4.1.3 Buat dan kelola kelas.
-- [ ] F4.1.4 Tetapkan guru ke kelas.
-- [ ] F4.1.5 Daftarkan siswa ke kelas.
+- [~] F4.1.1 Buat/nonaktifkan akun guru melalui Admin API/UI; edit role/password belum tersedia dan DB UAT belum dilakukan.
+- [~] F4.1.2 Buat/nonaktifkan akun siswa melalui Admin API/UI; edit role/password belum tersedia dan DB UAT belum dilakukan.
+- [~] F4.1.3 Buat dan kelola kelas melalui Admin API/UI; end-to-end DB UAT belum dilakukan.
+- [~] F4.1.4 Tetapkan guru ke kelas melalui Admin API/UI; end-to-end DB UAT belum dilakukan.
+- [~] F4.1.5 Daftarkan siswa ke kelas melalui Admin API/UI; end-to-end DB UAT belum dilakukan.
 - [x] F4.1.6 Kelola katalog mata pelajaran dan tautkan ke kelas melalui Admin UI/API.
 
 ### F4.2 Guru
 - [ ] F4.2.1 Lihat kelas yang ditugaskan.
-- [x] F4.2.2 Lihat daftar siswa kelas melalui Tutor roster API/UI (CI terbaru masih berjalan).
+- [~] F4.2.2 Tutor roster API/UI tersedia; query tanggal enrollment dikoreksi ke enrolled_at, tetapi DB integration/UAT belum dilakukan.
 - [ ] F4.2.3 Buat/edit materi.
 - [ ] F4.2.4 Atur publikasi/visibilitas materi.
-- [x] F4.2.5 Lihat ringkasan aktivitas/hasil siswa melalui Tutor results API/UI (API tersedia; UI terhubung).
+- [~] F4.2.5 Tutor results API/UI tersedia; hasil xAPI end-to-end belum dibuktikan.
 
 ### F4.3 Siswa
 - [ ] F4.3.1 Login dan lihat dashboard.
@@ -307,9 +306,9 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 - [ ] F5.1.5 Catat library/content type yang dipakai.
 
 ### F5.2 H5P runtime spike
-- [~] F5.2.1 Evaluasi H5P Player/standalone; kandidat h5p-standalone 3.x dan @lumieducation/h5p-server terdokumentasi, belum dipilih final.
+- [x] F5.2.1 H5P Standalone Player dipilih dan dipin pada versi 3.8.2; player React terintegrasi ke Student Workspace.
 - [~] F5.2.2 Validasi struktur/dependency untuk self-authored fixtures selesai di CI; Lumi export compatibility tetap tambahan, bukan blocker.
-- [~] F5.2.3 Fixture quiz dan validasi paket tersedia; browser playback/interaksi masih perlu dibuktikan.
+- [~] F5.2.3 Player React dan path fixture terintegrasi; playback/interaksi browser masih perlu dibuktikan.
 - [~] F5.2.4 Dua fixture topik sudah dibuat; keduanya memakai content type uji internal yang sama. Content type H5P kedua masih terbuka.
 - [ ] F5.2.5 Uji responsive, browser, asset loading.
 - [ ] F5.2.6 Dokumentasikan batasan content type/library.
@@ -323,13 +322,13 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 - [ ] F5.3.6 Uji upload, versioning, download, playback.
 
 ### F5.4 Activity integration
-- [ ] F5.4.1 Render H5P Player pada halaman materi.
-- [ ] F5.4.2 Tangkap event hasil/attempt yang didukung.
-- [ ] F5.4.3 Validasi payload di backend.
-- [ ] F5.4.4 Simpan attempt, score, completion, timestamp.
-- [ ] F5.4.5 Tangani retry dan duplicate event.
-- [ ] F5.4.6 Tampilkan progres siswa.
-- [ ] F5.4.7 Tampilkan ringkasan hasil pada guru.
+- [~] F5.4.1 H5P Standalone player diintegrasikan pada Student material view; browser playback belum diuji.
+- [~] F5.4.2 Frontend listener meneruskan event answered; event dispatch belum dibuktikan di browser.
+- [~] F5.4.3 Backend memvalidasi event ID/verb/object/score/completion; unit tests PASS.
+- [~] F5.4.4 SQL transaction untuk activity_attempts dan student_progress tersedia; Neon write/persistence belum diuji.
+- [~] F5.4.5 Event ID unik, advisory lock, dan conflict no-op diterapkan; DB concurrency/idempotency integration test belum dijalankan.
+- [~] F5.4.6 Student progress UI membaca endpoint progress; hasil aktual belum diverifikasi end-to-end.
+- [~] F5.4.7 Tutor results UI membaca agregasi activity attempts; hasil aktual belum diverifikasi end-to-end.
 
 **Exit gate F5:** paket yang kompatibel dapat dimainkan dan event yang didukung tersimpan di NeonDB.
 
@@ -776,3 +775,17 @@ No branch or temporary Neon environment may be created for any item in this plan
 - backend/src/app.ts memasang teacherRouter; frontend/src/App.tsx menghubungkan menu Admin dan Tutor ke workspace baru.
 - CI #44 sedang berjalan pada commit integrasi UI/API terbaru; status final harus diperiksa pada SHA HEAD.
 - Tidak ada perubahan Neon, migration, data produksi, branch baru, atau deployment.
+
+
+### 12.13 Wave 2 Finalization Marathon — 23 Desember 2026
+
+**Status: IN PROGRESS / NOT COMPLETE.** Kode player dan endpoint xAPI telah diintegrasikan, tetapi acceptance end-to-end belum terbukti.
+
+- Baseline sesi: branch main, exact HEAD af0442c4717520feaac20a163098dca40e41be76, CI #48 PASS.
+- Commit 20749118094b6a2d3d786da77607d0518ac85684: memperbaiki Tutor roster agar memakai class_enrollments.enrolled_at; menambah endpoint xAPI answered ingestion yang mengabaikan actor dari browser, memvalidasi event dan score, memakai server-session identity, transaksi withSystemUserContext, advisory lock, unique event ID, dan upsert progress. CI #49 PASS.
+- Commit 02d83773617a349e6b7e2ef19c0cf8475f2ee1b3: menambahkan dependency h5p-standalone 3.8.2, React player component, fixture extraction saat build, dan self-hosted player assets. CI #50 PASS pada SHA ini.
+- Commit 7740282159e207568747686c85247ee27aaafae7: memastikan fixture membuat UUID statement ID dan Student Workspace menampilkan daftar kelas terdaftar; CI #51 sedang berjalan saat catatan ini dibuat.
+- Unit tests xAPI memeriksa payload valid, actor tidak disimpan, invalid ID/verb/object, score bounds, dan completion type. Ini belum merupakan DB integration test.
+- Tidak ada branch baru, deployment, migration baru, atau penulisan data siswa pada Neon production.
+- Remaining gates: browser playback dua fixture; bukti xAPI event dari H5P Standalone; DB integration tests untuk enrollment/authorization/idempotency/persistence; full API cross-role negative tests; manual responsive UAT Admin/Tutor/Student; final CI pada exact docs HEAD; bootstrap Admin pertama tetap terpisah dan belum dijalankan.
+- Evidence matrix: docs/WAVE2_ACCEPTANCE_EVIDENCE.md.

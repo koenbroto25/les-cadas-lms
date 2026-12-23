@@ -1,6 +1,6 @@
 # H5P compatibility spike — Wave 2
 
-Status: **fixture package and archive-validation gate implemented; browser playback and persisted xAPI result proof remain in progress.**
+Status: **H5P Standalone 3.8.2 integration added; browser playback and Neon persistence remain UNVERIFIED.**
 
 ## Scope decision
 
@@ -39,20 +39,27 @@ The validator checks:
 
 Negative tests cover path traversal, missing content, and wrong extension. The fixtures are regenerated in CI rather than checked in as opaque binary files.
 
+## Runtime integration added and criteria still to prove
+
+- frontend/src/H5PActivityPlayer.tsx initializes H5P Standalone against a whitelisted fixture key and listens for xAPI answered events through the external dispatcher.
+- The component posts the event to /api/student/materials/:materialId/xapi; it never submits student identity. The backend derives identity from the authenticated server session.
+- Fixture statements include UUID event IDs required for idempotency.
+- CI #50 passed dependency install, typecheck, tests, and production build on 02d83773617a349e6b7e2ef19c0cf8475f2ee1b3. CI #51 is the subsequent code SHA 7740282159e207568747686c85247ee27aaafae7 and must be checked separately.
+
 ## Runtime and event criteria still to prove
 
 A package passing the archive validator is not automatically approved for student use. Remaining runtime criteria:
-- Load each fixture in the selected H5P Player and confirm all required assets load.
-- Confirm the learner can select an answer and submit it.
-- Confirm the runtime emits a valid xAPI answered statement with bounded score, success, and completion values.
+- Load each fixture in an actual browser using the selected H5P Player and confirm all required assets load (not yet run).
+- Confirm the learner can select an answer and submit it in a browser (not yet run).
+- Confirm the runtime emits a valid xAPI answered statement with bounded score, success, and completion values (not yet observed in a browser).
 - Confirm the frontend captures the runtime event without trusting browser-supplied student identity.
 - Confirm the backend resolves the student from the server session and verifies enrollment/material publication.
-- Confirm event retries are idempotent and supported score/completion data persists in NeonDB.
+- Confirm event retries are idempotent and supported score/completion data persists in NeonDB (SQL path and unit validation exist; Neon integration test is still open).
 - Confirm responsive behavior and a clear failure state for unsupported/missing libraries.
 
 ## Candidate runtime
 
-Candidate for evaluation: h5p-standalone 3.x. The project is a player for extracted H5P content; it does not provide LMS authentication, enrollment authorization, package storage, or durable result persistence. Alternative server-side integration: @lumieducation/h5p-server, which requires LES CADAS to implement its application endpoints and persistence integration.
+Selected runtime: h5p-standalone 3.8.2 (pinned in frontend/package.json). A React component initializes the self-hosted player assets and loads the two generated/extracted fixture directories. frontend/scripts/prepare-h5p-player.mjs creates fixture folders and copies the pinned player dist assets before Vite build. This proves dependency installation and production build, not browser playback. The project is a player for extracted H5P content; it does not provide LMS authentication, enrollment authorization, package storage, or durable result persistence. Alternative server-side integration: @lumieducation/h5p-server, which requires LES CADAS to implement its application endpoints and persistence integration.
 
 ## Security constraints
 
@@ -66,7 +73,7 @@ Candidate for evaluation: h5p-standalone 3.x. The project is a player for extrac
 
 ## Decision
 
-**H5P is not a blocker for independent LMS development.** The self-authored fixture and archive-validation suite is now part of CI. Continue Admin/Tutor/Student workflows, API integration tests, and UX work in parallel. Do not enable unrestricted package upload or declare H5P playback/results complete until the runtime and server-persistence criteria above pass.
+**H5P is not a blocker for independent LMS development.** The self-authored fixture and archive-validation suite is part of CI, and the pinned player integration is now in the frontend build. Do not declare browser playback or persisted results complete until browser and database evidence passes. Unrestricted package upload remains disabled.
 
 ## References
 
