@@ -3,7 +3,7 @@
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
 - Versi: 1.11
-- Baseline: 23 Desember 2026
+- Status sesi terakhir: Wave 2 berjalan. Migration 003 sudah diterapkan dan diverifikasi pada Neon production main. Admin user/class UI dan API, Admin subject catalogue API/UI, Tutor/Student API/workspace awal, Tutor roster/results UI, dan endpoint roster Tutor sudah tersedia. H5P fixture generator, archive validator, dan negative tests masuk CI; browser playback, xAPI persistence, full API integration/negative tests, manual UAT, bootstrap Admin pertama, dan hosting masih terbuka. CI #37 PASS pada SHA f899782b0f31b106dd776ead74f83bc061c62760 untuk H5P fixture gate; CI #44 memeriksa integrasi UI/API terbaru. MVP belum siap produksi.
 - Status sesi terakhir: Wave 2 berjalan. Migration 003 sudah diterapkan dan diverifikasi pada Neon production main; CI #28 PASS pada SHA b5ac9c99b95c31d591f2046c4b62a14068367631. Admin API/UI selesai tahap awal; Tutor/Student API dan workspace UI awal sudah ditambahkan; Admin subject catalogue dan class-subject assignment API tersedia. Admin subject UI, fitur Tutor/Student lanjutan, H5P runtime proof, full API integration tests, dan UAT masih terbuka. MVP belum siap produksi.
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
 
@@ -271,14 +271,14 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 - [ ] F4.1.3 Buat dan kelola kelas.
 - [ ] F4.1.4 Tetapkan guru ke kelas.
 - [ ] F4.1.5 Daftarkan siswa ke kelas.
-- [ ] F4.1.6 Kelola mata pelajaran.
+- [x] F4.1.6 Kelola katalog mata pelajaran dan tautkan ke kelas melalui Admin UI/API.
 
 ### F4.2 Guru
 - [ ] F4.2.1 Lihat kelas yang ditugaskan.
-- [ ] F4.2.2 Lihat daftar siswa kelas.
+- [x] F4.2.2 Lihat daftar siswa kelas melalui Tutor roster API/UI (CI terbaru masih berjalan).
 - [ ] F4.2.3 Buat/edit materi.
 - [ ] F4.2.4 Atur publikasi/visibilitas materi.
-- [ ] F4.2.5 Lihat ringkasan aktivitas siswa.
+- [x] F4.2.5 Lihat ringkasan aktivitas/hasil siswa melalui Tutor results API/UI (API tersedia; UI terhubung).
 
 ### F4.3 Siswa
 - [ ] F4.3.1 Login dan lihat dashboard.
@@ -766,3 +766,13 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Fixtures adalah konten uji asli LES CADAS, bukan Lumi Desktop export dan bukan library pihak ketiga. Lulusnya validator belum membuktikan browser playback, xAPI forwarding, ataupun penyimpanan hasil.
 - Keputusan: H5P runtime proof tidak memblokir workstream LMS lain. Lanjutkan Admin subject UI, Tutor roster/results, Student material experience, API integration tests, dan UX paralel. H5P upload/playback hanya diaktifkan setelah runtime/security/persistence proof.
 - Tidak ada migration Neon, data produksi, branch baru, atau deployment dalam pekerjaan ini.
+
+
+### 12.12 Wave 2 — Admin subject UI and Tutor class insights
+
+- AdminSubjects.tsx menambahkan UI untuk membuat katalog mata pelajaran dan menghubungkan mata pelajaran ke kelas menggunakan Admin catalogue API.
+- TeacherClassInsights.tsx menambahkan tampilan daftar siswa dan hasil belajar berdasarkan kelas yang ditugaskan.
+- backend/src/teacher.ts menambahkan GET /api/teacher/classes/:classId/students; query dibatasi ke class_teachers milik Tutor aktif dan enrollment siswa aktif.
+- backend/src/app.ts memasang teacherRouter; frontend/src/App.tsx menghubungkan menu Admin dan Tutor ke workspace baru.
+- CI #44 sedang berjalan pada commit integrasi UI/API terbaru; status final harus diperiksa pada SHA HEAD.
+- Tidak ada perubahan Neon, migration, data produksi, branch baru, atau deployment.
