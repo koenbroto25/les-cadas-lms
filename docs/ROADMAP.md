@@ -2,9 +2,9 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.7
+- Versi: 1.8
 - Baseline: 23 Desember 2026
-- Status sesi terakhir: Wave 2 berjalan; Origin guard, first-Admin bootstrap CLI, RLS-safe session lookup migration 003, Admin user/class API, dan Admin management UI telah masuk main. CI #22–#26 PASS. Migration 003 belum diterapkan ke Neon production; Teacher/Student workflows, H5P runtime proof, full API integration tests, dan UAT masih terbuka. MVP belum siap produksi.
+- Status sesi terakhir: Wave 2 berjalan; Migration 003 sudah diterapkan dan diverifikasi pada Neon production main setelah persetujuan pengguna. Function lookup aktif untuk les_cadas_runtime; PUBLIC tidak memiliki EXECUTE. Data aplikasi tetap kosong. Teacher/Student workflows, H5P runtime proof, full API integration tests, dan UAT masih terbuka. MVP belum siap produksi.
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
 
 ## 0. Aturan pengelolaan
@@ -699,3 +699,30 @@ No branch or temporary Neon environment may be created for any item in this plan
 - GitHub branch audit: exactly one branch, `main`.
 - IMPORTANT integration gate: migration 003 must be applied to production `main` before `/api/auth/me` and Admin APIs using the new session lookup function are operational against production. It has not been applied. No first Admin has been provisioned.
 - Scope remaining: Teacher and Student screens/API, subject/material CRUD, full API integration and cross-role negative tests, package lockfile/clean-install verification, real Lumi package/player proof, responsive manual UAT, and final hosting selection/deployment (deployment remains approval-gated).
+
+
+### 12.8 Penerapan Migration 003 — 23 Desember 2026
+
+**Persetujuan pengguna:** diberikan secara eksplisit untuk menerapkan Migration 003 pada Neon production `main`.
+
+**Target diverifikasi sebelum eksekusi**
+- Project: `orange-sea-38609437`; database: `les_cadas_lms`.
+- Branch existing: `main` (`br-dawn-bird-bi6yp89z`), primary/default.
+- Eksekusi menggunakan role pemilik tabel `les_cadas_app`; `app_users` dimiliki role ini.
+- Preflight: migration 003 belum tercatat; function belum ada; `les_cadas_runtime` tersedia; kolom yang dibutuhkan pada `app_sessions` dan `app_users` ditemukan.
+- Sesuai kebijakan main-only, SQL diterapkan langsung pada branch existing `main`; tidak dibuat temporary branch atau branch tambahan.
+
+**SQL diterapkan dalam satu transaksi**
+1. `CREATE OR REPLACE FUNCTION app_auth_lookup_session(p_token_hash text)` dengan `LANGUAGE sql`, `SECURITY DEFINER`, `SET search_path = pg_catalog, public`; hanya mengembalikan `id`, `email`, `full_name`, `role` untuk sesi cocok, belum kedaluwarsa, dan user aktif.
+2. `REVOKE ALL ON FUNCTION app_auth_lookup_session(text) FROM PUBLIC`.
+3. `GRANT EXECUTE ON FUNCTION app_auth_lookup_session(text) TO les_cadas_runtime`.
+4. Mendaftarkan `003_auth_session_lookup` di `schema_migrations`.
+
+**Verifikasi pascapenerapan**
+- `schema_migrations` memiliki satu entri `003_auth_session_lookup`; function ditemukan.
+- `les_cadas_runtime` memiliki EXECUTE; PUBLIC tidak memiliki EXECUTE.
+- Probe dengan token hash dummy menghasilkan 0 baris.
+- `app_users=0` dan `app_sessions=0`; tidak ada akun atau session dibuat.
+- Neon branch audit tetap menunjukkan satu branch: `main`.
+
+**Catatan:** Migration 003 sudah ada di production database. API belum otomatis ter-deploy; tidak ada deployment. Perlu runtime smoke test setelah aplikasi dijalankan pada hosting yang disetujui. First Admin bootstrap belum dijalankan.
