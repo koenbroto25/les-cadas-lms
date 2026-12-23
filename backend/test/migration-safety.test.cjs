@@ -4,15 +4,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const base = path.join(__dirname, '../../database/migrations');
 
-test('initial schema migration contains core LMS tables', () => {
+test('initial schema migration contains core LMS tables and no destructive statements', () => {
   const sql = fs.readFileSync(path.join(base, '001_initial_lms_schema.sql'), 'utf8');
   for (const table of ['app_users','subjects','classes','class_teachers','class_enrollments','class_subjects','learning_materials','h5p_packages','activity_attempts','student_progress','audit_events']) {
     assert.match(sql, new RegExp(`CREATE TABLE IF NOT EXISTS ${table}\\b`, 'i'));
   }
-  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+  assert.doesNotMatch(sql, /\\b(DROP\\s+TABLE|DROP\\s+SCHEMA|TRUNCATE)\\b/i);
 });
 
-test('security migration enables RLS on all user-owned LMS tables', () => {
+test('security migration enables RLS on every user-owned table', () => {
   const sql = fs.readFileSync(path.join(base, '002_auth_sessions_rls.sql'), 'utf8');
   for (const table of ['app_users','subjects','classes','class_teachers','class_enrollments','class_subjects','learning_materials','h5p_packages','activity_attempts','student_progress','audit_events']) {
     assert.match(sql, new RegExp(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`, 'i'));
@@ -20,12 +20,22 @@ test('security migration enables RLS on all user-owned LMS tables', () => {
   assert.match(sql, /CREATE TABLE IF NOT EXISTS app_sessions/i);
   assert.match(sql, /app_current_user_id/i);
   assert.match(sql, /app_current_user_role/i);
-  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+  assert.match(sql, /app_auth_lookup_user/i);
+  assert.match(sql, /SECURITY DEFINER/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION app_auth_lookup_user\\(text\\) FROM PUBLIC/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION app_auth_lookup_user\\(text\\) TO les_cadas_runtime/i);
+  assert.doesNotMatch(sql, /\\b(DROP\\s+TABLE|DROP\\s+SCHEMA|TRUNCATE)\\b/i);
 });
 
-test('security migration policies scope student materials and teacher results to assigned classes', () => {
+test('students see published enrolled materials; teachers see assigned class results', () => {
   const sql = fs.readFileSync(path.join(base, '002_auth_sessions_rls.sql'), 'utf8');
   assert.match(sql, /publication_status = 'published'/i);
-  assert.match(sql, /ce\.student_id = app_current_user_id\(\)/i);
-  assert.match(sql, /ct\.teacher_id = app_current_user_id\(\)/i);
+  assert.match(sql, /ce\\.student_id = app_current_user_id\\(\\)/i);
+  assert.match(sql, /ct\\.teacher_id = app_current_user_id\\(\\)/i);
+});
+
+test('only trusted system context can ingest activity scores and update progress', () => {
+  const sql = fs.readFileSync(path.join(base, '002_auth_sessions_rls.sql'), 'utf8');
+  assert.match(sql, /app_current_user_role\\(\\) = 'system'/i);
+  assert.match(sql, /app_current_user_role\\(\\) IN \\('admin', 'system'\\)/i);
 });
