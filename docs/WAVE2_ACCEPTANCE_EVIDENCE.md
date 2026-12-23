@@ -133,3 +133,11 @@
 - Run: [CI #89](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51435939260) — **SUCCESS**.
 - All workflow steps passed: PostgreSQL service initialization, H5P fixture/archive safety, workspace install, Chromium, typecheck, H5P playback/xAPI, tests, production build.
 - Local synthetic seed and documentation changes were included. CI #89 did not yet include the follow-up local bootstrap guard tests.
+
+
+## CI #91 — exact SHA verification
+
+- Commit: `69d415352f4750ee864e2a093a000aa26c8903f6`.
+- Run: [CI #91](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51436472734) — **SUCCESS**.
+- All workflow steps passed, including typecheck, H5P browser playback/xAPI, full tests (including local-only target guard tests), and production build.
+- The subsequent CI #92 adds execution of the bootstrap/seed CLI and Admin/Tutor/Student API smoke on a second ephemeral PostgreSQL database.

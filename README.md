@@ -58,16 +58,6 @@ Frontend Vite meneruskan request `/api` ke backend lokal port 3001. Production h
 
 See [Application Engineering Readiness](docs/APP_READINESS_CHECKLIST.md) for the current code-first closeout plan. Manual review is deferred until the app is runnable in an owner-accessible review environment. No deployment or production database mutation is implied by a green CI run.
 
-## Synthetic local test accounts
-
-After applying the numbered migrations to a **local** PostgreSQL database whose name ends in `_dev` or `_test`, seed a complete Admin/Tutor/Student sample flow:
-
-```bash
-DEMO_PASSWORD="use-a-unique-local-password" DATABASE_URL="postgres://postgres:postgres@localhost:5432/les_cadas_lms_dev" npm run seed:demo --workspace @les-cadas/backend
-```
-
-The seed script refuses non-local hosts and database names without the `_dev` or `_test` suffix. It creates synthetic accounts, one SD class, tutor assignment, student enrollment, a subject, and one published text material. The password is supplied by the operator and is never committed. These fixtures are for local smoke testing only; CI continues to use isolated ephemeral PostgreSQL fixtures. Never point this script at Neon or any shared database.
-
 ## Reproducible local PostgreSQL setup
 
 Create an empty local database named `les_cadas_lms_dev`, then apply the repository migrations with the guarded bootstrap command:

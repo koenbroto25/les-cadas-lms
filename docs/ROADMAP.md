@@ -2,8 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.21
-- Status sesi terakhir: CI #89 SUCCESS on exact SHA `8226da0b909f02c9062e4da5cebdf6e6705744f7`; all 11 workflow steps passed. Synthetic Admin/Tutor/Student seed data is available for local development. A guarded local PostgreSQL bootstrap is being added and tested. Application-engineering closeout remains IN PROGRESS; H5P private package storage/versioning, password lifecycle, full authorization matrix, backup/restore, and owner-accessible review readiness remain open. Manual owner review is DEFERRED until an accessible review environment exists. No deployment or Neon production mutation is authorized.
+- Versi: 1.22
+- Status sesi terakhir: CI #91 SUCCESS on exact SHA `69d415352f4750ee864e2a093a000aa26c8903f6`; local bootstrap and synthetic Admin/Tutor/Student workflow integration is now included in CI and passed. Application-engineering closeout remains IN PROGRESS: private H5P package storage/versioning, password lifecycle, broader CRUD/pagination, full authorization matrix, backup/restore, and review-environment packaging remain open. Manual owner review is DEFERRED until an accessible review environment exists. No deployment or Neon production mutation is authorized.
 
 ## 0. Aturan pengelolaan
 
@@ -921,3 +921,11 @@ No branch or temporary Neon environment may be created for any item in this plan
 
 
 - Seed module is import-safe for unit testing: its CLI entry point runs only when invoked directly. Guard tests import its target-validation function without connecting to any database.
+
+
+## 12.25 Session update — end-to-end local mock workflow
+
+- CI #91 SUCCESS on exact SHA `69d415352f4750ee864e2a093a000aa26c8903f6`; all workflow steps passed, including the two local target-guard tests.
+- CI #92 adds a separate isolated PostgreSQL database named `les_cadas_lms_test`, executes the guarded local bootstrap and synthetic seed scripts, then verifies Admin/Tutor/Student login, Admin user listing, Tutor class/roster visibility, Student enrollment/material visibility, and Student denial of Admin API access.
+- The local test database is created and dropped only inside the ephemeral GitHub Actions PostgreSQL service. No Neon or production DB is used.
+- Outstanding application work remains visible in `docs/APP_READINESS_CHECKLIST.md`; mock-data success does not certify H5P private object storage, real Lumi Desktop exports, password recovery, or production readiness.

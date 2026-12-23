@@ -4,7 +4,7 @@
 
 ## Current verified automated baseline
 
-- CI #89: SUCCESS on `8226da0b909f02c9062e4da5cebdf6e6705744f7`.
+- CI #91: SUCCESS on `69d415352f4750ee864e2a093a000aa26c8903f6`.
 - Browser tests: 14/14 PASS, including Admin/Tutor/Student responsive checks at mobile, tablet, desktop.
 - Backend tests: 19/19 PASS, including ephemeral PostgreSQL integration.
 - Typecheck, H5P fixture validation, xAPI browser playback, production build: PASS.
@@ -44,7 +44,7 @@
 ### D. Runtime and operational readiness
 - [x] Node.js 22/npm workspace local development scripts.
 - [x] Backend health and database readiness endpoints.
-- [x] Add local PostgreSQL bootstrap for migrations 001–003, restricted to localhost and `_dev`/`_test` database names; add synthetic Admin/Tutor/Student seed. Guard tests run in CI. Operator must still execute it against a local PostgreSQL instance for runtime smoke.
+- [x] Add local PostgreSQL bootstrap for migrations 001–003, restricted to localhost and `_dev`/`_test` database names; add synthetic Admin/Tutor/Student seed. Guard tests pass in CI #91; end-to-end bootstrap, seed, role login, role-scoped API, and forbidden-role API checks are added to CI #92.
 - [ ] Add a single documented command to start frontend + backend and clear shutdown instructions.
 - [ ] Add runtime configuration validation and startup failure messages for missing secrets.
 - [ ] Verify production build can be served by the backend or a documented same-origin reverse proxy.
@@ -83,3 +83,9 @@
 - Guard tests: `backend/test/seed-demo.test.cjs`.
 - Both scripts require local host and database suffix `_dev` or `_test`; remote/Neon targets are rejected.
 - CI #89 is green on the preceding commit; the bootstrap and guard tests require CI on the next exact SHA before being considered verified.
+
+
+## Latest end-to-end mock workflow
+
+- CI #91 passed target-guard tests for local seed/bootstrap URLs.
+- CI #92 now runs the bootstrap and synthetic data seed against a separate ephemeral PostgreSQL database, then verifies Admin, Tutor, and Student API workflows using the runtime role. This is automated integration evidence, not a production deployment or owner review.

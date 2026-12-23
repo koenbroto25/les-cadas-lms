@@ -53,5 +53,7 @@ jobs:
         run: npm run test:browser --workspace frontend
       - name: Tests
         run: npm test
+      - name: Local database bootstrap and synthetic role workflow
+        run: node backend/scripts/test-local-bootstrap.cjs
       - name: Production build
         run: npm run build
