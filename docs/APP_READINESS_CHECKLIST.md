@@ -4,7 +4,7 @@
 
 ## Current verified automated baseline
 
-- CI #87: SUCCESS on `ce58da87d8b336c8fcf21078f71eb5097c012cbf`.
+- CI #89: SUCCESS on `8226da0b909f02c9062e4da5cebdf6e6705744f7`.
 - Browser tests: 14/14 PASS, including Admin/Tutor/Student responsive checks at mobile, tablet, desktop.
 - Backend tests: 19/19 PASS, including ephemeral PostgreSQL integration.
 - Typecheck, H5P fixture validation, xAPI browser playback, production build: PASS.
@@ -44,7 +44,7 @@
 ### D. Runtime and operational readiness
 - [x] Node.js 22/npm workspace local development scripts.
 - [x] Backend health and database readiness endpoints.
-- [ ] Provide safe local development database bootstrap/migration/test-data scripts (never target Neon production).
+- [x] Add local PostgreSQL bootstrap for migrations 001–003, restricted to localhost and `_dev`/`_test` database names; add synthetic Admin/Tutor/Student seed. Guard tests run in CI. Operator must still execute it against a local PostgreSQL instance for runtime smoke.
 - [ ] Add a single documented command to start frontend + backend and clear shutdown instructions.
 - [ ] Add runtime configuration validation and startup failure messages for missing secrets.
 - [ ] Verify production build can be served by the backend or a documented same-origin reverse proxy.
@@ -74,3 +74,12 @@
 - CI #88 SUCCESS on `f5142998d44a304be82ed996f71639e206957862`; all 11 workflow steps passed. [Run details](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51435177100).
 - Local synthetic seed added; the seed command intentionally refuses remote hosts and databases not ending in `_dev` or `_test`.
 - This does not close outstanding H5P private storage, password lifecycle, complete route authorization matrix, operational backup/restore, or real Lumi export compatibility work.
+
+
+## Local environment verification
+
+- Local bootstrap script: `backend/scripts/bootstrap-local-db.cjs`.
+- Synthetic data: `backend/scripts/seed-demo.cjs`.
+- Guard tests: `backend/test/seed-demo.test.cjs`.
+- Both scripts require local host and database suffix `_dev` or `_test`; remote/Neon targets are rejected.
+- CI #89 is green on the preceding commit; the bootstrap and guard tests require CI on the next exact SHA before being considered verified.

@@ -1,18 +1,17 @@
-const { Pool } = require('pg');
-const { hashPassword } = require('../dist/security.js');
-
 function assertLocalDevelopmentDatabase(connectionString) {
   if (!connectionString) throw new Error('DATABASE_URL is required.');
   const url = new URL(connectionString);
-  const localHosts = new Set(['localhost', '127.0.0.1', '::1']);
-  const database = decodeURIComponent(url.pathname.replace(/^\\//, ''));
+  const localHosts = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+  const database = decodeURIComponent(url.pathname.slice(1));
   if (!localHosts.has(url.hostname) || !/(?:_dev|_test)$/.test(database)) {
     throw new Error('Refusing to seed: only localhost databases ending in _dev or _test are allowed.');
   }
 }
 
 async function main() {
-  const connectionString = process.env.DATABASE_URL;
+  const { Pool } = require('pg');
+  const { hashPassword } = require('../dist/security.js');
+  const connectionString = process.env.DEV_DATABASE_ADMIN_URL;
   assertLocalDevelopmentDatabase(connectionString);
   const password = process.env.DEMO_PASSWORD ?? '';
   if (password.length < 12 || password.length > 256) {
@@ -67,3 +66,5 @@ async function main() {
   }
 }
 main().catch(error => { process.stderr.write(String(error.message ?? error) + '\n'); process.exitCode = 1; });
+
+module.exports = { assertLocalDevelopmentDatabase };

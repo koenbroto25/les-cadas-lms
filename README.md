@@ -67,3 +67,27 @@ DEMO_PASSWORD="use-a-unique-local-password" DATABASE_URL="postgres://postgres:po
 ```
 
 The seed script refuses non-local hosts and database names without the `_dev` or `_test` suffix. It creates synthetic accounts, one SD class, tutor assignment, student enrollment, a subject, and one published text material. The password is supplied by the operator and is never committed. These fixtures are for local smoke testing only; CI continues to use isolated ephemeral PostgreSQL fixtures. Never point this script at Neon or any shared database.
+
+## Reproducible local PostgreSQL setup
+
+Create an empty local database named `les_cadas_lms_dev`, then apply the repository migrations with the guarded bootstrap command:
+
+```bash
+DEV_DATABASE_ADMIN_URL="postgres://postgres:LOCAL_ADMIN_PASSWORD@localhost:5432/les_cadas_lms_dev" DEV_RUNTIME_PASSWORD="a-unique-local-runtime-password" npm run db:bootstrap:local --workspace @les-cadas/backend
+```
+
+The bootstrap creates/updates only the local `les_cadas_runtime` role, applies migrations 001–003 once, and grants the runtime role the schema/table privileges required by the RLS policies. It rejects remote hosts and database names without a `_dev` or `_test` suffix.
+
+Seed synthetic data using the local admin connection:
+
+```bash
+DEV_DATABASE_ADMIN_URL="postgres://postgres:LOCAL_ADMIN_PASSWORD@localhost:5432/les_cadas_lms_dev" DEMO_PASSWORD="a-unique-demo-password" npm run seed:demo --workspace @les-cadas/backend
+```
+
+Run the backend with a runtime-role URL (not the admin URL):
+
+```bash
+DATABASE_URL="postgres://les_cadas_runtime:LOCAL_RUNTIME_PASSWORD@localhost:5432/les_cadas_lms_dev" npm run dev --workspace @les-cadas/backend
+```
+
+In a second terminal run `npm run dev --workspace @les-cadas/frontend`. Keep all values local; do not use Neon credentials for these commands.

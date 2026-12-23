@@ -125,3 +125,11 @@
 - All workflow steps completed successfully: PostgreSQL service initialization, H5P fixture/archive safety, workspace install, Chromium installation, TypeScript typecheck, H5P browser playback/xAPI forwarding, test suite, and production build.
 - Scope: automated CI only. No production database write, deployment, human review, or real Lumi Desktop export verification is implied.
 - Synthetic demo seed script is added at `backend/scripts/seed-demo.cjs`; it permits only localhost databases with `_dev` or `_test` suffix and requires operator-supplied `DEMO_PASSWORD`.
+
+
+## CI #89 — exact SHA verification
+
+- Commit: `8226da0b909f02c9062e4da5cebdf6e6705744f7`.
+- Run: [CI #89](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51435939260) — **SUCCESS**.
+- All workflow steps passed: PostgreSQL service initialization, H5P fixture/archive safety, workspace install, Chromium, typecheck, H5P playback/xAPI, tests, production build.
+- Local synthetic seed and documentation changes were included. CI #89 did not yet include the follow-up local bootstrap guard tests.
