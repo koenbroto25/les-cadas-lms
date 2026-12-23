@@ -875,3 +875,12 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Backend suite: **19/19 PASS**, including ephemeral PostgreSQL integration. Production build PASS.
 - This closes the automated responsive viewport gate only. Real-account human UAT, keyboard/screen-reader review, Lumi Desktop export compatibility, durable private H5P object storage, Neon production runtime smoke, first Admin provisioning, and hosting/deployment approval remain open.
 - Branch audit: only `main`; no extra branch, Neon migration/write, Admin bootstrap, or deployment.
+
+
+### 12.22 Documentation baseline CI #86 — exact SHA verified
+
+- CI #86 SUCCESS on exact documentation commit `7a976756ab57f5748b9c314be98a302cb253b16a`: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51378627422
+- All workflow steps passed: H5P fixture/archive validation, install, Chromium, typecheck, H5P browser playback/xAPI, tests, and production build.
+- Browser suite 14/14 PASS; backend suite 19/19 PASS; production build PASS.
+- Branch audit: only `main`.
+- This is the latest fully automated baseline. Remaining external gates are still NOT VERIFIED/BLOCKED: human UAT; genuine Lumi Desktop export; durable private H5P object storage and round-trip; authorized Neon runtime smoke; approved first Admin bootstrap; selected and approved hosting/deployment.

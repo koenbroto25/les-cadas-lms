@@ -79,3 +79,10 @@ Wave 2 is **100% PASS** only when:
 7. Hosting and deployment readiness are approved and smoke-tested.
 
 If any external prerequisite is unavailable, keep the gate BLOCKED/NOT RUN. Do not convert missing evidence into PASS.
+
+
+## Latest CI baseline
+
+- CI #86 SUCCESS on exact documentation SHA `7a976756ab57f5748b9c314be98a302cb253b16a`.
+- 14/14 browser tests and 19/19 backend tests passed; typecheck, H5P archive validation, browser playback/xAPI, and production build passed.
+- Remaining external sections above are still required for Wave 2 completion; this runbook intentionally does not mark them complete.

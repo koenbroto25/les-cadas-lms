@@ -98,3 +98,13 @@
 - Backend suite: **19/19 PASS**, including ephemeral PostgreSQL integration. H5P archive validation, install, Chromium, typecheck, and production build all PASS.
 - CI #82–#84 failures were remediated: mobile-safe role assertion was retained on the correct Git tree, and the responsive checks now execute and pass. The earlier failures did not represent a production backend or data issue.
 - This is automated viewport evidence only. Human UX/UAT with real accounts, keyboard/screen-reader review, and signed acceptance remain NOT VERIFIED.
+
+
+## Final documentation baseline — CI #86
+
+- CI #86 SUCCESS on exact SHA `7a976756ab57f5748b9c314be98a302cb253b16a`.
+- Browser tests: 14/14 PASS, including nine responsive role/viewport cases.
+- Backend tests: 19/19 PASS, including ephemeral PostgreSQL integration.
+- H5P fixture/archive validation, dependency install, Playwright Chromium, typecheck, H5P browser playback/xAPI forwarding, and production build: PASS.
+- Branch audit: only `main`.
+- Wave 2 is still IN PROGRESS / NOT COMPLETE because the external gates in the matrix remain outstanding. CI does not certify live Neon, real Lumi exports, durable private package storage, manual UAT, Admin bootstrap, or production hosting.
