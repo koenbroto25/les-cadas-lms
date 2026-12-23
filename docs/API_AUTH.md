@@ -59,7 +59,7 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 
 - Tutor endpoints require the `teacher` role and verify class assignment in the query as well as RLS context.
 - Student endpoints require the `student` role and derive student identity exclusively from the server session.
-- H5P is not playable yet. No H5P package upload or xAPI ingestion endpoint is enabled until two real Lumi packages have been validated against the selected runtime.
+- H5P upload and xAPI ingestion are not enabled yet. Self-authored H5P fixtures and archive validation are automated in CI; Lumi Desktop export testing is supplementary, not a blocker for unrelated LMS development. Browser playback and server-side result persistence remain separate acceptance gates.
 - Teacher-created materials are limited to `text`, `link`, `video`, and `file` content kinds. Publishing is explicit; new materials default to draft.
 
 
