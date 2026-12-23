@@ -46,7 +46,12 @@ async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
     if (url.pathname === `/api/teacher/classes/${ids.class}/materials`) return json(route, { materials: [materialRow] });
     if (url.pathname === '/api/teacher/materials' && method === 'POST') return json(route, { material: { id: ids.material } }, 201);
     if (url.pathname === `/api/teacher/materials/${ids.material}` && method === 'PATCH') {
-      Object.assign(materialRow, await request.postDataJSON());
+      const patch = await request.postDataJSON();
+      if (patch.title !== undefined) materialRow.title = patch.title;
+      if (patch.description !== undefined) materialRow.description = patch.description;
+      if (patch.contentData !== undefined) materialRow.content_data = patch.contentData;
+      if (patch.publicationStatus !== undefined) materialRow.publication_status = patch.publicationStatus;
+      if (patch.sortOrder !== undefined) materialRow.sort_order = patch.sortOrder;
       return json(route, { material: materialRow });
     }
     if (url.pathname === '/api/student/classes') return json(route, { classes: [
