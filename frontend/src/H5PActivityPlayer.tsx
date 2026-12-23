@@ -40,23 +40,24 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, onRecorded }
     };
     void (async () => {
       try {
+        let playerPromise: Promise<unknown>;
         if (!initialization.current || initialization.current.key !== initKey) {
           target.current!.replaceChildren();
-          initialization.current = {
-            key: initKey,
-            promise: new H5P(target.current!, {
-              id: materialId,
-              h5pJsonPath: fixturePath,
-              librariesPath: fixturePath + '/libraries',
-              contentJsonPath: fixturePath + '/content',
-              embedType: 'div',
-              frameJs: '/h5p-player/frame.bundle.js', frameCss: '/h5p-player/styles/h5p.css',
-              frame: true, icon: false, reportingIsEnabled: true,
-              xAPIObjectIRI: 'urn:les-cadas:h5p:' + materialId,
-            }),
-          };
+          playerPromise = new H5P(target.current!, {
+            id: materialId,
+            h5pJsonPath: fixturePath,
+            librariesPath: fixturePath + '/libraries',
+            contentJsonPath: fixturePath + '/content',
+            embedType: 'div',
+            frameJs: '/h5p-player/frame.bundle.js', frameCss: '/h5p-player/styles/h5p.css',
+            frame: true, icon: false, reportingIsEnabled: true,
+            xAPIObjectIRI: 'urn:les-cadas:h5p:' + materialId,
+          }) as unknown as Promise<unknown>;
+          initialization.current = { key: initKey, promise: playerPromise };
+        } else {
+          playerPromise = initialization.current.promise;
         }
-        await initialization.current.promise;
+        await playerPromise;
         if (disposed) return;
         dispatcher = (window as H5PWindow).H5P?.externalDispatcher;
         if (!dispatcher) throw new Error('Runtime tidak menyediakan xAPI event dispatcher.');
