@@ -1,5 +1,5 @@
 function assertLocalDevelopmentDatabase(connectionString) {
-  if (!connectionString) throw new Error('DATABASE_URL is required.');
+  if (!connectionString) throw new Error('DEV_DATABASE_ADMIN_URL is required.');
   const url = new URL(connectionString);
   const localHosts = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
   const database = decodeURIComponent(url.pathname.slice(1));
@@ -65,6 +65,6 @@ async function main() {
     await pool.end();
   }
 }
-main().catch(error => { process.stderr.write(String(error.message ?? error) + '\n'); process.exitCode = 1; });
+if (require.main === module) main().catch(error => { process.stderr.write(String(error.message ?? error) + '\n'); process.exitCode = 1; });
 
 module.exports = { assertLocalDevelopmentDatabase };

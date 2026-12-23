@@ -2,7 +2,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.20
+- Versi: 1.21
 - Status sesi terakhir: CI #89 SUCCESS on exact SHA `8226da0b909f02c9062e4da5cebdf6e6705744f7`; all 11 workflow steps passed. Synthetic Admin/Tutor/Student seed data is available for local development. A guarded local PostgreSQL bootstrap is being added and tested. Application-engineering closeout remains IN PROGRESS; H5P private package storage/versioning, password lifecycle, full authorization matrix, backup/restore, and owner-accessible review readiness remain open. Manual owner review is DEFERRED until an accessible review environment exists. No deployment or Neon production mutation is authorized.
 
 ## 0. Aturan pengelolaan
@@ -918,3 +918,6 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Follow-up adds a repeatable local PostgreSQL bootstrap for migrations 001–003, restricted to localhost and database names ending `_dev` or `_test`; runtime role grants are applied locally only.
 - CI must verify guard tests for both seed and bootstrap before the local setup is marked complete.
 - Still open: private H5P object storage and package lifecycle, full route authorization matrix, password reset/change and session revocation, operational backup/restore, actual Lumi Desktop export compatibility, and owner review environment. These must not be marked complete based only on mock data or CI smoke tests.
+
+
+- Seed module is import-safe for unit testing: its CLI entry point runs only when invoked directly. Guard tests import its target-validation function without connecting to any database.
