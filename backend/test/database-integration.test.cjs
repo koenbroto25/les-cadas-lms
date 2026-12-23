@@ -1,0 +1,180 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { Pool } = require('pg');
+const request = require('supertest');
+
+const adminUrl = process.env.TEST_DATABASE_ADMIN_URL;
+test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempotency', {
+  skip: !adminUrl || !process.env.DATABASE_URL,
+}, async () => {
+  const adminDb = new Pool({ connectionString: adminUrl, max: 2 });
+  const runtimeDb = new Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
+  try {
+    await adminDb.query(`
+      DO $block$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'les_cadas_runtime') THEN
+          CREATE ROLE les_cadas_runtime LOGIN PASSWORD 'ci-runtime-only';
+        END IF;
+      END
+      $block$;
+    `);
+    const migrations = ['001_initial_lms_schema.sql', '002_auth_sessions_rls.sql', '003_auth_session_lookup.sql'];
+    for (const filename of migrations) {
+      const sql = fs.readFileSync(path.join(__dirname, '../../database/migrations', filename), 'utf8');
+      await adminDb.query(sql);
+    }
+    await adminDb.query(`
+      GRANT CONNECT ON DATABASE les_cadas_lms TO les_cadas_runtime;
+      GRANT USAGE ON SCHEMA public TO les_cadas_runtime;
+      GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO les_cadas_runtime;
+      GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO les_cadas_runtime;
+    `);
+
+    const { app } = require('../dist/app.js');
+    const { hashPassword } = require('../dist/auth.js');
+    const password = 'Cadas-Integration-Password-2026!';
+    const adminHash = await hashPassword(password);
+    const adminInsert = await adminDb.query(
+      "INSERT INTO app_users (email, full_name, password_hash, role) VALUES ('ci-admin@example.invalid', 'CI Admin', $1, 'admin') RETURNING id",
+      [adminHash],
+    );
+    const adminAgent = request.agent(app);
+    const adminLogin = await adminAgent.post('/api/auth/login').set('Origin', 'http://localhost').send({ email: 'ci-admin@example.invalid', password });
+    assert.equal(adminLogin.status, 200, JSON.stringify(adminLogin.body));
+    assert.equal(adminLogin.body.user.role, 'admin');
+
+    async function createUser(email, fullName, role) {
+      const response = await adminAgent.post('/api/admin/users').set('Origin', 'http://localhost')
+        .send({ email, fullName, role, password });
+      assert.equal(response.status, 201, JSON.stringify(response.body));
+      return response.body.user;
+    }
+    const tutor = await createUser('ci-tutor@example.invalid', 'CI Tutor', 'teacher');
+    const student = await createUser('ci-student@example.invalid', 'CI Student', 'student');
+    const outsider = await createUser('ci-outsider@example.invalid', 'CI Outsider', 'student');
+    const otherTutor = await createUser('ci-other-tutor@example.invalid', 'CI Other Tutor', 'teacher');
+
+    const classAResponse = await adminAgent.post('/api/admin/classes').set('Origin', 'http://localhost')
+      .send({ name: 'CI Class A', schoolLevel: 'SD', grade: 5, academicYear: '2026/2027' });
+    assert.equal(classAResponse.status, 201, JSON.stringify(classAResponse.body));
+    const classA = classAResponse.body.class;
+    const classBResponse = await adminAgent.post('/api/admin/classes').set('Origin', 'http://localhost')
+      .send({ name: 'CI Class B', schoolLevel: 'SMP', grade: 7, academicYear: '2026/2027' });
+    assert.equal(classBResponse.status, 201);
+    const classB = classBResponse.body.class;
+
+    for (const [classId, userId, route, expected] of [
+      [classA.id, tutor.id, 'teachers', 'assigned'],
+      [classB.id, otherTutor.id, 'teachers', 'assigned'],
+      [classA.id, student.id, 'students', 'enrolled'],
+    ]) {
+      const response = await adminAgent.post(`/api/admin/classes/${classId}/${route}`).set('Origin', 'http://localhost')
+        .send({ [route === 'teachers' ? 'teacherId' : 'studentId']: userId });
+      assert.equal(response.status, 201, JSON.stringify(response.body));
+      assert.equal(response.body.status, expected);
+    }
+
+    const subjectResponse = await adminAgent.post('/api/admin/subjects').set('Origin', 'http://localhost')
+      .send({ code: 'CI-MATH', name: 'Matematika CI', schoolLevel: 'SD' });
+    assert.equal(subjectResponse.status, 201, JSON.stringify(subjectResponse.body));
+    const subject = subjectResponse.body.subject;
+    const mapping = await adminAgent.post(`/api/admin/classes/${classA.id}/subjects`).set('Origin', 'http://localhost')
+      .send({ subjectId: subject.id, leadTeacherId: tutor.id });
+    assert.equal(mapping.status, 201, JSON.stringify(mapping.body));
+
+    const tutorAgent = request.agent(app);
+    const tutorLogin = await tutorAgent.post('/api/auth/login').set('Origin', 'http://localhost').send({ email: tutor.email, password });
+    assert.equal(tutorLogin.status, 200);
+    const roster = await tutorAgent.get(`/api/teacher/classes/${classA.id}/students`);
+    assert.equal(roster.status, 200, JSON.stringify(roster.body));
+    assert.deepEqual(roster.body.students.map(row => row.id), [student.id]);
+    const foreignRoster = await tutorAgent.get(`/api/teacher/classes/${classB.id}/students`);
+    assert.equal(foreignRoster.status, 200);
+    assert.equal(foreignRoster.body.students.length, 0);
+
+    const textMaterial = await tutorAgent.post('/api/teacher/materials').set('Origin', 'http://localhost')
+      .send({ classSubjectId: mapping.body.classSubjectId ?? (await adminDb.query('SELECT id FROM class_subjects WHERE class_id=$1 AND subject_id=$2', [classA.id, subject.id])).rows[0].id,
+        title: 'Materi teks CI', contentKind: 'text', contentData: { body: 'Materi uji' }, publicationStatus: 'published' });
+    assert.equal(textMaterial.status, 201, JSON.stringify(textMaterial.body));
+
+    const h5pMaterialResult = await adminDb.query(
+      `INSERT INTO learning_materials (class_subject_id, created_by, title, content_kind, content_data, publication_status, published_at)
+       SELECT id, $2, 'H5P CI fixture', 'h5p', '{"fixtureKey":"sd-mathematics"}'::jsonb, 'published', now()
+       FROM class_subjects WHERE class_id=$1 RETURNING id`,
+      [classA.id, tutor.id],
+    );
+    const h5pMaterialId = h5pMaterialResult.rows[0].id;
+
+    const studentAgent = request.agent(app);
+    const studentLogin = await studentAgent.post('/api/auth/login').set('Origin', 'http://localhost').send({ email: student.email, password });
+    assert.equal(studentLogin.status, 200);
+    const classes = await studentAgent.get('/api/student/classes');
+    assert.equal(classes.status, 200);
+    assert.deepEqual(classes.body.classes.map(row => row.id), [classA.id]);
+    const materials = await studentAgent.get('/api/student/materials');
+    assert.equal(materials.status, 200);
+    assert.ok(materials.body.materials.some(row => row.title === 'Materi teks CI'));
+    assert.ok(materials.body.materials.some(row => row.id === h5pMaterialId));
+
+    const eventId = 'a3c11c1d-1b42-4c2f-9c31-83e6f1a5a401';
+    const statement = {
+      id: eventId,
+      actor: { objectType: 'Agent', name: 'forged-outsider' },
+      verb: { id: 'http://adlnet.gov/expapi/verbs/answered' },
+      object: { id: 'urn:les-cadas:h5p:' + h5pMaterialId },
+      result: { score: { raw: 1, max: 1 }, success: true, completion: true },
+    };
+    const recorded = await studentAgent.post(`/api/student/materials/${h5pMaterialId}/xapi`).set('Origin', 'http://localhost').send({ statement });
+    assert.equal(recorded.status, 200, JSON.stringify(recorded.body));
+    assert.equal(recorded.body.status, 'recorded');
+    const duplicate = await studentAgent.post(`/api/student/materials/${h5pMaterialId}/xapi`).set('Origin', 'http://localhost').send({ statement });
+    assert.equal(duplicate.status, 200);
+    assert.equal(duplicate.body.status, 'duplicate');
+
+    const mismatch = await studentAgent.post(`/api/student/materials/${h5pMaterialId}/xapi`).set('Origin', 'http://localhost')
+      .send({ statement: { ...statement, id: 'b3c11c1d-1b42-4c2f-9c31-83e6f1a5a401', object: { id: 'urn:les-cadas:h5p:another-material' } } });
+    assert.equal(mismatch.status, 400);
+    const teacherDenied = await tutorAgent.post(`/api/student/materials/${h5pMaterialId}/xapi`).set('Origin', 'http://localhost').send({ statement });
+    assert.equal(teacherDenied.status, 403);
+
+    const outsiderAgent = request.agent(app);
+    const outsiderLogin = await outsiderAgent.post('/api/auth/login').set('Origin', 'http://localhost').send({ email: outsider.email, password });
+    assert.equal(outsiderLogin.status, 200);
+    const outsiderResult = await outsiderAgent.post(`/api/student/materials/${h5pMaterialId}/xapi`).set('Origin', 'http://localhost').send({ statement: { ...statement, id: 'c3c11c1d-1b42-4c2f-9c31-83e6f1a5a401' } });
+    assert.equal(outsiderResult.status, 404);
+
+    const badOrigin = await studentAgent.post('/api/auth/logout').set('Origin', 'https://evil.example');
+    assert.equal(badOrigin.status, 403);
+    const attempts = await adminDb.query('SELECT count(*)::int AS count FROM activity_attempts WHERE material_id=$1 AND student_id=$2', [h5pMaterialId, student.id]);
+    assert.equal(attempts.rows[0].count, 1);
+    const progress = await adminDb.query('SELECT attempts_count, completion_status, best_score FROM student_progress WHERE material_id=$1 AND student_id=$2', [h5pMaterialId, student.id]);
+    assert.equal(progress.rows.length, 1);
+    assert.equal(progress.rows[0].attempts_count, 1);
+    assert.equal(progress.rows[0].completion_status, 'completed');
+    assert.equal(Number(progress.rows[0].best_score), 1);
+    const payload = await adminDb.query('SELECT event_payload FROM activity_attempts WHERE event_id=$1', [eventId]);
+    assert.equal(JSON.stringify(payload.rows[0].event_payload).includes('forged-outsider'), false);
+
+    const progressResponse = await studentAgent.get('/api/student/progress');
+    assert.equal(progressResponse.status, 200);
+    assert.ok(progressResponse.body.progress.some(row => row.material_id === h5pMaterialId && row.attempts_count === 1));
+
+    const revoked = await studentAgent.post('/api/auth/logout').set('Origin', 'http://localhost');
+    assert.equal(revoked.status, 204);
+    const afterLogout = await studentAgent.get('/api/auth/me');
+    assert.equal(afterLogout.status, 401);
+
+    // Assert that the production-shaped runtime role has no BYPASSRLS and is not a superuser.
+    const role = await adminDb.query("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname='les_cadas_runtime'");
+    assert.equal(role.rows[0].rolsuper, false);
+    assert.equal(role.rows[0].rolbypassrls, false);
+    const stored = await runtimeDb.query('SELECT count(*)::int AS count FROM activity_attempts WHERE event_id=$1', [eventId]);
+    assert.equal(stored.rows[0].count, 1);
+  } finally {
+    await runtimeDb.end();
+    await adminDb.end();
+  }
+});

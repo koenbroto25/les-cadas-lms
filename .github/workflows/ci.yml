@@ -12,6 +12,23 @@ jobs:
   verify:
     name: Install, typecheck, test, build
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: les_cadas_lms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d les_cadas_lms"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://les_cadas_runtime:ci-runtime-only@localhost:5432/les_cadas_lms
+      TEST_DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/les_cadas_lms
     steps:
       - name: Checkout main commit
         uses: actions/checkout@v4

@@ -51,6 +51,7 @@ for (const fixture of [
     const statement = received[0].statement;
     expect(statement.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
     expect(statement.verb.id).toBe('http://adlnet.gov/expapi/verbs/answered');
+    expect(statement.object.id).toBe('urn:les-cadas:h5p:' + materialId);
     expect(statement.result.score.raw).toBe(1);
     expect(statement.result.score.max).toBe(1);
     expect(statement.result.completion).toBe(true);

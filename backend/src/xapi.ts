@@ -74,6 +74,9 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
     if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
     const statement = normalizeAnsweredStatement(request.body?.statement);
     if (!statement) { response.status(400).json({ error: 'invalid_xapi_statement' }); return; }
+    if (statement.objectId !== `urn:les-cadas:h5p:${materialId}`) {
+      response.status(400).json({ error: 'xapi_object_material_mismatch' }); return;
+    }
 
     const result = await withSystemUserContext(actor(request), async client => {
       // Serialize attempt numbering per student/material. A repeated statement ID is a no-op.
