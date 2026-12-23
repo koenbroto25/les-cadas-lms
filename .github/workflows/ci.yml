@@ -21,6 +21,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate H5P fixture packages and archive safety
+        run: |
+          python3 backend/scripts/test_h5p_packages.py
+          python3 backend/scripts/build_h5p_test_fixtures.py --output /tmp/les-cadas-h5p-fixtures
+          python3 backend/scripts/validate_h5p_packages.py /tmp/les-cadas-h5p-fixtures/*.h5p
       - name: Install workspace dependencies
         run: npm install --workspaces --include-workspace-root
       - name: Typecheck
