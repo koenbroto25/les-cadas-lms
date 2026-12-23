@@ -9,7 +9,7 @@ type AuthState = 'loading' | 'signed_out' | 'signed_in';
 
 const roleLabel: Record<User['role'], string> = { admin: 'Administrator', teacher: 'Tutor', student: 'Siswa' };
 const navItems: Record<User['role'], string[]> = {
-  admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran', 'Materi'],
+  admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran'],
   teacher: ['Ringkasan', 'Kelas saya', 'Daftar siswa', 'Materi', 'Hasil belajar'],
   student: ['Beranda', 'Kelas saya', 'Materi belajar', 'Progres'],
 };
