@@ -1,0 +1,136 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+
+type Section = 'users' | 'classes';
+type AdminUser = { id: string; email: string; full_name: string; role: 'admin' | 'teacher' | 'student'; is_active: boolean; created_at: string };
+type AdminClass = { id: string; name: string; school_level: 'SD' | 'SMP'; grade: number; academic_year: string; description: string | null; is_active: boolean; student_count: number; teachers: { id: string; fullName: string }[] };
+
+async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, { credentials: 'same-origin', ...init, headers: { ...(init?.headers ?? {}), ...(init?.body ? { 'Content-Type': 'application/json' } : {}) } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error ?? 'Permintaan tidak dapat diproses.');
+  return data as T;
+}
+
+export default function AdminManagement({ section }: { section: Section }) {
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [classes, setClasses] = useState<AdminClass[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      if (section === 'users') {
+        const data = await api<{ users: AdminUser[] }>('/api/admin/users');
+        setUsers(data.users);
+      } else {
+        const [classData, userData] = await Promise.all([
+          api<{ classes: AdminClass[] }>('/api/admin/classes'),
+          api<{ users: AdminUser[] }>('/api/admin/users'),
+        ]);
+        setClasses(classData.classes);
+        setUsers(userData.users);
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Gagal memuat data.');
+    } finally { setLoading(false); }
+  }, [section]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function createUser(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(''); setSuccess('');
+    const form = new FormData(event.currentTarget);
+    try {
+      await api('/api/admin/users', { method: 'POST', body: JSON.stringify({
+        fullName: form.get('fullName'), email: form.get('email'), password: form.get('password'), role: form.get('role'),
+      }) });
+      event.currentTarget.reset(); setSuccess('Akun berhasil dibuat.'); await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal membuat akun.'); }
+    finally { setBusy(false); }
+  }
+
+  async function updateUser(user: AdminUser) {
+    setBusy(true); setError(''); setSuccess('');
+    try {
+      await api('/api/admin/users/' + user.id, { method: 'PATCH', body: JSON.stringify({ isActive: !user.is_active }) });
+      setSuccess('Status akun diperbarui.'); await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal memperbarui akun.'); }
+    finally { setBusy(false); }
+  }
+
+  async function createClass(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(''); setSuccess('');
+    const form = new FormData(event.currentTarget);
+    try {
+      await api('/api/admin/classes', { method: 'POST', body: JSON.stringify({
+        name: form.get('name'), schoolLevel: form.get('schoolLevel'), grade: Number(form.get('grade')),
+        academicYear: form.get('academicYear'), description: form.get('description'),
+      }) });
+      event.currentTarget.reset(); setSuccess('Kelas berhasil dibuat.'); await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal membuat kelas.'); }
+    finally { setBusy(false); }
+  }
+
+  async function addMember(event: FormEvent<HTMLFormElement>, classId: string, kind: 'teachers' | 'students') {
+    event.preventDefault(); setBusy(true); setError(''); setSuccess('');
+    const form = new FormData(event.currentTarget);
+    const idKey = kind === 'teachers' ? 'teacherId' : 'studentId';
+    try {
+      await api('/api/admin/classes/' + classId + '/' + kind, { method: 'POST', body: JSON.stringify({ [idKey]: form.get(idKey) }) });
+      setSuccess(kind === 'teachers' ? 'Tutor ditetapkan ke kelas.' : 'Siswa berhasil didaftarkan.'); await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal memperbarui kelas.'); }
+    finally { setBusy(false); }
+  }
+
+  const tutors = users.filter(user => user.role === 'teacher' && user.is_active);
+  const students = users.filter(user => user.role === 'student' && user.is_active);
+
+  return <section className="management">
+    <div className="section-heading"><div><p className="eyebrow">ADMINISTRASI</p><h2>{section === 'users' ? 'Pengelolaan pengguna' : 'Pengelolaan kelas'}</h2></div><span className="data-note">Terhubung ke API</span></div>
+    {error && <p className="management-alert error" role="alert">{error}</p>}
+    {success && <p className="management-alert success" role="status">{success}</p>}
+    {section === 'users' ? <>
+      <form className="management-form" onSubmit={createUser}>
+        <h3>Tambah akun tutor / siswa</h3>
+        <div className="form-grid">
+          <label>Nama lengkap<input name="fullName" required minLength={2} maxLength={160}/></label>
+          <label>Email<input name="email" type="email" required maxLength={254}/></label>
+          <label>Password awal<input name="password" type="password" required minLength={12} maxLength={256} autoComplete="new-password"/></label>
+          <label>Peran<select name="role" defaultValue="teacher"><option value="teacher">Tutor</option><option value="student">Siswa</option></select></label>
+        </div>
+        <button className="primary-button compact" disabled={busy}>{busy ? 'Memproses...' : 'Buat akun'}</button>
+      </form>
+      <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+        {loading ? <tr><td colSpan={5}>Memuat data...</td></tr> : users.map(user=><tr key={user.id}><td>{user.full_name}</td><td>{user.email}</td><td>{user.role === 'teacher' ? 'Tutor' : user.role === 'student' ? 'Siswa' : 'Admin'}</td><td><span className={user.is_active ? 'status-active' : 'status-inactive'}>{user.is_active ? 'Aktif' : 'Nonaktif'}</span></td><td>{user.role !== 'admin' && <button className="text-button" disabled={busy} onClick={()=>void updateUser(user)}>{user.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button>}</td></tr>)}
+        {!loading && users.length === 0 && <tr><td colSpan={5}>Belum ada akun. Tambahkan tutor atau siswa pertama.</td></tr>}
+      </tbody></table></div>
+    </> : <>
+      <form className="management-form" onSubmit={createClass}>
+        <h3>Buat kelas baru</h3>
+        <div className="form-grid">
+          <label>Nama kelas<input name="name" required minLength={2} maxLength={120} placeholder="Contoh: Matematika SD 5A"/></label>
+          <label>Jenjang<select name="schoolLevel" defaultValue="SD"><option value="SD">SD</option><option value="SMP">SMP</option></select></label>
+          <label>Kelas/tingkat<input name="grade" type="number" min={1} max={9} required defaultValue={5}/></label>
+          <label>Tahun ajaran<input name="academicYear" required pattern="\d{4}/\d{4}" placeholder="2026/2027"/></label>
+          <label className="wide">Keterangan<input name="description" maxLength={1000}/></label>
+        </div>
+        <button className="primary-button compact" disabled={busy}>{busy ? 'Memproses...' : 'Buat kelas'}</button>
+      </form>
+      <div className="class-list">
+        {loading ? <p>Memuat kelas...</p> : classes.map(item=><article className="class-admin-card" key={item.id}>
+          <div className="class-admin-heading"><div><b>{item.name}</b><small>{item.school_level} · Kelas {item.grade} · {item.academic_year}</small></div><span>{item.student_count} siswa</span></div>
+          <p className="class-teachers">{item.teachers.map(teacher=>teacher.fullName).join(', ') || 'Belum ada tutor ditetapkan'}</p>
+          <div className="class-actions">
+            <form onSubmit={event=>void addMember(event,item.id,'teachers')}><select name="teacherId" required defaultValue=""><option value="" disabled>Pilih tutor</option>{tutors.map(tutor=><option key={tutor.id} value={tutor.id}>{tutor.full_name}</option>)}</select><button disabled={busy || tutors.length===0}>Tetapkan tutor</button></form>
+            <form onSubmit={event=>void addMember(event,item.id,'students')}><select name="studentId" required defaultValue=""><option value="" disabled>Pilih siswa</option>{students.map(student=><option key={student.id} value={student.id}>{student.full_name}</option>)}</select><button disabled={busy || students.length===0}>Daftarkan siswa</button></form>
+          </div>
+        </article>)}
+        {!loading && classes.length===0 && <p className="management-empty">Belum ada kelas. Buat kelas pertama untuk memulai.</p>}
+      </div>
+    </>}
+  </section>;
+}

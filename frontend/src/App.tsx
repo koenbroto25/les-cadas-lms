@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AdminManagement from './AdminManagement';
 
 type User = { id: string; email: string; fullName: string; role: 'admin' | 'teacher' | 'student' };
 type AuthState = 'loading' | 'signed_out' | 'signed_in';
@@ -66,9 +67,16 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
     </aside>
     <section className="workspace"><header className="topbar"><span>LES CADAS / {active.toUpperCase()}</span><span className="topbar-role">{roleLabel[user.role]}</span></header>
       <section className="welcome"><div><p className="eyebrow">RUANG BELAJAR LES CADAS</p><h1>{user.role==='student'?'Halo,':'Selamat datang,'}<br/><em>{firstName}.</em></h1><p>{user.role==='admin'?'Kelola kelas, tutor, siswa, dan materi pembelajaran dari satu tempat.':user.role==='teacher'?'Pantau kelas dan siapkan pengalaman belajar terbaik untuk siswa.':'Semua kegiatan belajarmu akan tersusun rapi di sini.'}</p></div><div className="welcome-symbol" aria-hidden="true">✳</div></section>
+      {user.role === 'admin' && (active === 'Pengguna' || active === 'Kelas') ? (
+        <AdminManagement section={active === 'Pengguna' ? 'users' : 'classes'} />
+      ) : (
+        <>
       <div className="section-heading"><div><p className="eyebrow">RINGKASAN</p><h2>{active==='Ringkasan'||active==='Beranda'?'Aktivitas hari ini':active}</h2></div><span className="data-note">Data akun terverifikasi</span></div>
       <div className="stat-grid">{cards.map(card=><article className="stat-card" key={card.label}><span>{card.label}</span><strong>{card.value}</strong><small>{card.note}</small></article>)}</div>
       <section className="empty-state"><div className="empty-icon">✦</div><div><b>{user.role==='admin'?'Mulai siapkan ruang belajar':user.role==='teacher'?'Kelas yang ditugaskan akan muncul di sini':'Perjalanan belajarmu dimulai di sini'}</b><p>{user.role==='admin'?'Tambahkan akun tutor dan siswa, lalu susun kelas serta mata pelajaran.':user.role==='teacher'?'Setelah Admin menetapkan kelas, daftar siswa dan materi akan tampil di sini.':'Setelah Admin mendaftarkan akun dan kelasmu, materi pembelajaran akan muncul di halaman ini.'}</p></div></section>
+
+        </>
+      )}
       <footer>LES CADAS · Balikpapan <span>Belajar jadi lebih mudah.</span></footer>
     </section>
   </main>;
