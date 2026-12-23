@@ -833,8 +833,17 @@ No branch or temporary Neon environment may be created for any item in this plan
 
 - Added responsive browser smoke tests for Admin, Tutor, and Student workspaces at mobile 375×812, tablet 768×1024, and desktop 1440×900.
 - Each case logs in through the existing mocked API harness, opens a role-specific workspace, verifies the screen is visible, and checks for page-level horizontal overflow.
+- CI #82 exposed a test-harness assumption: the full-name locator targeted the desktop-only sidebar profile, which is intentionally hidden on mobile. The app's visible topbar role label is the stable cross-viewport identity assertion; the test now uses that visible role label. No application layout change was inferred from this locator failure.
 - These tests are automated layout smoke checks only. They do not replace real-account manual UAT, keyboard/screen-reader review, or screenshot-based human acceptance.
 - Updated `docs/WAVE2_ACCEPTANCE_EVIDENCE.md` to correct the stale HEAD/CI baseline and to distinguish CI #81 evidence from the new pending matrix.
 - Added `docs/WAVE2_EXTERNAL_ACCEPTANCE_RUNBOOK.md` to make the remaining non-CI gates executable and evidence-based.
 - Still external/blocked: actual Lumi Desktop-export package(s) must be supplied for compatibility verification; durable private object storage needs a selected provider and credentials; Neon runtime smoke requires authorized production connection access and a maintenance window; first Admin provisioning requires confirmed account details and explicit one-time production approval; manual UAT requires a human reviewer; hosting selection and deployment require explicit approval.
 - No Neon production write, schema migration, first Admin provisioning, hosting selection, deployment, or branch creation was performed.
+
+
+### 12.18 Responsive matrix — CI #82 test-harness correction
+
+- CI #82 ran on `fb4655b35fe2c19e898d9f432305c3940b89e3ca`. Fixture validation, install, Chromium, and typecheck passed. Browser suite reported 11 passed / 3 failed.
+- All three failures were the same assertion in the test helper: it expected the full-name text in the sidebar profile to be visible, while the responsive mobile layout intentionally hides that profile area.
+- The tests now assert the always-visible topbar role label instead. This is a test-only correction; no UI behavior was changed based on the locator failure.
+- CI must be rerun on the corrected exact SHA. The responsive matrix is not PASS until all nine new cases pass and the entire workflow completes.

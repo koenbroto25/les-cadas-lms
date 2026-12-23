@@ -67,3 +67,10 @@
 - The run completed the H5P archive validation, workspace install, Chromium setup, typecheck, H5P browser playback/xAPI tests, backend suite (19 tests including ephemeral PostgreSQL integration), and production build.
 - This evidence is deliberately scoped: it does not prove real Lumi Desktop export compatibility, live production Neon behavior, durable private package storage, real-account UAT, first Admin bootstrap, or a production deployment.
 - Added a responsive browser smoke matrix for Admin/Tutor/Student at 375px, 768px, and 1440px. It asserts the relevant workspace is visible and the page has no horizontal overflow. The new matrix must be accepted only after CI passes on the exact commit containing it.
+
+
+## Responsive matrix first attempt and remediation
+
+- CI #82 on `fb4655b35fe2c19e898d9f432305c3940b89e3ca`: 11 browser cases passed and 3 mobile cases failed at the shared login helper because it asserted visibility of the full-name element in the desktop sidebar profile. That profile is intentionally hidden by the mobile layout; this was a test locator assumption, not evidence of horizontal overflow.
+- Remediation: assert the persistent topbar role label (Administrator/Tutor/Siswa), which is visible at all supported viewport sizes. No product code was altered for this failure.
+- Corrected exact-SHA CI result is pending.
