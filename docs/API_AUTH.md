@@ -82,3 +82,12 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 - CI uses synthetic accounts and an ephemeral PostgreSQL 16 service. These results do not constitute a Neon production write/read smoke test. No production data was created or changed.
 - Browser playback/xAPI forwarding for both self-authored H5P fixtures passed in CI #69. This does not certify arbitrary Lumi exports.
 - Manual UX/UAT, Neon production runtime smoke test, first Admin bootstrap, secure H5P package upload/storage, and hosting/deployment remain open.
+
+
+## Browser workspace smoke coverage — CI #75
+
+- Playwright verifies Admin user/class/subject screens; Tutor assigned class, roster, materials and results screens; and Student enrolled classes, published materials and own progress screens.
+- These three role-workspace smoke tests use mocked API responses. They prove basic browser navigation/rendering, not complete live database UAT.
+- CI #75 passed all five browser tests (two H5P playback/xAPI forwarding and three role-workspace smoke tests), all 19 backend tests including ephemeral PostgreSQL integration, typecheck, and production build on code SHA `8701f8f142871c7a349897cdabeb3dd0af6ea193`.
+- CI checks out the triggering commit SHA using `${{ github.sha }}` to avoid testing a moving branch head.
+- Manual responsive UX/UAT, Neon production runtime smoke test, first Admin bootstrap, secure H5P package upload/storage, and production hosting remain open.
