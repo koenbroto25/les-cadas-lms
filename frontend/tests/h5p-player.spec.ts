@@ -9,6 +9,8 @@ for (const fixture of [
 ]) {
   test(`plays ${fixture.key} and forwards a bounded answered xAPI event`, async ({ page }) => {
     const received: Array<{ statement: Record<string, any> }> = [];
+    page.on('pageerror', error => console.log('BROWSER_PAGE_ERROR', error.message));
+    page.on('console', message => { if (message.type() === 'error') console.log('BROWSER_CONSOLE_ERROR', message.text()); });
     await page.route('**/api/auth/me', route => route.fulfill({ json: { user: student } }));
     await page.route('**/api/student/classes', route => route.fulfill({ json: { classes: [
       { id: 'b1e8e7d2-7c11-4d7f-8c89-17a6b5f4a001', name: 'Kelas Uji', school_level: 'SD', grade: 5, academic_year: '2026/2027', subjects: [] },
@@ -27,6 +29,9 @@ for (const fixture of [
     await page.goto('/');
     await page.getByRole('button', { name: 'Materi belajar' }).click();
     const frame = page.frameLocator('iframe').first();
+    console.log('PLAYER_STATUS', await page.locator('.h5p-player-status').innerText().catch(() => 'missing'));
+    console.log('PLAYER_ERROR', await page.locator('.h5p-activity [role="alert"]').innerText().catch(() => 'none'));
+    console.log('IFRAME_COUNT', await page.locator('iframe').count());
     await expect(frame.locator('input[type="radio"]')).toHaveCount(3);
     await frame.locator('input[type="radio"]').nth(1).check();
     await frame.getByRole('button', { name: 'Check answer' }).click();
