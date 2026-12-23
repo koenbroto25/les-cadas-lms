@@ -116,3 +116,12 @@
 - Current CI baseline before dashboard implementation: CI #87 SUCCESS on `ce58da87d8b336c8fcf21078f71eb5097c012cbf`, with 14/14 browser tests, 19/19 backend tests, typecheck, H5P fixture validation, xAPI browser playback, and production build all passing.
 - Implemented role-specific live dashboard metrics from existing authenticated APIs. Automated role workspace tests now assert the displayed metrics.
 - Deployment, production DB mutation, first Admin provisioning, and manual UAT remain deferred; application readiness work continues.
+
+
+## CI #88 — exact SHA verification
+
+- Commit: `f5142998d44a304be82ed996f71639e206957862`.
+- Run: [CI #88](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51435177100) — **SUCCESS**.
+- All workflow steps completed successfully: PostgreSQL service initialization, H5P fixture/archive safety, workspace install, Chromium installation, TypeScript typecheck, H5P browser playback/xAPI forwarding, test suite, and production build.
+- Scope: automated CI only. No production database write, deployment, human review, or real Lumi Desktop export verification is implied.
+- Synthetic demo seed script is added at `backend/scripts/seed-demo.cjs`; it permits only localhost databases with `_dev` or `_test` suffix and requires operator-supplied `DEMO_PASSWORD`.

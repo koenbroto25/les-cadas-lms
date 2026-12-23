@@ -2,8 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.18
-- Status sesi terakhir: Wave 2 automated gates passed: five Playwright browser tests (two H5P playback/xAPI plus three Admin/Tutor/Student workspace smoke tests), 19 backend tests including ephemeral PostgreSQL integration, typecheck, fixture validation, and production build. CI #81 SUCCESS on exact SHA 25f6a176add34235d4627376826a7eb3045d7eff. A responsive viewport smoke matrix (Admin/Tutor/Student × mobile/tablet/desktop) is added in the current update and awaits exact-SHA CI. Current application-finalization work: complete role dashboards, workflows, secure H5P package lifecycle, local/staging run readiness, and automated integration coverage. Manual UX/UAT is explicitly deferred until a reviewable environment is made available after application readiness; deployment is not part of this development phase. No production data or migration changes were made.\n
+- Versi: 1.19
+- Status sesi terakhir: CI #88 SUCCESS on exact SHA `f5142998d44a304be82ed996f71639e206957862`; all 11 workflow steps passed. Current application-engineering closeout continues with synthetic local test data, workflow completeness, security coverage, H5P package lifecycle, and reproducible local runtime. Manual owner review remains DEFERRED until an accessible review environment exists; no deployment or production DB mutation is authorized.n/Tutor/Student workspace smoke tests), 19 backend tests including ephemeral PostgreSQL integration, typecheck, fixture validation, and production build. CI #81 SUCCESS on exact SHA 25f6a176add34235d4627376826a7eb3045d7eff. A responsive viewport smoke matrix (Admin/Tutor/Student × mobile/tablet/desktop) is added in the current update and awaits exact-SHA CI. Current application-finalization work: complete role dashboards, workflows, secure H5P package lifecycle, local/staging run readiness, and automated integration coverage. Manual UX/UAT is explicitly deferred until a reviewable environment is made available after application readiness; deployment is not part of this development phase. No production data or migration changes were made.\n
 ## 0. Aturan pengelolaan
 
 ### 0.0 ATURAN MUTLAK BRANCH DAN PRODUCTION — WAJIB DIBACA SETIAP SESI
@@ -900,3 +900,11 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Next engineering work remains application-first: complete CRUD and lifecycle flows, content/package storage and delivery, operational setup/readiness, and automated regression coverage.
 - Do not perform production deployment, Neon production writes/migrations, first Admin provisioning, or manual review as part of this phase.
 - Manual review will be scheduled only after the app is runnable in an owner-accessible review environment and the owner explicitly asks to begin review.
+
+
+## Session update — 2026-12-24
+
+- Current branch: `main`; verified HEAD before this update: `f5142998d44a304be82ed996f71639e206957862`.
+- CI #88: **SUCCESS** on exact SHA `f5142998d44a304be82ed996f71639e206957862`; all 11 workflow steps passed (PostgreSQL service setup, H5P fixture/archive safety, dependency install, Chromium install, typecheck, H5P playback/xAPI browser tests, full test suite, production build).
+- Current session adds a synthetic local demo-data seeder for Admin/Tutor/Student. It is guarded to localhost and database names ending in `_dev` or `_test`; it refuses Neon/remote hosts. See README and `backend/scripts/seed-demo.cjs`.
+- Automated CI evidence is not owner UAT, Lumi Desktop export proof, private durable H5P object storage, or production deployment. Those remain explicitly deferred/blocked pending separate decisions and artifacts.

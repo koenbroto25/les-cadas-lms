@@ -48,7 +48,7 @@
 - [ ] Add a single documented command to start frontend + backend and clear shutdown instructions.
 - [ ] Add runtime configuration validation and startup failure messages for missing secrets.
 - [ ] Verify production build can be served by the backend or a documented same-origin reverse proxy.
-- [ ] Prepare a review package with seeded synthetic accounts and test data for Admin/Tutor/Student, isolated from production.
+- [x] Add synthetic local demo seed for Admin/Tutor/Student, one class, assignment, enrollment, subject, and published material; guarded to localhost and `_dev`/`_test` DB names. README documents usage. Runtime smoke after operator prepares a local PostgreSQL instance remains to be executed.
 - [ ] Add CI coverage for full application startup and role workflows against ephemeral PostgreSQL.
 - [ ] Document backup/restore and migration rollback strategy.
 
@@ -67,3 +67,10 @@
 - All automated tests use ephemeral or isolated test data; no test fixture is written to Neon production.
 - The owner can start the app from documented instructions or access a separately approved review environment.
 - No manual UAT is demanded before this point; no production deployment is implied by engineering readiness.
+
+
+## Latest CI evidence (2026-12-24)
+
+- CI #88 SUCCESS on `f5142998d44a304be82ed996f71639e206957862`; all 11 workflow steps passed. [Run details](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51435177100).
+- Local synthetic seed added; the seed command intentionally refuses remote hosts and databases not ending in `_dev` or `_test`.
+- This does not close outstanding H5P private storage, password lifecycle, complete route authorization matrix, operational backup/restore, or real Lumi export compatibility work.
