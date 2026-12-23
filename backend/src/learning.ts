@@ -32,11 +32,13 @@ router.get('/teacher/classes', requireRole('teacher'), async (request, response,
       const result = await client.query(
         `SELECT c.id, c.name, c.school_level, c.grade, c.academic_year,
           count(DISTINCT ce.student_id)::int AS student_count,
-          count(DISTINCT lm.id)::int AS material_count
+          count(DISTINCT lm.id)::int AS material_count,
+          COALESCE(json_agg(DISTINCT jsonb_build_object('id', cs.id, 'name', s.name)) FILTER (WHERE cs.id IS NOT NULL), '[]'::json) AS subjects
          FROM classes c
          JOIN class_teachers ct ON ct.class_id = c.id
          LEFT JOIN class_enrollments ce ON ce.class_id = c.id AND ce.status = 'active'
          LEFT JOIN class_subjects cs ON cs.class_id = c.id
+         LEFT JOIN subjects s ON s.id = cs.subject_id
          LEFT JOIN learning_materials lm ON lm.class_subject_id = cs.id
          WHERE ct.teacher_id = $1 AND c.is_active = true
          GROUP BY c.id ORDER BY c.academic_year DESC, c.name`,
