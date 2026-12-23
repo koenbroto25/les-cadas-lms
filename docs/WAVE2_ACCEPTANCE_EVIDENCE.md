@@ -34,7 +34,7 @@
 | Neon production runtime smoke test | NOT RUN | No production student records or test events were written. |
 | First Admin bootstrap | NOT RUN | Requires a separately controlled, explicitly approved operation. |
 | Production hosting/deployment | NOT RUN | No hosting deployment was requested or performed. |
-| Final CI on documentation commit | PENDING | Must pass on the exact SHA created by this documentation update. |
+| Final CI on documentation baseline | PASS | CI #79 SUCCESS on exact documentation SHA `aed2de53e5d44ee05103c889a19e8fb638314250`; all workflow stages passed. Subsequent roadmap/evidence correction is followed by a fresh CI run. |
 
 ## CI evidence and remediation
 
@@ -52,3 +52,10 @@
 - PostgreSQL persistence proof is against ephemeral CI database, not Neon production.
 - H5P upload/storage is not enabled.
 - Wave 2 and MVP are not declared complete until remaining gates are evidenced.
+
+
+## Final documentation baseline CI
+
+- CI #79 SUCCESS on documentation SHA `aed2de53e5d44ee05103c889a19e8fb638314250`.
+- All workflow steps passed: H5P fixture validation, dependency install, Playwright Chromium, typecheck, five browser tests, 19 backend tests including PostgreSQL integration, and production build.
+- The roadmap/evidence correction that records this result triggers a new CI run on its own resulting SHA; the final session report records that exact result.
