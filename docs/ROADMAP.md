@@ -2,7 +2,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.23
+- Versi: 1.24
 - Status sesi terakhir: CI #91 SUCCESS on exact SHA `69d415352f4750ee864e2a093a000aa26c8903f6`; local bootstrap and synthetic Admin/Tutor/Student workflow integration is now included in CI and passed. Application-engineering closeout remains IN PROGRESS: private H5P package storage/versioning, password lifecycle, broader CRUD/pagination, full authorization matrix, backup/restore, and review-environment packaging remain open. Manual owner review is DEFERRED until an accessible review environment exists. No deployment or Neon production mutation is authorized.
 
 ## 0. Aturan pengelolaan
@@ -937,3 +937,10 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Admin user PATCH now accepts an explicit password reset, validates the password policy, hashes the new password, revokes every existing session for that account, and writes an audit event without storing the password.
 - Database integration regression verifies the old session is rejected, the old password fails, the new password works, and the audit metadata records session revocation.
 - Frontend Admin user table adds a password reset control for non-admin accounts. Exact-SHA CI is required before this change is accepted.
+
+
+## 12.27 Session update — Admin catalogue lifecycle
+
+- CI #93 SUCCESS on exact SHA `62c93f2851e1b8f927ccfaeead17306f45816a6f`; Admin password reset, session revocation, and audit regression passed.
+- Admin APIs now add audited class activation/deactivation and subject activation/deactivation, with controls in the Admin class and subject workspaces. Database integration tests exercise both transitions.
+- Exact-SHA CI is required before accepting this lifecycle extension. Assignment removal, enrollment status transitions, editable catalogue fields, and pagination/search remain open.

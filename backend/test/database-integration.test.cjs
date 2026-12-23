@@ -65,6 +65,12 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
       .send({ name: 'CI Class B', schoolLevel: 'SMP', grade: 7, academicYear: '2026/2027' });
     assert.equal(classBResponse.status, 201);
     const classB = classBResponse.body.class;
+    const deactivateClass = await adminAgent.patch('/api/admin/classes/' + classB.id).set('Origin', 'http://localhost').send({ isActive: false });
+    assert.equal(deactivateClass.status, 200);
+    assert.equal(deactivateClass.body.class.is_active, false);
+    const reactivateClass = await adminAgent.patch('/api/admin/classes/' + classB.id).set('Origin', 'http://localhost').send({ isActive: true });
+    assert.equal(reactivateClass.status, 200);
+    assert.equal(reactivateClass.body.class.is_active, true);
 
     for (const [classId, userId, route, expected] of [
       [classA.id, tutor.id, 'teachers', 'assigned'],
@@ -81,6 +87,12 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
       .send({ code: 'CI-MATH', name: 'Matematika CI', schoolLevel: 'SD' });
     assert.equal(subjectResponse.status, 201, JSON.stringify(subjectResponse.body));
     const subject = subjectResponse.body.subject;
+    const disableSubject = await adminAgent.patch('/api/admin/subjects/' + subject.id).set('Origin', 'http://localhost').send({ isActive: false });
+    assert.equal(disableSubject.status, 200);
+    assert.equal(disableSubject.body.subject.is_active, false);
+    const enableSubject = await adminAgent.patch('/api/admin/subjects/' + subject.id).set('Origin', 'http://localhost').send({ isActive: true });
+    assert.equal(enableSubject.status, 200);
+    assert.equal(enableSubject.body.subject.is_active, true);
     const mapping = await adminAgent.post(`/api/admin/classes/${classA.id}/subjects`).set('Origin', 'http://localhost')
       .send({ subjectId: subject.id, leadTeacherId: tutor.id });
     assert.equal(mapping.status, 201, JSON.stringify(mapping.body));

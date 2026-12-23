@@ -149,3 +149,11 @@
 - Run: [CI #92](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51436999909) — **SUCCESS**.
 - All workflow steps passed, including isolated local DB bootstrap, synthetic Admin/Tutor/Student login, role-scoped class/roster/material APIs, and forbidden Admin API access for Student.
 - No Neon production database or deployment was used.
+
+
+## CI #93 — exact SHA verification
+
+- Commit: `62c93f2851e1b8f927ccfaeead17306f45816a6f`.
+- Run: [CI #93](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51437534283) — **SUCCESS**.
+- Password reset integration verified hash replacement, old-session revocation, old-password rejection, new-password login, and audit metadata.
+- CI #94 adds class and subject activate/deactivate workflow coverage.

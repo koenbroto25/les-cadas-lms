@@ -168,6 +168,49 @@ router.post('/classes', async (request, response, next) => {
   } catch (error) { handleError(error, response, next); }
 });
 
+router.patch('/classes/:classId', async (request, response, next) => {
+  try {
+    const classId = request.params.classId;
+    if (!UUID.test(classId)) { response.status(400).json({ error: 'invalid_class_id' }); return; }
+    const name = request.body?.name === undefined ? null
+      : typeof request.body.name === 'string' ? request.body.name.trim() : '';
+    const description = request.body?.description === undefined ? undefined
+      : request.body.description === null ? null
+      : typeof request.body.description === 'string' ? request.body.description.trim() : '';
+    const isActive = request.body?.isActive === undefined ? null
+      : typeof request.body.isActive === 'boolean' ? request.body.isActive : 'invalid';
+    if (name === '' || (name !== null && (name.length < 2 || name.length > 120))) {
+      response.status(400).json({ error: 'invalid_class_name' }); return;
+    }
+    if (description === '' || (typeof description === 'string' && description.length > 1000)) {
+      response.status(400).json({ error: 'invalid_description' }); return;
+    }
+    if (isActive === 'invalid') { response.status(400).json({ error: 'invalid_is_active' }); return; }
+    if (name === null && description === undefined && isActive === null) {
+      response.status(400).json({ error: 'no_changes' }); return;
+    }
+    const updated = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        `UPDATE classes SET name = COALESCE($2, name),
+          description = CASE WHEN $3::boolean THEN $4 ELSE description END,
+          is_active = COALESCE($5, is_active), updated_at = now()
+         WHERE id = $1
+         RETURNING id, name, school_level, grade, academic_year, description, is_active, created_at`,
+        [classId, name, description !== undefined, description ?? null, isActive],
+      );
+      const row = result.rows[0];
+      if (!row) return null;
+      await client.query(
+        'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
+        [actor(request).id, 'class.updated', 'class', classId, JSON.stringify({ nameChanged: name !== null, descriptionChanged: description !== undefined, isActiveChanged: isActive !== null })],
+      );
+      return row;
+    });
+    if (!updated) { response.status(404).json({ error: 'class_not_found' }); return; }
+    response.json({ class: updated });
+  } catch (error) { handleError(error, response, next); }
+});
+
 router.post('/classes/:classId/teachers', async (request, response, next) => {
   try {
     const { classId } = request.params;

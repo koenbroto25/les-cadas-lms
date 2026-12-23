@@ -27,6 +27,14 @@ export default function AdminSubjects() {
     finally { setLoading(false); }
   }
   useEffect(() => { void load(); }, []);
+  async function toggleSubject(subject: Subject) {
+    setBusy(true); setError(''); setSuccess('');
+    try {
+      await api('/api/admin/subjects/' + subject.id, { method: 'PATCH', body: JSON.stringify({ isActive: !subject.is_active }) });
+      setSuccess('Status mata pelajaran diperbarui.'); await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal memperbarui status mata pelajaran.'); }
+    finally { setBusy(false); }
+  }
   async function createSubject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setSuccess('');
     const form = new FormData(event.currentTarget);
@@ -66,9 +74,9 @@ export default function AdminSubjects() {
       </div>
       <button className="primary-button compact" disabled={busy || classes.length===0 || subjects.length===0}>Tautkan ke kelas</button>
     </form>
-    <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Kode</th><th>Mata pelajaran</th><th>Jenjang</th><th>Status</th></tr></thead><tbody>
-      {loading ? <tr><td colSpan={4}>Memuat katalog...</td></tr> : subjects.map(item=><tr key={item.id}><td>{item.code}</td><td>{item.name}</td><td>{item.school_level}</td><td>{item.is_active?'Aktif':'Nonaktif'}</td></tr>)}
-      {!loading && subjects.length===0 && <tr><td colSpan={4}>Katalog masih kosong. Tambahkan mata pelajaran pertama.</td></tr>}
+    <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Kode</th><th>Mata pelajaran</th><th>Jenjang</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+      {loading ? <tr><td colSpan={5}>Memuat katalog...</td></tr> : subjects.map(item=><tr key={item.id}><td>{item.code}</td><td>{item.name}</td><td>{item.school_level}</td><td>{item.is_active?'Aktif':'Nonaktif'}</td><td><button className="text-button" disabled={busy} onClick={()=>void toggleSubject(item)}>{item.is_active?'Nonaktifkan':'Aktifkan'}</button></td></tr>)}
+      {!loading && subjects.length===0 && <tr><td colSpan={5}>Katalog masih kosong. Tambahkan mata pelajaran pertama.</td></tr>}
     </tbody></table></div>
   </section>;
 }

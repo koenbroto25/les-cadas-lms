@@ -87,6 +87,15 @@ export default function AdminManagement({ section }: { section: Section }) {
     finally { setBusy(false); }
   }
 
+  async function toggleClass(item: AdminClass) {
+    setBusy(true); setError(''); setSuccess('');
+    try {
+      await api('/api/admin/classes/' + item.id, { method: 'PATCH', body: JSON.stringify({ isActive: !item.is_active }) });
+      setSuccess('Status kelas diperbarui.'); await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal memperbarui kelas.'); }
+    finally { setBusy(false); }
+  }
+
   async function addMember(event: FormEvent<HTMLFormElement>, classId: string, kind: 'teachers' | 'students') {
     event.preventDefault(); setBusy(true); setError(''); setSuccess('');
     const form = new FormData(event.currentTarget);
@@ -134,7 +143,8 @@ export default function AdminManagement({ section }: { section: Section }) {
       </form>
       <div className="class-list">
         {loading ? <p>Memuat kelas...</p> : classes.map(item=><article className="class-admin-card" key={item.id}>
-          <div className="class-admin-heading"><div><b>{item.name}</b><small>{item.school_level} · Kelas {item.grade} · {item.academic_year}</small></div><span>{item.student_count} siswa</span></div>
+          <div className="class-admin-heading"><div><b>{item.name}</b><small>{item.school_level} · Kelas {item.grade} · {item.academic_year} · {item.is_active ? 'Aktif' : 'Nonaktif'}</small></div><span>{item.student_count} siswa</span></div>
+          <button className="text-button" disabled={busy} onClick={()=>void toggleClass(item)}>{item.is_active ? 'Nonaktifkan kelas' : 'Aktifkan kelas'}</button>
           <p className="class-teachers">{item.teachers.map(teacher=>teacher.fullName).join(', ') || 'Belum ada tutor ditetapkan'}</p>
           <div className="class-actions">
             <form onSubmit={event=>void addMember(event,item.id,'teachers')}><select name="teacherId" required defaultValue=""><option value="" disabled>Pilih tutor</option>{tutors.map(tutor=><option key={tutor.id} value={tutor.id}>{tutor.full_name}</option>)}</select><button disabled={busy || tutors.length===0}>Tetapkan tutor</button></form>

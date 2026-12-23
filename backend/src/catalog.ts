@@ -48,6 +48,35 @@ router.post('/subjects', async (req, res, next) => {
   } catch (error) { handle(error, res, next); }
 });
 
+router.patch('/subjects/:subjectId', async (req, res, next) => {
+  try {
+    const subjectId = req.params.subjectId;
+    if (!UUID.test(subjectId)) { res.status(400).json({ error: 'invalid_subject_id' }); return; }
+    const name = req.body?.name === undefined ? null
+      : typeof req.body.name === 'string' ? req.body.name.trim() : '';
+    const isActive = req.body?.isActive === undefined ? null
+      : typeof req.body.isActive === 'boolean' ? req.body.isActive : 'invalid';
+    if (name === '' || (name !== null && (name.length < 2 || name.length > 120))) {
+      res.status(400).json({ error: 'invalid_subject_name' }); return;
+    }
+    if (isActive === 'invalid') { res.status(400).json({ error: 'invalid_is_active' }); return; }
+    if (name === null && isActive === null) { res.status(400).json({ error: 'no_changes' }); return; }
+    const subject = await withUserContext(actor(req), async client => {
+      const result = await client.query(
+        'UPDATE subjects SET name = COALESCE($2, name), is_active = COALESCE($3, is_active) WHERE id = $1 RETURNING id, code, name, school_level, is_active, created_at',
+        [subjectId, name, isActive],
+      );
+      const row = result.rows[0];
+      if (!row) return null;
+      await client.query('INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
+        [actor(req).id, 'subject.updated', 'subject', subjectId, JSON.stringify({ nameChanged: name !== null, isActiveChanged: isActive !== null })]);
+      return row;
+    });
+    if (!subject) { res.status(404).json({ error: 'subject_not_found' }); return; }
+    res.json({ subject });
+  } catch (error) { handle(error, res, next); }
+});
+
 router.post('/classes/:classId/subjects', async (req, res, next) => {
   try {
     const classId = req.params.classId;

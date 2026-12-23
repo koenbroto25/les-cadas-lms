@@ -95,3 +95,10 @@
 
 - Admin-assisted password reset is implemented in backend and Admin UI; password hashing, session revocation, and audit metadata have integration regression coverage pending the next exact-SHA CI.
 - Self-service password change, password recovery/reset token delivery, and forced password rotation are still open; do not mark the complete password lifecycle done yet.
+
+
+## Admin lifecycle extension
+
+- Class activate/deactivate API and UI implemented with audit events; automated PostgreSQL integration assertions added.
+- Subject activate/deactivate API and UI implemented with audit events; automated PostgreSQL integration assertions added.
+- Assignment removal, enrollment suspend/reactivate/complete, editable names/descriptions, and list pagination/search remain open pending implementation and evidence.
