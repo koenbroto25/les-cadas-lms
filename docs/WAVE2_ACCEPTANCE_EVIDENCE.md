@@ -157,3 +157,12 @@
 - Run: [CI #93](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51437534283) — **SUCCESS**.
 - Password reset integration verified hash replacement, old-session revocation, old-password rejection, new-password login, and audit metadata.
 - CI #94 adds class and subject activate/deactivate workflow coverage.
+
+
+## CI #94 — exact SHA verification
+
+- Commit: `5495b41bdc2381b0da435c27707819a0de611f9c`.
+- Run: [CI #94](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51438073231) — **SUCCESS**.
+- Class and subject activate/deactivate API/UI controls and database integration transitions passed.
+- Full workflow also passed isolated local DB bootstrap and synthetic role API smoke, H5P browser playback/xAPI, typecheck, test suite, and production build.
+- No production database writes or deployment were performed.

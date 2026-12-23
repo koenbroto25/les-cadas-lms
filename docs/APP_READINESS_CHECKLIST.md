@@ -4,7 +4,7 @@
 
 ## Current verified automated baseline
 
-- CI #91: SUCCESS on `69d415352f4750ee864e2a093a000aa26c8903f6`.
+- CI #94: SUCCESS on `5495b41bdc2381b0da435c27707819a0de611f9c`.
 - Browser tests: 14/14 PASS, including Admin/Tutor/Student responsive checks at mobile, tablet, desktop.
 - Backend tests: 19/19 PASS, including ephemeral PostgreSQL integration.
 - Typecheck, H5P fixture validation, xAPI browser playback, production build: PASS.
@@ -18,7 +18,7 @@
 - [x] Student enrolled classes, published materials, progress baseline.
 - [x] Responsive viewport automation.
 - [x] Replace static role dashboard KPI placeholders with live authenticated API metrics.
-- [ ] Complete CRUD lifecycle: edit/archive/reactivate users, classes, subjects, class assignments and enrollments with audit events.
+- [~] Core status lifecycle: user activate/deactivate and Admin-assisted password reset, class activate/deactivate, and subject activate/deactivate are implemented with audit events and CI integration coverage. Class/subject metadata editing, Tutor assignment removal, Student enrollment status transitions, and bulk lifecycle management remain open.
 - [ ] Add pagination/search/filter for large lists and avoid silently truncating at 200 records.
 - [ ] Add dashboard loading, empty, partial-failure and retry states for all roles.
 
@@ -49,7 +49,7 @@
 - [ ] Add runtime configuration validation and startup failure messages for missing secrets.
 - [ ] Verify production build can be served by the backend or a documented same-origin reverse proxy.
 - [x] Add synthetic local demo seed for Admin/Tutor/Student, one class, assignment, enrollment, subject, and published material; guarded to localhost and `_dev`/`_test` DB names. README documents usage. Runtime smoke after operator prepares a local PostgreSQL instance remains to be executed.
-- [ ] Add CI coverage for full application startup and role workflows against ephemeral PostgreSQL.
+- [x] Add CI coverage for local bootstrap, synthetic role login, role-scoped class/roster/material APIs, and forbidden-role access against isolated ephemeral PostgreSQL. A separate process-level production-server startup smoke remains open.
 - [ ] Document backup/restore and migration rollback strategy.
 
 ## Deferred — after application engineering readiness
@@ -102,3 +102,12 @@
 - Class activate/deactivate API and UI implemented with audit events; automated PostgreSQL integration assertions added.
 - Subject activate/deactivate API and UI implemented with audit events; automated PostgreSQL integration assertions added.
 - Assignment removal, enrollment suspend/reactivate/complete, editable names/descriptions, and list pagination/search remain open pending implementation and evidence.
+
+
+## Verified CI closeout — 2026-12-24
+
+- CI #92: isolated local PostgreSQL bootstrap, synthetic seed, and Admin/Tutor/Student API workflow — PASS.
+- CI #93: Admin-assisted password reset, session revocation, old/new credential behavior, and audit metadata — PASS.
+- CI #94: class and subject activate/deactivate lifecycle — PASS.
+- Latest verified code SHA: `5495b41bdc2381b0da435c27707819a0de611f9c`.
+- Remaining blockers are explicitly listed above; Wave 2 is not yet complete.

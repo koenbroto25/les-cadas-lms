@@ -3,7 +3,7 @@
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
 - Versi: 1.24
-- Status sesi terakhir: CI #91 SUCCESS on exact SHA `69d415352f4750ee864e2a093a000aa26c8903f6`; local bootstrap and synthetic Admin/Tutor/Student workflow integration is now included in CI and passed. Application-engineering closeout remains IN PROGRESS: private H5P package storage/versioning, password lifecycle, broader CRUD/pagination, full authorization matrix, backup/restore, and review-environment packaging remain open. Manual owner review is DEFERRED until an accessible review environment exists. No deployment or Neon production mutation is authorized.
+- Status sesi terakhir: CI #94 SUCCESS on exact SHA `5495b41bdc2381b0da435c27707819a0de611f9c`; Admin-assisted password reset with session revocation, class/subject activation lifecycle, and isolated local Admin/Tutor/Student integration are automated and green. Application-engineering closeout remains IN PROGRESS: H5P package upload/private storage/versioning, password recovery/self-service, assignment/enrollment lifecycle completion, pagination/search, full route authorization audit, and operational packaging remain open. Manual owner review is DEFERRED until an accessible review environment exists. No deployment or Neon production mutation is authorized.
 
 ## 0. Aturan pengelolaan
 
@@ -944,3 +944,11 @@ No branch or temporary Neon environment may be created for any item in this plan
 - CI #93 SUCCESS on exact SHA `62c93f2851e1b8f927ccfaeead17306f45816a6f`; Admin password reset, session revocation, and audit regression passed.
 - Admin APIs now add audited class activation/deactivation and subject activation/deactivation, with controls in the Admin class and subject workspaces. Database integration tests exercise both transitions.
 - Exact-SHA CI is required before accepting this lifecycle extension. Assignment removal, enrollment status transitions, editable catalogue fields, and pagination/search remain open.
+
+
+## 12.28 Verified closeout update — 2026-12-24
+
+- CI #94 SUCCESS on exact SHA `5495b41bdc2381b0da435c27707819a0de611f9c`: class and subject activation/deactivation workflows passed with PostgreSQL integration, typecheck, H5P browser checks, local bootstrap/role workflow, and production build.
+- CI #93 SUCCESS on exact SHA `62c93f2851e1b8f927ccfaeead17306f45816a6f`: Admin-assisted password reset, old-session revocation, old-password rejection, new-password login, and audit metadata passed.
+- CI #92 SUCCESS on exact SHA `ccfda23da15a34922ae93e03eecb9da5f776a80c`: isolated local DB bootstrap/seed and Admin/Tutor/Student role API smoke passed.
+- These are automated engineering gates. They do not certify H5P upload/private storage, actual Lumi Desktop exports, password recovery/self-service, deployment, or owner review.
