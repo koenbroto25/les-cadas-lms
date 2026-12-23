@@ -166,3 +166,10 @@
 - Class and subject activate/deactivate API/UI controls and database integration transitions passed.
 - Full workflow also passed isolated local DB bootstrap and synthetic role API smoke, H5P browser playback/xAPI, typecheck, test suite, and production build.
 - No production database writes or deployment were performed.
+
+
+## CI #95 — exact SHA verification
+
+- Commit: `328f4d6dc73171fe61cd8463e21dfaa6b8250108`.
+- Run: [CI #95](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51438608681) — **SUCCESS**.
+- Documentation-only roadmap, readiness, and evidence reconciliation. All workflow steps passed; the latest code-bearing baseline remains CI #94.

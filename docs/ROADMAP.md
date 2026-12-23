@@ -3,7 +3,7 @@
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
 - Versi: 1.24
-- Status sesi terakhir: CI #94 SUCCESS on exact SHA `5495b41bdc2381b0da435c27707819a0de611f9c`; Admin-assisted password reset with session revocation, class/subject activation lifecycle, and isolated local Admin/Tutor/Student integration are automated and green. Application-engineering closeout remains IN PROGRESS: H5P package upload/private storage/versioning, password recovery/self-service, assignment/enrollment lifecycle completion, pagination/search, full route authorization audit, and operational packaging remain open. Manual owner review is DEFERRED until an accessible review environment exists. No deployment or Neon production mutation is authorized.
+- Status sesi terakhir: CI #95 SUCCESS on exact SHA `328f4d6dc73171fe61cd8463e21dfaa6b8250108`; roadmap/evidence reconciliation passed. Core Admin workflows now cover account activation and password reset/session revocation, class and subject activation, plus isolated local Admin/Tutor/Student role tests. Wave 2 remains IN PROGRESS because H5P package upload/private storage/versioning, self-service password recovery, full assignment/enrollment lifecycle, pagination/search, complete authorization audit, and operational runtime packaging are not yet complete. Manual owner review remains DEFERRED until an accessible review environment exists. No deployment or Neon production mutation is authorized.
 
 ## 0. Aturan pengelolaan
 
@@ -952,3 +952,12 @@ No branch or temporary Neon environment may be created for any item in this plan
 - CI #93 SUCCESS on exact SHA `62c93f2851e1b8f927ccfaeead17306f45816a6f`: Admin-assisted password reset, old-session revocation, old-password rejection, new-password login, and audit metadata passed.
 - CI #92 SUCCESS on exact SHA `ccfda23da15a34922ae93e03eecb9da5f776a80c`: isolated local DB bootstrap/seed and Admin/Tutor/Student role API smoke passed.
 - These are automated engineering gates. They do not certify H5P upload/private storage, actual Lumi Desktop exports, password recovery/self-service, deployment, or owner review.
+
+
+## 12.29 Final session verification — 2026-12-24
+
+- CI #95 SUCCESS on exact SHA `328f4d6dc73171fe61cd8463e21dfaa6b8250108`; documentation reconciliation and the full workflow passed.
+- CI #94 remains the latest code-bearing acceptance baseline: `5495b41bdc2381b0da435c27707819a0de611f9c`, with class/subject activation controls and integration tests.
+- CI #93 verifies Admin-assisted password reset and session revocation.
+- CI #92 verifies local PostgreSQL bootstrap, synthetic seed, and role-scoped APIs.
+- This session does not declare Wave 2 complete. Outstanding engineering tasks are retained in the readiness checklist; owner review/deployment remain deferred by decision.

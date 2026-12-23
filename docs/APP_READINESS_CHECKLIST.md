@@ -4,7 +4,7 @@
 
 ## Current verified automated baseline
 
-- CI #94: SUCCESS on `5495b41bdc2381b0da435c27707819a0de611f9c`.
+- CI #95: SUCCESS on `328f4d6dc73171fe61cd8463e21dfaa6b8250108` (documentation-only closeout); latest code-bearing CI #94 remains `5495b41bdc2381b0da435c27707819a0de611f9c`.
 - Browser tests: 14/14 PASS, including Admin/Tutor/Student responsive checks at mobile, tablet, desktop.
 - Backend tests: 19/19 PASS, including ephemeral PostgreSQL integration.
 - Typecheck, H5P fixture validation, xAPI browser playback, production build: PASS.
@@ -111,3 +111,10 @@
 - CI #94: class and subject activate/deactivate lifecycle — PASS.
 - Latest verified code SHA: `5495b41bdc2381b0da435c27707819a0de611f9c`.
 - Remaining blockers are explicitly listed above; Wave 2 is not yet complete.
+
+
+## Final session evidence
+
+- CI #95 SUCCESS on `328f4d6dc73171fe61cd8463e21dfaa6b8250108` (documentation reconciliation).
+- Latest code-bearing baseline CI #94 SUCCESS on `5495b41bdc2381b0da435c27707819a0de611f9c`.
+- Wave 2 remains IN PROGRESS. H5P private package lifecycle, self-service password recovery, complete assignment/enrollment lifecycle, pagination/search, full route authorization audit, and operational startup/backup/restore still require implementation and evidence.
