@@ -6,7 +6,7 @@
 
 - [x] Add Playwright checks for Admin, Tutor, and Student at 375×812, 768×1024, and 1440×900.
 - [x] CI #85 passed on exact SHA `bec2e4b0cfc8fd82cb15faf1d800f3f19fda3484`: 14/14 browser tests, including all nine responsive role/viewport cases. [Workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51378046429).
-- [ ] Human review of screenshots at all three viewports; inspect keyboard focus, tab order, labels, contrast, table overflow, and touch target usability. Automated layout PASS does not replace this.
+- [DEFERRED] Human review of screenshots at all three viewports; inspect keyboard focus, tab order, labels, contrast, table overflow, and touch target usability. Perform only after the application is complete and an owner-accessible review environment exists, and only when the owner asks to begin review.
 - Evidence: CI run URL + screenshots + reviewer/date + issue list.
 
 ## 2. Real Lumi Desktop export compatibility
@@ -69,14 +69,14 @@ Current state: upload is intentionally disabled. The database has an `h5p_packag
 
 ## 7. Wave 2 completion rule
 
-Wave 2 is **100% PASS** only when:
+Application engineering readiness is **100% PASS** only when all code, security, automated test, storage, and operational-readiness criteria below pass. Manual UAT and deployment are separate later owner-controlled stages. For the application-finalization phase:
 1. Exact-SHA CI is green, including all responsive browser cases.
-2. Human UAT is signed off for all three roles at desktop/tablet/mobile.
+2. Manual UX/UAT is a post-readiness owner review, not a prerequisite for engineering completion or a task to request before the app is runnable.
 3. At least one genuine Lumi Desktop export is verified end-to-end; unsupported content types are documented.
 4. Private durable H5P storage passes authorization, checksum, and lifecycle tests.
 5. Neon production runtime smoke passes without exposing credentials or using unsanctioned production writes.
 6. First Admin bootstrap is completed and login verified, if this is the first live launch.
-7. Hosting and deployment readiness are approved and smoke-tested.
+7. Local/staging startup and operational runbook are complete. Hosting selection/deployment remain a later owner-approved stage.
 
 If any external prerequisite is unavailable, keep the gate BLOCKED/NOT RUN. Do not convert missing evidence into PASS.
 
@@ -86,3 +86,12 @@ If any external prerequisite is unavailable, keep the gate BLOCKED/NOT RUN. Do n
 - CI #86 SUCCESS on exact documentation SHA `7a976756ab57f5748b9c314be98a302cb253b16a`.
 - 14/14 browser tests and 19/19 backend tests passed; typecheck, H5P archive validation, browser playback/xAPI, and production build passed.
 - Remaining external sections above are still required for Wave 2 completion; this runbook intentionally does not mark them complete.
+
+
+## Owner sequencing decision — application first, manual review later
+
+- Manual UAT is **DEFERRED**, not a blocker for the current application-finalization phase.
+- Do not ask the owner to review an application that has not yet been made runnable and available to them.
+- Current work should close all implementation gaps that can be resolved within repository code and automated CI: role workflows, CRUD, content authoring/management, secure H5P package handling, data persistence, authorization, and run/start configuration.
+- Once engineering readiness is proven, prepare a local or staging review package with exact startup steps and safe test-account instructions. Do not deploy or provision a production Admin without explicit approval.
+- The owner will initiate manual review after they have access to the runnable application.

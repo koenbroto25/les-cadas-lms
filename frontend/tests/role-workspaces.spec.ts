@@ -64,10 +64,15 @@ async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   const visibleRole = role === 'admin' ? 'Administrator' : role === 'teacher' ? 'Tutor' : 'Siswa';
   await expect(page.locator('.topbar-role')).toHaveText(visibleRole);
+  await expect(page.locator('.stat-card')).toHaveCount(3);
+  await expect(page.locator('.stat-card').first().locator('strong')).not.toHaveText('—');
 }
 
 test('Admin workspace exposes user, class and subject management screens', async ({ page }) => {
   await mockApi(page, 'admin');
+  await expect(page.locator('.stat-card').nth(0).locator('strong')).toHaveText('1');
+  await expect(page.locator('.stat-card').nth(1).locator('strong')).toHaveText('1');
+  await expect(page.locator('.stat-card').nth(2).locator('strong')).toHaveText('1');
   await page.getByRole('button', { name: 'Pengguna' }).click();
   await expect(page.getByRole('heading', { name: 'Pengelolaan pengguna' })).toBeVisible();
   await expect(page.getByText('Tutor CI', { exact: true })).toBeVisible();
@@ -81,6 +86,9 @@ test('Admin workspace exposes user, class and subject management screens', async
 
 test('Tutor workspace exposes assigned classes, roster, materials and results', async ({ page }) => {
   await mockApi(page, 'teacher');
+  await expect(page.locator('.stat-card').nth(0).locator('strong')).toHaveText('1');
+  await expect(page.locator('.stat-card').nth(1).locator('strong')).toHaveText('1');
+  await expect(page.locator('.stat-card').nth(2).locator('strong')).toHaveText('1');
   await page.getByRole('button', { name: 'Kelas saya' }).click();
   await expect(page.getByRole('heading', { name: 'Kelas dan materi' })).toBeVisible();
   await expect(page.getByText('Materi CI', { exact: true })).toBeVisible();
@@ -94,6 +102,9 @@ test('Tutor workspace exposes assigned classes, roster, materials and results', 
 
 test('Student workspace exposes enrolled classes, published materials and own progress', async ({ page }) => {
   await mockApi(page, 'student');
+  await expect(page.locator('.stat-card').nth(0).locator('strong')).toHaveText('1');
+  await expect(page.locator('.stat-card').nth(1).locator('strong')).toHaveText('1');
+  await expect(page.locator('.stat-card').nth(2).locator('strong')).toHaveText('1');
   await page.getByRole('button', { name: 'Kelas saya' }).click();
   await expect(page.getByText('Kelas CI', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Materi belajar' }).click();

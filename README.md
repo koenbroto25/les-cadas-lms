@@ -52,3 +52,8 @@ Frontend Vite meneruskan request `/api` ke backend lokal port 3001. Production h
 - NeonDB: hanya project LES-CADAS-LMS, database `les_cadas_lms`, default branch `main` sebagai production.
 - Jangan gunakan tool migration/query tuning yang membuat temporary Neon branch.
 - Jangan commit `.env`, password, connection string, atau data pribadi siswa.
+
+
+## Application engineering readiness
+
+See [Application Engineering Readiness](docs/APP_READINESS_CHECKLIST.md) for the current code-first closeout plan. Manual review is deferred until the app is runnable in an owner-accessible review environment. No deployment or production database mutation is implied by a green CI run.

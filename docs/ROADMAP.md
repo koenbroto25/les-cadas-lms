@@ -2,8 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.17
-- Status sesi terakhir: Wave 2 automated gates passed: five Playwright browser tests (two H5P playback/xAPI plus three Admin/Tutor/Student workspace smoke tests), 19 backend tests including ephemeral PostgreSQL integration, typecheck, fixture validation, and production build. CI #81 SUCCESS on exact SHA 25f6a176add34235d4627376826a7eb3045d7eff. A responsive viewport smoke matrix (Admin/Tutor/Student × mobile/tablet/desktop) is added in the current update and awaits exact-SHA CI. Current remaining gates: manual UX/UAT, Lumi export compatibility, secure H5P upload/storage, Neon production runtime smoke test, first Admin bootstrap, and approved hosting/deployment. No production data or migration changes were made.\n
+- Versi: 1.18
+- Status sesi terakhir: Wave 2 automated gates passed: five Playwright browser tests (two H5P playback/xAPI plus three Admin/Tutor/Student workspace smoke tests), 19 backend tests including ephemeral PostgreSQL integration, typecheck, fixture validation, and production build. CI #81 SUCCESS on exact SHA 25f6a176add34235d4627376826a7eb3045d7eff. A responsive viewport smoke matrix (Admin/Tutor/Student × mobile/tablet/desktop) is added in the current update and awaits exact-SHA CI. Current application-finalization work: complete role dashboards, workflows, secure H5P package lifecycle, local/staging run readiness, and automated integration coverage. Manual UX/UAT is explicitly deferred until a reviewable environment is made available after application readiness; deployment is not part of this development phase. No production data or migration changes were made.\n
 ## 0. Aturan pengelolaan
 
 ### 0.0 ATURAN MUTLAK BRANCH DAN PRODUCTION — WAJIB DIBACA SETIAP SESI
@@ -884,3 +884,19 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Browser suite 14/14 PASS; backend suite 19/19 PASS; production build PASS.
 - Branch audit: only `main`.
 - This is the latest fully automated baseline. Remaining external gates are still NOT VERIFIED/BLOCKED: human UAT; genuine Lumi Desktop export; durable private H5P object storage and round-trip; authorized Neon runtime smoke; approved first Admin bootstrap; selected and approved hosting/deployment.
+
+
+### 12.23 Development-first closeout — manual review deferred
+
+**Latest verified baseline before this update:** CI #87 SUCCESS on `ce58da87d8b336c8fcf21078f71eb5097c012cbf` (14/14 browser tests, 19/19 backend tests, typecheck, H5P fixture validation, xAPI browser playback, production build).
+
+**Scope correction from project owner:** do not request manual UAT or human review before the application is implemented and made available in a reviewable environment. Manual review is deferred to the post-readiness review stage. It is not a current engineering acceptance gate and must not block implementation work.
+
+- Dashboard KPI placeholders have been replaced with live role-scoped data:
+  - Admin: active students, active tutors, active classes.
+  - Tutor: assigned classes, enrolled students, class materials.
+  - Student: enrolled classes, available materials, completed materials.
+- Role workspace browser tests now assert the dashboard metrics are loaded from mocked API responses rather than static placeholders.
+- Next engineering work remains application-first: complete CRUD and lifecycle flows, content/package storage and delivery, operational setup/readiness, and automated regression coverage.
+- Do not perform production deployment, Neon production writes/migrations, first Admin provisioning, or manual review as part of this phase.
+- Manual review will be scheduled only after the app is runnable in an owner-accessible review environment and the owner explicitly asks to begin review.

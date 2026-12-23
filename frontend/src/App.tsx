@@ -1,4 +1,12 @@
 import { useEffect, useState } from 'react';
+
+type DashboardCard = { label: string; value: string; note: string };
+type AdminUserRow = { role: string; is_active: boolean };
+type AdminClassRow = { is_active: boolean };
+type TeacherClassRow = { student_count: number; material_count: number };
+type StudentClassRow = { published_material_count: number };
+type StudentMaterialRow = { id: string };
+type StudentProgressRow = { completion_status: string; attempts_count: number };
 import AdminManagement from './AdminManagement';
 import LearningWorkspace from './LearningWorkspace';
 import AdminSubjects from './AdminSubjects';
@@ -52,11 +60,62 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
 function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [active, setActive] = useState(navItems[user.role][0]);
   const firstName = user.fullName.trim().split(/\s+/)[0] || 'Pengguna';
-  const cards = user.role === 'admin'
-    ? [{ label: 'Total siswa', value: '—', note: 'Data akan tampil setelah akun dibuat' }, { label: 'Tutor aktif', value: '—', note: 'Pengelolaan tutor' }, { label: 'Kelas berjalan', value: '—', note: 'Tahun ajaran aktif' }]
-    : user.role === 'teacher'
-      ? [{ label: 'Kelas saya', value: '—', note: 'Kelas yang ditugaskan' }, { label: 'Siswa', value: '—', note: 'Siswa terdaftar' }, { label: 'Materi', value: '—', note: 'Materi pembelajaran' }]
-      : [{ label: 'Kelas saya', value: '—', note: 'Kelas yang diikuti' }, { label: 'Materi belajar', value: '—', note: 'Materi tersedia' }, { label: 'Progres', value: '—', note: 'Aktivitas belajar' }];
+  const [cards, setCards] = useState<DashboardCard[]>([]);
+  const [metricsLoading, setMetricsLoading] = useState(true);
+  const [metricsError, setMetricsError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    async function read<T>(url: string): Promise<T> {
+      const response = await fetch(url, { credentials: 'same-origin' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? 'Gagal memuat ringkasan.');
+      return data as T;
+    }
+    async function loadMetrics() {
+      setMetricsLoading(true);
+      setMetricsError('');
+      try {
+        let next: DashboardCard[];
+        if (user.role === 'admin') {
+          const [userData, classData] = await Promise.all([
+            read<{ users: AdminUserRow[] }>('/api/admin/users'),
+            read<{ classes: AdminClassRow[] }>('/api/admin/classes'),
+          ]);
+          next = [
+            { label: 'Total siswa aktif', value: String(userData.users.filter(item => item.role === 'student' && item.is_active).length), note: 'Akun siswa terdaftar' },
+            { label: 'Tutor aktif', value: String(userData.users.filter(item => item.role === 'teacher' && item.is_active).length), note: 'Akun tutor terdaftar' },
+            { label: 'Kelas aktif', value: String(classData.classes.filter(item => item.is_active).length), note: 'Kelas dalam sistem' },
+          ];
+        } else if (user.role === 'teacher') {
+          const data = await read<{ classes: TeacherClassRow[] }>('/api/teacher/classes');
+          next = [
+            { label: 'Kelas saya', value: String(data.classes.length), note: 'Kelas yang ditugaskan' },
+            { label: 'Siswa aktif', value: String(data.classes.reduce((sum, item) => sum + item.student_count, 0)), note: 'Total siswa pada kelas' },
+            { label: 'Materi', value: String(data.classes.reduce((sum, item) => sum + item.material_count, 0)), note: 'Materi pada kelas' },
+          ];
+        } else {
+          const [classData, materialData, progressData] = await Promise.all([
+            read<{ classes: StudentClassRow[] }>('/api/student/classes'),
+            read<{ materials: StudentMaterialRow[] }>('/api/student/materials'),
+            read<{ progress: StudentProgressRow[] }>('/api/student/progress'),
+          ]);
+          next = [
+            { label: 'Kelas saya', value: String(classData.classes.length), note: 'Kelas aktif yang diikuti' },
+            { label: 'Materi belajar', value: String(materialData.materials.length), note: 'Materi yang tersedia' },
+            { label: 'Materi selesai', value: String(progressData.progress.filter(item => item.completion_status === 'completed').length), note: 'Progres belajar tercatat' },
+          ];
+        }
+        if (active) setCards(next);
+      } catch (cause) {
+        if (active) setMetricsError(cause instanceof Error ? cause.message : 'Ringkasan belum dapat dimuat.');
+      } finally {
+        if (active) setMetricsLoading(false);
+      }
+    }
+    void loadMetrics();
+    return () => { active = false; };
+  }, [user.role]);
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined);
@@ -80,8 +139,9 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
         <AdminManagement section={active === 'Pengguna' ? 'users' : 'classes'} />
       ) : (
         <>
-      <div className="section-heading"><div><p className="eyebrow">RINGKASAN</p><h2>{active==='Ringkasan'||active==='Beranda'?'Aktivitas hari ini':active}</h2></div><span className="data-note">Data akun terverifikasi</span></div>
-      <div className="stat-grid">{cards.map(card=><article className="stat-card" key={card.label}><span>{card.label}</span><strong>{card.value}</strong><small>{card.note}</small></article>)}</div>
+      <div className="section-heading"><div><p className="eyebrow">RINGKASAN</p><h2>{active==='Ringkasan'||active==='Beranda'?'Aktivitas hari ini':active}</h2></div><span className="data-note">Ringkasan data aktual</span></div>
+      {metricsError && <p className="management-alert error" role="alert">{metricsError}</p>}
+      <div className="stat-grid">{cards.map(card=><article className="stat-card" key={card.label}><span>{card.label}</span><strong>{metricsLoading ? '…' : card.value}</strong><small>{card.note}</small></article>)}</div>
       <section className="empty-state"><div className="empty-icon">✦</div><div><b>{user.role==='admin'?'Mulai siapkan ruang belajar':user.role==='teacher'?'Kelas yang ditugaskan akan muncul di sini':'Perjalanan belajarmu dimulai di sini'}</b><p>{user.role==='admin'?'Tambahkan akun tutor dan siswa, lalu susun kelas serta mata pelajaran.':user.role==='teacher'?'Setelah Admin menetapkan kelas, daftar siswa dan materi akan tampil di sini.':'Setelah Admin mendaftarkan akun dan kelasmu, materi pembelajaran akan muncul di halaman ini.'}</p></div></section>
 
         </>

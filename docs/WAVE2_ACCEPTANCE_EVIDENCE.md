@@ -108,3 +108,11 @@
 - H5P fixture/archive validation, dependency install, Playwright Chromium, typecheck, H5P browser playback/xAPI forwarding, and production build: PASS.
 - Branch audit: only `main`.
 - Wave 2 is still IN PROGRESS / NOT COMPLETE because the external gates in the matrix remain outstanding. CI does not certify live Neon, real Lumi exports, durable private package storage, manual UAT, Admin bootstrap, or production hosting.
+
+
+## Development-first scope correction — 24 December 2026
+
+- Project owner explicitly deferred manual UX/UAT until the application is ready and available in a reviewable environment. Manual review is not a current development acceptance gate.
+- Current CI baseline before dashboard implementation: CI #87 SUCCESS on `ce58da87d8b336c8fcf21078f71eb5097c012cbf`, with 14/14 browser tests, 19/19 backend tests, typecheck, H5P fixture validation, xAPI browser playback, and production build all passing.
+- Implemented role-specific live dashboard metrics from existing authenticated APIs. Automated role workspace tests now assert the displayed metrics.
+- Deployment, production DB mutation, first Admin provisioning, and manual UAT remain deferred; application readiness work continues.

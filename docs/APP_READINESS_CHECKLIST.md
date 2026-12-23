@@ -1,0 +1,69 @@
+# LES CADAS LMS — Application Engineering Readiness
+
+**Purpose:** finish the application before asking the owner to review it. Manual UAT is deliberately deferred until a runnable review environment is available. Deployment and production database operations require separate explicit approval.
+
+## Current verified automated baseline
+
+- CI #87: SUCCESS on `ce58da87d8b336c8fcf21078f71eb5097c012cbf`.
+- Browser tests: 14/14 PASS, including Admin/Tutor/Student responsive checks at mobile, tablet, desktop.
+- Backend tests: 19/19 PASS, including ephemeral PostgreSQL integration.
+- Typecheck, H5P fixture validation, xAPI browser playback, production build: PASS.
+
+## Engineering workstreams
+
+### A. Role workflows and dashboard data
+- [x] Authentication and role-based navigation.
+- [x] Admin user/class/subject management baseline.
+- [x] Tutor assigned classes, roster, materials, results baseline.
+- [x] Student enrolled classes, published materials, progress baseline.
+- [x] Responsive viewport automation.
+- [x] Replace static role dashboard KPI placeholders with live authenticated API metrics.
+- [ ] Complete CRUD lifecycle: edit/archive/reactivate users, classes, subjects, class assignments and enrollments with audit events.
+- [ ] Add pagination/search/filter for large lists and avoid silently truncating at 200 records.
+- [ ] Add dashboard loading, empty, partial-failure and retry states for all roles.
+
+### B. Learning content lifecycle
+- [x] Text/link/video material draft and publish baseline.
+- [x] H5P standalone runtime and xAPI progress ingestion for approved fixtures.
+- [ ] Complete material edit/archive/reorder and safe content preview.
+- [ ] Add file/material metadata and controlled delivery.
+- [ ] Add H5P package upload, validation, private storage, versioning, authorized playback, deletion/retention lifecycle.
+- [ ] Verify package dependency closure and unsupported library handling.
+- [ ] Add integration tests for upload, checksum, authorization, replacement, failure recovery and cleanup.
+
+### C. Security and data integrity
+- [x] Session hashing, HttpOnly cookie, login rate limit, Origin mutation guard.
+- [x] Transaction-local RLS identity context and role-scoped query pattern.
+- [x] xAPI actor identity derived from authenticated session; duplicate event protection.
+- [ ] Audit every API route against role matrix and RLS policies.
+- [ ] Add automated API authorization matrix (unauthenticated, wrong role, same class, cross class).
+- [ ] Add password reset/change and session revocation flows.
+- [ ] Add structured audit trail coverage for all mutations.
+- [ ] Add security headers, request size limits and production error/log redaction checks.
+
+### D. Runtime and operational readiness
+- [x] Node.js 22/npm workspace local development scripts.
+- [x] Backend health and database readiness endpoints.
+- [ ] Provide safe local development database bootstrap/migration/test-data scripts (never target Neon production).
+- [ ] Add a single documented command to start frontend + backend and clear shutdown instructions.
+- [ ] Add runtime configuration validation and startup failure messages for missing secrets.
+- [ ] Verify production build can be served by the backend or a documented same-origin reverse proxy.
+- [ ] Prepare a review package with seeded synthetic accounts and test data for Admin/Tutor/Student, isolated from production.
+- [ ] Add CI coverage for full application startup and role workflows against ephemeral PostgreSQL.
+- [ ] Document backup/restore and migration rollback strategy.
+
+## Deferred — after application engineering readiness
+
+- [ ] Owner manual review of the application at desktop/tablet/mobile after an accessible review environment is prepared.
+- [ ] Owner decides whether/when to deploy.
+- [ ] First production Admin bootstrap, only after explicit approval and confirmed production target.
+- [ ] Production Neon read/write smoke only after explicit approval.
+- [ ] Hosting selection, staging/production deployment, and DNS changes only after explicit approval.
+
+## Definition of engineering-ready
+
+- All workstreams A–D checked or explicitly marked not applicable with evidence.
+- CI passes on the exact final documentation/code SHA.
+- All automated tests use ephemeral or isolated test data; no test fixture is written to Neon production.
+- The owner can start the app from documented instructions or access a separately approved review environment.
+- No manual UAT is demanded before this point; no production deployment is implied by engineering readiness.
