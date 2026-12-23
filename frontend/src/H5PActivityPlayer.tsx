@@ -9,6 +9,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, onRecorded }
   materialId: string; fixtureKey: string; onRecorded: () => void;
 }) {
   const target = useRef<HTMLDivElement>(null);
+  const initialization = useRef<{ key: string; promise: Promise<unknown> } | null>(null);
   const [status, setStatus] = useState('Memuat aktivitas...');
   const [error, setError] = useState('');
   useEffect(() => {
@@ -21,6 +22,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, onRecorded }
       return;
     }
     const fixturePath = '/h5p-fixtures/' + fixtureKey;
+    const initKey = materialId + ':' + fixtureKey;
     const submitEvent = async (statement: unknown) => {
       if (submitting || disposed) return;
       submitting = true;
@@ -38,16 +40,23 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, onRecorded }
     };
     void (async () => {
       try {
-        await new H5P(target.current!, {
-          id: materialId,
-          h5pJsonPath: fixturePath,
-          librariesPath: fixturePath + '/libraries',
-          contentJsonPath: fixturePath + '/content',
-          embedType: 'div',
-          frameJs: '/h5p-player/frame.bundle.js', frameCss: '/h5p-player/styles/h5p.css',
-          frame: true, icon: false, reportingIsEnabled: true,
-          xAPIObjectIRI: 'urn:les-cadas:h5p:' + materialId,
-        });
+        if (!initialization.current || initialization.current.key !== initKey) {
+          target.current!.replaceChildren();
+          initialization.current = {
+            key: initKey,
+            promise: new H5P(target.current!, {
+              id: materialId,
+              h5pJsonPath: fixturePath,
+              librariesPath: fixturePath + '/libraries',
+              contentJsonPath: fixturePath + '/content',
+              embedType: 'div',
+              frameJs: '/h5p-player/frame.bundle.js', frameCss: '/h5p-player/styles/h5p.css',
+              frame: true, icon: false, reportingIsEnabled: true,
+              xAPIObjectIRI: 'urn:les-cadas:h5p:' + materialId,
+            }),
+          };
+        }
+        await initialization.current.promise;
         if (disposed) return;
         dispatcher = (window as H5PWindow).H5P?.externalDispatcher;
         if (!dispatcher) throw new Error('Runtime tidak menyediakan xAPI event dispatcher.');
@@ -66,7 +75,6 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, onRecorded }
     return () => {
       disposed = true;
       if (dispatcher && listener) dispatcher.off?.('xAPI', listener);
-      target.current?.replaceChildren();
     };
   }, [materialId, fixtureKey, onRecorded]);
   return <article className="h5p-activity">
