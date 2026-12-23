@@ -171,8 +171,14 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
     const role = await adminDb.query("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname='les_cadas_runtime'");
     assert.equal(role.rows[0].rolsuper, false);
     assert.equal(role.rows[0].rolbypassrls, false);
-    const stored = await runtimeDb.query('SELECT count(*)::int AS count FROM activity_attempts WHERE event_id=$1', [eventId]);
-    assert.equal(stored.rows[0].count, 1);
+    const runtimeClient = await runtimeDb.connect();
+    try {
+      await runtimeClient.query('BEGIN');
+      await runtimeClient.query("SELECT set_config('app.user_id', $1, true), set_config('app.user_role', 'system', true)", [student.id]);
+      const stored = await runtimeClient.query('SELECT count(*)::int AS count FROM activity_attempts WHERE event_id=$1', [eventId]);
+      assert.equal(stored.rows[0].count, 1);
+      await runtimeClient.query('ROLLBACK');
+    } finally { runtimeClient.release(); }
   } finally {
     await runtimeDb.end();
     await adminDb.end();

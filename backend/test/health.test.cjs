@@ -9,8 +9,13 @@ test('GET /api/health returns service liveness', async () => {
   assert.deepEqual(response.body, { status: 'ok', service: 'les-cadas-api' });
 });
 
-test('GET /api/ready refuses readiness when DATABASE_URL is absent', async () => {
+test('GET /api/ready reflects whether the configured database is reachable', async () => {
   const response = await request(app).get('/api/ready');
-  assert.equal(response.status, 503);
-  assert.deepEqual(response.body, { status: 'not_ready', database: 'not_configured' });
+  if (process.env.DATABASE_URL) {
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, { status: 'ready', database: 'connected' });
+  } else {
+    assert.equal(response.status, 503);
+    assert.deepEqual(response.body, { status: 'not_ready', database: 'not_configured' });
+  }
 });
