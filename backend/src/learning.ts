@@ -64,7 +64,7 @@ router.get('/teacher/classes/:classId/materials', requireRole('teacher'), async 
          JOIN subjects s ON s.id = cs.subject_id
          JOIN class_teachers ct ON ct.class_id = cs.class_id
          WHERE cs.class_id = $1 AND ct.teacher_id = $2
-         ORDER BY s.name, lm.sort_order, lm.created_at DESC`,
+         ORDER BY lm.sort_order, s.name, lm.created_at DESC`,
         [classId, actor(request).id],
       );
       return result.rows;

@@ -15,6 +15,7 @@ async function json(route: Route, body: unknown, status = 200) {
 async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
   const user = { id: role === 'admin' ? ids.tutor : role === 'teacher' ? ids.tutor : ids.student,
     email: role + '@example.invalid', fullName: role === 'admin' ? 'Admin CI' : role === 'teacher' ? 'Tutor CI' : 'Siswa CI', role };
+  const materialRow = { id: ids.material, title: 'Materi CI', description: 'Materi uji', content_kind: 'text', content_data: { body: 'Isi materi' }, publication_status: 'published', sort_order: 0, subject_name: 'Matematika' };
   await page.route('**/api/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -42,7 +43,6 @@ async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
     if (url.pathname === '/api/teacher/results') return json(route, { results: [
       { student_id: ids.student, student_name: 'Siswa CI', material_id: ids.material, material_title: 'Materi CI', attempts_count: 1, best_score: 1, completed: true, last_completed_at: '2026-12-01T00:00:00.000Z' },
     ] });
-    const materialRow = { id: ids.material, title: 'Materi CI', description: 'Materi uji', content_kind: 'text', content_data: { body: 'Isi materi' }, publication_status: 'published', sort_order: 0, subject_name: 'Matematika' };
     if (url.pathname === `/api/teacher/classes/${ids.class}/materials`) return json(route, { materials: [materialRow] });
     if (url.pathname === '/api/teacher/materials' && method === 'POST') return json(route, { material: { id: ids.material } }, 201);
     if (url.pathname === `/api/teacher/materials/${ids.material}` && method === 'PATCH') {
