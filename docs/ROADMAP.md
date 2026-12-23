@@ -3,8 +3,8 @@
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
 - Versi: 1.11
-- Status sesi terakhir: Wave 2 berjalan. Migration 003 sudah diterapkan dan diverifikasi pada Neon production main. Admin user/class UI dan API, Admin subject catalogue API/UI, Tutor/Student API/workspace awal, Tutor roster/results UI, dan endpoint roster Tutor sudah tersedia. H5P fixture generator, archive validator, dan negative tests masuk CI; browser playback, xAPI persistence, full API integration/negative tests, manual UAT, bootstrap Admin pertama, dan hosting masih terbuka. CI #37 PASS pada SHA f899782b0f31b106dd776ead74f83bc061c62760 untuk H5P fixture gate; CI #44 memeriksa integrasi UI/API terbaru. MVP belum siap produksi.
-- Status sesi terakhir: Wave 2 berjalan. Migration 003 sudah diterapkan dan diverifikasi pada Neon production main; CI #28 PASS pada SHA b5ac9c99b95c31d591f2046c4b62a14068367631. Admin API/UI selesai tahap awal; Tutor/Student API dan workspace UI awal sudah ditambahkan; Admin subject catalogue dan class-subject assignment API tersedia. Admin subject UI, fitur Tutor/Student lanjutan, H5P runtime proof, full API integration tests, dan UAT masih terbuka. MVP belum siap produksi.
+- Status sesi terakhir: Wave 2 berjalan. Migration 003 sudah diterapkan dan diverifikasi pada Neon production main. Admin user/class UI dan API, Admin subject catalogue API/UI, Tutor/Student API/workspace awal, Tutor roster/results UI, dan endpoint roster Tutor sudah tersedia. H5P fixture generator, archive validator, dan negative tests masuk CI; browser playback, xAPI persistence, full API integration/negative tests, manual UAT, bootstrap Admin pertama, dan hosting masih terbuka. CI #37 PASS pada SHA f899782b0f31b106dd776ead74f83bc061c62760 untuk H5P fixture gate; CI #44 PASS pada SHA 00c34a81800d506f47fadb9d2b9327143e2cee8d (Admin subject UI, Tutor roster/results UI/API, typecheck, tests, build). MVP belum siap produksi.
+
 - Prinsip utama: Basic-first, biaya rendah, paralel, cepat running.
 
 ## 0. Aturan pengelolaan
