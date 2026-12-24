@@ -1730,3 +1730,40 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 
 **Change log**
 - 2026-12-25 — Version 1.33: completed read-only architecture/documentation audit; corrected priority so Lumi/H5P are core MVP engines integrated into Mantine UX; added E0–E7 engine-first plan, genuine Lumi acceptance criteria, and explicit audit limitations.
+
+
+## 13.25 — WAVE 1 execution baseline and source audit — 2026-12-25
+
+Wave 1 has started on the sole main branch. The read-only source audit is recorded in docs/WAVE1_EXECUTION_LOG.md.
+
+- Baseline HEAD before the audit log: f134b73ddbddc50d54d926fb7c6c5d85abce264e.
+- Baseline CI #264 (run 51687245279) completed SUCCESS on that exact SHA. This is baseline CI evidence only.
+- Source map confirms H5P upload/versioning/storage and Student playback routes exist in backend/src/learning.ts and backend/src/h5p-storage.ts; H5P Standalone 3.8.2 is used by frontend/src/H5PActivityPlayer.tsx; xAPI ingestion/progress projection is in backend/src/xapi.ts.
+- Current browser playback tests use generated synthetic H5P.LesCadasQuiz packages and mocked API responses. They do not certify genuine Lumi Desktop exports.
+- Tutor H5P preview, package validation report, visible version history/rollback UX, and comprehensive Mantine learning workspace remain incomplete.
+- Existing code/migrations continue to use legacy admin/teacher/student roles. Owner/Admin LES/Tutor/Student/Parent architecture remains a deliberate role/schema workstream; do not relabel bootstrap Admin as Owner.
+- Migration 006_h5p_neon_durable_storage.sql exists in GitHub source, but its presence is not evidence of Production application. No Neon Production access or mutation occurred in this audit.
+- CI workflow remains DB-free; no Production DB integration claim can be derived from it.
+
+### WAVE 1 workstream status
+
+| Workstream | Status |
+|---|---|
+| W1.0 Source audit | DONE — read-only source map recorded |
+| W1.1 Lumi compatibility | BLOCKED — genuine Lumi exports required |
+| W1.2 H5P runtime | PARTIAL — runtime exists; real package and Tutor preview acceptance remain |
+| W1.3 Package lifecycle | PARTIAL — backend lifecycle exists; validation/version UX remains |
+| W1.4 xAPI & progress | PARTIAL — source and contract tests exist; persisted end-to-end evidence remains unavailable |
+| W1.5 Mantine learning UX | PARTIAL — Mantine shell exists; learning workspace is not fully migrated |
+| W1.6 Integration & QA | PARTIAL — baseline CI passed; genuine Lumi and Production acceptance remain open |
+
+### Next Wave 1 implementation gates
+1. Tutor-safe draft H5P preview without weakening Student publication/enrollment authorization.
+2. Structured package inspection/validation report and Tutor-facing UI.
+3. Version history and rollback UX based on verified current API/schema behavior.
+4. Runtime browser hardening for cleanup, resize, keyboard/focus, missing libraries, and failed asset loading.
+5. xAPI invariants for authenticated actor binding, event-ID replay across students, duplicate events, retries, and progress correctness.
+6. Real Lumi package acceptance; synthetic fixtures must remain explicitly labelled.
+7. Owner/Admin LES/Tutor/Student/Parent authorization design and migration proposal. Production changes require specific explicit approval.
+
+Safety record: no branch/database/environment was created; no Neon Production query/write/migration/grant/RLS change, secret access, account provisioning, deployment, or DNS change occurred.
