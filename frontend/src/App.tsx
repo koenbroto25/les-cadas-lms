@@ -29,6 +29,7 @@ const navItems: Record<User['role'], string[]> = {
 function Login({ onLogin }: { onLogin: (user: User) => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -67,7 +68,9 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
             <TextInput id="email" label="Email" type="email" autoComplete="username" value={email}
               onChange={event => setEmail(event.currentTarget.value)} placeholder="nama@email.com" required maxLength={254} size="md"/>
             <MantinePasswordInput id="password" label="Password" autoComplete="current-password" value={password}
-              onChange={event => setPassword(event.currentTarget.value)} placeholder="Masukkan password" required maxLength={256} size="md"/>
+              onChange={event => setPassword(event.currentTarget.value)} placeholder="Masukkan password" required maxLength={256} size="md"
+              visible={passwordVisible} onVisibilityChange={setPasswordVisible}
+              visibilityToggleButtonProps={{ 'aria-label': passwordVisible ? 'Sembunyikan' : 'Tampilkan' }}/>
             {error && <Text className="form-error" role="alert">{error}</Text>}
             <Button type="submit" fullWidth loading={busy} size="md" mt="sm">Masuk ke LMS</Button>
           </form>
