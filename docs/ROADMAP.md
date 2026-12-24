@@ -1233,3 +1233,26 @@ Repository-only implementation started directly on `main`:
 4. Review H5P storage durability. Current adapter is filesystem-only; no durable storage volume has been selected or proven. Do not claim upload path Production-ready.
 5. Prepare a migration 004/005 approval package with exact SQL, object/privilege/RLS review, preflight and postflight queries, and rollback/recovery notes. Do not execute on Neon until explicit approval.
 6. Continue read-only route/RLS inspection on existing Production `main`; no test fixtures or writes.
+
+
+### 13.9 Read-only migration/security review — 2026-12-24
+
+- Migration 004 source review found that the original function only recorded `sessionsRevoked=true` in `audit_events`; it did not delete `app_sessions`. The GitHub migration source now deletes all session rows for the changed user before writing the audit event. Production still has no migration 004 registry entry.
+- Migration 005 source review confirms it creates `h5p_package_versions`, a material/version index, RLS, SELECT/INSERT policies, runtime SELECT/INSERT grants, and an UPDATE policy/grant for `h5p_packages`. It remains unapplied to Production.
+- Production read-only catalog confirms RLS is enabled on 11 application tables; `app_sessions` and `schema_migrations` have RLS disabled. This remains a deliberate architecture/security review item, not automatically a defect.
+- Production `activity_attempts` preserves `score_raw` and `score_max`; `student_progress.best_score` is numeric and can hold a percentage. The repository now writes and reports normalized percentage. Existing Production rows are currently zero for learning materials and H5P packages, so no existing progress scores were transformed.
+- The H5P version table is still absent on Production. The upload endpoint's INSERT/SELECT references will fail against current Production schema until migration 005 is approved and applied.
+- The exact latest GitHub Actions run for the post-hardening HEAD was not returned by the workflow-run lookup at this checkpoint. The only combined status currently surfaced is an external Vercel status, which is not accepted as CI evidence and is not a target for this project. Do not claim the new CI workflow passed until a GitHub Actions run is visible for the exact SHA.
+
+### 13.10 Remaining blockers after repository-only batch
+
+| ID | State | Next action |
+|---|---|---|
+| Event queue and retry | Implemented, CI unverified | Add deterministic tests for event ordering, transient retry, non-retryable 4xx and duplicate IDs |
+| Normalized scoring | Implemented, CI unverified | Add tests for differing max scores and zero/invalid maxima |
+| Password session revocation | Migration source corrected, not Production Applied | Add static migration invariant test; obtain approval before applying 004 |
+| H5P version table | BLOCKED_APPROVAL | Obtain explicit approval before applying migration 005 |
+| CI no-database policy | Workflow rewritten, exact run not observed | Confirm GitHub Actions run on exact SHA; fix any failures |
+| H5P durable storage | BLOCKED_DECISION | Decide whether package bytes belong in Neon-backed storage or an approved durable filesystem; no third service assumed |
+| Real Lumi compatibility | BLOCKED_EVIDENCE | Requires genuine Lumi export artifact and content-type acceptance evidence |
+| Production role/API certification | IN PROGRESS | Continue read-only schema/policy review; no fixture writes |
