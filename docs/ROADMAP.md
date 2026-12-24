@@ -3,7 +3,7 @@
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
 - Versi: 1.31
-- Update dokumentasi: 2026-12-25. Implementasi awal Mantine v8 dan identitas visual CADAS masuk ke `main` pada code SHA `fd4480f3a318c985d84e638be8d17ee8902f5216`. CI #255 gagal pada parent SHA karena import password input yang sudah tidak digunakan; perbaikan ada pada SHA di atas dan CI #256 sedang diverifikasi. Jangan menyatakan Mantine acceptance DONE sebelum exact-SHA CI dan UI/browser assertions lulus. Logo resmi repository `CADAS Cara Cerdas Logo-1.png` juga disalin tanpa perubahan ke `frontend/public/brand/` agar disajikan Vite melalui public asset path. Tidak ada perubahan Neon Production atau deployment.
+- Update dokumentasi: 2026-12-25. Mantine v8 initial integration is on code SHA `6ab654461c37f8991b7162f82cdf02ad7fd60aaa` (login, shared theme/provider, official logo, and browser assertions). CI #255 and #256 failed on earlier SHAs; fixes were committed in #258/#259 and CI #259 for exact code SHA `6ab654461c37f8991b7162f82cdf02ad7fd60aaa` is queued/pending. CI #257 documentation-only run is still in progress. Do not mark acceptance DONE until the latest exact-SHA run passes.
 
 ## 0. Aturan pengelolaan
 
@@ -1559,7 +1559,10 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 
 **CI evidence**
 - CI #255, run `51684768092`, on SHA `9d467889ec179211a17fc5732702cdef9c799846`: FAILED at TypeScript typecheck because `PasswordInput` import became unused after login migrated to Mantine. This is a real intermediate failure and is not counted as passing.
-- CI #256, run `51684795451`, on SHA `fd4480f3a318c985d84e638be8d17ee8902f5216`: verification pending at the time of this entry. Do not mark this implementation verified until all steps finish successfully.
+- CI #256, run `51684795451`, on SHA `fd4480f3a318c985d84e638be8d17ee8902f5216`: FAILED in Playwright because Mantine's default password visibility button did not expose the existing Indonesian accessible labels. The login component was corrected to control `visible` and `onVisibilityChange` and to retain the `Tampilkan`/`Sembunyikan` labels.
+- Commit `0b3107acf763ed049910e8219f825d82cef461f3`: fixes Mantine password visibility state/labels.
+- Commit `6ab654461c37f8991b7162f82cdf02ad7fd60aaa`: adds browser assertions that the official CADAS logo is visible, uses the exact `/brand/CADAS%20Cara%20Cerdas%20Logo-1.png` path, and has a nonzero natural image width; also asserts the Mantine login card is visible.
+- CI #259, run `51685113952`, is queued/pending on exact code SHA `6ab654461c37f8991b7162f82cdf02ad7fd60aaa`. CI #257 documentation-only run `51685027476` is still in progress. Neither is a pass at this time.
 - CI currently performs H5P fixture/archive checks, dependency install, browser setup, TypeScript checks, DB-free backend contracts, frontend tests, mocked-API H5P browser tests, and production build. It does not prove live Neon behavior or role UAT.
 
 **Acceptance status**
@@ -1577,7 +1580,7 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 - No Neon Production schema/data/grant change was made.
 
 **Remaining engineering tasks**
-- Wait for CI #256 exact-SHA result and repair any failure.
-- Add browser assertions for the actual logo URL and Mantine login controls.
+- Wait for CI #259 exact-SHA result and repair any failure.
+- Complete visual/responsive review and role-workspace regression after CI passes.
 - Continue Mantine migration across shared Admin/Tutor/Student components only after the first UI foundation passes.
 - Reconcile README and readiness language so historical local/ephemeral database examples are not mistaken for approved project targets.

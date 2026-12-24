@@ -293,11 +293,11 @@ This section is authoritative over historical test/deployment notes above.
 This entry supersedes older CI snapshots above for the current code state.
 
 - Starting main SHA: `b10af63ee00031738de2d53deee79fd3d6951274`.
-- Current code SHA at this update: `fd4480f3a318c985d84e638be8d17ee8902f5216`.
+- Current code SHA at this update: `6ab654461c37f8991b7162f82cdf02ad7fd60aaa`.
 - Mantine v8 dependencies and provider/theme are implemented. Login uses Mantine TextInput, PasswordInput, Paper, Stack, Button, and Anchor.
 - The official logo blob from repository root is reused at `frontend/public/brand/CADAS Cara Cerdas Logo-1.png`; login, Admin portal, sidebar, and loading view use a shared BrandLogo component.
-- CI #255 failed on its parent SHA due to an unused import. The import was removed in current SHA. CI #256 is still pending; do not treat it as a pass.
+- CI #255 failed on an obsolete import; CI #256 then failed because Mantine's password visibility button did not preserve the existing Indonesian accessible labels. Both issues were fixed in later commits. CI #259 is queued/pending on the current code SHA; do not treat it as a pass.
 - No database-backed CI or alternate database was used. Current workflow remains DB-free and uses fixture/mock data only for H5P browser behavior.
 - No Neon Production mutation, secret access, Admin provisioning, deployment, or DNS change occurred.
-- Mantine implementation remains IN PROGRESS until exact-SHA CI, logo-render browser assertion, responsive review, and role-workspace regression evidence pass.
+- Browser coverage now asserts the exact CADAS logo path, image load (`naturalWidth > 0`), Mantine login card visibility, and password visibility labels. Mantine implementation remains IN PROGRESS until CI #259 passes and responsive review/role-workspace regression evidence is reviewed.
 - Admin/Tutor/Student workflows, H5P storage, xAPI, authorization, and external acceptance remain subject to the canonical gates in the Master Roadmap Section 13.
