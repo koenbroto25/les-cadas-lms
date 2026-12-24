@@ -1,57 +1,45 @@
-# LES CADAS LMS — Vercel Preview & Neon Readiness Addendum
+# LES CADAS LMS — Historical Preview Audit Record
 
-Tanggal: 2026-12-24
+Tanggal pencatatan: 2026-12-24
 
-Addendum ini mencatat konfigurasi preview Vercel dan hasil pemeriksaan read-only NeonDB. Dokumen ini melengkapi `docs/ROADMAP.md`; tidak mengubah kebijakan production.
+## Status dokumen
 
-## GitHub baseline
+Dokumen ini dipertahankan sebagai **catatan historis** atas pemeriksaan preview yang pernah dilakukan. Informasi di bawah bukan instruksi operasional dan bukan target finalisasi saat ini.
 
-- Repository: `koenbroto25/les-cadas-lms`
-- Branch: `main` (satu-satunya branch yang digunakan).
-- Exact HEAD saat konfigurasi preview: `d1a71b236e387ac0cd6c90ef0a06e9207cd3ae7d`.
-- GitHub Actions CI #124: SUCCESS pada exact HEAD; run: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51483855039.
-- CI job mencakup install, typecheck, H5P browser playback/xAPI, test, isolated PostgreSQL + H5P storage backup/restore, production build, HTTP smoke, dan local synthetic bootstrap workflow.
+## Kebijakan yang berlaku sekarang
 
-## Vercel preview project
+- Satu-satunya target kode adalah GitHub `koenbroto25/les-cadas-lms`, branch `main`.
+- Satu-satunya target database adalah Neon project `LES-CADAS-LMS` (`orange-sea-38609437`), database `les_cadas_lms`, default Production branch `main` (`br-dawn-bird-bi6yp89z`).
+- Tidak menggunakan branch GitHub/Neon tambahan, PR, fork, staging/preview deployment, local database, ephemeral database, temporary database, atau database alternatif.
+- Preview deployment yang tercatat di bawah tidak menjadi bagian dari workflow, acceptance, atau bukti final-running. Jangan membuka, memperbarui, atau mengandalkannya.
+- CI hanya memverifikasi exact commit GitHub `main`; CI bukan bukti perilaku Neon Production.
+- Setiap perubahan schema/data Production memerlukan persetujuan eksplisit dan spesifik.
 
-- Project: `les-cadas-lms-preview`
-- Project ID: `prj_7jobmxiXtUOs2m8Z5ku06qyb0n0t`
-- Connected repository: `koenbroto25/les-cadas-lms`
-- Framework: Vite; Node.js: 22.x.
-- Install command: `npm install` (repository tidak memiliki package-lock.json; `npm ci` gagal dengan `missing_lock_file`).
-- Build command: `npm run build --workspace @les-cadas/frontend`.
-- Output directory: `frontend/dist`.
-- Successful staging deployment: `dpl_GpxuYuUvDFAGNbybHFPwCNet3hGN`.
-- Deployment target: `staging`; status: `READY`.
-- Source: branch `main`, exact SHA `d1a71b236e387ac0cd6c90ef0a06e9207cd3ae7d`.
-- Preview URL: https://les-cadas-lms-preview-lfz8lyr6c-apphubsite.vercel.app
-- Build evidence: npm install added 203 packages; npm audit reported 0 vulnerabilities; H5P fixture preparation completed; TypeScript check and Vite production build completed.
-- Vercel project has SSO protection enabled for Vercel-hosted domains. Access may require an authenticated team session.
-- A first deployment attempt used `npm ci`, failed because the repository has no lockfile, and did not become a successful deployment. The successful deployment is the staging deployment above.
+## Historical GitHub and CI evidence
 
-## Scope and known limitation
+- Repository: `koenbroto25/les-cadas-lms`.
+- Branch target saat audit terdahulu: `main`.
+- Historical CI #124 SUCCESS pada SHA `d1a71b236e387ac0cd6c90ef0a06e9207cd3ae7d`.
+- Catatan tersebut hanya merepresentasikan hasil CI saat itu, bukan status CI terkini.
 
-This Vercel deployment is a frontend static preview only. It does not host the Express/Node.js backend. The backend currently serves the built frontend and API from one origin in the documented production-shaped runtime; the Vercel static preview has no API service or API rewrite configured. Therefore:
-- Frontend rendering/build is verified.
-- Login, role workflows, database writes, and H5P package upload/playback are not certified by this Vercel preview.
-- Do not add Neon credentials or production secrets to Vercel frontend variables.
-- Full manual end-to-end preview remains scheduled for the owner's laptop using the repository's local Node.js + frontend workflow and an isolated local PostgreSQL database, as documented in README.
+## Historical preview metadata — reference only, not an execution target
 
-## NeonDB production-main read-only audit
+- Pernah tercatat project Vercel `les-cadas-lms-preview`.
+- Pernah tercatat deployment static frontend pada branch `main`.
+- Preview tersebut tidak menyediakan backend Express/Node.js dan tidak membuktikan login, role workflow, database writes, H5P upload, atau playback.
+- URL, project ID, deployment ID, dan konfigurasi preview historis sengaja tidak dipromosikan sebagai instruksi penggunaan.
 
-- Project: `LES-CADAS-LMS` (`orange-sea-38609437`).
-- Database: `les_cadas_lms`; only branch: default `main` (`br-dawn-bird-bi6yp89z`).
-- PostgreSQL: 17.12; inspected role: `les_cadas_app`.
+## Current read-only Neon evidence — 2026-12-24
+
+- Project: `orange-sea-38609437`.
+- Database: `les_cadas_lms`.
+- Branch inventory: tepat satu branch, default/primary `main` (`br-dawn-bird-bi6yp89z`).
 - Applied migration registry: `001_initial_lms_schema`, `002_auth_sessions_rls`, `003_auth_session_lookup`.
-- Business table row counts inspected: users, classes, assignments, enrollments, materials, H5P packages, attempts, progress, and audit events are all zero.
-- RLS is enabled on 11 business tables. `app_sessions` and `schema_migrations` report RLS disabled; this is recorded for policy/architecture review, not treated as a defect without examining the session lookup design.
-- 24 row-level security policies were returned by `pg_policies`.
-- No schema changes, row writes, seed operations, migrations, or production credentials were applied during this audit.
+- Public application tables: 13.
+- `h5p_package_versions` belum ada pada Production.
+- `h5p_packages=0`; `learning_materials=0`.
+- Audit ini bersifat read-only; tidak ada migration, row write, seed, atau perubahan Production.
 
-## Next gates
+## Current action pointer
 
-1. Keep GitHub branch policy on `main` only and require CI on every new exact HEAD.
-2. Complete repository-side review of deployment configuration and API origin behavior.
-3. Keep Neon production read-only until a specific production migration/write is explicitly approved.
-4. Do not treat the static Vercel preview as an end-to-end LMS acceptance test.
-5. Complete owner manual review locally after the online repository and configuration work is reconciled.
+Gunakan `docs/ROADMAP.md` Bagian 13 sebagai satu-satunya rencana finalisasi terkini dan `docs/APP_READINESS_CHECKLIST.md` untuk status acceptance. Jangan gunakan dokumen historis ini untuk menjalankan deployment atau pengujian pada environment lain.
