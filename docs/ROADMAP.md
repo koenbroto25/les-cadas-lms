@@ -2,7 +2,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.29
+- Versi: 1.30
 - Update dokumentasi: 2026-12-25. Sebelum perubahan dokumentasi ini, GitHub `main` HEAD `9f9925c3bbb554c06661d945bc2c9fc1253e4c20`; CI #247 SUCCESS pada exact SHA tersebut. Neon Production `main` mencatat migration 001–008 (lihat Section 13.21). Wave 2 tetap IN PROGRESS: first Admin bootstrap, konfigurasi email recovery, live role acceptance, runtime health/readiness recheck, dan genuine Lumi export interoperability masih memerlukan bukti eksternal/operator. Dokumen acuan pengembangan: [OPEN_SOURCE_DEVELOPMENT_GUIDE.md](OPEN_SOURCE_DEVELOPMENT_GUIDE.md). Mantine UI disetujui untuk adopsi segera; engine/editor open-source lainnya ditunda sampai fitur dasar matang dan terbukti.
 
 ## 0. Aturan pengelolaan
@@ -174,7 +174,7 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 - [~] F1.1.3 Loading, empty, error states tersedia pada login/dashboard; success state dan komponen reusable belum lengkap.
 - [ ] F1.1.4 Accessibility dasar: keyboard, focus, label, contrast.
 - [~] F1.1.5 Adopsi Mantine UI disetujui sebagai shared React component system; mulai bertahap dari provider/theme dan komponen dasar. Belum boleh ditandai DONE sebelum dependency lockfile, typecheck, tests, build, dan UI regression lulus. Karena frontend saat ini React 19.0, gunakan Mantine v8 yang kompatibel; jangan naik ke Mantine v9 sebelum upgrade React 19.2+ ditinjau dan diuji.
-- [~] F1.1.6 Identitas visual CADAS berdasarkan logo resmi yang diunggah: wordmark CADAS, descriptor CARA CERDAS, slogan “Bukan sekadar belajar. Belajar menjadi lebih cerdas.”; gunakan navy sebagai warna UI utama, yellow sebagai aksen, warna logo lainnya secara selektif. Logo asli harus dipertahankan proporsinya dan tidak boleh digambar ulang atau diregangkan. File aset asli belum dikomit ke repository; integrasi visual final menunggu asset binary tersedia di repo.
+- [~] F1.1.6 Identitas visual CADAS mengacu pada aset resmi repository `CADAS Cara Cerdas Logo-1.png` di root `main` (PNG, blob SHA `2bc0579406441c092af4fd67b79f273d22935716`). Wordmark CADAS, descriptor CARA CERDAS, dan slogan “Bukan sekadar belajar. Belajar menjadi lebih cerdas.” dipertahankan. Gunakan navy sebagai warna UI utama, yellow sebagai aksen, dan warna logo lainnya secara selektif. Aset sudah tersedia di repository; penggunaan aktual pada login/app shell dan validasi responsive masih harus dibuktikan.
 
 ### F1.2 App shell
 - [~] F1.2.1 App shell responsive desktop/mobile sudah dibuat; tablet/manual viewport validation belum dilakukan.
@@ -561,7 +561,7 @@ Tambahkan entri terbaru di bagian atas setiap sesi.
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
-| 1.29 | 2026-12-25 | Tambah acuan pengembangan open-source dan CADAS brand; Mantine UI diizinkan untuk adopsi segera; kandidat engine lain ditunda; koreksi status CI #247 dan Migration 008 Production. | 
+| 1.30 | 2026-12-25 | Konfirmasi aset resmi CADAS di root repository `CADAS Cara Cerdas Logo-1.png` dan koreksi referensi aset pada roadmap/panduan; Mantine tetap prioritas implementasi. | 
 | 1.5 | 2026-12-23 | CI #20 PASS; latest main-only audit, Neon RLS smoke-test evidence, roadmap and next parallel plan reconciled | 
 | 1.4 | 2026-12-23 | Final CI #19 PASS on latest main; production-main RLS smoke-test evidence and fixture cleanup; next parallel wave recorded | 
 | 1.3 | 2026-12-23 | Runtime-role RLS smoke test evidence and fixture cleanup verified; roadmap status updated | 
