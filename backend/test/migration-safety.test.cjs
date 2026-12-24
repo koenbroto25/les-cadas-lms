@@ -74,6 +74,6 @@ test('H5P package version migration creates RLS-protected version history and up
   assert.match(sql, /CREATE POLICY h5p_package_versions_select/i);
   assert.match(sql, /CREATE POLICY h5p_package_versions_insert/i);
   assert.match(sql, /CREATE POLICY h5p_packages_teacher_admin_update/i);
-  assert.match(sql, /REVOKE ALL ON TABLE h5p_package_versions FROM PUBLIC/i);
+  assert.match(sql, /REVOKE ALL ON TABLE (public\.)?h5p_package_versions FROM PUBLIC/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
