@@ -215,14 +215,16 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 - [ ] F2.2.2 Simpan DATABASE_URL sebagai secret backend.
 - [ ] F2.2.3 Tentukan pooled connection untuk runtime bila sesuai.
 - [ ] F2.2.4 Tentukan direct connection untuk migration bila diperlukan.
-- [x] F2.2.5 Uji koneksi read-only ke Neon production `main`. Evidence: PostgreSQL 17.12, database `les_cadas_lms`, role `les_cadas_app`; catalog tables kosong.
+- [x] F2.2.5 Uji koneksi read-only ke Neon Production `main`. Evidence historis dan pemeriksaan terbaru dirinci pada Section 13.19–13.21; runtime menggunakan `les_cadas_runtime` dengan `rolbypassrls=false`. Jangan gunakan klaim lama bahwa catalog/tabel kosong sebagai status terkini.
 - [ ] F2.2.6 Dokumentasikan backup/export/restore.
 
 ### F2.3 Migration and seed
 - [x] F2.3.1 Migration 001 initial LMS schema berhasil diterapkan pada Neon production main; registry migration terverifikasi.
 - [x] F2.3.2 Migration 002 auth sessions, role context, dan RLS policies diterapkan di Neon production main.
-- [x] F2.3.3 Migration 003 app_auth_lookup_session(text) diterapkan dan privilege diverifikasi pada Neon production main (lihat sesi 12.8).
-- [-] F2.3.4–F2.3.5 Migration terpisah 004/005 tidak diperlukan untuk tabel subjects/materials/H5P attempts/progress karena struktur tersebut sudah dibuat pada migration 001; runtime persistence tetap perlu diuji.
+- [x] F2.3.3 Migration 003 `app_auth_lookup_session(text)` diterapkan dan privilege diverifikasi pada Neon Production `main`.
+- [x] F2.3.4–F2.3.7 Migration 004–007 diterapkan pada Neon Production `main`; rincian dan bukti per versi tercatat pada Section 13.16–13.19.
+- [x] F2.3.8 Migration 008 `admin_online_bootstrap_and_password_recovery` diterapkan atomically pada 2026-12-24 setelah persetujuan eksplisit; RLS, function grants, dan direct table privilege checks diverifikasi pada Section 13.21.
+- [ ] F2.3.9 Uji migrasi/recovery lintas kondisi sesuai prosedur yang disetujui; jangan membuat database/branch alternatif dan jangan menjalankan mutasi Production tanpa persetujuan spesifik.
 - [ ] F2.3.6 Seed data development tanpa data pribadi nyata.
 - [ ] F2.3.7 Rollback/recovery strategy terdokumentasi.
 - [ ] F2.3.8 Uji migration pada database kosong dan database berisi seed.
@@ -534,7 +536,7 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Repository | DONE | Public, branch main, permission push terverifikasi; README dan roadmap sudah ter-commit |
 | Frontend | IN PROGRESS | Login dan role-aware workspace tersedia; Mantine UI telah disetujui tetapi belum diimplementasikan/diuji; CADAS brand asset belum dikomit; live workflow dan manual UX validation masih terbuka |
 | Backend | IN PROGRESS | Login/me/logout, scrypt, hashed sessions, Helmet/rate limit, RLS context helper; CRUD API dan authorization integration tests belum selesai |
-| NeonDB | RLS SMOKE TEST PASS | Project `orange-sea-38609437`; satu branch `main`; 13 tables; 11 user-owned tables RLS enabled; 24 policies; student/teacher/admin isolation tested; all temporary fixtures cleaned |
+| NeonDB | MIGRATIONS 001–008 APPLIED | Project `orange-sea-38609437`; satu branch Production `main`; Migration 008 reset-token table RLS dan function grants diverifikasi; jangan menyimpulkan semua runtime flows telah live-UAT hanya dari migration/catalog evidence |
 | Lumi/H5P | IN PROGRESS | H5P runtime/storage/versioning telah berkembang; genuine Lumi export compatibility dan beberapa live acceptance gates masih terbuka |
 | CI | PASS (checkpoint sebelum docs update) | CI #247 SUCCESS pada exact SHA `9f9925c3bbb554c06661d945bc2c9fc1253e4c20`; setiap commit dokumentasi/UI berikutnya harus diverifikasi pada exact SHA baru |
 | Production hosting | DEFERRED | Pilih setelah MVP siap |
@@ -549,6 +551,8 @@ Status ini adalah baseline rencana, bukan klaim implementasi. Perbarui setelah m
 Tambahkan entri terbaru di bagian atas setiap sesi.
 
 | Tanggal | Fase/task | Perubahan | Commit SHA | CI/evidence | Status |
+|---|---|---|---|---|---|
+| 2026-12-25 | F1.1 / Development direction | Satu dokumen acuan pengembangan open-source + brand CADAS dibuat; Mantine disetujui untuk adopsi segera; kandidat engine/editor lain ditunda; status Migration 008 dan exact-SHA CI #247 diselaraskan. | Guide `d9eac7ff53a234205fb794e4d4e842b160daf185`; roadmap `94b06a3312ac97a3384bccf75b681ff7198d915f` | CI #247 PASS pada parent code SHA `9f9925c3bbb554c06661d945bc2c9fc1253e4c20`; docs-only commits tidak menghasilkan workflow run | DOCS UPDATED; MANTINE IMPLEMENTATION PENDING |
 |---|---|---|---|---|---|
 | 2026-12-23 | F1/F2/F3 Wave 1 | Login UX + role dashboard shell; scrypt/password session auth; login/me/logout; security headers/rate limit; migration 002 sessions + 11 RLS tables/24 policies; security/API docs | Code SHA `e64ee4b82a0568902a475f9de2e9fa88391fa0c4`; docs SHA `e71ad4f263a3fa41addb9623316a437adae12921` | CI #10 PASS; Neon main migration 002 applied; runtime role no-context checks return 0 rows; no student data | IN PROGRESS |
 | 2026-12-23 | F0–F3 baseline | Main-only policy ditegaskan; React/Vite + Express/TS scaffold; GitHub Actions CI; ERD dan migration 001; Neon project khusus hanya branch main; runtime DB role dibuat | `b659b1438ef48b53724c90ce68111f156a4135ac` | CI #4 PASS; 12 tables; zero user data; RLS belum aktif | IN PROGRESS |
