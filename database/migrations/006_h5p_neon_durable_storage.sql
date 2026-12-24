@@ -18,7 +18,7 @@ CREATE INDEX IF NOT EXISTS h5p_package_blobs_material_created_idx
 
 CREATE TABLE IF NOT EXISTS public.h5p_package_assets (
   storage_key text NOT NULL REFERENCES public.h5p_package_blobs(storage_key) ON DELETE CASCADE,
-  asset_path text NOT NULL CHECK (length(asset_path) BETWEEN 1 AND 512 AND asset_path !~ '(^/|(^|/)\.\.?(/|$)|\\\\|:)'),
+  asset_path text NOT NULL CHECK (length(asset_path) BETWEEN 1 AND 512 AND left(asset_path, 1) <> '/' AND position(chr(92) in asset_path) = 0 AND position(':' in asset_path) = 0 AND asset_path !~ '(^|/)\.\.?(/|$)'),
   content_type text NOT NULL CHECK (
     content_type IN ('application/javascript','application/json','application/octet-stream',
                      'application/xml','font/woff','font/woff2','image/gif','image/jpeg',
