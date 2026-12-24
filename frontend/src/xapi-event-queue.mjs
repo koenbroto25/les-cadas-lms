@@ -12,6 +12,7 @@ export function createXapiEventQueue({ send, onSuccess = () => {}, onError = () 
           const response = await send(statement);
           if (!response.ok) {
             const error = new Error(response.error || 'Hasil aktivitas gagal disimpan.');
+            error.status = response.status;
             if (response.status >= 500 && attempt + 1 < maxAttempts) {
               lastError = error;
               continue;
