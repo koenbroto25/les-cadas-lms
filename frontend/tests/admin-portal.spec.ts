@@ -92,6 +92,11 @@ test('Admin reset-password deep link accepts a new password once', async ({ page
 
 test('password visibility toggle preserves values on the main sign-in form', async ({ page }) => {
   await page.goto('/');
+  const brandLogo = page.locator('.login-brand-logo');
+  await expect(brandLogo).toBeVisible();
+  await expect(brandLogo).toHaveAttribute('src', '/brand/CADAS%20Cara%20Cerdas%20Logo-1.png');
+  expect(await brandLogo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('.cadas-login-card')).toBeVisible();
   const password = page.getByLabel('Password');
   await password.fill('Main-Login-Test-2026!');
   await expect(password).toHaveAttribute('type', 'password');
