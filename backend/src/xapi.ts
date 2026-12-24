@@ -127,7 +127,7 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
                                THEN COALESCE(student_progress.completed_at, now())
                                ELSE student_progress.completed_at END,
            updated_at = now()`,
-        [actor(request).id, materialId, statement.completion, statement.scoreRaw],
+        [actor(request).id, materialId, statement.completion, (statement.scoreRaw / statement.scoreMax) * 100],
       );
       return { status: 'recorded' as const, attemptNumber: inserted.rows[0].attempt_number };
     });
