@@ -2,8 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.32
-- Update dokumentasi: 2026-12-25. Role architecture clarified: Owner is the first/bootstrap owner and application developer with full system access; Admin LES is a distinct operational role; Tutor, Student, and Parent/Guardian have scoped workspaces. CI #260 (run 51685230970) SUCCESS on exact current documentation SHA 9ec8f5e0a30773fbc63d7216efaf7f9b01e58429; this confirms the current code and docs snapshot, but does not complete role implementation or live UAT.
+- Versi: 1.33
+- Update dokumentasi: 2026-12-25. R0 read-only architecture audit completed and recorded in Section 13.24. Latest roadmap commit is followed by this update; exact-SHA CI must be checked after commit. CI #260 SUCCESS on prior SHA `9ec8f5e0a30773fbc63d7216efaf7f9b01e58429` is historical evidence, not validation of this new documentation commit.
 
 ## 0. Aturan pengelolaan
 
@@ -1646,3 +1646,87 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 
 **Change log**
 - 2026-12-25 — Version 1.32: formalized Owner as full-access owner/developer, separated Admin LES, added Parent/Guardian role and linked-student access rules, and established R0–R8 parallel implementation plan.
+
+
+### 13.24 R0 read-only architecture audit and engine-first final development plan — 2026-12-25
+
+**R0 status: COMPLETE (repository/documentation read-only audit).** This is not implementation completion, live Lumi certification, or a Production database audit. No Neon tool or database query was run in this R0 session; Production state is not re-certified here.
+
+#### R0.1 Audited repository artifacts
+- `frontend/package.json`: React `^19.0.0`, `h5p-standalone` `3.8.2`, Mantine Core/Hook `^8.3.0`; frontend build prepares H5P Player assets through `frontend/scripts/prepare-h5p-player.mjs`.
+- `backend/package.json`: Express 4, PostgreSQL client, TypeScript; backend test script builds and runs Node tests.
+- `docs/OPEN_SOURCE_DEVELOPMENT_GUIDE.md`: currently lists Lumi and H5P under deferred candidate register despite H5P being part of the existing MVP path. This is a planning contradiction to correct: Lumi/H5P are core MVP engines, not optional post-MVP engines.
+- `docs/ERD.md`: legacy model defines `app_users.role` as `admin`, `teacher`, `student`; package binaries are described as outside PostgreSQL. This document is stale relative to later H5P BYTEA archive/asset storage design and later role decisions; reconcile it before any schema work.
+- `docs/SECURITY.md` and `docs/API_AUTH.md`: current route/identity model is Admin/Teacher/Student. Dedicated `/admin` portal and Migration 008 bootstrap functions create the first `admin`, not an Owner. The existing first-Admin bootstrap must not be relabelled as Owner without an audited code/database migration plan.
+- `database/migrations/005_h5p_package_versions.sql`: version table and RLS, with policies keyed to `admin`, `teacher`, `student`; the migration is historical implementation evidence, not proof of current catalog state.
+- `database/migrations/008_admin_online_bootstrap_and_password_recovery.sql`: explicitly creates the first `admin` and Admin-only recovery. This conflicts with the confirmed Owner-first architecture and needs a forward-compatible redesign proposal.
+- Mantine initial implementation is only provider/theme/login/shared brand integration; it is not yet a complete migration of Admin/Tutor/Student workspaces or an H5P authoring UX.
+
+#### R0.2 Findings and gaps
+1. **Lumi is an external authoring application.** No embedded Lumi authoring engine or genuine Lumi-export acceptance evidence was found in the audited documents. Lumi Desktop export/import/playback must be a first-class content workflow and must be tested with an actual `.h5p` export from the user's Lumi version.
+2. **H5P runtime exists:** frontend declares `h5p-standalone` 3.8.2 and has a player asset preparation script. This proves a dependency and integration path, not that all Lumi libraries/content types are compatible.
+3. **Package lifecycle exists in code/docs:** Tutor upload, archive validation, checksum, version metadata, publish gate, and enrollment-gated assets are described. Security documentation says `H5P_STORAGE_DIR` and Python 3 are required; later roadmap sections describe a Neon BYTEA archive + extracted asset rows and atomic persistence. The exact current adapter/configuration and the canonical production storage path need a source-level reconciliation before further implementation.
+4. **H5P storage documentation is inconsistent:** ERD and some readiness sections describe external/filesystem storage; later roadmap records Neon BYTEA storage and atomic database persistence. Treat storage implementation status as NOT CERTIFIED until source adapters, runtime config, migrations, and Production catalog are reconciled read-only.
+5. **xAPI path exists but end-to-end confidence is limited:** browser CI uses mocked API and synthetic fixtures. Require event ordering, idempotency, actor binding, score normalization, retry semantics, and persisted progress evidence; fixture playback is not Lumi interoperability.
+6. **Role model is materially stale:** source docs/migrations and route guards still describe `admin/teacher/student`; the confirmed product model is `owner/admin/tutor/student/parent`. Do not make blind enum replacement or change production bootstrap functions.
+7. **Parent/Guardian is not represented in the audited ERD.** A verified, revocable guardian-student relation and scoped read APIs are design work, not existing functionality.
+8. **UX integration is incomplete:** Mantine has been introduced at provider/theme/login and shared logo layer. There is no evidence yet of a complete H5P content library, upload/review/publish journey, player workspace, authoring status panel, or role-complete Mantine migration.
+9. **Current CI #260 passed on prior exact SHA `9ec8f5e0a30773fbc63d7216efaf7f9b01e58429`;** it predates this roadmap update. New exact-SHA CI is required after the documentation commit.
+
+#### R0.3 Engine-first product decision
+- [x] Lumi Desktop + H5P Player + package lifecycle + xAPI/progress are designated **core MVP learning engines** and take priority over Parent Portal polish, analytics, gamification, and optional OSS engines.
+- [x] Lumi Desktop remains the external authoring tool; the LMS provides a polished import, validation, versioning, preview, publish, assignment, playback, and results workflow. Do not attempt to rebuild Lumi's full authoring desktop application inside React.
+- [x] H5P Standalone Player remains the browser runtime unless a measured compatibility blocker justifies a reviewed replacement.
+- [x] Mantine is the LMS UX shell and component system around the engines. H5P player internals must retain their own required CSS/JS and isolation; Mantine must not break H5P assets, iframe/DOM lifecycle, resize, focus, or accessibility.
+- [x] The core integration contract is LMS identity/enrollment/authorization + H5P package lifecycle + player + xAPI event pipeline + durable package storage + progress/result projections.
+
+#### R0.4 Final development plan — revised priority order
+
+| Wave | Workstream | Main deliverables | Exit gate |
+|---|---|---|---|
+| E0 | H5P/Lumi source-of-truth audit | Trace actual upload route, validator, extraction, storage adapters, package/version tables, player loader, xAPI queue, progress projection, config and migrations. Reconcile ERD/readiness/roadmap contradictions. | File-by-file implementation map and storage decision record; no DB mutation. |
+| E1A | Lumi interoperability | Establish supported Lumi Desktop version and export procedure; obtain genuine sample packages for at least Multiple Choice, one non-quiz content type, and one media/library-dependent type. Record `h5p.json`, library dependencies, content type versions and package checksums. | Real exports import and play, or explicit per-content-type unsupported list. |
+| E1B | H5P runtime hardening | Validate h5p-standalone 3.8.2 loading, required assets, resize/responsive behavior, content-type libraries, completion/score events, error handling and browser cleanup. | Real package browser playback with no mocked package/API; supported browser matrix. |
+| E1C | Package pipeline | Secure upload, MIME/size/archive/path/decompression checks, manifest/dependency closure, checksum, staged validation, immutable versions, atomic active pointer, safe replacement and rollback behavior. | Upload → validate → version → preview → publish pipeline passes contract/security tests. |
+| E1D | Durable storage | Choose and document one canonical implementation consistent with actual source and approved Neon Production design; verify archive/assets integrity, limits, backup/recovery, retention and cleanup. | Storage adapter, configuration, schema, operational recovery and production-readiness evidence agree. No schema change without approval. |
+| E1E | xAPI and progress | Normalize actor/verb/object/result/context; server derives actor; idempotency; ordered queue/retry; raw/max/normalized score; completion/success semantics; progress projection. | Replayed/duplicate/out-of-order events do not corrupt results; persisted event-to-progress trace is auditable. |
+| E2 | Learning UX integration | Mantine material library, H5P upload/import screen, package validation report, version history, safe preview, publish controls, assigned-class view, student player workspace, resume/progress/result panels. | End-to-end Tutor/Admin authoring-to-Student playback UX and responsive/accessibility checks. |
+| E3 | Owner/Admin role foundation | Audit current Admin bootstrap and schema; define Owner bootstrap, Admin LES delegation and tutor permissions; preserve historical records and avoid privilege escalation. | Role contract, migration proposal, route/RLS matrix, negative tests; Production changes separately approved. |
+| E4 | Student/Parent journeys | Student learning continuity and Parent/Guardian verified linked-student progress view. | Enrollment isolation and guardian relationship/revocation tests. Parent is sequenced after core learning engine is proven. |
+| E5 | Mantine workspace completion | Migrate shared navigation, forms, tables, dialogs, status states, responsive role shells and H5P wrapper components. | Visual, keyboard, screen-size and role regression pass. |
+| E6 | Quality marathon | Exact-SHA CI, static analysis, unit/contract/browser tests, genuine Lumi fixture tests, route/role security matrix, dependency/license review. | All checks green on one exact `main` SHA; rerun after every fix. |
+| E7 | Operator acceptance | Operator-supplied genuine Lumi files, authorized role UAT, read-only Production preflight, separately approved migration/configuration/deployment. | Recorded acceptance and approvals. No automatic bootstrap/deploy. |
+
+#### R0.5 Parallel execution model
+- E0 is the gate. After the audit, E1A/E1B/E1C/E1E can proceed in parallel against one H5P package and xAPI contract; E1D proceeds as a design/reconciliation workstream only until storage is selected and approved.
+- E2 UI can be built in parallel using clearly marked package fixtures and API contracts; fixtures must not be represented as genuine Lumi certification.
+- E3 role design can proceed in parallel with E1, but role implementation must not interrupt the H5P package and learning event contracts.
+- E4 Parent UX follows the core learning engine; do not let it displace Lumi/H5P completion.
+- E5 Mantine migration proceeds incrementally with E2 and must preserve player lifecycle and H5P asset isolation.
+- E6 runs continuously and on the final exact SHA. Wait for CI completion; fix root causes and rerun.
+
+#### R0.6 Required engine acceptance scenarios
+1. Tutor/Admin imports a genuine Lumi `.h5p` export and sees a structured validation report before publish.
+2. Invalid/corrupt/oversized/path-traversal/dependency-incomplete packages are rejected safely with actionable errors.
+3. A valid package is versioned; replacing it preserves the prior immutable version and audit history.
+4. Tutor can preview only content in assigned classes; Student can play only published content in active enrollment.
+5. Player supports the explicitly certified Lumi content types and displays a clear unsupported-content state otherwise.
+6. H5P events are authenticated, server-attributed, idempotent and persisted; duplicate/retried events do not double-count.
+7. Student progress and Tutor/Owner/Admin summaries derive from validated persisted events, not browser claims or mock data.
+8. Responsive player wrapper preserves keyboard interaction, focus, resizing, scroll behavior and navigation without leaking H5P DOM state between activities.
+9. Archive, extracted assets, package metadata, version pointer and audit writes are atomic or have a proven compensation/recovery strategy.
+10. Backup/restore and retention/cleanup preserve package checksums and active-version references.
+
+#### R0.7 R0 closeout
+- [x] Audited current dependency declarations and package scripts.
+- [x] Audited role/data model and documented Owner/Admin/Parent conflicts.
+- [x] Audited H5P/Lumi planning and documented that genuine Lumi compatibility remains unproven.
+- [x] Audited H5P storage and identified conflicting historical descriptions requiring source-level reconciliation.
+- [x] Established engine-first roadmap and UX integration gates.
+- [!] Neon Production catalog/schema and current runtime configuration were not queried in this R0 session; current live storage/role state is not re-certified.
+- [!] Source-code implementation mapping is partial because the available GitHub file interface exposed selected known files, not a complete recursive tree. E0 source tracing remains an implementation prerequisite, not falsely marked complete.
+
+**R0 definition:** complete for planning/documentation architecture audit; source-level engine trace and live Production catalog reconciliation remain E0 tasks. No code, Neon schema/data/grants, secrets, deployment, or DNS changed in this R0.
+
+**Change log**
+- 2026-12-25 — Version 1.33: completed read-only architecture/documentation audit; corrected priority so Lumi/H5P are core MVP engines integrated into Mantine UX; added E0–E7 engine-first plan, genuine Lumi acceptance criteria, and explicit audit limitations.
