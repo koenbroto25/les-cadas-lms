@@ -1294,3 +1294,25 @@ Repository-only implementation started directly on `main`:
 6. Lumi compatibility: validator/fixture runtime checks exist; actual Lumi interoperability is blocked on genuine export input.
 
 Do not close Wave 2 or claim final-running while CI is not green on exact HEAD, Production migrations remain unapplied, Neon-backed H5P adapter is incomplete, or genuine Lumi evidence is absent.
+
+
+### 13.14 Production migration execution — 2026-12-24
+
+**Explicit owner approval received:** migrations 004–007 were approved in the conversation on 2026-12-24.
+
+**Target:** Neon project `orange-sea-38609437`, database `les_cadas_lms`, sole Production branch `main` (`br-dawn-bird-bi6yp89z`). No alternate branch or database was created.
+
+| Migration | Production Applied | Verified effect |
+|---|---|---|
+| 004 `004_self_service_password_change` | Yes — 2026-12-24 04:16:03 UTC | Password-change SECURITY DEFINER function validates current user/session hash, preserves current session, revokes other sessions and writes audit event. |
+| 005 `005_h5p_package_versions` | Yes — 2026-12-24 04:16:07 UTC | Version table/index, RLS and role-scoped policies installed; broad H5P package SELECT policy replaced. |
+| 006 `006_h5p_neon_durable_storage` | Yes — 2026-12-24 04:16:10 UTC | Neon BYTEA archive/assets tables, RLS policies and NOT VALID storage foreign keys installed. |
+| 007 `007_auth_session_table_isolation` | Yes — 2026-12-24 04:16:13 UTC | RLS enabled on `app_sessions`; runtime direct access revoked from `app_sessions` and `schema_migrations`; narrow SECURITY DEFINER session functions installed. |
+
+**Postflight evidence:** registry contains migrations 001–007; RLS is enabled on `app_sessions`, `h5p_packages`, `h5p_package_versions`, `h5p_package_blobs`, and `h5p_package_assets`; runtime has no direct table privileges on `app_sessions` or `schema_migrations`. Runtime H5P storage/version tables are restricted to SELECT/INSERT; UPDATE/DELETE were explicitly revoked and the migration 006 source was amended to preserve that restriction on future installs.
+
+**Remaining limits:** storage foreign keys are intentionally `NOT VALID` pending a separate validation plan; no H5P package rows or learning materials existed during preflight. The Neon BYTEA storage schema is installed, but the application-side Neon storage adapter and end-to-end upload/playback flow are not yet implemented/verified. Migration application does not make the application accessible by itself.
+
+**CI:** CI #196 passed on prior exact SHA `ef8ca6320baaa1e44972abd1252a89e45080d9ba`. The follow-up source hardening commit is `6ab196a7f0b60c724835d0986328a3d82b10ea1a`; its CI #197 is running and must be checked to completion before claiming the latest HEAD is green.
+
+**Product access blocker:** owner reports the application is not yet accessible. Do not ask the owner to provide a Lumi export until the app's access path and H5P upload workflow are usable. The next product priority is restoring/establishing the canonical app access path and verifying Admin/Tutor/Student sign-in, then implementing the Neon storage adapter and real H5P upload/playback. Do not deploy to preview/alternate hosting or introduce another service under this work.
