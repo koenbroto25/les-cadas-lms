@@ -107,3 +107,16 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 - GET /api/student/materials/:materialId/h5p-content/* — authenticated Student only; serves one extracted package asset only when the material is published, its class is active, and the Student has an active enrollment.
 - POST/PATCH material creation accepts contentKind=h5p, but publishing is rejected until a validated package has been uploaded.
 - Package assets are not placed in the public frontend static directory. Storage keys are opaque material/checksum paths and are never accepted from browser input.
+
+## Dedicated Admin portal and recovery — implementation
+
+- The dedicated portal is served at `/admin`; general Tutor/Student sign-in remains on the main route.
+- Admin login uses the shared session endpoint but the portal rejects non-Admin roles and clears their session.
+- `POST /api/auth/admin/bootstrap` accepts email, fullName, password, and bootstrapToken. It requires the server-only `ADMIN_BOOTSTRAP_TOKEN` (minimum 32 characters) and calls `app_auth_bootstrap_first_admin`. A transaction-scoped advisory lock and database-level one-Admin check make the operation one-time.
+- `POST /api/auth/admin/password/forgot` accepts an email and always returns a generic accepted response for unknown/non-Admin addresses. Delivery requires `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, and `APP_BASE_URL`; reset tokens are random, hashed before storage, expire after 20 minutes, and are single-use.
+- `POST /api/auth/admin/password/reset` accepts token and new password. The database function consumes the token atomically, updates only an active Admin, revokes all sessions, and writes an audit event.
+- Bootstrap and recovery endpoints are rate-limited and remain protected by the global same-origin mutation guard.
+- New migration `008_admin_online_bootstrap_and_password_recovery` is additive. It is code-only until separately approved and applied to Neon Production main.
+- Production prerequisites: set `ADMIN_BOOTSTRAP_TOKEN` as a Vercel Production encrypted/sensitive environment variable; set `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, and `APP_BASE_URL` for email recovery. Never commit these values. Do not expose the bootstrap token in public documentation or source.
+- The existing `DATABASE_URL` is the least-privilege runtime role. The online bootstrap database function is deliberately narrow and callable only by that role; the endpoint additionally requires the out-of-band bootstrap token.
+- These source changes do not mean migration 008 has been applied, the bootstrap token configured, email delivery verified, or an Admin account created.
