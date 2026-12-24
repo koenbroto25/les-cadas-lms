@@ -92,6 +92,9 @@ ALTER TABLE public.h5p_package_versions
 
 GRANT SELECT, INSERT ON public.h5p_package_blobs TO les_cadas_runtime;
 GRANT SELECT, INSERT ON public.h5p_package_assets TO les_cadas_runtime;
+REVOKE UPDATE, DELETE ON public.h5p_package_blobs FROM les_cadas_runtime;
+REVOKE UPDATE, DELETE ON public.h5p_package_assets FROM les_cadas_runtime;
+REVOKE UPDATE, DELETE ON public.h5p_package_versions FROM les_cadas_runtime;
 REVOKE ALL ON TABLE public.h5p_package_blobs FROM PUBLIC;
 REVOKE ALL ON TABLE public.h5p_package_assets FROM PUBLIC;
 
