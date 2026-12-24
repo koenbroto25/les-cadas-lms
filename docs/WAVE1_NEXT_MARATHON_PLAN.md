@@ -1,0 +1,82 @@
+# WAVE 1 — Next Parallel Marathon Plan
+
+Date: 2026-12-25
+Repository: koenbroto25/les-cadas-lms
+Branch: main only
+Planning baseline: 43a79bf30a7de2c4f893fb2d46caa72bde6eb9d0
+Baseline CI: #266 / run 51687856365 — SUCCESS on the exact planning baseline SHA.
+
+## 1. Objective
+Complete the Lumi/H5P core learning-engine path and integrate it into the current LMS UX. Prioritize an end-to-end vertical slice over unrelated LMS feature expansion:
+Tutor creates draft → uploads .h5p → receives structured validation → previews safely → versions package → publishes → enrolled Student plays → xAPI is persisted → progress/results are derived and visible.
+
+## 2. Parallel workstreams and dependency gates
+
+| Lane | Workstream | Parallel tasks | Deliverables | Exit criteria |
+|---|---|---|---|---|
+| A — Package contract | H5P package inspection | Extract a stable validation DTO from existing validator/storage metadata; distinguish archive safety, manifest validity, dependency closure, and runtime support; preserve actionable error codes. | Typed validation contract and API response tests. | Valid/invalid package cases return stable structured results without leaking filesystem paths or internals. |
+| B — Tutor preview | Draft preview authorization | Add a Tutor-only preview route that verifies class assignment and draft ownership; serve draft assets through an isolated preview context; never widen Student asset route. | Draft preview endpoint and access matrix tests. | Assigned Tutor can preview own draft; other Tutor, Student, unauthenticated user and unrelated class are denied. |
+| C — Tutor UX | Upload and validation report | Upgrade LearningWorkspace H5P upload state, progress/error handling, validation summary, library/dependency details, preview action and publish gating. | Mantine-aligned H5P package panel integrated into Tutor workspace. | Tutor can understand package state and actionable errors; publish disabled until package passes validation. |
+| D — Version lifecycle | Immutable versions | Inspect actual 005/006 schema and current endpoints; add read-only version history first; design rollback as active-pointer switch only if schema/transaction guarantees are proven. | Version history endpoint/UI and lifecycle contract tests. | Prior versions remain immutable; no destructive overwrite; rollback is auditable and atomic. |
+| E — Runtime hardening | H5P player wrapper | Test unmount/remount, event listener cleanup, multiple player instances, asset failures, resize, focus, keyboard and responsive layout; avoid stale initialization promises. | Runtime hardening patch and browser regression coverage. | No duplicate xAPI events/listeners; no stale player DOM; accessible error and unsupported-type states. |
+| F — xAPI integrity | Event pipeline | Add tests for cross-student event-ID replay, actor spoofing, duplicate delivery, retries, rapid answers, score normalization and progress invariants. Fix source only where tests expose a concrete bug. | Expanded contract/security tests. | Server-derived actor; cross-user replay rejected or safely isolated; duplicates do not inflate attempts/progress. |
+| G — Lumi interoperability | Genuine export acceptance | Request genuine Lumi Desktop .h5p exports covering quiz, non-quiz and library/media-dependent types; record app version, package checksum, main library and dependency closure. | Compatibility matrix and reproducible test fixtures sourced from real exports. | Each declared supported content type imports and plays without mock runtime/API. |
+| H — Role and policy | Owner/Admin LES/Tutor/Student/Parent | Map route, API, DB policy and UI access; propose backward-compatible role migration; keep bootstrap Owner separate from Admin LES. | Role matrix, migration proposal and negative authorization tests. | No UI-only security; no privilege escalation; Production migration remains approval-gated. |
+| I — QA integration | Continuous integration | Add/adjust unit, API contract, browser and security tests for each lane; run CI on exact final SHA; wait, repair and rerun. | CI evidence and final acceptance matrix. | All relevant checks pass on one exact main SHA; fixtures and real-package evidence clearly separated. |
+
+## 3. Execution sequence
+
+### Sprint W1-A — Contracts and access boundaries
+- Start lanes A, B, D (read-only schema inspection), F, H (design only), and I in parallel.
+- Agree on one package validation response contract and one preview authorization contract before UI integration.
+- No database migration, production schema inspection, grant change or runtime configuration change without explicit approval.
+
+### Sprint W1-B — Vertical slice
+- Implement Tutor draft preview route and tests.
+- Implement package validation report DTO and Tutor-facing UI.
+- Implement version history read endpoint/UI using only verified existing schema.
+- Integrate preview into Tutor workspace; preserve Student published/enrolled asset route unchanged.
+
+### Sprint W1-C — Runtime and learning results
+- Harden H5P player lifecycle and accessibility.
+- Expand xAPI security/idempotency/progress tests.
+- Add Student playback/resume/result states using server-returned progress.
+- Confirm no client-supplied actor, score or completion value is trusted beyond server validation and existing contract.
+
+### Sprint W1-D — Lumi compatibility and acceptance
+- Import operator-supplied genuine Lumi exports.
+- Test each package type in real browser with non-mocked package assets and API path where an approved isolated test harness exists.
+- Record unsupported content types explicitly; do not claim universal H5P/Lumi compatibility.
+
+### Sprint W1-E — Regression and closeout
+- Run all package, API, role, xAPI, browser, build and static checks.
+- Run CI on the exact latest main SHA and wait for completion.
+- On any failure: inspect failing job, fix root cause, commit to main, rerun CI on the new exact SHA, repeat until green or a documented external blocker remains.
+- Update ROADMAP, WAVE1_EXECUTION_LOG and APP_READINESS_CHECKLIST with evidence and exact SHA.
+
+## 4. Priority order
+1. Tutor draft preview and strict authorization.
+2. Structured validation report and publish gate.
+3. Tutor package management UX.
+4. Read-only package version history; rollback only after safe atomic semantics are proven.
+5. H5P runtime lifecycle/accessibility hardening.
+6. xAPI actor binding, replay/idempotency and progress invariants.
+7. Genuine Lumi package compatibility.
+8. Owner/Admin LES/Tutor/Student/Parent policy design and migration proposal.
+
+## 5. Explicit non-goals / safety controls
+- No branch other than main; no second repository, database, preview DB or local substitute.
+- No Neon Production schema/data/grant/RLS mutation and no migration execution without explicit specific approval.
+- No Owner/Admin account creation or bootstrap.
+- No deployment, DNS, or hosting changes without explicit approval.
+- Do not use synthetic fixtures as evidence of genuine Lumi compatibility.
+- Do not claim Production persistence from mocked tests or DB-free CI.
+- Do not change role vocabulary by simple relabeling of existing Admin accounts.
+- Keep H5P runtime assets isolated from Mantine styling and global DOM lifecycle.
+
+## 6. Required operator input
+- Genuine Lumi Desktop .h5p exports for at least three representative content types (quiz, non-quiz, media/library-dependent), or explicit permission to mark real interoperability blocked.
+- Confirmation before any Production migration/schema/configuration or deployment action.
+
+## 7. Completion definition
+Wave 1 is complete only when the vertical slice works end-to-end with genuine package evidence, Tutor/Student authorization tests pass, xAPI persistence/progress invariants pass in an approved test context, UX acceptance passes, and CI is green on the exact final main SHA. Any Production-only checks remain separately labeled until explicitly authorized.
