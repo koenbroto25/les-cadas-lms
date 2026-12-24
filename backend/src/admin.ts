@@ -135,7 +135,7 @@ router.patch('/users/:userId', async (request, response, next) => {
       const user = result.rows[0];
       if (!user) return null;
       if (passwordHash !== null || isActive === false) {
-        await client.query('DELETE FROM app_sessions WHERE user_id = $1', [user.id]);
+        await client.query('SELECT app_auth_revoke_user_sessions($1)', [user.id]);
       }
       await client.query(
         'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
