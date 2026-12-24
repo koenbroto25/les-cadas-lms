@@ -1,8 +1,6 @@
 import { Router, type Request, type Response, type NextFunction, type RequestHandler } from 'express';
 import { requireAuth, type AuthUser } from './auth';
 import { withSystemUserContext, withUserContext } from './db';
-import { readFile, stat } from 'node:fs/promises';
-import { extname } from 'node:path';
 import { getH5PPackageStorage, MAX_H5P_PACKAGE_BYTES } from './h5p-storage';
 
 const router = Router();
@@ -134,7 +132,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
       chunks.push(chunk);
     }
     if (total === 0) { response.status(400).json({ error: 'h5p_archive_empty' }); return; }
-    stored = await packageStorage.save(materialId, Buffer.concat(chunks));
+    stored = await packageStorage.save(materialId, Buffer.concat(chunks), actor(request));
     const saved = await withUserContext(actor(request), async client => {
       const current = await client.query(
         'SELECT lm.id FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
@@ -226,13 +224,19 @@ router.get('/student/materials/:materialId/h5p-content/*', requireRole('student'
       return result.rows[0] ?? null;
     });
     if (!packageRow) { response.status(404).json({ error: 'published_enrolled_h5p_package_not_found' }); return; }
-    let filePath: string;
-    try { filePath = storage.resolveFile(packageRow.storage_key, relativePath); }
-    catch { response.status(400).json({ error: 'invalid_h5p_asset_path' }); return; }
-    const info = await stat(filePath).catch(() => null);
-    if (!info?.isFile()) { response.status(404).json({ error: 'h5p_asset_not_found' }); return; }
-    const content = await readFile(filePath);
-    response.type(extname(filePath)).send(content);
+    let asset;
+    try { asset = await storage.readAsset(packageRow.storage_key, relativePath, actor(request)); }
+    catch (error) {
+      if (error instanceof Error && error.message === 'invalid_h5p_storage_path') {
+        response.status(400).json({ error: 'invalid_h5p_asset_path' }); return;
+      }
+      throw error;
+    }
+    if (!asset) { response.status(404).json({ error: 'h5p_asset_not_found' }); return; }
+    response.setHeader('Content-Type', asset.contentType);
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cache-Control', 'private, max-age=300');
+    response.status(200).send(asset.bytes);
   } catch (error) { next(error); }
 });
 
