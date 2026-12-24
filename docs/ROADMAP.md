@@ -1439,3 +1439,30 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 3. Run a controlled database transaction rollback test without creating lasting Production business data.
 4. Test a genuine Lumi export and browser playback; generated fixtures remain test evidence only, not real interoperability proof.
 5. Keep Wave 2 open until the above gates have evidence.
+
+
+### 13.19 Runtime health/readiness and Production runtime-role verification — 2026-12-24
+
+**Operator HTTP verification received:**
+- `GET /api/health` returned `{"status":"ok","service":"les-cadas-api"}`.
+- `GET /api/ready` returned `{"status":"ready","database":"connected"}`.
+- This closes the prior HTTP health and live Neon connectivity gates. The evidence is the successful response from the operator's browser/network path, not a CI simulation.
+
+**Independent Neon Production read-only checks:**
+- Target remains project `orange-sea-38609437`, database `les_cadas_lms`, default Production branch `br-dawn-bird-bi6yp89z`.
+- Runtime connection reports `current_user=les_cadas_runtime`, `rolsuper=false`, `rolbypassrls=false`.
+- RLS is enabled on `app_sessions`, `h5p_packages`, `h5p_package_versions`, `h5p_package_blobs`, and `h5p_package_assets`.
+- Runtime has no direct SELECT/INSERT/UPDATE/DELETE privileges on `app_sessions`; it also has no direct privileges on `schema_migrations` (verified by the permission-denied response when attempting to read that table as runtime, then confirmed through a separate owner-level read-only check).
+- Runtime H5P permissions: SELECT/INSERT on blobs, assets, and package versions; UPDATE/DELETE revoked on those immutable storage/version tables. Active package pointer table retains SELECT/INSERT/UPDATE/DELETE under its RLS policies.
+- Production migration registry confirms 004–007 applied, with the descriptions and timestamps recorded in section 13.16.
+
+**Latest exact HEAD and deployment:**
+- GitHub `main`: `4a9b01be06703673907839e8e14c8befa05937dc`.
+- CI #214: SUCCESS on exact HEAD.
+- Vercel Production deployment `dpl_HW14nxHcwZCT8MvQUorPGypv1y5P`: READY on exact HEAD.
+- Project `les-cadas-lms`: SSO protection disabled; password protection disabled.
+
+**Remaining closeout gates:**
+1. End-to-end login and role authorization for existing Admin, Tutor, and Student accounts, using real sessions and without sharing passwords or session tokens in chat.
+2. A controlled transaction rollback verification and genuine Lumi package import/playback. No additional Production data or migrations are authorized by this evidence.
+3. Keep Wave 2 open until role checks and real-package interoperability have evidence.
