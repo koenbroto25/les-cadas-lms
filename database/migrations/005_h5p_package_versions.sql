@@ -18,6 +18,28 @@ CREATE INDEX IF NOT EXISTS h5p_package_versions_material_created_idx
   ON public.h5p_package_versions (material_id, created_at DESC);
 ALTER TABLE public.h5p_package_versions ENABLE ROW LEVEL SECURITY;
 
+-- Replace the legacy broad package SELECT policy with role/workspace-scoped visibility.
+DROP POLICY IF EXISTS h5p_packages_select ON public.h5p_packages;
+CREATE POLICY h5p_packages_select ON public.h5p_packages
+FOR SELECT USING (
+  app_current_user_role() = 'admin'
+  OR EXISTS (
+    SELECT 1 FROM public.learning_materials lm
+    JOIN public.class_subjects cs ON cs.id = lm.class_subject_id
+    JOIN public.class_teachers ct ON ct.class_id = cs.class_id
+    WHERE lm.id = h5p_packages.material_id AND ct.teacher_id = app_current_user_id()
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.learning_materials lm
+    JOIN public.class_subjects cs ON cs.id = lm.class_subject_id
+    JOIN public.class_enrollments ce ON ce.class_id = cs.class_id
+    WHERE lm.id = h5p_packages.material_id
+      AND lm.publication_status = 'published'
+      AND ce.student_id = app_current_user_id() AND ce.status = 'active'
+  )
+);
+
+
 DROP POLICY IF EXISTS h5p_packages_teacher_admin_update ON public.h5p_packages;
 CREATE POLICY h5p_packages_teacher_admin_update ON public.h5p_packages
 FOR UPDATE
@@ -36,9 +58,23 @@ WITH CHECK (app_current_user_role() = 'admin' OR EXISTS (
 
 DROP POLICY IF EXISTS h5p_package_versions_select ON public.h5p_package_versions;
 CREATE POLICY h5p_package_versions_select ON public.h5p_package_versions
-FOR SELECT USING (EXISTS (
-  SELECT 1 FROM public.learning_materials lm WHERE lm.id = h5p_package_versions.material_id
-));
+FOR SELECT USING (
+  app_current_user_role() = 'admin'
+  OR EXISTS (
+    SELECT 1 FROM public.learning_materials lm
+    JOIN public.class_subjects cs ON cs.id = lm.class_subject_id
+    JOIN public.class_teachers ct ON ct.class_id = cs.class_id
+    WHERE lm.id = h5p_package_versions.material_id AND ct.teacher_id = app_current_user_id()
+  )
+  OR EXISTS (
+    SELECT 1 FROM public.learning_materials lm
+    JOIN public.class_subjects cs ON cs.id = lm.class_subject_id
+    JOIN public.class_enrollments ce ON ce.class_id = cs.class_id
+    WHERE lm.id = h5p_package_versions.material_id
+      AND lm.publication_status = 'published'
+      AND ce.student_id = app_current_user_id() AND ce.status = 'active'
+  )
+);
 DROP POLICY IF EXISTS h5p_package_versions_insert ON public.h5p_package_versions;
 CREATE POLICY h5p_package_versions_insert ON public.h5p_package_versions
 FOR INSERT WITH CHECK (
