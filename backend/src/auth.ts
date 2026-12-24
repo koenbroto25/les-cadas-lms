@@ -43,12 +43,12 @@ authRouter.post('/login', async (request: Request, response: Response, next: Nex
     if (!account || !valid) return response.status(401).json({ error: 'invalid_email_or_password' });
 
     const token = createSessionToken();
-    await pool.query('DELETE FROM app_sessions WHERE expires_at <= now()');
     const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-    await pool.query(
-      'INSERT INTO app_sessions (session_token_hash, user_id, expires_at) VALUES ($1, $2, $3)',
-      [hashSessionToken(token), account.id, expiresAt],
+    const created = await pool.query(
+      'SELECT app_auth_create_session($1, $2, $3) AS created',
+      [account.id, hashSessionToken(token), expiresAt],
     );
+    if (created.rows[0]?.created !== true) return response.status(401).json({ error: 'account_inactive' });
     setSessionCookie(response, token);
     return response.status(200).json({
       user: { id: account.id, email: account.email, fullName: account.full_name, role: account.role },
@@ -98,10 +98,6 @@ authRouter.post('/password/change', requireAuth, async (request: Request, respon
     const changed = await withUserContext(request.authUser, async client => {
       const result = await client.query('SELECT app_auth_change_password($1, $2) AS changed', [request.authUser!.id, passwordHash]);
       if (result.rows[0]?.changed !== true) return false;
-      await client.query(
-        'DELETE FROM app_sessions WHERE user_id = $1 AND session_token_hash <> $2',
-        [request.authUser!.id, hashSessionToken(token)],
-      );
       return true;
     });
     if (!changed) return response.status(409).json({ error: 'password_change_not_applied' });
@@ -114,7 +110,7 @@ authRouter.get('/me', requireAuth, (request, response) => response.json({ user: 
 authRouter.post('/logout', async (request, response, next) => {
   try {
     const token = readCookie(request.headers.cookie, COOKIE_NAME);
-    if (pool && token) await pool.query('DELETE FROM app_sessions WHERE session_token_hash = $1', [hashSessionToken(token)]);
+    if (pool && token) await pool.query('SELECT app_auth_delete_session($1)', [hashSessionToken(token)]);
     response.clearCookie(COOKIE_NAME, { httpOnly: true, secure: isProduction, sameSite: 'lax', path: '/' });
     response.status(204).end();
   } catch (error) { next(error); }
