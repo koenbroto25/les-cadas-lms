@@ -1,5 +1,5 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
-import { pool } from './db';
+import { pool, withUserContext } from './db';
 import { createSessionToken, hashPassword, hashSessionToken, readCookie, verifyPassword } from './security';
 
 export type AuthUser = { id: string; email: string; fullName: string; role: 'admin' | 'teacher' | 'student' };
@@ -73,6 +73,41 @@ export async function requireAuth(request: Request, response: Response, next: Ne
     next();
   } catch { response.status(503).json({ error: 'authentication_unavailable' }); }
 }
+
+
+authRouter.post('/password/change', requireAuth, async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    if (!pool || !request.authUser) return response.status(503).json({ error: 'database_unavailable' });
+    const currentPassword = typeof request.body?.currentPassword === 'string' ? request.body.currentPassword : '';
+    const newPassword = typeof request.body?.newPassword === 'string' ? request.body.newPassword : '';
+    if (currentPassword.length < 1 || currentPassword.length > 256 || newPassword.length < 12 || newPassword.length > 256) {
+      return response.status(400).json({ error: 'invalid_password_format' });
+    }
+    if (currentPassword === newPassword) return response.status(400).json({ error: 'password_must_change' });
+    const accountResult = await pool.query(
+      'SELECT password_hash FROM app_auth_lookup_user($1)',
+      [request.authUser.email],
+    );
+    const account = accountResult.rows[0] as { password_hash: string } | undefined;
+    if (!account || !(await verifyPassword(currentPassword, account.password_hash))) {
+      return response.status(401).json({ error: 'current_password_incorrect' });
+    }
+    const token = readCookie(request.headers.cookie, COOKIE_NAME);
+    if (!token || token.length > 128) return response.status(401).json({ error: 'session_expired' });
+    const passwordHash = await hashPassword(newPassword);
+    const changed = await withUserContext(request.authUser, async client => {
+      const result = await client.query('SELECT app_auth_change_password($1, $2) AS changed', [request.authUser!.id, passwordHash]);
+      if (result.rows[0]?.changed !== true) return false;
+      await client.query(
+        'DELETE FROM app_sessions WHERE user_id = $1 AND session_token_hash <> $2',
+        [request.authUser!.id, hashSessionToken(token)],
+      );
+      return true;
+    });
+    if (!changed) return response.status(409).json({ error: 'password_change_not_applied' });
+    return response.status(200).json({ status: 'password_changed', otherSessionsRevoked: true });
+  } catch (error) { return next(error); }
+});
 
 authRouter.get('/me', requireAuth, (request, response) => response.json({ user: request.authUser }));
 

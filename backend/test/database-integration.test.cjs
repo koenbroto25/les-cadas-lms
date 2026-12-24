@@ -21,7 +21,7 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
       END
       $block$;
     `);
-    const migrations = ['001_initial_lms_schema.sql', '002_auth_sessions_rls.sql', '003_auth_session_lookup.sql'];
+    const migrations = ['001_initial_lms_schema.sql', '002_auth_sessions_rls.sql', '003_auth_session_lookup.sql', '004_self_service_password_change.sql'];
     for (const filename of migrations) {
       const sql = fs.readFileSync(path.join(__dirname, '../../database/migrations', filename), 'utf8');
       await adminDb.query(sql);
@@ -187,6 +187,27 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
     assert.equal(reactivatedClasses.body.classes.length, 1);
     const enrollmentAudit = await adminDb.query("SELECT metadata FROM audit_events WHERE action='class.enrollment_status_changed' AND entity_id=$1 ORDER BY id DESC LIMIT 1", [classA.id]);
     assert.equal(enrollmentAudit.rows[0].metadata.status, 'active');
+
+
+    const selfChangePassword = 'Cadas-Self-Change-Password-2026!';
+    const selfChange = await studentAgent.post('/api/auth/password/change').set('Origin', 'http://localhost')
+      .send({ currentPassword: password, newPassword: selfChangePassword });
+    assert.equal(selfChange.status, 200, JSON.stringify(selfChange.body));
+    const currentSessionAfterChange = await studentAgent.get('/api/auth/me');
+    assert.equal(currentSessionAfterChange.status, 200, 'current session remains active after password change');
+    const oldPasswordLoginAfterChange = await request(app).post('/api/auth/login').set('Origin', 'http://localhost')
+      .send({ email: student.email, password });
+    assert.equal(oldPasswordLoginAfterChange.status, 401);
+    const newPasswordAgent = request.agent(app);
+    const newPasswordLogin = await newPasswordAgent.post('/api/auth/login').set('Origin', 'http://localhost')
+      .send({ email: student.email, password: selfChangePassword });
+    assert.equal(newPasswordLogin.status, 200);
+    const invalidSelfChange = await studentAgent.post('/api/auth/password/change').set('Origin', 'http://localhost')
+      .send({ currentPassword: selfChangePassword, newPassword: 'short' });
+    assert.equal(invalidSelfChange.status, 400);
+    const selfChangeAudit = await adminDb.query("SELECT metadata FROM audit_events WHERE action='user.password_changed' AND entity_id=$1 ORDER BY id DESC LIMIT 1", [student.id]);
+    assert.equal(selfChangeAudit.rows.length, 1);
+    assert.equal(selfChangeAudit.rows[0].metadata.sessionsRevoked, true);
 
     const eventId = 'a3c11c1d-1b42-4c2f-9c31-83e6f1a5a401';
     const statement = {
