@@ -170,3 +170,11 @@ CI builds the frontend/backend and starts the compiled backend with `NODE_ENV=pr
 - CI integration covers upload, version replacement, checksum, package asset delivery and non-enrolled denial. The latest CI for these new changes must pass before this checklist is checked.
 - H5P_STORAGE_DIR must be configured to a durable mounted path; Python 3 is required. No cloud object-storage provider or production volume has been selected/provisioned.
 - Retention cleanup, provider adapter for object storage, real Lumi Desktop export certification, and host-specific durable volume provisioning remain external/remaining gates.
+
+
+## W1 / W5 / W6 final engineering gates — implementation added, CI pending
+
+- Admin class assignment controls now perform role-filtered active-account search server-side for Tutor and Student selections.
+- Automated authorization tests cover unauthenticated and wrong-role access across all three workspaces and H5P/password endpoints, plus cross-class boundaries.
+- CI backup/restore test backs up PostgreSQL and the separate H5P storage volume, restores both into an isolated temporary database/path, verifies schema migration 005, RLS flags, runtime-role access and package checksums, then drops the temporary database.
+- This does not establish production RPO/RTO, scheduled backups, cloud PITR, or production recovery authorization.

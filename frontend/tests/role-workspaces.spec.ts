@@ -127,6 +127,7 @@ test('Tutor workspace exposes assigned classes, roster, materials and results', 
   await page.getByRole('button', { name: 'Kelas saya' }).click();
   await expect(page.getByRole('heading', { name: 'Kelas dan materi' })).toBeVisible();
   await expect(page.getByText('Materi CI', { exact: true })).toBeVisible();
+  await expect(page.getByText('Pratinjau materi')).toBeVisible();
   await page.getByRole('button', { name: 'Daftar siswa' }).click();
   await expect(page.getByRole('heading', { name: 'Daftar siswa' })).toBeVisible();
   await expect(page.getByText('Siswa CI', { exact: true })).toBeVisible();

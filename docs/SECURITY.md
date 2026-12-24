@@ -80,3 +80,10 @@ Global middleware currently applies Helmet, a 1 MB JSON body limit, same-origin 
 - Student package asset reads require an active enrollment in an active class and a published H5P material. Non-enrolled access returns 404.
 - Version metadata is RLS-protected; current package pointer updates are restricted to Admin or the assigned Tutor.
 - H5P upload requires H5P_STORAGE_DIR on a durable mount and Python 3. No production volume or object-storage provider is provisioned by this code change.
+
+
+## Authorization matrix and recovery verification
+
+- Integration tests explicitly verify 401 for unauthenticated Admin/Tutor/Student/password/H5P route families and 403 for authenticated wrong-role access.
+- Same-class and cross-class checks cover Tutor roster/material visibility and Student enrollment-gated materials/assets.
+- CI backup/restore smoke uses only a local PostgreSQL service, restores database and H5P storage to a temporary isolated target, verifies RLS and runtime role access, and drops that target. It never connects to Neon production.

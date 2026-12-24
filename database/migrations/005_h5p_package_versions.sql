@@ -34,10 +34,12 @@ WITH CHECK (app_current_user_role() = 'admin' OR EXISTS (
   WHERE lm.id = h5p_packages.material_id AND ct.teacher_id = app_current_user_id()
 ));
 
+DROP POLICY IF EXISTS h5p_package_versions_select ON public.h5p_package_versions;
 CREATE POLICY h5p_package_versions_select ON public.h5p_package_versions
 FOR SELECT USING (EXISTS (
   SELECT 1 FROM public.learning_materials lm WHERE lm.id = h5p_package_versions.material_id
 ));
+DROP POLICY IF EXISTS h5p_package_versions_insert ON public.h5p_package_versions;
 CREATE POLICY h5p_package_versions_insert ON public.h5p_package_versions
 FOR INSERT WITH CHECK (
   app_current_user_role() = 'admin'

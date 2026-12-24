@@ -1076,3 +1076,11 @@ Parallelize only where file/API/schema ownership does not overlap. A failing CI 
 - Publishing H5P content without a validated package is rejected. Previous package versions are retained after replacement.
 - Automated integration covers upload, replacement/versioning, checksum, authorized asset fetch and cross-student denial.
 - External/remaining: durable storage volume configuration for the chosen host, object-storage adapter/provider selection, retention cleanup, Python runtime provisioning, and real Lumi export certification.
+
+
+## W5 / W6 implementation — 2026-12-24
+
+- W1 assignment selectors now use server-side role-filtered search for active Tutors and Students; no fixed first-100 truncation remains in the selector workflow.
+- W5 integration adds unauthenticated checks for Admin, Tutor, Student, password and H5P route families, wrong-role denial checks, and cross-class material visibility checks.
+- W6 CI performs a custom-format PostgreSQL backup/restore and separately archives/restores the H5P storage volume. It verifies migration 005, RLS flags, runtime-role access, package files and SHA-256 consistency in a temporary local database. The temporary restored database is dropped after verification.
+- Production backup scheduling, retention, RPO/RTO targets, provider-managed PITR, and production restore authorization remain external operations decisions.

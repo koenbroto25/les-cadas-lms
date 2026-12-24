@@ -29,6 +29,7 @@ jobs:
     env:
       DATABASE_URL: postgres://les_cadas_runtime:ci-runtime-only@localhost:5432/les_cadas_lms
       TEST_DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/les_cadas_lms
+      H5P_STORAGE_DIR: /tmp/les-cadas-h5p-storage
     steps:
       - name: Checkout triggering commit
         uses: actions/checkout@v4
@@ -51,10 +52,14 @@ jobs:
         run: npm run typecheck
       - name: H5P browser playback and xAPI forwarding
         run: npm run test:browser --workspace frontend
+      - name: Install PostgreSQL client for backup/restore verification
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client-16
       - name: Tests
         run: npm test
       - name: Local database bootstrap and synthetic role workflow
         run: node backend/scripts/test-local-bootstrap.cjs
+      - name: Ephemeral PostgreSQL and H5P storage backup/restore smoke
+        run: node backend/scripts/test-backup-restore.cjs
       - name: Production build
         run: npm run build
       - name: Production server HTTP smoke

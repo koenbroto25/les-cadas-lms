@@ -23,6 +23,10 @@ export default function AdminManagement({ section }: { section: Section }) {
   const [page, setPage] = useState(1);
   const [pageInfo, setPageInfo] = useState<PageInfo>({ page: 1, pageSize: 50, total: 0, totalPages: 1 });
   const [editingClassId, setEditingClassId] = useState('');
+  const [tutorSearch, setTutorSearch] = useState('');
+  const [studentSearch, setStudentSearch] = useState('');
+  const [tutors, setTutors] = useState<AdminUser[]>([]);
+  const [students, setStudents] = useState<AdminUser[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -32,11 +36,8 @@ export default function AdminManagement({ section }: { section: Section }) {
         const data = await api<{ users: AdminUser[]; pagination: PageInfo }>('/api/admin/users?' + query.toString());
         setUsers(data.users); setPageInfo(data.pagination);
       } else {
-        const [classData, userData] = await Promise.all([
-          api<{ classes: AdminClass[]; pagination: PageInfo }>('/api/admin/classes?' + query.toString()),
-          api<{ users: AdminUser[] }>('/api/admin/users?page=1&pageSize=100'),
-        ]);
-        setClasses(classData.classes); setPageInfo(classData.pagination); setUsers(userData.users);
+        const classData = await api<{ classes: AdminClass[]; pagination: PageInfo }>('/api/admin/classes?' + query.toString());
+        setClasses(classData.classes); setPageInfo(classData.pagination);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal memuat data.');
@@ -44,6 +45,20 @@ export default function AdminManagement({ section }: { section: Section }) {
   }, [section, page, search]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (section !== 'classes') return;
+    let current = true;
+    const teacherQuery = new URLSearchParams({ page: '1', pageSize: '100', role: 'teacher', isActive: 'true', search: tutorSearch });
+    const studentQuery = new URLSearchParams({ page: '1', pageSize: '100', role: 'student', isActive: 'true', search: studentSearch });
+    Promise.all([
+      api<{ users: AdminUser[] }>('/api/admin/users?' + teacherQuery.toString()),
+      api<{ users: AdminUser[] }>('/api/admin/users?' + studentQuery.toString()),
+    ]).then(([teacherData, studentData]) => {
+      if (current) { setTutors(teacherData.users); setStudents(studentData.users); }
+    }).catch(cause => { if (current) setError(cause instanceof Error ? cause.message : 'Gagal mencari akun penugasan.'); });
+    return () => { current = false; };
+  }, [section, tutorSearch, studentSearch]);
 
   async function createUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setSuccess('');
@@ -139,9 +154,6 @@ export default function AdminManagement({ section }: { section: Section }) {
     finally { setBusy(false); }
   }
 
-  const tutors = users.filter(user => user.role === 'teacher' && user.is_active);
-  const students = users.filter(user => user.role === 'student' && user.is_active);
-
   return <section className="management">
     <div className="section-heading"><div><p className="eyebrow">ADMINISTRASI</p><h2>{section === 'users' ? 'Pengelolaan pengguna' : 'Pengelolaan kelas'}</h2></div><span className="data-note">Terhubung ke API</span></div>
     {error && <p className="management-alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>void load()}>Coba lagi</button></p>}
@@ -175,6 +187,7 @@ export default function AdminManagement({ section }: { section: Section }) {
         </div>
         <button className="primary-button compact" disabled={busy}>{busy ? 'Memproses...' : 'Buat kelas'}</button>
       </form>
+      <div className="form-grid assignment-search"><label>Cari tutor aktif<input value={tutorSearch} onChange={event=>setTutorSearch(event.target.value)} maxLength={120} placeholder="Nama atau email tutor"/></label><label>Cari siswa aktif<input value={studentSearch} onChange={event=>setStudentSearch(event.target.value)} maxLength={120} placeholder="Nama atau email siswa"/></label></div>
       <div className="class-list">
         {loading ? <p>Memuat kelas...</p> : classes.map(item=><article className="class-admin-card" key={item.id}>
           <div className="class-admin-heading"><div><b>{item.name}</b><small>{item.school_level} · Kelas {item.grade} · {item.academic_year} · {item.is_active ? 'Aktif' : 'Nonaktif'}</small></div><span>{item.student_count} siswa</span></div>

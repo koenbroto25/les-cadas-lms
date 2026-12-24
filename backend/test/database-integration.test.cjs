@@ -23,7 +23,7 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
       END
       $block$;
     `);
-    const migrations = ['001_initial_lms_schema.sql', '002_auth_sessions_rls.sql', '003_auth_session_lookup.sql', '004_self_service_password_change.sql'];
+    const migrations = ['001_initial_lms_schema.sql', '002_auth_sessions_rls.sql', '003_auth_session_lookup.sql', '004_self_service_password_change.sql', '005_h5p_package_versions.sql'];
     for (const filename of migrations) {
       const sql = fs.readFileSync(path.join(__dirname, '../../database/migrations', filename), 'utf8');
       await adminDb.query(sql);
@@ -35,7 +35,8 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
       GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO les_cadas_runtime;
     `);
 
-    const h5pStorageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'les-cadas-h5p-api-'));
+    const h5pStorageDir = process.env.H5P_STORAGE_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'les-cadas-h5p-api-'));
+    fs.mkdirSync(h5pStorageDir, { recursive: true });
     const h5pFixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'les-cadas-h5p-fixtures-'));
     process.env.H5P_STORAGE_DIR = h5pStorageDir;
     const fixtureBuild = spawnSync(process.env.PYTHON_BIN || 'python3', [path.join(__dirname, '../scripts/build_h5p_test_fixtures.py'), '--output', h5pFixtureDir], { encoding: 'utf8' });
@@ -50,6 +51,15 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
       "INSERT INTO app_users (email, full_name, password_hash, role) VALUES ('ci-admin@example.invalid', 'CI Admin', $1, 'admin') RETURNING id",
       [adminHash],
     );
+    const anonymous = request.agent(app);
+    assert.equal((await anonymous.get('/api/admin/users')).status, 401);
+    assert.equal((await anonymous.get('/api/admin/classes')).status, 401);
+    assert.equal((await anonymous.get('/api/teacher/classes')).status, 401);
+    assert.equal((await anonymous.get('/api/student/materials')).status, 401);
+    assert.equal((await anonymous.get('/api/student/progress')).status, 401);
+    assert.equal((await anonymous.post('/api/auth/password/change').set('Origin', 'http://localhost')).status, 401);
+    assert.equal((await anonymous.put('/api/teacher/materials/00000000-0000-4000-8000-000000000001/h5p-package').set('Origin', 'http://localhost')).status, 401);
+    assert.equal((await anonymous.get('/api/student/materials/00000000-0000-4000-8000-000000000001/h5p-content/h5p.json')).status, 401);
     const adminAgent = request.agent(app);
     const adminLogin = await adminAgent.post('/api/auth/login').set('Origin', 'http://localhost').send({ email: 'ci-admin@example.invalid', password });
     assert.equal(adminLogin.status, 200, JSON.stringify(adminLogin.body));
@@ -148,6 +158,9 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
     const foreignRoster = await tutorAgent.get(`/api/teacher/classes/${classB.id}/students`);
     assert.equal(foreignRoster.status, 200);
     assert.equal(foreignRoster.body.students.length, 0);
+    const foreignTeacherMaterials = await tutorAgent.get(`/api/teacher/classes/${classB.id}/materials`);
+    assert.equal(foreignTeacherMaterials.status, 200);
+    assert.equal(foreignTeacherMaterials.body.materials.length, 0);
     const teacherCannotUnassign = await tutorAgent.delete(`/api/admin/classes/${classB.id}/teachers/${otherTutor.id}`).set('Origin', 'http://localhost');
     assert.equal(teacherCannotUnassign.status, 403);
     const unassigned = await adminAgent.delete(`/api/admin/classes/${classB.id}/teachers/${otherTutor.id}`).set('Origin', 'http://localhost');

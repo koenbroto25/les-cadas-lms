@@ -18,13 +18,17 @@ function actor(request: Request): AuthUser {
 }
 
 
-type ListQuery = { page: number; pageSize: number; offset: number; search: string };
+type ListQuery = { page: number; pageSize: number; offset: number; search: string; role: string | null; isActive: boolean | null };
 function listQuery(request: Request): ListQuery | null {
   const page = request.query.page === undefined ? 1 : Number(request.query.page);
   const pageSize = request.query.pageSize === undefined ? 50 : Number(request.query.pageSize);
   const search = typeof request.query.search === 'string' ? request.query.search.trim() : '';
-  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100 || search.length > 120) return null;
-  return { page, pageSize, offset: (page - 1) * pageSize, search };
+  const role = request.query.role === undefined ? null : request.query.role;
+  const activeValue = request.query.isActive;
+  const isActive = activeValue === undefined ? null : activeValue === 'true' ? true : activeValue === 'false' ? false : 'invalid';
+  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100 || search.length > 120
+    || (role !== null && !['admin', 'teacher', 'student'].includes(String(role))) || isActive === 'invalid') return null;
+  return { page, pageSize, offset: (page - 1) * pageSize, search, role: role as string | null, isActive: isActive as boolean | null };
 }
 
 function handleError(error: unknown, response: Response, next: NextFunction): void {
@@ -42,15 +46,17 @@ router.get('/users', async (request, response, next) => {
     const query = listQuery(request);
     if (!query) { response.status(400).json({ error: 'invalid_list_query' }); return; }
     const data = await withUserContext(actor(request), async client => {
-      const values = [query.search, query.pageSize, query.offset];
+      const values = [query.search, query.role, query.isActive, query.pageSize, query.offset];
       const rows = await client.query(
         "SELECT id, email, full_name, role, is_active, created_at FROM app_users " +
         "WHERE ($1 = '' OR full_name ILIKE '%' || $1 || '%' OR email ILIKE '%' || $1 || '%') " +
-        "ORDER BY created_at DESC, id LIMIT $2 OFFSET $3", values,
+        "AND ($2::text IS NULL OR role=$2) AND ($3::boolean IS NULL OR is_active=$3) " +
+        "ORDER BY created_at DESC, id LIMIT $4 OFFSET $5", values,
       );
       const count = await client.query(
-        "SELECT count(*)::int AS total FROM app_users WHERE ($1 = '' OR full_name ILIKE '%' || $1 || '%' OR email ILIKE '%' || $1 || '%')",
-        [query.search],
+        "SELECT count(*)::int AS total FROM app_users WHERE ($1 = '' OR full_name ILIKE '%' || $1 || '%' OR email ILIKE '%' || $1 || '%') " +
+        "AND ($2::text IS NULL OR role=$2) AND ($3::boolean IS NULL OR is_active=$3)",
+        [query.search, query.role, query.isActive],
       );
       const summary = await client.query(
         "SELECT count(*)::int AS total, count(*) FILTER (WHERE is_active)::int AS active, " +
