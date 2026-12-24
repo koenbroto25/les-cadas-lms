@@ -12,6 +12,7 @@ import LearningWorkspace from './LearningWorkspace';
 import AdminSubjects from './AdminSubjects';
 import TeacherClassInsights from './TeacherClassInsights';
 import AccountSecurity from './AccountSecurity';
+import AdminPortal from './AdminPortal';
 
 type User = { id: string; email: string; fullName: string; role: 'admin' | 'teacher' | 'student' };
 type AuthState = 'loading' | 'signed_out' | 'signed_in';
@@ -166,6 +167,7 @@ export default function App() {
       .catch(() => { if (alive) setState('signed_out'); });
     return () => { alive = false; };
   }, []);
+  if (window.location.pathname.startsWith('/admin')) return <AdminPortal />;
   if (state === 'loading') return <main className="loading-screen"><div className="brand-mark">LC</div><p>Menyiapkan ruang belajar...</p></main>;
   if (!user) return <Login onLogin={next=>{setUser(next);setState('signed_in');}}/>;
   return <Dashboard user={user} onLogout={()=>{setUser(null);setState('signed_out');}}/>;
