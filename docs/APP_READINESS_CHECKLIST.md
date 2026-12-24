@@ -270,3 +270,17 @@ This section is authoritative over historical test/deployment notes above.
 - Genuine Lumi Desktop export has not been provided; generated fixtures do not certify Lumi interoperability.
 - Production remains unchanged: only migrations 001–003 applied.
 - Current exact-SHA CI status must be read from GitHub Actions; do not count cancelled or historical CI runs as a pass.
+
+## Production Migration 008 — 2026-12-24
+
+- [x] User explicitly approved Migration 008.
+- [x] Verified sole Neon Production branch/database identity before applying.
+- [x] Applied migration 008 atomically; registry now records 001–008.
+- [x] Verified reset-token table RLS and function execution grants.
+- [x] Revoked direct runtime and PUBLIC access to reset-token table.
+- [ ] Configure private Vercel Production `ADMIN_BOOTSTRAP_TOKEN` and complete first Admin registration through the site.
+- [ ] Configure verified Resend sender, `RESEND_API_KEY`, and HTTPS `APP_BASE_URL`; test recovery delivery.
+- [ ] Complete live Admin/Tutor/Student acceptance with authorized accounts.
+- [ ] Reconfirm public `/api/health` and `/api/ready` from an operator browser.
+- [ ] Test a genuine Lumi export/import/playback; fixture playback is not certification.
+- Wave 2 remains open until all external acceptance items above have evidence.
