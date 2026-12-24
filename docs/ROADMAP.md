@@ -2,7 +2,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.27
+- Versi: 1.28
 - Status sesi terakhir (2026-12-24): GitHub `main` HEAD `bfa96bb0377c1fd92c05be4a5e662c8566ef4e61`. Historical CI #126 SUCCESS pada SHA `7ccaea645b4e1875756a087a4a97a3f84f019c4a`; exact-SHA GitHub Actions run for the current post-hardening HEAD has not yet been observed. Canonical CI has been rewritten to avoid alternate database provisioning. Neon Production `main` still has migrations 001–003 only; H5P package versioning is blocked pending explicit approval for migration 005. Wave 2 remains IN PROGRESS; see Sections 13.7–13.10 for current work and blockers.
 
 ## 0. Aturan pengelolaan
@@ -1256,3 +1256,41 @@ Repository-only implementation started directly on `main`:
 | H5P durable storage | BLOCKED_DECISION | Decide whether package bytes belong in Neon-backed storage or an approved durable filesystem; no third service assumed |
 | Real Lumi compatibility | BLOCKED_EVIDENCE | Requires genuine Lumi export artifact and content-type acceptance evidence |
 | Production role/API certification | IN PROGRESS | Continue read-only schema/policy review; no fixture writes |
+
+
+### 13.11 Security, xAPI and storage implementation — 2026-12-24
+
+| Work item | Change now in GitHub `main` | Evidence state |
+|---|---|---|
+| xAPI event ordering | Extracted a reusable serial queue; consecutive `answered` statements are sent in arrival order | Implemented; exact-SHA CI pending |
+| xAPI retry | Same statement payload/event ID reused for transient 5xx/network failures; 4xx not retried | Implemented; exact-SHA CI pending |
+| Duplicate event IDs | Backend still relies on unique `activity_attempts.event_id`, transaction advisory lock and `ON CONFLICT DO NOTHING`; tests cover contract | Implemented; DB write behavior not live-tested |
+| Score normalization | Central `normalizedScorePercent(raw,max)` helper rejects invalid values; Student and Tutor projections use percentage | Implemented; exact-SHA CI pending |
+| Role/API audit | Added route-role matrix and static contract checks for Admin, Teacher/Tutor and Student | Implemented; no Production synthetic role writes |
+| H5P RLS | Migration 005 now replaces broad H5P package SELECT policy with Admin/assigned Teacher/enrolled Student visibility | Implemented; not Production Applied |
+| Session isolation | Migration 007 enables session RLS, revokes runtime direct CRUD from sessions and migration registry, and adds narrow session functions; auth/admin code now calls functions | Implemented; not Production Applied |
+| Password change | Migration 004 now preserves current session, validates its hash, revokes other sessions and audits the change | Implemented; not Production Applied |
+| H5P storage | ADR selects Neon BYTEA archive + extracted assets; migration 006 prepared; Production filesystem adapter fails closed | Architecture decided; adapter implementation pending |
+| Lumi evidence | Acceptance procedure documented; generated fixtures remain fixture-only evidence | BLOCKED_INPUT: genuine Lumi export required |
+
+### 13.12 Script/workflow audit and current gate
+
+- Only one workflow exists under `.github/workflows`: `ci.yml`.
+- The CI workflow runs fixture/package validation, workspace install, typecheck, backend non-DB contract tests, frontend unit tests, mocked H5P browser tests, and production build. It provisions no PostgreSQL service and does not create/restore a database.
+- Removed local/alternate DB workflows and scripts: local bootstrap, demo seed, temporary backup/restore database, local-bootstrap tests, and DB integration test that provisioned/used a separate database.
+- Remaining scripts under `backend/scripts` are package validation/extraction/fixture generation and HTTP production-server smoke. The latter requires an explicit `DATABASE_URL` and only checks health/readiness/frontend; it is not invoked by canonical CI.
+- Production read-only audit still shows migrations 001–003 only. No schema/data changes have been applied.
+- Current H5P upload route intentionally returns storage-not-configured in Production until the Neon-backed adapter and migration 006 are ready. This is a safety gate, not a completed upload flow.
+- Production role/RLS findings and migration preflight/postflight SQL are documented in `docs/ROLE-RLS-AUDIT.md` and `docs/MIGRATION-REVIEW-004-007.md`.
+- Real Lumi export proof is documented in `docs/H5P-LUMI-COMPATIBILITY.md` and remains blocked until an owner-supplied export is tested.
+
+### 13.13 Current six-work-item status
+
+1. xAPI tests: implemented; CI result pending.
+2. Workflow/script audit: complete for the only workflow and listed scripts; no alternate DB creation remains in the canonical workflow.
+3. Route/RLS/role review: source and Production catalog reviewed; security corrections are prepared in migrations 005/007; live role tests remain approval-gated.
+4. Durable H5P storage: architecture selected and migration 006 prepared; DB adapter not yet implemented, Production upload disabled.
+5. Migration review: 004/005 reviewed; dependent 006/007 also prepared; no Production apply.
+6. Lumi compatibility: validator/fixture runtime checks exist; actual Lumi interoperability is blocked on genuine export input.
+
+Do not close Wave 2 or claim final-running while CI is not green on exact HEAD, Production migrations remain unapplied, Neon-backed H5P adapter is incomplete, or genuine Lumi evidence is absent.
