@@ -49,12 +49,12 @@ USING (app_current_user_role() = 'admin' OR EXISTS (
   JOIN public.class_teachers ct ON ct.class_id = cs.class_id
   WHERE lm.id = h5p_packages.material_id AND ct.teacher_id = app_current_user_id()
 ))
-WITH CHECK (app_current_user_role() = 'admin' OR EXISTS (
+WITH CHECK (app_current_user_role() = 'admin' OR (uploaded_by = app_current_user_id() AND EXISTS (
   SELECT 1 FROM public.learning_materials lm
   JOIN public.class_subjects cs ON cs.id = lm.class_subject_id
   JOIN public.class_teachers ct ON ct.class_id = cs.class_id
   WHERE lm.id = h5p_packages.material_id AND ct.teacher_id = app_current_user_id()
-));
+)));
 
 DROP POLICY IF EXISTS h5p_package_versions_select ON public.h5p_package_versions;
 CREATE POLICY h5p_package_versions_select ON public.h5p_package_versions
