@@ -98,3 +98,27 @@ test('Neon durable H5P storage schema is append-only and RLS protected', () => {
   assert.match(sql, /GRANT SELECT, INSERT ON public\.h5p_package_assets TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
+
+test('session isolation migration enables RLS and removes direct runtime table access', () => {
+  const sql = fs.readFileSync(path.join(base, '007_auth_session_table_isolation.sql'), 'utf8');
+  assert.match(sql, /ALTER TABLE public\.app_sessions ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql, /REVOKE ALL ON TABLE public\.app_sessions FROM les_cadas_runtime/i);
+  assert.match(sql, /REVOKE ALL ON TABLE public\.schema_migrations FROM les_cadas_runtime/i);
+  assert.match(sql, /app_auth_create_session/i);
+  assert.match(sql, /app_auth_delete_session/i);
+  assert.match(sql, /app_auth_revoke_user_sessions/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.app_auth_create_session[\s\S]*FROM PUBLIC/i);
+  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+});
+
+test('password change revokes sessions and application code does not access app_sessions directly', () => {
+  const sql = fs.readFileSync(path.join(base, '004_self_service_password_change.sql'), 'utf8');
+  const auth = fs.readFileSync(path.join(__dirname, '../src/auth.ts'), 'utf8');
+  const admin = fs.readFileSync(path.join(__dirname, '../src/admin.ts'), 'utf8');
+  assert.match(sql, /DELETE FROM public\.app_sessions WHERE user_id = p_user_id/i);
+  assert.match(auth, /app_auth_create_session/);
+  assert.match(auth, /app_auth_delete_session/);
+  assert.doesNotMatch(auth, /(?:INSERT INTO|DELETE FROM) app_sessions/i);
+  assert.match(admin, /app_auth_revoke_user_sessions/);
+  assert.doesNotMatch(admin, /DELETE FROM app_sessions/i);
+});
