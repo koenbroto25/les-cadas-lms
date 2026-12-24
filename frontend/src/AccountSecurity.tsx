@@ -48,9 +48,9 @@ export default function AccountSecurity() {
     {success && <p className="management-alert success" role="status">{success}</p>}
     <form className="management-form" onSubmit={changePassword}>
       <div className="form-grid">
-        <label>Password saat ini<PasswordInput name="currentPassword" autoComplete="current-password" required maxLength={256}/></label>
-        <label>Password baru<PasswordInput name="newPassword" autoComplete="new-password" required minLength={12} maxLength={256}/></label>
-        <label>Konfirmasi password baru<PasswordInput name="confirmPassword" autoComplete="new-password" required minLength={12} maxLength={256}/></label>
+        <div className="password-field"><label htmlFor="current-password">Password saat ini</label><PasswordInput id="current-password" name="currentPassword" autoComplete="current-password" required maxLength={256}/></div>
+        <div className="password-field"><label htmlFor="new-password">Password baru</label><PasswordInput id="new-password" name="newPassword" autoComplete="new-password" required minLength={12} maxLength={256}/></div>
+        <div className="password-field"><label htmlFor="confirm-new-password">Konfirmasi password baru</label><PasswordInput id="confirm-new-password" name="confirmPassword" autoComplete="new-password" required minLength={12} maxLength={256}/></div>
       </div>
       <button className="primary-button compact" disabled={busy}>{busy ? 'Memperbarui...' : 'Perbarui password'}</button>
     </form>
