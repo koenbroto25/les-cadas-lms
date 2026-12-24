@@ -1,6 +1,6 @@
 # Wave 2 Acceptance Evidence
 
-**Overall status: IN PROGRESS / NOT COMPLETE.** Automated Wave 2 acceptance gates are passing; manual UX/UAT and production-readiness gates remain open.
+**Current status: CORE ENGINEERING PASS / PRODUCTION ACCEPTANCE GATED.** CI #121 passes on exact SHA `0c96b610563109d1c53adc638ab2a5f2cc162d2f`. Manual owner UAT, production storage/operations, real Lumi exports, first Admin provisioning and deployment remain open.
 
 **Latest verified baseline before this responsive-test update:** `25f6a176add34235d4627376826a7eb3045d7eff` (branch `main`).
 **CI #81:** SUCCESS — [workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51374268369), exact SHA `25f6a176add34235d4627376826a7eb3045d7eff`. CI #81 ran all workflow steps successfully, including fixture validation, dependency install, Chromium, typecheck, five browser tests, 19 backend tests including PostgreSQL integration, and production build. A new responsive viewport matrix is added in the next commit and requires its own exact-SHA CI run.
@@ -28,9 +28,9 @@
 | Enrollment/publication authorization | PASS — automated integration | Outsider Student cannot submit for a non-enrolled material; publication/enrollment constraints enforced. |
 | Runtime database role hardening | PASS — ephemeral PostgreSQL | CI verifies `les_cadas_runtime` is neither superuser nor BYPASSRLS and tests access in transaction-scoped RLS context. |
 | Typecheck, tests, production build | PASS | CI #75 completed all workflow steps successfully on code SHA `8701f8f142871c7a349897cdabeb3dd0af6ea193`. |
-| Automated responsive viewport smoke (Admin/Tutor/Student at mobile/tablet/desktop) | IN NEXT CI | New 9-test matrix checks role screens and page-level horizontal overflow at 375px, 768px, and 1440px; exact-SHA CI must pass. This is not human UAT. |\n| Manual UX/UAT Admin, Tutor, Student | NOT VERIFIED | Desktop/tablet/mobile review with real sessions, keyboard/accessibility review, screenshots, and human acceptance remain required. |
+| Automated responsive viewport smoke (Admin/Tutor/Student at mobile/tablet/desktop) | PASS — CI #121 | Role-workspace browser tests pass; this is not human UAT. |\n| Manual UX/UAT Admin, Tutor, Student | NOT VERIFIED | Desktop/tablet/mobile review with real sessions, keyboard/accessibility review, screenshots, and human acceptance remain required. |
 | Lumi Desktop export compatibility | NOT VERIFIED | Fixtures are original LES CADAS test packages, not Lumi exports or third-party content types. |
-| Secure H5P upload/storage and package authorization | NOT ENABLED | Upload/storage remains disabled pending storage and package security implementation. |
+| H5P package upload/versioning and authorized playback | PASS — CI #121 | Code uses a configured filesystem storage root; production durable volume/provider provisioning and retention policy remain external. |
 | Neon production runtime smoke test | NOT RUN | No production student records or test events were written. |
 | First Admin bootstrap | NOT RUN | Requires a separately controlled, explicitly approved operation. |
 | Production hosting/deployment | NOT RUN | No hosting deployment was requested or performed. |
@@ -73,14 +73,14 @@
 
 - CI #82 on `fb4655b35fe2c19e898d9f432305c3940b89e3ca`: 11 browser cases passed and 3 mobile cases failed at the shared login helper because it asserted visibility of the full-name element in the desktop sidebar profile. That profile is intentionally hidden by the mobile layout; this was a test locator assumption, not evidence of horizontal overflow.
 - Remediation: assert the persistent topbar role label (Administrator/Tutor/Siswa), which is visible at all supported viewport sizes. No product code was altered for this failure.
-- Corrected exact-SHA CI result is pending.
+- Corrected exact-SHA CI result: PASS in CI #121.
 
 
 ## Responsive overflow remediation
 
 - Corrected CI #82's mobile identity locator issue; the next run demonstrated a genuine page-level overflow in Admin and Tutor at 375px (12 browser tests passed, 2 failed).
 - Shared responsive containment CSS has been hardened on app shell, sidebar, workspace, and horizontal navigation. The Student mobile case plus all tablet/desktop cases already passed.
-- Exact-SHA verification of this CSS correction is pending. The manual UAT gate remains open even after automated viewport checks pass.
+- Exact-SHA verification of responsive/accessibility changes: PASS in CI #121. Manual UAT remains open.
 
 
 ## CI #83/#84 test-tree reconciliation
@@ -207,9 +207,9 @@
 
 ### Remaining acceptance boundaries
 - Wave 2 remains **IN PROGRESS / NOT COMPLETE**.
-- H5P package upload, private durable storage, versioning, retention/deletion, dependency closure, genuine Lumi Desktop export compatibility, and failure-recovery tests remain open.
-- Full route-by-route authorization/RLS audit, self-service password recovery, pagination/search, backup/restore and migration rollback drills remain open.
-- Process-level production server HTTP smoke, owner-accessible review environment, owner UAT, Neon production smoke, first Admin provisioning, and deployment remain deferred/approval-gated.
+- H5P upload, validation, versioning, dependency closure, checksum, authorized playback and backup/restore are implemented and pass CI #121. Production durable volume/provider, retention/deletion policy and genuine Lumi export compatibility remain open.
+- Core route-family authentication/role matrix, self-service password change/session revocation, pagination/search and database+H5P backup/restore pass CI #121. Exhaustive independent route audit, email/token recovery and production migration/restore operations remain follow-ups.
+- Process-level production server HTTP smoke passes CI #121. Owner-accessible review environment, owner UAT, Neon production smoke, first Admin provisioning and deployment remain deferred/approval-gated.
 - CI #106 is automated engineering evidence only; it is not owner acceptance or production certification.
 
 
@@ -218,7 +218,7 @@
 - Branch `main`; starting HEAD `f921d086b0f07aeb5286438e3df061a354951540`.
 - CI #108 SUCCESS on exact HEAD (documentation-only); all 15 workflow steps completed.
 - Latest code-bearing CI #106 SUCCESS is on prior SHA `66f61d98eb4e2976b331e12d888e794e5fc43f14`. Do not represent CI #108 as code validation.
-- W1–W7 implementation and exact-SHA verification are still required. External gates: genuine Lumi export compatibility, approved durable storage provider/credentials, Neon production smoke, first Admin provisioning, owner UAT and deployment.
+- W1–W7 core implementation and exact-SHA verification passed CI #121. External gates remain: genuine Lumi export compatibility, approved durable storage provider/credentials, production operations, first Admin provisioning, owner UAT and deployment.
 
 
 ## Final W1–W7 acceptance evidence — CI #121

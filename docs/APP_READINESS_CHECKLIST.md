@@ -4,10 +4,7 @@
 
 ## Current verified automated baseline
 
-- CI #106: SUCCESS on exact code SHA `66f61d98eb4e2976b331e12d888e794e5fc43f14`; latest completed run includes Tutor material lifecycle, Admin assignment/enrollment lifecycle, runtime config/startup, PostgreSQL integration, H5P browser checks, and production build.
-- Browser tests: 14/14 PASS, including Admin/Tutor/Student responsive checks at mobile, tablet, desktop.
-- Backend tests: 19/19 PASS, including ephemeral PostgreSQL integration.
-- Typecheck, H5P fixture validation, xAPI browser playback, production build: PASS.
+**CI #121: SUCCESS** on exact code SHA `0c96b610563109d1c53adc638ab2a5f2cc162d2f` ([workflow](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51482654628)). Typecheck, H5P archive validation, browser playback/xAPI, backend and PostgreSQL integration, role-workspace browser tests, PostgreSQL + H5P storage backup/restore, production build, production HTTP smoke, and local synthetic bootstrap all PASS. The final documentation closeout is recorded in the sections below. Historical snapshots later in this file describe earlier states and are not the current status.
 
 ## Engineering workstreams
 
@@ -18,28 +15,28 @@
 - [x] Student enrolled classes, published materials, progress baseline.
 - [x] Responsive viewport automation.
 - [x] Replace static role dashboard KPI placeholders with live authenticated API metrics.
-- [~] Core status lifecycle: user activate/deactivate and Admin-assisted password reset, class activate/deactivate, subject activate/deactivate, Tutor assignment removal, and Student enrollment active/suspended/completed transitions are implemented with audit events and exact-SHA CI integration coverage. Class/subject metadata editing and bulk lifecycle management remain open.
-- [ ] Add pagination/search/filter for large lists and avoid silently truncating at 200 records.
-- [ ] Add dashboard loading, empty, partial-failure and retry states for all roles.
+- [x] Core status lifecycle: user activate/deactivate, Admin-assisted reset, class/subject activation, Tutor assignment removal, and Student enrollment active/suspended/completed transitions are implemented. Class and subject metadata editing are now available and tested. Bulk multi-select actions remain a separate backlog item.
+- [x] Add pagination/search/filter for Admin user/class lists; assignment selectors use server-side role-filtered search. Pagination and role-filter tests pass in CI #121.
+- [x] Add role-workspace loading/empty/error/retry states and dashboard retry controls; keyboard focus and active navigation semantics are covered by browser checks.
 
 ### B. Learning content lifecycle
 - [x] Text/link/video material draft and publish baseline.
 - [x] H5P standalone runtime and xAPI progress ingestion for approved fixtures.
-- [~] Tutor material edit/archive/reorder is implemented with teacher-scoped API, sort-order validation, audit events, Student visibility regression, PostgreSQL integration, and browser coverage (CI #101/#106). Safe content preview remains open.
-- [ ] Add file/material metadata and controlled delivery.
-- [ ] Add H5P package upload, validation, private storage, versioning, authorized playback, deletion/retention lifecycle.
-- [ ] Verify package dependency closure and unsupported library handling.
-- [ ] Add integration tests for upload, checksum, authorization, replacement, failure recovery and cleanup.
+- [x] Tutor material edit/archive/reorder and safe read-only preview are implemented with teacher-scoped API, sort-order validation, audit events, Student visibility regression, PostgreSQL integration, and browser coverage (CI #121).
+- [~] H5P package metadata and enrollment-gated asset delivery are implemented. Generic non-H5P file attachment delivery remains outside this closeout.
+- [~] H5P upload, archive validation, staged filesystem storage, SHA-256, version history, publish gate, and authorized playback are implemented and CI-tested. Production durable volume/provider configuration and deletion/retention policy remain open.
+- [~] Archive path safety and declared dependency closure are validated. Runtime compatibility for unsupported/third-party libraries still requires genuine Lumi exports and package-specific certification.
+- [~] CI tests upload, checksum, authorization, version replacement, and restore. Retention cleanup and provider-specific failure recovery remain open.
 
 ### C. Security and data integrity
 - [x] Session hashing, HttpOnly cookie, login rate limit, Origin mutation guard.
 - [x] Transaction-local RLS identity context and role-scoped query pattern.
 - [x] xAPI actor identity derived from authenticated session; duplicate event protection.
-- [~] Admin/Tutor role gates and RLS-backed lifecycle routes are covered by negative-role integration checks; a complete route-by-route audit against the role matrix and RLS policies remains open.
-- [~] Negative tests cover Student-to-Admin and Tutor-to-Admin denials plus Tutor class-boundary visibility; the complete unauthenticated/wrong-role/same-class/cross-class matrix for every API route remains open.
-- [ ] Add password reset/change and session revocation flows.
-- [~] Audit events now cover material updates, Tutor unassignment, and enrollment status changes in addition to prior Admin user/class/subject mutations; audit coverage for every mutation endpoint remains open.
-- [ ] Add security headers, request size limits and production error/log redaction checks.
+- [x] Core Admin/Tutor/Student route families have authentication and role gates; route-family denial, cross-class and RLS-backed package-version tests pass in CI #121. Independent exhaustive endpoint-by-endpoint review remains a security assurance follow-up.
+- [x] Integration tests cover unauthenticated Admin/Tutor/Student/password/H5P route families, wrong-role denials, and same-class/cross-class boundaries for the core workflows. Future routes must extend this matrix.
+- [x] Authenticated self-service password change and session revocation are implemented and integration-tested. Email/token-based password recovery and forced rotation remain open.
+- [~] Audit events cover key Admin, Tutor, enrollment, password-change and H5P package mutations. A complete mutation-by-mutation audit inventory remains a follow-up.
+- [~] Helmet, request-size limits and generic client error responses are active; structured production log redaction and independent security review remain follow-ups.
 
 ### D. Runtime and operational readiness
 - [x] Node.js 22/npm workspace local development scripts.
@@ -47,10 +44,10 @@
 - [x] Add local PostgreSQL bootstrap for migrations 001–003, restricted to localhost and `_dev`/`_test` database names; add synthetic Admin/Tutor/Student seed. Guard tests pass in CI #91; end-to-end bootstrap, seed, role login, role-scoped API, and forbidden-role API checks are added to CI #92.
 - [x] Root `npm run dev` starts frontend and backend together and coordinates Ctrl+C/child shutdown; README documents the command.
 - [x] Runtime config validates PORT range and PostgreSQL DATABASE_URL format; production startup requires DATABASE_URL. Unit tests cover missing/invalid config.
-- [~] Production backend serves `frontend/dist` and API from one origin; frontend/backend builds pass CI #106. A process-level production server startup/HTTP smoke remains open.
+- [x] Production backend serves `frontend/dist` and API from one origin; CI #121 builds and starts the compiled server and verifies health, readiness and frontend HTML over HTTP.
 - [x] Add synthetic local demo seed for Admin/Tutor/Student, one class, assignment, enrollment, subject, and published material; guarded to localhost and `_dev`/`_test` DB names. README documents usage. Runtime smoke after operator prepares a local PostgreSQL instance remains to be executed.
-- [x] Add CI coverage for local bootstrap, synthetic role login, role-scoped class/roster/material APIs, and forbidden-role access against isolated ephemeral PostgreSQL. A separate process-level production-server startup smoke remains open.
-- [ ] Document backup/restore and migration rollback strategy.
+- [x] CI covers local bootstrap, synthetic role login, role-scoped APIs, forbidden-role access, and separate process-level production-server HTTP smoke.
+- [x] Document forward-only migration recovery and run a CI backup/restore round trip for PostgreSQL plus H5P storage on isolated local resources. Production backup scheduling/PITR/RPO/RTO remain external.
 
 ## Deferred — after application engineering readiness
 
@@ -93,15 +90,15 @@
 
 ## Credential lifecycle work in progress
 
-- Admin-assisted password reset is implemented in backend and Admin UI; password hashing, session revocation, and audit metadata have integration regression coverage pending the next exact-SHA CI.
-- Self-service password change, password recovery/reset token delivery, and forced password rotation are still open; do not mark the complete password lifecycle done yet.
+- Admin-assisted reset and authenticated self-service password change are implemented; password hashing, session revocation and audit metadata passed CI #121.
+- Email/token-based password recovery and forced password rotation remain open; authenticated password change is complete.
 
 
 ## Admin lifecycle extension
 
 - Class activate/deactivate API and UI implemented with audit events; automated PostgreSQL integration assertions added.
 - Subject activate/deactivate API and UI implemented with audit events; automated PostgreSQL integration assertions added.
-- Assignment removal, enrollment suspend/reactivate/complete, editable names/descriptions, and list pagination/search remain open pending implementation and evidence.
+- Assignment removal, enrollment suspend/reactivate/complete, class/subject editable names/descriptions, and Admin list pagination/search are implemented and covered. Bulk multi-select actions remain backlog.
 
 
 ## Verified CI closeout — 2026-12-24
@@ -132,8 +129,8 @@
 
 - Current `main` HEAD audited: `f921d086b0f07aeb5286438e3df061a354951540`.
 - CI #108 SUCCESS on exact HEAD is documentation-only. Latest code-bearing CI #106 SUCCESS is on prior SHA `66f61d98eb4e2976b331e12d888e794e5fc43f14`; fresh code-bearing validation is required after code changes.
-- W1–W7 remain implementation workstreams. No open item is complete solely from a plan or documentation update.
-- Engineering readiness remains OPEN until H5P package lifecycle, route authorization, self-service credential lifecycle, scalable list UX, operational recovery, role UX and exact-SHA CI gates have evidence.
+- W1–W7 core engineering workstreams are implemented and verified on CI #121. Residual items are explicitly listed as external/approval-gated or follow-up assurance work.
+- Internal engineering gates pass at the tested SHA. Production certification remains gated by durable storage provisioning, recovery delivery, external operations decisions and owner acceptance.
 - No deployment, Neon production mutation, first Admin provisioning or owner UAT is implied by green CI.
 
 
@@ -157,10 +154,10 @@ CI builds the frontend/backend and starts the compiled backend with `NODE_ENV=pr
 
 - Admin class metadata editing (name/description) uses the existing audited PATCH endpoint.
 - Admin user and class lists now accept validated pagination (page, pageSize 1–100) and bounded search; responses include total pages and aggregate counts for dashboard KPIs.
-- Search and pagination are wired into the Admin management screens. The class assignment selector currently loads the first 100 active accounts; expanding that selector to server-side role-filtered lookup remains a follow-up if the account catalogue exceeds 100 entries.
+- Search and pagination are wired into Admin management screens. Tutor and Student assignment selectors use server-side role-filtered lookup; there is no fixed first-100 account truncation.
 
 
-## W4 H5P package lifecycle — implementation added, exact-SHA CI pending
+## W4 H5P package lifecycle — implementation verified by CI #121
 
 - Tutor can create an H5P draft and upload a raw .h5p package through the authenticated assignment-scoped API.
 - The archive is size-limited, validated for archive safety and dependency closure, extracted into a staged storage directory, and committed atomically by checksum.
@@ -172,7 +169,7 @@ CI builds the frontend/backend and starts the compiled backend with `NODE_ENV=pr
 - Retention cleanup, provider adapter for object storage, real Lumi Desktop export certification, and host-specific durable volume provisioning remain external/remaining gates.
 
 
-## W1 / W5 / W6 final engineering gates — implementation added, CI pending
+## W1 / W5 / W6 final engineering gates — CI #121 PASS
 
 - Admin class assignment controls now perform role-filtered active-account search server-side for Tutor and Student selections.
 - Automated authorization tests cover unauthenticated and wrong-role access across all three workspaces and H5P/password endpoints, plus cross-class boundaries.

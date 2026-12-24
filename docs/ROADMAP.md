@@ -777,7 +777,7 @@ No branch or temporary Neon environment may be created for any item in this plan
 
 ### 12.13 Wave 2 Finalization Marathon — 23 Desember 2026
 
-**Status: IN PROGRESS / NOT COMPLETE.** Kode player dan endpoint xAPI telah diintegrasikan, tetapi acceptance end-to-end belum terbukti.
+**Historical status at the original snapshot.** Current H5P fixture browser and xAPI acceptance passed in CI #121; real Lumi export compatibility remains external.
 
 - Baseline sesi: branch main, exact HEAD af0442c4717520feaac20a163098dca40e41be76, CI #48 PASS.
 - Commit 20749118094b6a2d3d786da77607d0518ac85684: memperbaiki Tutor roster agar memakai class_enrollments.enrolled_at; menambah endpoint xAPI answered ingestion yang mengabaikan actor dari browser, memvalidasi event dan score, memakai server-session identity, transaksi withSystemUserContext, advisory lock, unique event ID, dan upsert progress. CI #49 PASS.
@@ -917,7 +917,7 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Added guarded synthetic demo data and refreshed acceptance/readiness evidence.
 - Follow-up adds a repeatable local PostgreSQL bootstrap for migrations 001–003, restricted to localhost and database names ending `_dev` or `_test`; runtime role grants are applied locally only.
 - CI must verify guard tests for both seed and bootstrap before the local setup is marked complete.
-- Still open: private H5P object storage and package lifecycle, full route authorization matrix, password reset/change and session revocation, operational backup/restore, actual Lumi Desktop export compatibility, and owner review environment. These must not be marked complete based only on mock data or CI smoke tests.
+- Current residual gates: production durable storage/provider configuration, H5P retention policy and genuine Lumi export certification; email/token password recovery; production backup/PITR/RPO/RTO; owner review environment, first Admin provisioning and deployment approval. Core package lifecycle, route-family matrix, password change/session revocation, backup/restore and process smoke passed CI #121.
 
 
 - Seed module is import-safe for unit testing: its CLI entry point runs only when invoked directly. Guard tests import its target-validation function without connecting to any database.
@@ -943,7 +943,7 @@ No branch or temporary Neon environment may be created for any item in this plan
 
 - CI #93 SUCCESS on exact SHA `62c93f2851e1b8f927ccfaeead17306f45816a6f`; Admin password reset, session revocation, and audit regression passed.
 - Admin APIs now add audited class activation/deactivation and subject activation/deactivation, with controls in the Admin class and subject workspaces. Database integration tests exercise both transitions.
-- Exact-SHA CI is required before accepting this lifecycle extension. Assignment removal, enrollment status transitions, editable catalogue fields, and pagination/search remain open.
+- Historical snapshot before CI #121. Assignment removal, enrollment transitions, editable class/subject metadata and pagination/search now have implementation and exact-SHA evidence; bulk multi-select actions remain a follow-up.
 
 
 ## 12.28 Verified closeout update — 2026-12-24
@@ -1026,7 +1026,7 @@ No branch or temporary Neon environment may be created for any item in this plan
 - Existing code includes Admin account/class/subject baseline, Tutor material edit/archive/reorder, Student material/progress views, H5P fixture playback/xAPI ingestion, transaction-local RLS context, local PostgreSQL bootstrap/seed and same-origin production serving.
 - Open gaps: H5P private package lifecycle/durable storage; full route authorization matrix; self-service password lifecycle; scalable pagination/search; broader loading/empty/error/retry UX; process-level production smoke; backup/restore and migration recovery evidence; genuine Lumi export compatibility.
 - Guardrails: only `main`; no branch/PR/deploy; no Neon production writes/migrations; no first Admin provisioning; no owner UAT before an accessible review environment. Use synthetic data and ephemeral/local PostgreSQL for tests.
-- W1–W7 require implementation plus exact-SHA evidence. No item is complete by planning or mocks alone.
+- W1–W7 core engineering implementation and exact-SHA evidence are recorded in the final closeout section; external/approval-gated items remain separate.
 
 ### W1–W7 execution sequence
 1. W1 Admin/academic lifecycle and scalable list UX.
@@ -1049,7 +1049,7 @@ Parallelize only where file/API/schema ownership does not overlap. A failing CI 
 ## W3 / W5 implementation note — 2026-12-24
 
 - Student progress history now displays last-accessed and completion timestamps returned by the authenticated progress API. This improves visibility of recorded progress; it does not create H5P bookmark/resume-state persistence for arbitrary packages.
-- Security documentation now includes a route-family authorization inventory grounded in the current Express router registrations and explicitly separates source review from automated matrix evidence. Full route-by-route negative tests remain open.
+- Security documentation includes a route-family inventory; core unauthenticated/wrong-role/same-class/cross-class tests passed CI #121. Exhaustive independent endpoint-by-endpoint assurance remains a follow-up.
 
 
 ## W3 / W6 / W7 implementation — 2026-12-24
@@ -1080,7 +1080,7 @@ Parallelize only where file/API/schema ownership does not overlap. A failing CI 
 
 ## W5 / W6 implementation — 2026-12-24
 
-- W1 assignment selectors now use server-side role-filtered search for active Tutors and Students; no fixed first-100 truncation remains in the selector workflow.
+- W1 assignment selectors use server-side role-filtered search for active Tutors and Students; no fixed first-100 truncation remains.
 - W5 integration adds unauthenticated checks for Admin, Tutor, Student, password and H5P route families, wrong-role denial checks, and cross-class material visibility checks.
 - W6 CI performs a custom-format PostgreSQL backup/restore and separately archives/restores the H5P storage volume. It verifies migration 005, RLS flags, runtime-role access, package files and SHA-256 consistency in a temporary local database. The temporary restored database is dropped after verification.
 - Production backup scheduling, retention, RPO/RTO targets, provider-managed PITR, and production restore authorization remain external operations decisions.
