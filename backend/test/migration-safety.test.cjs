@@ -60,6 +60,7 @@ test('self-service password migration is identity-bound, audited and not executa
   assert.match(sql, /CREATE OR REPLACE FUNCTION app_auth_change_password\(p_user_id uuid, p_password_hash text, p_current_token_hash text\)/i);
   assert.match(sql, /SECURITY DEFINER/i);
   assert.match(sql, /app_current_user_id\(\) IS DISTINCT FROM p_user_id/i);
+  assert.match(sql, /session_token_hash = p_current_token_hash/i);
   assert.match(sql, /user\.password_changed/i);
   assert.match(sql, /REVOKE ALL ON FUNCTION app_auth_change_password\(uuid, text, text\) FROM PUBLIC/i);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION app_auth_change_password\(uuid, text, text\) TO les_cadas_runtime/i);
@@ -107,6 +108,7 @@ test('session isolation migration enables RLS and removes direct runtime table a
   assert.match(sql, /app_auth_create_session/i);
   assert.match(sql, /app_auth_delete_session/i);
   assert.match(sql, /app_auth_revoke_user_sessions/i);
+  assert.match(sql, /app_current_user_role\(\) IS DISTINCT FROM 'admin'/i);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.app_auth_create_session[\s\S]*FROM PUBLIC/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
@@ -115,7 +117,7 @@ test('password change revokes sessions and application code does not access app_
   const sql = fs.readFileSync(path.join(base, '004_self_service_password_change.sql'), 'utf8');
   const auth = fs.readFileSync(path.join(__dirname, '../src/auth.ts'), 'utf8');
   const admin = fs.readFileSync(path.join(__dirname, '../src/admin.ts'), 'utf8');
-  assert.match(sql, /DELETE FROM public\.app_sessions WHERE user_id = p_user_id/i);
+  assert.match(sql, /DELETE FROM public\.app_sessions[\s\S]*session_token_hash <> p_current_token_hash/i);
   assert.match(auth, /app_auth_create_session/);
   assert.match(auth, /app_auth_delete_session/);
   assert.doesNotMatch(auth, /(?:INSERT INTO|DELETE FROM) app_sessions/i);
