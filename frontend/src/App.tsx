@@ -64,6 +64,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [cards, setCards] = useState<DashboardCard[]>([]);
   const [metricsLoading, setMetricsLoading] = useState(true);
   const [metricsError, setMetricsError] = useState('');
+  const [metricsRetry, setMetricsRetry] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -116,7 +117,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
     }
     void loadMetrics();
     return () => { active = false; };
-  }, [user.role]);
+  }, [user.role, metricsRetry]);
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined);
@@ -125,7 +126,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
   return <main className="app-shell">
     <aside className="sidebar"><div className="brand-lockup"><div className="brand-mark small">LC</div><div><b>LES CADAS</b><small>LEARNING SPACE</small></div></div>
-      <div className="side-caption">MENU UTAMA</div><nav>{navItems[user.role].map(item=><button key={item} className={active===item?'nav-item active':'nav-item'} onClick={()=>setActive(item)}>{item}</button>)}</nav>
+      <div className="side-caption">MENU UTAMA</div><nav>{navItems[user.role].map(item=><button key={item} className={active===item?'nav-item active':'nav-item'} aria-current={active===item?'page':undefined} onClick={()=>setActive(item)}>{item}</button>)}</nav>
       <div className="sidebar-bottom"><div className="side-avatar">{firstName.slice(0,1).toUpperCase()}</div><div className="side-user"><b>{user.fullName}</b><small>{roleLabel[user.role]}</small></div><button className="logout-button" onClick={logout} aria-label="Keluar">↗</button></div>
     </aside>
     <section className="workspace"><header className="topbar"><span>LES CADAS / {active.toUpperCase()}</span><span className="topbar-role">{roleLabel[user.role]}</span></header>
@@ -143,7 +144,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       ) : (
         <>
       <div className="section-heading"><div><p className="eyebrow">RINGKASAN</p><h2>{active==='Ringkasan'||active==='Beranda'?'Aktivitas hari ini':active}</h2></div><span className="data-note">Ringkasan data aktual</span></div>
-      {metricsError && <p className="management-alert error" role="alert">{metricsError}</p>}
+      {metricsError && <p className="management-alert error" role="alert">{metricsError} <button className="text-button" onClick={()=>setMetricsRetry(value=>value+1)}>Coba lagi</button></p>}
       <div className="stat-grid">{cards.map(card=><article className="stat-card" key={card.label}><span>{card.label}</span><strong>{metricsLoading ? '…' : card.value}</strong><small>{card.note}</small></article>)}</div>
       <section className="empty-state"><div className="empty-icon">✦</div><div><b>{user.role==='admin'?'Mulai siapkan ruang belajar':user.role==='teacher'?'Kelas yang ditugaskan akan muncul di sini':'Perjalanan belajarmu dimulai di sini'}</b><p>{user.role==='admin'?'Tambahkan akun tutor dan siswa, lalu susun kelas serta mata pelajaran.':user.role==='teacher'?'Setelah Admin menetapkan kelas, daftar siswa dan materi akan tampil di sini.':'Setelah Admin mendaftarkan akun dan kelasmu, materi pembelajaran akan muncul di halaman ini.'}</p></div></section>
 

@@ -135,3 +135,19 @@
 - W1–W7 remain implementation workstreams. No open item is complete solely from a plan or documentation update.
 - Engineering readiness remains OPEN until H5P package lifecycle, route authorization, self-service credential lifecycle, scalable list UX, operational recovery, role UX and exact-SHA CI gates have evidence.
 - No deployment, Neon production mutation, first Admin provisioning or owner UAT is implied by green CI.
+
+
+## Production-shaped process smoke
+
+CI builds the frontend/backend and starts the compiled backend with `NODE_ENV=production` against the ephemeral PostgreSQL runtime role. The smoke checks `/api/health`, database-backed `/api/ready`, and served frontend HTML over HTTP, then terminates the child process. This is a CI-local process check, not a hosting or Neon production certification.
+
+## Student learning continuity
+
+- Student material launch records an `in_progress` progress row and `last_accessed_at` before learning begins, preserving completed status and prior attempt counts.
+- The launch endpoint is constrained to active enrollment, active class, and published material; non-enrolled users receive 404.
+- H5P bookmark/resume state inside arbitrary third-party packages remains a separate compatibility feature.
+
+## UX recovery and accessibility
+
+- Dashboard, Admin, Tutor, and Student data panels expose retry actions for recoverable load failures.
+- Navigation announces the active item; keyboard focus is visibly indicated for interactive controls.

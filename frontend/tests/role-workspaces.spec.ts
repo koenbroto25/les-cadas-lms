@@ -24,6 +24,7 @@ async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
     if (url.pathname === '/api/auth/me') return json(route, { error: 'unauthorized' }, 401);
     if (url.pathname === '/api/auth/login') return json(route, { user });
     if (url.pathname === '/api/auth/logout') return json(route, {}, 204);
+    if (url.pathname === `/api/student/materials/${ids.material}/open` && method === 'POST') return json(route, { status: 'opened', progress: { material_id: ids.material, completion_status: 'in_progress' } });
     if (url.pathname === '/api/auth/password/change' && method === 'POST') return json(route, { status: 'password_changed', otherSessionsRevoked: true });
     if (url.pathname === '/api/admin/users') return json(route, { users: [
       { id: ids.tutor, email: 'tutor@example.invalid', full_name: 'Tutor CI', role: 'teacher', is_active: true },
@@ -141,6 +142,8 @@ test('Student workspace exposes enrolled classes, published materials and own pr
   await expect(page.getByText('Kelas CI', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Materi belajar' }).click();
   await expect(page.getByText('Materi untuk siswa')).toBeVisible();
+  await page.getByRole('button', { name: 'Mulai / lanjutkan' }).click();
+  await expect(page.getByRole('button', { name: 'Sedang dipelajari' })).toBeVisible();
   await page.getByRole('button', { name: 'Progres' }).click();
   await expect(page.getByText('completed · 1 percobaan · nilai terbaik 1')).toBeVisible();
 });

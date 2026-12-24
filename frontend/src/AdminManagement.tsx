@@ -130,7 +130,7 @@ export default function AdminManagement({ section }: { section: Section }) {
 
   return <section className="management">
     <div className="section-heading"><div><p className="eyebrow">ADMINISTRASI</p><h2>{section === 'users' ? 'Pengelolaan pengguna' : 'Pengelolaan kelas'}</h2></div><span className="data-note">Terhubung ke API</span></div>
-    {error && <p className="management-alert error" role="alert">{error}</p>}
+    {error && <p className="management-alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>void load()}>Coba lagi</button></p>}
     {success && <p className="management-alert success" role="status">{success}</p>}
     {section === 'users' ? <>
       <form className="management-form" onSubmit={createUser}>

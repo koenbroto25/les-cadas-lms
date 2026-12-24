@@ -57,3 +57,5 @@ jobs:
         run: node backend/scripts/test-local-bootstrap.cjs
       - name: Production build
         run: npm run build
+      - name: Production server HTTP smoke
+        run: node backend/scripts/test-production-server.cjs

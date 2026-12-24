@@ -16,6 +16,7 @@ export default function TeacherClassInsights({ mode }: { mode: 'students' | 'res
   const [results, setResults] = useState<Result[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [retryKey, setRetryKey] = useState(0);
   useEffect(() => {
     let active = true;
     get<{ classes: ClassItem[] }>('/api/teacher/classes').then(data => {
@@ -23,7 +24,7 @@ export default function TeacherClassInsights({ mode }: { mode: 'students' | 'res
     }).catch(cause => active && setError(cause instanceof Error ? cause.message : 'Gagal memuat kelas.'))
       .finally(() => active && setLoading(false));
     return () => { active = false; };
-  }, []);
+  }, [retryKey]);
   useEffect(() => {
     if (!selected) { setStudents([]); setResults([]); return; }
     let active = true; setLoading(true); setError('');
@@ -33,10 +34,10 @@ export default function TeacherClassInsights({ mode }: { mode: 'students' | 'res
     request.catch(cause => active && setError(cause instanceof Error ? cause.message : 'Gagal memuat ringkasan.'))
       .finally(() => active && setLoading(false));
     return () => { active = false; };
-  }, [mode, selected]);
+  }, [mode, selected, retryKey]);
   return <section className="management">
     <div className="section-heading"><div><p className="eyebrow">RUANG TUTOR</p><h2>{mode==='students'?'Daftar siswa':'Hasil belajar'}</h2></div></div>
-    {error && <p className="management-alert error" role="alert">{error}</p>}
+    {error && <p className="management-alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>setRetryKey(value=>value+1)}>Coba lagi</button></p>}
     <label className="management-form">Pilih kelas<select value={selected} onChange={event=>setSelected(event.target.value)}><option value="">Pilih kelas</option>{classes.map(item=><option key={item.id} value={item.id}>{item.name} · {item.academic_year}</option>)}</select></label>
     {loading ? <p className="management-empty">Memuat data...</p> : mode==='students' ? <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Nama siswa</th><th>Email</th><th>Terdaftar</th></tr></thead><tbody>{students.map(item=><tr key={item.id}><td>{item.full_name}</td><td>{item.email}</td><td>{new Date(item.enrolled_at).toLocaleDateString('id-ID')}</td></tr>)}{students.length===0&&<tr><td colSpan={3}>Belum ada siswa aktif pada kelas ini.</td></tr>}</tbody></table></div>
       : <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Siswa</th><th>Materi</th><th>Percobaan</th><th>Nilai terbaik</th><th>Status</th></tr></thead><tbody>{results.map((item,index)=><tr key={item.student_id+'-'+item.material_id+'-'+index}><td>{item.student_name}</td><td>{item.material_title}</td><td>{item.attempts_count}</td><td>{item.best_score??'—'}</td><td>{item.completed?'Selesai':'Belum selesai'}</td></tr>)}{results.length===0&&<tr><td colSpan={5}>Belum ada aktivitas siswa pada kelas ini.</td></tr>}</tbody></table></div>}

@@ -154,6 +154,13 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
     assert.equal(materials.status, 200);
     assert.ok(materials.body.materials.some(row => row.title === 'Materi teks CI'));
     assert.ok(materials.body.materials.some(row => row.id === h5pMaterialId));
+    const openH5P = await studentAgent.post(`/api/student/materials/${h5pMaterialId}/open`).set('Origin', 'http://localhost');
+    assert.equal(openH5P.status, 200, JSON.stringify(openH5P.body));
+    assert.equal(openH5P.body.status, 'opened');
+    const openedProgress = await adminDb.query('SELECT completion_status, attempts_count, last_accessed_at FROM student_progress WHERE material_id=$1 AND student_id=$2', [h5pMaterialId, student.id]);
+    assert.equal(openedProgress.rows[0].completion_status, 'in_progress');
+    assert.equal(openedProgress.rows[0].attempts_count, 0);
+    assert.ok(openedProgress.rows[0].last_accessed_at);
 
     const editMaterial = await tutorAgent.patch('/api/teacher/materials/' + textMaterial.body.material.id).set('Origin', 'http://localhost')
       .send({ title: 'Materi teks CI diperbarui', description: 'Deskripsi baru', contentData: { body: 'Konten baru' }, sortOrder: 4 });
@@ -233,6 +240,8 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
     const outsiderAgent = request.agent(app);
     const outsiderLogin = await outsiderAgent.post('/api/auth/login').set('Origin', 'http://localhost').send({ email: outsider.email, password });
     assert.equal(outsiderLogin.status, 200);
+    const outsiderOpen = await outsiderAgent.post(`/api/student/materials/${h5pMaterialId}/open`).set('Origin', 'http://localhost');
+    assert.equal(outsiderOpen.status, 404);
     const outsiderResult = await outsiderAgent.post(`/api/student/materials/${h5pMaterialId}/xapi`).set('Origin', 'http://localhost').send({ statement: { ...statement, id: 'c3c11c1d-1b42-4c2f-9c31-83e6f1a5a401' } });
     assert.equal(outsiderResult.status, 404);
 

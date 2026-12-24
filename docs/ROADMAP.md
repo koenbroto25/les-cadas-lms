@@ -1050,3 +1050,11 @@ Parallelize only where file/API/schema ownership does not overlap. A failing CI 
 
 - Student progress history now displays last-accessed and completion timestamps returned by the authenticated progress API. This improves visibility of recorded progress; it does not create H5P bookmark/resume-state persistence for arbitrary packages.
 - Security documentation now includes a route-family authorization inventory grounded in the current Express router registrations and explicitly separates source review from automated matrix evidence. Full route-by-route negative tests remain open.
+
+
+## W3 / W6 / W7 implementation — 2026-12-24
+
+- Student activity launch records `in_progress` and last-accessed time under the authenticated Student identity; only published content in an active enrollment can be opened. Completion is not downgraded when a completed activity is reopened.
+- CI adds a production-shaped process smoke after build, verifying health, database readiness, and frontend HTML over HTTP using the ephemeral PostgreSQL service.
+- Dashboard and role-workspace panels provide retry controls; navigation active state and keyboard focus visibility are improved.
+- CI #113 exposed a readiness-test race: PostgreSQL integration and health tests run in separate Node test processes, so the runtime role may not exist when readiness is probed. The assertion now verifies both valid outcomes (ready when reachable, 503 unavailable while role/database setup is incomplete).

@@ -1,6 +1,6 @@
 import { Router, type Request, type Response, type NextFunction, type RequestHandler } from 'express';
 import { requireAuth, type AuthUser } from './auth';
-import { withUserContext } from './db';
+import { withSystemUserContext, withUserContext } from './db';
 
 const router = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -190,6 +190,31 @@ router.get('/student/classes', requireRole('student'), async (request, response,
       return result.rows;
     });
     response.json({ classes: rows });
+  } catch (error) { next(error); }
+});
+
+
+router.post('/student/materials/:materialId/open', requireRole('student'), async (request, response, next) => {
+  try {
+    const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
+    if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
+    const opened = await withSystemUserContext(actor(request), async client => {
+      const result = await client.query(
+        'INSERT INTO student_progress (student_id, material_id, completion_status, attempts_count, last_accessed_at, updated_at) ' +
+        "SELECT $1, lm.id, 'in_progress', 0, now(), now() FROM learning_materials lm " +
+        'JOIN class_subjects cs ON cs.id = lm.class_subject_id JOIN classes c ON c.id = cs.class_id ' +
+        'JOIN class_enrollments ce ON ce.class_id = c.id ' +
+        "WHERE lm.id = $2 AND lm.publication_status = 'published' AND c.is_active = true AND ce.student_id = $1 AND ce.status = 'active' " +
+        'ON CONFLICT (student_id, material_id) DO UPDATE SET ' +
+        "completion_status = CASE WHEN student_progress.completion_status = 'completed' THEN 'completed' ELSE 'in_progress' END, " +
+        'last_accessed_at = now(), updated_at = now() ' +
+        'RETURNING material_id, completion_status, last_accessed_at',
+        [actor(request).id, materialId],
+      );
+      return result.rows[0] ?? null;
+    });
+    if (!opened) { response.status(404).json({ error: 'published_enrolled_material_not_found' }); return; }
+    response.json({ status: 'opened', progress: opened });
   } catch (error) { next(error); }
 });
 

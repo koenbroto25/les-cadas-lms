@@ -6,3 +6,8 @@
 
 .material-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .material-actions .text-button{padding:7px 3px}
+
+
+:where(button,a,input,select,textarea,summary):focus-visible{outline:3px solid #648b72;outline-offset:3px}
+button:disabled{cursor:not-allowed}
+.management-empty{line-height:1.6}
