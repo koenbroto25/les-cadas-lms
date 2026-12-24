@@ -7,9 +7,7 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node --test test/*.test.cjs",
     "build": "tsc -p tsconfig.json",
-    "provision:first-admin": "npm run build && node dist/provision-admin.js --confirm-production",
-    "seed:demo": "npm run build && node scripts/seed-demo.cjs",
-    "db:bootstrap:local": "node scripts/bootstrap-local-db.cjs"
+    "provision:first-admin": "npm run build && node dist/provision-admin.js --confirm-production"
   },
   "dependencies": {
     "express": "^4.21.2",
