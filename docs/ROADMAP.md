@@ -1017,3 +1017,24 @@ No branch or temporary Neon environment may be created for any item in this plan
 - No Neon production mutation, first Admin provisioning, deployment, DNS, or owner UAT was performed. Manual review remains deferred until an owner-accessible review environment is available.
 
 **Acceptance decision:** Wave 2 is still **IN PROGRESS / NOT COMPLETE**. The verified code changes are accepted at CI #106, but external dependencies and remaining engineering gates above prevent a 100% completion claim.
+
+
+## Stage 0 baseline refresh — 2026-12-24
+
+- Repository `koenbroto25/les-cadas-lms`; permitted branch `main` only. Starting HEAD `f921d086b0f07aeb5286438e3df061a354951540`; tree `6b13e5ca3f063f466185daf2e1fc6db8c2924ec4`.
+- CI #108 SUCCESS on exact HEAD, documentation-only. Latest code-bearing CI #106 SUCCESS on prior SHA `66f61d98eb4e2976b331e12d888e794e5fc43f14`; not code validation for current HEAD.
+- Existing code includes Admin account/class/subject baseline, Tutor material edit/archive/reorder, Student material/progress views, H5P fixture playback/xAPI ingestion, transaction-local RLS context, local PostgreSQL bootstrap/seed and same-origin production serving.
+- Open gaps: H5P private package lifecycle/durable storage; full route authorization matrix; self-service password lifecycle; scalable pagination/search; broader loading/empty/error/retry UX; process-level production smoke; backup/restore and migration recovery evidence; genuine Lumi export compatibility.
+- Guardrails: only `main`; no branch/PR/deploy; no Neon production writes/migrations; no first Admin provisioning; no owner UAT before an accessible review environment. Use synthetic data and ephemeral/local PostgreSQL for tests.
+- W1–W7 require implementation plus exact-SHA evidence. No item is complete by planning or mocks alone.
+
+### W1–W7 execution sequence
+1. W1 Admin/academic lifecycle and scalable list UX.
+2. W2 Tutor preview and class-scoped content/results.
+3. W3 Student progress continuity, resume/history and enrollment edge cases.
+4. W4 H5P validation/storage lifecycle using provider-neutral contracts and local/CI fakes.
+5. W5 route authorization, session lifecycle, audit coverage and security regression.
+6. W6 runtime smoke, local reproducibility, backup/restore and migration recovery using ephemeral DB only.
+7. W7 cross-role loading/empty/error/retry, responsive/accessibility and integrated regression.
+
+Parallelize only where file/API/schema ownership does not overlap. A failing CI blocks closeout claims; fix root cause and rerun on corrected exact SHA. Genuine Lumi exports, approved storage provider/credentials, production operations, owner acceptance and hosting remain external/approval-gated.

@@ -15,6 +15,7 @@ export default function AdminSubjects() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [editingId, setEditingId] = useState('');
   async function load() {
     setLoading(true); setError('');
     try {
@@ -42,6 +43,15 @@ export default function AdminSubjects() {
       await api('/api/admin/subjects', { method: 'POST', body: JSON.stringify({ code: form.get('code'), name: form.get('name'), schoolLevel: form.get('schoolLevel') }) });
       event.currentTarget.reset(); setSuccess('Mata pelajaran berhasil ditambahkan.'); await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal menambah mata pelajaran.'); }
+    finally { setBusy(false); }
+  }
+  async function renameSubject(event: FormEvent<HTMLFormElement>, subject: Subject) {
+    event.preventDefault(); setBusy(true); setError(''); setSuccess('');
+    const form = new FormData(event.currentTarget);
+    try {
+      await api('/api/admin/subjects/' + subject.id, { method: 'PATCH', body: JSON.stringify({ name: form.get('name') }) });
+      setEditingId(''); setSuccess('Nama mata pelajaran diperbarui.'); await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal mengubah nama mata pelajaran.'); }
     finally { setBusy(false); }
   }
   async function assignSubject(event: FormEvent<HTMLFormElement>) {
@@ -75,7 +85,7 @@ export default function AdminSubjects() {
       <button className="primary-button compact" disabled={busy || classes.length===0 || subjects.length===0}>Tautkan ke kelas</button>
     </form>
     <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Kode</th><th>Mata pelajaran</th><th>Jenjang</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-      {loading ? <tr><td colSpan={5}>Memuat katalog...</td></tr> : subjects.map(item=><tr key={item.id}><td>{item.code}</td><td>{item.name}</td><td>{item.school_level}</td><td>{item.is_active?'Aktif':'Nonaktif'}</td><td><button className="text-button" disabled={busy} onClick={()=>void toggleSubject(item)}>{item.is_active?'Nonaktifkan':'Aktifkan'}</button></td></tr>)}
+      {loading ? <tr><td colSpan={5}>Memuat katalog...</td></tr> : subjects.map(item=><tr key={item.id}><td>{item.code}</td><td>{editingId===item.id?<form onSubmit={event=>void renameSubject(event,item)}><input aria-label={`Nama mata pelajaran ${item.code}`} name="name" defaultValue={item.name} required minLength={2} maxLength={120}/><button className="text-button" disabled={busy}>Simpan</button><button type="button" className="text-button" onClick={()=>setEditingId('')}>Batal</button></form>:item.name}</td><td>{item.school_level}</td><td>{item.is_active?'Aktif':'Nonaktif'}</td><td><button className="text-button" disabled={busy} onClick={()=>setEditingId(item.id)}>Edit nama</button><button className="text-button" disabled={busy} onClick={()=>void toggleSubject(item)}>{item.is_active?'Nonaktifkan':'Aktifkan'}</button></td></tr>)}
       {!loading && subjects.length===0 && <tr><td colSpan={5}>Katalog masih kosong. Tambahkan mata pelajaran pertama.</td></tr>}
     </tbody></table></div>
   </section>;

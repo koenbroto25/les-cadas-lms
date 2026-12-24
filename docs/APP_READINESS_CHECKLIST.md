@@ -126,3 +126,12 @@
 - **CI #104 SUCCESS** — exact SHA `91c46c17a0bd66bf5faaa0defaa93d3ef3635496`: Admin Tutor unassignment, enrollment suspension/reactivation, audit, and wrong-role checks.
 - **CI #101 SUCCESS** — exact SHA `3a0d7e550616d3bd991960b976dd0f3ab16ed53e`: Tutor material edit/archive/reorder and student-visibility checks.
 - Latest changes do not close H5P private storage, genuine Lumi compatibility, complete route authorization matrix, self-service password recovery, pagination/search, backup/restore, or owner review/deployment.
+
+
+## Stage 0 exact baseline refresh — 2026-12-24
+
+- Current `main` HEAD audited: `f921d086b0f07aeb5286438e3df061a354951540`.
+- CI #108 SUCCESS on exact HEAD is documentation-only. Latest code-bearing CI #106 SUCCESS is on prior SHA `66f61d98eb4e2976b331e12d888e794e5fc43f14`; fresh code-bearing validation is required after code changes.
+- W1–W7 remain implementation workstreams. No open item is complete solely from a plan or documentation update.
+- Engineering readiness remains OPEN until H5P package lifecycle, route authorization, self-service credential lifecycle, scalable list UX, operational recovery, role UX and exact-SHA CI gates have evidence.
+- No deployment, Neon production mutation, first Admin provisioning or owner UAT is implied by green CI.

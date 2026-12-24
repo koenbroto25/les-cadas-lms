@@ -211,3 +211,11 @@
 - Full route-by-route authorization/RLS audit, self-service password recovery, pagination/search, backup/restore and migration rollback drills remain open.
 - Process-level production server HTTP smoke, owner-accessible review environment, owner UAT, Neon production smoke, first Admin provisioning, and deployment remain deferred/approval-gated.
 - CI #106 is automated engineering evidence only; it is not owner acceptance or production certification.
+
+
+## Stage 0 exact baseline refresh — 2026-12-24
+
+- Branch `main`; starting HEAD `f921d086b0f07aeb5286438e3df061a354951540`.
+- CI #108 SUCCESS on exact HEAD (documentation-only); all 15 workflow steps completed.
+- Latest code-bearing CI #106 SUCCESS is on prior SHA `66f61d98eb4e2976b331e12d888e794e5fc43f14`. Do not represent CI #108 as code validation.
+- W1–W7 implementation and exact-SHA verification are still required. External gates: genuine Lumi export compatibility, approved durable storage provider/credentials, Neon production smoke, first Admin provisioning, owner UAT and deployment.
