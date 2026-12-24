@@ -1,0 +1,91 @@
+import { test, expect } from '@playwright/test';
+
+test('Admin portal exposes a separate sign-in and guarded first-Admin registration', async ({ page }) => {
+  let bootstrapPayload: Record<string, string> | null = null;
+  await page.route('**/api/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/auth/admin/bootstrap/status') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ available: true }) });
+    }
+    if (url.pathname === '/api/auth/me') {
+      return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'authentication_required' }) });
+    }
+    if (url.pathname === '/api/auth/admin/bootstrap') {
+      bootstrapPayload = route.request().postDataJSON() as Record<string, string>;
+      return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ status: 'first_admin_created' }) });
+    }
+    return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'not_found' }) });
+  });
+
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { name: 'Masuk Admin' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Registrasi Admin pertama' })).toBeVisible();
+  await page.getByRole('button', { name: 'Registrasi Admin pertama' }).click();
+  await expect(page.getByRole('heading', { name: 'Buat Admin pertama' })).toBeVisible();
+  await page.getByLabel('Nama lengkap').fill('Admin Uji');
+  await page.getByLabel('Token bootstrap').fill('test-only-bootstrap-token-1234567890');
+  await page.getByLabel('Email').fill('admin@example.invalid');
+  await page.getByLabel('Password baru').fill('Admin-Test-Password-2026!');
+  await page.getByRole('button', { name: 'Buat akun Admin' }).click();
+  await expect(page.getByRole('status')).toContainText('Admin pertama berhasil dibuat');
+  expect(bootstrapPayload).toMatchObject({
+    email: 'admin@example.invalid',
+    fullName: 'Admin Uji',
+    bootstrapToken: 'test-only-bootstrap-token-1234567890',
+    password: 'Admin-Test-Password-2026!',
+  });
+});
+
+test('Admin portal forgot-password flow uses the recovery endpoint', async ({ page }) => {
+  let requestedEmail = '';
+  await page.route('**/api/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/auth/admin/bootstrap/status') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ available: false }) });
+    }
+    if (url.pathname === '/api/auth/me') {
+      return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'authentication_required' }) });
+    }
+    if (url.pathname === '/api/auth/admin/password/forgot') {
+      requestedEmail = String((route.request().postDataJSON() as { email: string }).email);
+      return route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify({ status: 'if_account_exists_email_sent' }) });
+    }
+    return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'not_found' }) });
+  });
+
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Lupa password?' }).click();
+  await expect(page.getByRole('heading', { name: 'Lupa password?' })).toBeVisible();
+  await page.getByLabel('Email').fill('admin@example.invalid');
+  await page.getByRole('button', { name: 'Kirim tautan reset' }).click();
+  await expect(page.getByRole('status')).toContainText('Jika email tersebut terdaftar');
+  expect(requestedEmail).toBe('admin@example.invalid');
+});
+
+test('Admin reset-password deep link accepts a new password once', async ({ page }) => {
+  let resetPayload: Record<string, string> | null = null;
+  await page.route('**/api/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/auth/admin/bootstrap/status') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ available: false }) });
+    }
+    if (url.pathname === '/api/auth/me') {
+      return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'authentication_required' }) });
+    }
+    if (url.pathname === '/api/auth/admin/password/reset') {
+      resetPayload = route.request().postDataJSON() as Record<string, string>;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'password_reset', sessionsRevoked: true }) });
+    }
+    return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'not_found' }) });
+  });
+
+  await page.goto('/admin/reset-password?token=0123456789abcdef0123456789abcdef0123456789abcdef');
+  await expect(page.getByRole('heading', { name: 'Buat password baru' })).toBeVisible();
+  await page.getByLabel('Password baru').fill('New-Admin-Password-2026!');
+  await page.getByRole('button', { name: 'Simpan password baru' }).click();
+  await expect(page.getByRole('status')).toContainText('Password Admin berhasil diperbarui');
+  expect(resetPayload).toMatchObject({
+    token: '0123456789abcdef0123456789abcdef0123456789abcdef',
+    password: 'New-Admin-Password-2026!',
+  });
+});
