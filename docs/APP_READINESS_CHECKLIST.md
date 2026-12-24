@@ -178,3 +178,27 @@ CI builds the frontend/backend and starts the compiled backend with `NODE_ENV=pr
 - Automated authorization tests cover unauthenticated and wrong-role access across all three workspaces and H5P/password endpoints, plus cross-class boundaries.
 - CI backup/restore test backs up PostgreSQL and the separate H5P storage volume, restores both into an isolated temporary database/path, verifies schema migration 005, RLS flags, runtime-role access and package checksums, then drops the temporary database.
 - This does not establish production RPO/RTO, scheduled backups, cloud PITR, or production recovery authorization.
+
+
+## Final exact-SHA engineering verification — 2026-12-24
+
+**PASS — CI #121**
+
+- Tested branch: `main`
+- Tested HEAD: `0c96b610563109d1c53adc638ab2a5f2cc162d2f`
+- Workflow: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51482654628
+- Typecheck, H5P archive validation, H5P browser playback/xAPI, backend/API/database tests, role-workspace browser tests, PostgreSQL + H5P storage backup/restore, production build, production HTTP smoke, and local synthetic bootstrap all PASS on the same SHA.
+
+### Internal engineering gates
+
+- [x] W1 Admin/academic search, pagination, role-filtered assignment search, class/subject metadata and existing lifecycle flows.
+- [x] W2 Tutor safe material preview and existing material/results workflows.
+- [x] W3 Student activity launch tracking and progress history.
+- [x] W4 H5P upload validation, safe extraction, checksum, version history and enrollment-gated playback.
+- [x] W5 Route-family authentication/role denials, cross-class checks, password-change/session lifecycle and RLS coverage.
+- [x] W6 Ephemeral database + H5P storage backup/restore, local bootstrap and production-shaped HTTP smoke.
+- [x] W7 Retry/error/loading behavior, keyboard focus, active navigation and responsive/browser checks.
+
+### Not certified by CI
+
+Production persistent storage provisioning, cloud provider selection, H5P retention policy, genuine Lumi package compatibility, password recovery delivery, production backup/PITR/RPO/RTO, first Admin provisioning, owner UAT and deployment remain external/approval-gated. The application is engineering-validated at the tested SHA, but not yet production-certified.

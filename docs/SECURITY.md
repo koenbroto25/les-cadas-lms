@@ -87,3 +87,13 @@ Global middleware currently applies Helmet, a 1 MB JSON body limit, same-origin 
 - Integration tests explicitly verify 401 for unauthenticated Admin/Tutor/Student/password/H5P route families and 403 for authenticated wrong-role access.
 - Same-class and cross-class checks cover Tutor roster/material visibility and Student enrollment-gated materials/assets.
 - CI backup/restore smoke uses only a local PostgreSQL service, restores database and H5P storage to a temporary isolated target, verifies RLS and runtime role access, and drops that target. It never connects to Neon production.
+
+
+## Final authorization evidence — CI #121
+
+- Exact tested SHA: `0c96b610563109d1c53adc638ab2a5f2cc162d2f`.
+- Unauthenticated requests across Admin, Tutor, Student, password-change and H5P upload/asset route families return 401.
+- Authenticated wrong-role requests return 403; same-class and cross-class tests verify data boundaries.
+- H5P package version rows use RLS; package pointer updates are restricted to Admin or the assigned Tutor; student asset reads require active enrollment and published content.
+- The full integration and security suite passed in CI #121.
+- This evidence does not replace production penetration testing, an independent full policy audit, or review of every future route added after this SHA.

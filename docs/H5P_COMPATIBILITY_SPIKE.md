@@ -128,3 +128,15 @@ Selected runtime: h5p-standalone 3.8.2 (pinned in frontend/package.json). A Reac
 - CI integration tests package upload, checksum, version replacement, current-version metadata, authorized asset playback, and denial to a non-enrolled Student.
 - Python 3 is required by the current validator/extractor. Configure PYTHON_BIN where the executable is not python3.
 - Retention/garbage-collection policy, cloud object-storage adapter, persistent-volume provisioning, and actual Lumi Desktop export certification remain separate gates. Do not claim those are complete.
+
+
+## Current implementation and verified boundary — 2026-12-24
+
+- Tutor package upload accepts raw .h5p binaries up to 20 MiB and is restricted to a Tutor assigned to the material's class.
+- Validation and extraction reject unsafe archive paths, symbolic links, encrypted entries, duplicate paths, oversized expansion and missing manifest/content/dependencies.
+- The package is staged and atomically committed under a material/checksum storage key. The server stores current package metadata and version history under migration 005 with RLS.
+- Publishing an H5P material without a validated package returns a conflict. Student asset delivery requires published content, an active class and active enrollment.
+- CI #121 passed upload/version replacement, package asset delivery, non-enrolled denial, checksum and database-plus-storage backup/restore.
+- The filesystem adapter requires H5P_STORAGE_DIR on a durable mounted volume and Python 3. This repository change does not provision a production volume or cloud object-storage provider.
+- Historical package files are retained. A deletion/retention policy must be agreed before garbage collection is implemented.
+- CI fixture packages do not certify every Lumi Desktop export or third-party H5P library. Representative owner-supplied exports are required for that certification.

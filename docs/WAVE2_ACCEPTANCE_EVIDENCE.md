@@ -219,3 +219,19 @@
 - CI #108 SUCCESS on exact HEAD (documentation-only); all 15 workflow steps completed.
 - Latest code-bearing CI #106 SUCCESS is on prior SHA `66f61d98eb4e2976b331e12d888e794e5fc43f14`. Do not represent CI #108 as code validation.
 - W1–W7 implementation and exact-SHA verification are still required. External gates: genuine Lumi export compatibility, approved durable storage provider/credentials, Neon production smoke, first Admin provisioning, owner UAT and deployment.
+
+
+## Final W1–W7 acceptance evidence — CI #121
+
+- Exact HEAD: `0c96b610563109d1c53adc638ab2a5f2cc162d2f`
+- Run: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51482654628
+- Conclusion: SUCCESS; all 18 workflow steps completed successfully.
+- H5P fixture archive validation: PASS.
+- TypeScript typecheck: PASS.
+- H5P browser playback and xAPI forwarding: PASS.
+- Backend, PostgreSQL integration, API security, H5P storage/versioning and browser workspace tests: PASS.
+- PostgreSQL + H5P volume backup/restore: PASS, including migration 005, RLS flags, runtime role access and restored package checksum verification.
+- Production build: PASS.
+- Production-shaped HTTP smoke: PASS for health, readiness and served frontend.
+- Local database bootstrap and synthetic role workflow: PASS.
+- The tested SHA is the exact branch HEAD at the time of the run. No deployment or Neon production mutation was performed.

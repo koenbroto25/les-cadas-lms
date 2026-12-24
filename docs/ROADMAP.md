@@ -1084,3 +1084,38 @@ Parallelize only where file/API/schema ownership does not overlap. A failing CI 
 - W5 integration adds unauthenticated checks for Admin, Tutor, Student, password and H5P route families, wrong-role denial checks, and cross-class material visibility checks.
 - W6 CI performs a custom-format PostgreSQL backup/restore and separately archives/restores the H5P storage volume. It verifies migration 005, RLS flags, runtime-role access, package files and SHA-256 consistency in a temporary local database. The temporary restored database is dropped after verification.
 - Production backup scheduling, retention, RPO/RTO targets, provider-managed PITR, and production restore authorization remain external operations decisions.
+
+
+## W1–W7 engineering closeout — 2026-12-24
+
+**CI #121 — SUCCESS**
+
+- Exact tested HEAD: `0c96b610563109d1c53adc638ab2a5f2cc162d2f`.
+- Workflow: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51482654628
+- All workflow steps succeeded: H5P archive validation, dependency install, TypeScript typecheck, H5P browser playback/xAPI forwarding, PostgreSQL/backend/browser tests, ephemeral PostgreSQL + H5P storage backup/restore, production build, production-shaped HTTP smoke, and local synthetic database bootstrap/role workflow.
+- Backup/restore verifies migration state, RLS flags, runtime-role access, H5P package files and SHA-256 consistency. It restores to a temporary local database and removes it afterward.
+- Production-shaped process smoke verifies `/api/health`, database-backed `/api/ready`, and served frontend HTML. It is not a deployment or hosting-provider certification.
+
+### W1–W7 status
+
+| Workstream | Engineering closeout |
+|---|---|
+| W1 Admin/academic | User/class search and pagination, aggregate KPI counts, role-filtered Tutor/Student assignment search, class metadata editing, subject metadata editing, and existing activation/enrollment/assignment lifecycle are covered by API and browser/integration tests. |
+| W2 Tutor | Safe/read-only material preview; existing create/edit/archive/reorder, class assignment and result views remain integrated and browser-tested. |
+| W3 Student | Material launch persists in-progress and last-accessed state; completed status is preserved on reopen; progress history exposes access/completion timestamps. |
+| W4 H5P | Validated upload, safe extraction, SHA-256, package version history, publish gate, and enrollment-gated asset playback are implemented and integration-tested. |
+| W5 Security | Password-change/session lifecycle, route-family unauthenticated and wrong-role denials, same-class/cross-class checks, and RLS-backed package version access are tested. |
+| W6 Operations | Local PostgreSQL/H5P backup-restore round trip, migration/RLS verification, local bootstrap and production-shaped process HTTP smoke pass in CI. |
+| W7 UX | Loading/error/empty/retry behavior, keyboard focus visibility, active navigation semantics, responsive pagination, and role-workspace browser checks are included. |
+
+### Remaining external / approval-gated items
+
+- Configure `H5P_STORAGE_DIR` as a persistent mounted volume and provide Python 3 on the selected production host. The code includes a filesystem adapter behind a storage interface; no production volume or object-storage provider has been provisioned.
+- Select and approve a cloud object-storage provider/adapter if filesystem volume storage is not the target architecture.
+- Define H5P version retention/garbage collection policy before deleting historical package files.
+- Certify real Lumi Desktop exports with owner-supplied representative `.h5p` packages; CI fixtures do not prove compatibility with every third-party library.
+- Define production backup schedule, PITR, retention, RPO/RTO, and restore authority with the infrastructure owner.
+- Configure an approved password-recovery delivery channel if self-service recovery beyond authenticated password change is required.
+- Complete owner UAT after an accessible review environment exists, then separately approve first production Admin provisioning and deployment.
+
+No deployment, Neon production migration/write, production account provisioning, or owner UAT was performed in this marathon. Engineering CI success is not a production-readiness certificate.
