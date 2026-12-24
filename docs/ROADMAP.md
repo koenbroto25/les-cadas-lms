@@ -1316,3 +1316,31 @@ Do not close Wave 2 or claim final-running while CI is not green on exact HEAD, 
 **CI:** CI #196 passed on prior exact SHA `ef8ca6320baaa1e44972abd1252a89e45080d9ba`. The follow-up source hardening commit is `6ab196a7f0b60c724835d0986328a3d82b10ea1a`; its CI #197 is running and must be checked to completion before claiming the latest HEAD is green.
 
 **Product access blocker:** owner reports the application is not yet accessible. Do not ask the owner to provide a Lumi export until the app's access path and H5P upload workflow are usable. The next product priority is restoring/establishing the canonical app access path and verifying Admin/Tutor/Student sign-in, then implementing the Neon storage adapter and real H5P upload/playback. Do not deploy to preview/alternate hosting or introduce another service under this work.
+
+
+### 13.15 H5P Neon adapter and application access diagnosis — 2026-12-24
+
+**Implemented on GitHub `main`:**
+- Added `NeonH5PPackageStorage` as the Production storage implementation. It validates the archive with the existing Python validator, extracts into an OS temporary working directory only, persists the original archive as BYTEA and each extracted asset as a BYTEA row in Neon, and removes temporary working files after processing.
+- Upload writes run with the authenticated Tutor transaction context, so the existing RLS policies enforce assigned-class and uploader identity. Duplicate archive keys and asset paths use idempotent conflict handling.
+- Student asset reads use the authenticated Student transaction context and read only the requested asset row. The route returns the stored MIME type, sets `X-Content-Type-Options: nosniff`, and uses private caching.
+- Production storage now selects the Neon adapter instead of failing closed. The local filesystem adapter remains available only in non-Production environments with an explicit `H5P_STORAGE_DIR`.
+- Added contract tests for safe asset paths, MIME mapping, and rejecting malformed storage identifiers before database access.
+
+**Important limits:** the archive/blob insert and H5P metadata/version update currently occur in separate database transactions. A metadata failure can leave an immutable orphan blob; retry is idempotent, but cleanup requires a separately authorized privileged process. No real Production upload was attempted because Production contains no learning materials or Tutor assignments to test against. Genuine Lumi interoperability and full browser playback remain unverified.
+
+**Exact-HEAD CI:** run #202 for SHA `57706b3e0b3129f2af033a2135727e42578430e8` was queued at the last check. Do not claim it passed until all steps finish successfully. Earlier exact SHA CI #196, #197 and roadmap-only CI #198 were successful; they do not certify the new H5P adapter commit.
+
+**Application access diagnosis (read-only):**
+- The only linked Vercel project discovered for this repository is named `les-cadas-lms-preview`; it is not a canonical production app target under the one-target policy.
+- Its project metadata reports `live=false` and SSO protection enabled for all domains except custom domains. The latest deployment reports `READY`, but that state does not mean an owner can access it without passing SSO.
+- The repository has no `vercel.json`, no `api/index.*` serverless entrypoint, and the Express backend lives under `backend/src`. The Vercel project reports the Vite framework. The existing project therefore does not establish a verified full-stack deployment of the Express API and Neon runtime.
+- No Vercel project settings, SSO settings, domains, deployment configuration, or hosting resources were changed. The historical preview project was not redeployed or used as an acceptance target.
+- To make the app accessible, the owner must identify/approve the canonical production hosting target and access policy. Disabling SSO would make the current domain public and is not done without explicit authorization. A full-stack runtime must host the Express API and frontend on the same origin (or a deliberately configured secure API origin), with Production `DATABASE_URL` set only on the backend.
+
+**Next gates:**
+1. Wait for CI #202 on exact SHA; repair any failure and repeat until green.
+2. Add integration-level H5P storage tests using a safe test harness that does not create another database or write synthetic rows to Production. Until then mark runtime persistence as implemented but not end-to-end verified.
+3. Resolve the canonical production hosting target and SSO/access policy before changing provider settings or exposing the application.
+4. Complete a transaction design that commits blob, package version, active package pointer, material update, and audit record atomically.
+5. After the app is accessible, verify Admin/Tutor/Student login and workflows, then perform genuine Lumi import and H5P browser playback.
