@@ -1344,3 +1344,39 @@ Do not close Wave 2 or claim final-running while CI is not green on exact HEAD, 
 3. Resolve the canonical production hosting target and SSO/access policy before changing provider settings or exposing the application.
 4. Complete a transaction design that commits blob, package version, active package pointer, material update, and audit record atomically.
 5. After the app is accessible, verify Admin/Tutor/Student login and workflows, then perform genuine Lumi import and H5P browser playback.
+
+
+### 13.16 Canonical Vercel runtime wiring — 2026-12-24
+
+**Owner authorization:** the owner approved using the existing linked Vercel project as the canonical app target and disabling Vercel SSO protection so the app can be reached publicly.
+
+**Vercel project changes:**
+- Renamed the existing project from `les-cadas-lms-preview` to `les-cadas-lms`; no second project was created.
+- Disabled SSO protection. Read-back confirms `ssoProtection.enabled=false`; password protection and trusted-IP protection are also disabled.
+- Disabled preview deployments to preserve the single canonical-main deployment policy.
+- Set the project root to the repository root, install command to `npm install`, build command to `npm run build`, and output directory to `frontend/dist`.
+- Existing verified domain remains `les-cadas-lms-preview.vercel.app`; project rename did not rename this domain.
+- Added Production-only sensitive environment variable `DATABASE_URL` using Neon Production database `les_cadas_lms` and the existing `les_cadas_runtime` role. The credential is stored as a Vercel secret and is not recorded in Git or this roadmap. The runtime role catalog confirms `rolbypassrls=false`; the separate `les_cadas_app` role has BYPASSRLS and was not used.
+- No Neon schema/data mutation, seed, account creation, or H5P upload was performed during this hosting configuration.
+
+**Repository changes on main:**
+- Added `api/[...path].ts` as the Vercel catch-all Express API function.
+- Updated `backend/src/app.ts` so Vercel serves the frontend from its static output and the Express function does not attempt to locate/serve a local `frontend/dist` directory inside the function bundle.
+- These changes are intended to serve frontend and API on the same origin, preserving the existing `/api/*` contract.
+
+**Verification state at this checkpoint:**
+- CI #204 passed on exact SHA `aec019bbed4af8c1989519d25ab03eb4ae510afd`, including all 14 steps in its only job.
+- CI #206 was triggered for SHA `b273e36034d8151c35652d2e4dd00b30594a577d` and was pending at the last check. It must finish before this commit is considered verified.
+- Vercel automatically created a Production deployment for SHA `b273e36034d8151c35652d2e4dd00b30594a577d`; it was BUILDING at the last check. The previous commit deployment was READY, but it predated the final root/build/environment configuration.
+- The current deploy must be checked for successful inclusion of the `api/[...path].ts` function and then tested at `/api/health` and `/api/ready`.
+- Vercel project environment-variable read-back confirms a Production-only sensitive `DATABASE_URL` exists. Values remain encrypted and were not read back.
+- Public access via the existing domain is configured without SSO, but external HTTP verification is not yet available from this execution environment. Vercel runtime logs are unavailable on the current Hobby retention window; this is not evidence that the application has no errors.
+- The exact deployment URL, HTTP health/readiness results, and login acceptance remain pending; do not mark the application fully accessible or Wave 2 closed until those are verified.
+
+**Next gates:**
+1. Wait for CI #206 on exact SHA and repair/retest any failure.
+2. Wait for the latest Vercel Production deployment to finish; inspect build events for API function detection and build success.
+3. Verify public `/api/health` and `/api/ready`; readiness must confirm Neon connectivity.
+4. Verify authentication and role workflows without creating synthetic Production records; use only existing authorized accounts/data.
+5. Resolve any runtime issue with a new main commit and repeat exact-SHA CI plus Vercel deployment verification.
+6. Complete atomic H5P blob/metadata transaction design and genuine Lumi import/playback only after a real export is supplied.
