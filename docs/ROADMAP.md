@@ -1413,3 +1413,29 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 3. Redesign H5P archive/blob, package-version, active-pointer, material, and audit writes as one atomic transaction before claiming failure-safe package publishing.
 4. Test a genuine Lumi export and browser playback; generated fixtures are not real interoperability evidence.
 5. Keep Wave 2 open until all four gates have evidence.
+
+
+### 13.18 H5P atomic persistence hardening — 2026-12-24
+
+**Implementation on main:** `6bede1c71698356376c8c0e49eb79f6630702661`.
+
+- Added a prepare/persist split to `NeonH5PPackageStorage`: archive validation, extraction, path checks, metadata parsing, and asset hashing happen before the database transaction.
+- The upload route now locks the assigned learning-material row, then persists the archive blob and extracted assets using the same `PoolClient` transaction as package-version insertion, active-package upsert, learning-material pointer update, and audit-event insertion.
+- A failure in any database write rolls back all new blob/assets and metadata together. This removes the prior cross-transaction orphan-blob window for new uploads.
+- Existing SHA-256 storage keys remain idempotent. The adapter verifies existing archive size/hash and each existing asset hash before accepting a conflict as a valid duplicate.
+- Filesystem storage remains a non-Production development adapter. Its created files are compensated if the surrounding metadata transaction fails.
+- The material row is locked before persistence so concurrent uploads to the same material serialize version assignment. The assigned material is rechecked under the lock to avoid persisting content after assignment disappears.
+- Added a static contract test asserting lock-before-persist ordering and that blob/assets, version, active pointer, material pointer, and audit writes are all inside the same transaction.
+
+**Verification:**
+- CI #213 — SUCCESS on exact SHA `6bede1c71698356376c8c0e49eb79f6630702661`; all steps passed, including backend typecheck/contracts, frontend unit tests, H5P browser playback/xAPI forwarding with mocked API, and production build.
+- Vercel Production deployment `dpl_G5Ghwruby8SV2ocor2k6FpMimv3c` — READY on the same exact SHA. SSO protection remains disabled and the Production-only encrypted `DATABASE_URL` remains configured with `les_cadas_runtime`.
+- Two intermediate Vercel builds failed on a TypeScript control-flow issue in the cleanup reference; the mutable typed reference fix is included in the verified SHA above. The earlier cancelled CI runs were superseded by newer main commits, not counted as passes.
+- No new Neon migration or Production data write was made. Atomicity is code- and CI-contract-verified; no live H5P upload or database rollback exercise has been performed because no real Lumi export/account workflow was available for safe verification.
+
+**Remaining closeout gates (still open):**
+1. Verify public `/api/health` and `/api/ready` from a real browser/network path; readiness must report Neon connected.
+2. Verify sign-in and Admin/Tutor/Student role access with existing authorized accounts only.
+3. Run a controlled database transaction rollback test without creating lasting Production business data.
+4. Test a genuine Lumi export and browser playback; generated fixtures remain test evidence only, not real interoperability proof.
+5. Keep Wave 2 open until the above gates have evidence.
