@@ -1,7 +1,7 @@
 import { Router, type Request, type Response, type NextFunction, type RequestHandler } from 'express';
 import { requireAuth, type AuthUser } from './auth';
 import { withSystemUserContext, withUserContext } from './db';
-import { getH5PPackageStorage, MAX_H5P_PACKAGE_BYTES } from './h5p-storage';
+import { getH5PPackageStorage, MAX_H5P_PACKAGE_BYTES, type StoredH5PPackage } from './h5p-storage';
 
 const router = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -103,7 +103,7 @@ router.post('/teacher/materials', requireRole('teacher'), async (request, respon
 
 
 router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'), async (request, response, next) => {
-  let stored: Awaited<ReturnType<NonNullable<ReturnType<typeof getH5PPackageStorage>>['save']>> | null = null;
+  const storedRef: { current: StoredH5PPackage | null } = { current: null };
   const packageStorage = getH5PPackageStorage();
   try {
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
@@ -150,7 +150,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
       const uploaded = prepared
         ? await prepared.persist(client)
         : await packageStorage.save(materialId, archive, actor(request));
-      stored = uploaded;
+      storedRef.current = uploaded;
 
       const prior = await client.query(
         'SELECT version_number FROM h5p_package_versions WHERE material_id=$1 AND package_sha256=$2',
@@ -206,7 +206,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
     });
     response.status(201).json({ status: 'stored', version: saved.versionNumber, sha256: saved.sha256 });
   } catch (error) {
-    if (stored?.created && packageStorage) await packageStorage.remove(stored.storageKey).catch(() => undefined);
+    if (storedRef.current?.created && packageStorage) await packageStorage.remove(storedRef.current.storageKey).catch(() => undefined);
     if (error instanceof Error && error.message === 'h5p_material_not_found') { response.status(404).json({ error: 'material_not_found' }); return; }
     if (error instanceof Error && error.message.startsWith('h5p_package_invalid:')) { response.status(422).json({ error: 'h5p_package_invalid' }); return; }
     next(error);
