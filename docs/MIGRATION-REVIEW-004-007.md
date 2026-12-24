@@ -1,0 +1,102 @@
+# LES CADAS LMS — Migration Review & Production Approval Package
+
+Date: 2026-12-24  
+Canonical target: Neon project `orange-sea-38609437`, database `les_cadas_lms`, default Production branch `main` (`br-dawn-bird-bi6yp89z`).  
+Review mode: source and catalog review only. No Production writes were performed.
+
+## 1. Current Production preflight evidence
+
+Read-only checks returned:
+- Exactly one Neon branch: default `main`.
+- `schema_migrations`: versions 001, 002, 003 only.
+- `h5p_package_versions`: absent.
+- `h5p_packages`: 0 rows.
+- `learning_materials`: 0 rows.
+- `app_sessions`: RLS disabled; runtime CRUD privileges present.
+- `schema_migrations`: RLS disabled; runtime CRUD privileges present.
+- `h5p_packages_select`: broad SELECT based only on existence of a learning material.
+- Existing business tables otherwise have RLS enabled; current policies constrain their permitted operations.
+
+## 2. Migration 004 — self-service password change
+
+**Purpose:** identity-bound password change, audit record, revoke other sessions.
+
+**Current reviewed SQL behavior:**
+- SECURITY DEFINER function with fixed `search_path = pg_catalog, public`.
+- Requires transaction-local `app_current_user_id()` to equal the target user.
+- Validates the scrypt hash format.
+- Requires the current, unexpired session hash to belong to the same user.
+- Updates only an active user.
+- Revokes every other session while preserving the current authenticated session.
+- Inserts `user.password_changed` audit event.
+- Revokes PUBLIC function execution; grants execution only to `les_cadas_runtime`.
+- Adds migration registry version `004_self_service_password_change`.
+
+**Risks / controls:** function owner must be the authorized schema owner; current session hash is passed by the authenticated server only. Apply in one transaction. If function creation/grant fails, rollback the entire migration. Do not manually execute the function with user-provided SQL.
+
+**Rollback:** no automatic destructive rollback. If not yet used, a controlled forward correction is preferred; dropping the function would disable password change and requires a separate owner-approved rollback.
+
+## 3. Migration 005 — H5P package version history and RLS
+
+**Purpose:** create `h5p_package_versions`, uniqueness/index constraints, runtime grants, and update policy for current H5P package metadata.
+
+**Security correction included in reviewed source:**
+- Replaces legacy broad `h5p_packages_select` policy.
+- Admin can read all packages.
+- Teacher can read packages only for assigned classes.
+- Student can read only published packages in active enrolled classes.
+- `h5p_package_versions_select` follows the same visibility rules.
+- Insert policy permits Admin or the assigned uploading Teacher.
+- Update policy permits Admin or assigned Teacher.
+- Runtime SELECT/INSERT on version table and UPDATE on package table; PUBLIC access revoked.
+
+**Risks / controls:** `DROP POLICY IF EXISTS` followed by policy recreation must run atomically. Upload route currently references this table; it must not be enabled in Production before this migration is applied. The current filesystem storage is not durable, so the application now fails closed for Production package storage until the Neon-backed adapter is implemented.
+
+**Rollback:** dropping version history would lose audit/history data. Do not drop it as a routine rollback. Prefer forward-fix policies/functions. Any destructive rollback requires explicit approval and backup/recovery plan.
+
+## 4. Additional dependent security/storage migrations
+
+The audit identified two additional required migrations:
+
+- **006 — Neon durable H5P storage:** adds `h5p_package_blobs` and `h5p_package_assets` using BYTEA in the same canonical Neon database; RLS is enabled and runtime has SELECT/INSERT only. Foreign keys from metadata storage keys are initially NOT VALID to preserve existing filesystem-backed references while enforcing future writes. See `docs/ADR-006-H5P-NEON-STORAGE.md`.
+- **007 — session table isolation:** enables RLS on `app_sessions`, revokes runtime direct CRUD on `app_sessions` and `schema_migrations`, and supplies narrow SECURITY DEFINER session functions. Application auth/admin code now calls those functions.
+
+Neither 006 nor 007 has been applied. Migration 006 requires the DB-backed package adapter before upload is enabled. Migration 007 requires auth/admin code deployed together with its schema functions.
+
+## 5. Ordered release sequence
+
+1. Confirm exact GitHub `main` SHA and green GitHub Actions CI.
+2. Apply 004 and 005 atomically only after explicit approval; verify function signature, RLS, policies, grants and migration registry.
+3. Apply 007 with the auth/admin code that calls its SECURITY DEFINER functions; verify direct runtime privileges are false and session login/logout/password-change still works through approved non-mutating test accounts.
+4. Implement and test Neon-backed H5P archive/assets adapter. Keep Production upload fail-closed until adapter and migration 006 are ready.
+5. Apply 006 only after 005 and adapter code are ready; verify byte counts, checksums, RLS and storage-key constraints.
+6. Verify the real Lumi export package supplied by the owner; no generated fixture can substitute for this evidence.
+
+## 6. Postflight SQL (read-only)
+
+```sql
+SELECT version, applied_at FROM schema_migrations ORDER BY version;
+
+SELECT to_regclass('public.h5p_package_versions') AS h5p_package_versions,
+       to_regclass('public.h5p_package_blobs') AS h5p_package_blobs,
+       to_regclass('public.h5p_package_assets') AS h5p_package_assets;
+
+SELECT c.relname, c.relrowsecurity,
+       has_table_privilege('les_cadas_runtime', c.oid, 'SELECT') AS can_select,
+       has_table_privilege('les_cadas_runtime', c.oid, 'INSERT') AS can_insert,
+       has_table_privilege('les_cadas_runtime', c.oid, 'UPDATE') AS can_update,
+       has_table_privilege('les_cadas_runtime', c.oid, 'DELETE') AS can_delete
+FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+WHERE n.nspname='public' AND c.relname IN
+ ('app_sessions','schema_migrations','h5p_package_versions','h5p_package_blobs','h5p_package_assets')
+ORDER BY c.relname;
+
+SELECT tablename, policyname, cmd, qual, with_check
+FROM pg_policies WHERE schemaname='public'
+  AND tablename IN ('h5p_packages','h5p_package_versions','h5p_package_blobs','h5p_package_assets')
+ORDER BY tablename, policyname;
+```
+
+## 7. Approval status
+
+No migration has been applied. This package is a technical review, not an approval. Applying 004/005/006/007 requires explicit user authorization for the named migration set on the exact Neon Production target above.
