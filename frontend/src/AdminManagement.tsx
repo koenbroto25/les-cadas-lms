@@ -166,7 +166,7 @@ export default function AdminManagement({ section }: { section: Section }) {
         <div className="form-grid">
           <label>Nama lengkap<input name="fullName" required minLength={2} maxLength={160}/></label>
           <label>Email<input name="email" type="email" required maxLength={254}/></label>
-          <label>Password awal<PasswordInput name="password" required minLength={12} maxLength={256} autoComplete="new-password"/></label>
+          <div className="password-field"><label htmlFor="new-user-password">Password awal</label><PasswordInput id="new-user-password" name="password" required minLength={12} maxLength={256} autoComplete="new-password"/></div>
           <label>Peran<select name="role" defaultValue="teacher"><option value="teacher">Tutor</option><option value="student">Siswa</option></select></label>
         </div>
         <button className="primary-button compact" disabled={busy}>{busy ? 'Memproses...' : 'Buat akun'}</button>
