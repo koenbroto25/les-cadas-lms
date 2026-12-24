@@ -199,3 +199,39 @@ CI builds the frontend/backend and starts the compiled backend with `NODE_ENV=pr
 ### Not certified by CI
 
 Production persistent storage provisioning, cloud provider selection, H5P retention policy, genuine Lumi package compatibility, password recovery delivery, production backup/PITR/RPO/RTO, first Admin provisioning, owner UAT and deployment remain external/approval-gated. The application is engineering-validated at the tested SHA, but not yet production-certified.
+
+
+---
+
+## Canonical topology and finalization correction — 2026-12-24
+
+This section is authoritative over historical test/deployment notes above.
+
+- Sole code target: GitHub `koenbroto25/les-cadas-lms`, branch `main`.
+- Sole database target: Neon `orange-sea-38609437`, database `les_cadas_lms`, existing Production `main` (`br-dawn-bird-bi6yp89z`).
+- No additional Git branches, PR branches, forks, staging/preview deployments, local databases, ephemeral databases, temporary databases, or Neon branches are permitted for this project.
+- Existing CI reports that used isolated/ephemeral PostgreSQL or temporary storage are historical automated-test evidence only. They do not prove Neon Production behavior and must not be repeated as a project workflow.
+- Future CI must not provision, clone, migrate, seed, or write to any alternate database. Tests not safely expressible as pure unit/contract/static checks remain blocked pending an explicitly approved approach.
+- Production migrations and data writes require explicit specific approval. Do not infer approval from this documentation update.
+
+### Current evidence snapshot
+
+| Check | Evidence | State |
+|---|---|---|
+| GitHub HEAD | `7ccaea645b4e1875756a087a4a97a3f84f019c4a` | Verified |
+| CI #126 | SUCCESS on exact HEAD | CI-verified |
+| Neon branch inventory | One branch only: default `main` | Verified read-only |
+| Applied migrations | 001, 002, 003 only | Production Applied |
+| `h5p_package_versions` | Missing (`to_regclass` returned NULL) | Production blocker |
+| `h5p_packages`, `learning_materials` | Both currently zero rows | Verified read-only |
+
+### Final-running blockers
+
+- [ ] Review exact migration source and dependencies for H5P package versioning; obtain explicit approval before applying any Production migration.
+- [ ] Resolve durable H5P package storage within the approved architecture.
+- [ ] Fix xAPI event loss under concurrent/rapid answered events; preserve event idempotency.
+- [ ] Normalize score comparisons or define a consistent raw/max score contract.
+- [ ] Establish genuine Lumi export compatibility evidence; generated fixtures are not sufficient.
+- [ ] Reconcile route/role/workspace security coverage and Production RLS evidence.
+- [ ] Rework CI so it respects the single-repository/single-Production-database policy.
+- [ ] Complete Admin/Tutor/Student acceptance and record exact evidence.
