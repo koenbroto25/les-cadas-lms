@@ -16,27 +16,49 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
     let disposed = false;
     let dispatcher: Dispatcher | undefined;
     let listener: ((event: unknown) => void) | undefined;
-    let submitting = false;
+    let submissionQueue: Promise<void> = Promise.resolve();
     if ((!packageAvailable && !FIXTURES.has(fixtureKey)) || !target.current) {
       setError('Paket aktivitas belum tersedia atau belum disetujui.'); setStatus('');
       return;
     }
     const fixturePath = packageAvailable ? '/api/student/materials/' + encodeURIComponent(materialId) + '/h5p-content' : '/h5p-fixtures/' + fixtureKey;
     const initKey = materialId + ':' + fixtureKey + ':' + String(packageAvailable);
-    const submitEvent = async (statement: unknown) => {
-      if (submitting || disposed) return;
-      submitting = true;
-      try {
-        const response = await fetch('/api/student/materials/' + encodeURIComponent(materialId) + '/xapi', {
-          method: 'POST', credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ statement }),
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error ?? 'Hasil aktivitas gagal disimpan.');
-        if (!disposed) { setStatus(data.status === 'duplicate' ? 'Hasil sudah tercatat.' : 'Hasil belajar tersimpan.'); onRecorded(); }
-      } catch (cause) {
+    const submitEvent = (statement: unknown) => {
+      // Queue every answered event in arrival order. A busy request must never discard
+      // a later answer; the statement ID is generated once by the listener and reused
+      // across retries so the backend's event_id constraint remains idempotent.
+      submissionQueue = submissionQueue.then(async () => {
+        if (disposed) return;
+        let lastError: Error | null = null;
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          try {
+            const response = await fetch('/api/student/materials/' + encodeURIComponent(materialId) + '/xapi', {
+              method: 'POST', credentials: 'same-origin',
+              headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ statement }),
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              const error = new Error(data.error ?? 'Hasil aktivitas gagal disimpan.');
+              // Retry transient server failures only; validation/auth failures need user action.
+              if (response.status < 500 || attempt === 2) throw error;
+              lastError = error;
+              continue;
+            }
+            if (!disposed) {
+              setError('');
+              setStatus(data.status === 'duplicate' ? 'Hasil sudah tercatat.' : 'Hasil belajar tersimpan.');
+              onRecorded();
+            }
+            return;
+          } catch (cause) {
+            lastError = cause instanceof Error ? cause : new Error('Hasil aktivitas gagal disimpan.');
+            if (attempt === 2) break;
+          }
+        }
+        if (!disposed) setError(lastError?.message ?? 'Hasil aktivitas gagal disimpan.');
+      }).catch(cause => {
         if (!disposed) setError(cause instanceof Error ? cause.message : 'Hasil aktivitas gagal disimpan.');
-      } finally { submitting = false; }
+      });
     };
     void (async () => {
       try {
