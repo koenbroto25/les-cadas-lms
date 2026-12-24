@@ -2,6 +2,17 @@
 
 **Purpose:** finish the application before asking the owner to review it. Manual UAT is deliberately deferred until a runnable review environment is available. Deployment and production database operations require separate explicit approval.
 
+## Current authority correction — 2026-12-25
+
+This section supersedes older role/engine descriptions elsewhere in this historical checklist.
+
+- Product roles are Owner (first/bootstrap owner and application developer), Admin LES (delegated operations), Tutor, Student, and Parent/Guardian. Existing source/docs/migrations still use Admin/Teacher/Student; this mismatch is an open implementation task, not completed functionality.
+- Lumi Desktop and H5P Standalone Player are core MVP engines. Genuine Lumi export compatibility is NOT VERIFIED. H5P package lifecycle and mocked/fixture playback tests do not certify real Lumi interoperability.
+- The current source declares `h5p-standalone` 3.8.2, React 19, and Mantine v8.3; Mantine provider/theme/login integration is initial only, not complete role-workspace UX migration.
+- H5P storage descriptions conflict across historical ERD/readiness/roadmap sections (filesystem mount versus Neon BYTEA/asset-row design). Canonical adapter/configuration and Production storage state require source tracing and read-only Production reconciliation.
+- R0 documentation/dependency/role audit is complete; E0 source-level engine trace and live Production catalog reconciliation remain open. No Production mutation, deployment, secret read, or account creation was part of R0.
+- CI #260 SUCCESS on SHA `9ec8f5e0a30773fbc63d7216efaf7f9b01e58429` is historical baseline evidence. The roadmap/guide/readiness documentation commits that follow it require exact-SHA CI verification.
+
 ## Current verified automated baseline
 
 **CI #121: SUCCESS** on exact code SHA `0c96b610563109d1c53adc638ab2a5f2cc162d2f` ([workflow](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51482654628)). Typecheck, H5P archive validation, browser playback/xAPI, backend and PostgreSQL integration, role-workspace browser tests, PostgreSQL + H5P storage backup/restore, production build, production HTTP smoke, and local synthetic bootstrap all PASS. The final documentation closeout is recorded in the sections below. Historical snapshots later in this file describe earlier states and are not the current status.
