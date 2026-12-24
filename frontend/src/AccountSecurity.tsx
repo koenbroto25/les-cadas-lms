@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import PasswordInput from './PasswordInput';
 
 export default function AccountSecurity() {
   const [busy, setBusy] = useState(false);
@@ -47,9 +48,9 @@ export default function AccountSecurity() {
     {success && <p className="management-alert success" role="status">{success}</p>}
     <form className="management-form" onSubmit={changePassword}>
       <div className="form-grid">
-        <label>Password saat ini<input name="currentPassword" type="password" autoComplete="current-password" required maxLength={256}/></label>
-        <label>Password baru<input name="newPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={256}/></label>
-        <label>Konfirmasi password baru<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={256}/></label>
+        <label>Password saat ini<PasswordInput name="currentPassword" autoComplete="current-password" required maxLength={256}/></label>
+        <label>Password baru<PasswordInput name="newPassword" autoComplete="new-password" required minLength={12} maxLength={256}/></label>
+        <label>Konfirmasi password baru<PasswordInput name="confirmPassword" autoComplete="new-password" required minLength={12} maxLength={256}/></label>
       </div>
       <button className="primary-button compact" disabled={busy}>{busy ? 'Memperbarui...' : 'Perbarui password'}</button>
     </form>
