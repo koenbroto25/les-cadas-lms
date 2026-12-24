@@ -12,6 +12,16 @@ CREATE INDEX IF NOT EXISTS auth_password_resets_user_created_idx
   ON auth_password_resets (user_id, created_at DESC);
 ALTER TABLE auth_password_resets ENABLE ROW LEVEL SECURITY;
 
+CREATE OR REPLACE FUNCTION app_auth_admin_bootstrap_available()
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+  SELECT NOT EXISTS (SELECT 1 FROM public.app_users WHERE role = 'admin');
+$function$;
+REVOKE ALL ON FUNCTION app_auth_admin_bootstrap_available() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app_auth_admin_bootstrap_available() TO les_cadas_runtime;
+
 CREATE OR REPLACE FUNCTION app_auth_bootstrap_first_admin(
   p_email text, p_full_name text, p_password_hash text
 ) RETURNS boolean
