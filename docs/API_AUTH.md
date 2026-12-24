@@ -110,8 +110,9 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 
 ## Dedicated Admin portal and recovery — implementation
 
-- The dedicated portal is served at `/admin`; general Tutor/Student sign-in remains on the main route.
+- The dedicated portal is served at `/admin` (with Vercel SPA rewrites, including `/admin/reset-password`); general Tutor/Student sign-in remains on the main route.
 - Admin login uses the shared session endpoint but the portal rejects non-Admin roles and clears their session.
+- `GET /api/auth/admin/bootstrap/status` returns only whether first-Admin registration is still available; the registration control is hidden after the first Admin exists.
 - `POST /api/auth/admin/bootstrap` accepts email, fullName, password, and bootstrapToken. It requires the server-only `ADMIN_BOOTSTRAP_TOKEN` (minimum 32 characters) and calls `app_auth_bootstrap_first_admin`. A transaction-scoped advisory lock and database-level one-Admin check make the operation one-time.
 - `POST /api/auth/admin/password/forgot` accepts an email and always returns a generic accepted response for unknown/non-Admin addresses. Delivery requires `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, and `APP_BASE_URL`; reset tokens are random, hashed before storage, expire after 20 minutes, and are single-use.
 - `POST /api/auth/admin/password/reset` accepts token and new password. The database function consumes the token atomically, updates only an active Admin, revokes all sessions, and writes an audit event.
