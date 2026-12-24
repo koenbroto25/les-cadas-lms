@@ -6,6 +6,8 @@ LMS Basic untuk kegiatan belajar LES CADAS, Balikpapan.
 
 **[Master Roadmap F0–F9](docs/ROADMAP.md)** — sumber kebenaran fase, checklist, workstream paralel, acceptance gates, evidence, dan kriteria MVP final. Baca Bagian 0.0 sebelum setiap sesi: hanya GitHub `main` dan NeonDB production `main`; branch baru dilarang.
 
+**[Vercel Preview & Neon Readiness Addendum](docs/ROADMAP_VERCEL_PREVIEW_ADDENDUM.md)** — konfigurasi Vercel staging preview, bukti CI #124, dan audit read-only Neon production.
+
 ## Stack
 
 - Frontend: React + TypeScript + Vite (`frontend/`)
@@ -52,7 +54,6 @@ Perintah `npm run dev` menjalankan frontend Vite dan backend API secara bersamaa
 - Jangan gunakan tool migration/query tuning yang membuat temporary Neon branch.
 - Jangan commit `.env`, password, connection string, atau data pribadi siswa.
 
-
 ## Application engineering readiness
 
 See [Application Engineering Readiness](docs/APP_READINESS_CHECKLIST.md) for the current code-first closeout plan. Manual review is deferred until the app is runnable in an owner-accessible review environment. No deployment or production database mutation is implied by a green CI run.
@@ -82,7 +83,6 @@ npm run dev
 
 On Windows PowerShell, use `$env:DATABASE_URL="postgres://les_cadas_runtime:LOCAL_RUNTIME_PASSWORD@localhost:5432/les_cadas_lms_dev"` before `npm run dev`. Keep all values local; do not use Neon credentials for these commands.
 
-
 ## Operational recovery runbook (local/approved environment only)
 
 This runbook documents the recovery procedure; it does not authorize production access or operations.
@@ -96,7 +96,7 @@ This runbook documents the recovery procedure; it does not authorize production 
 
 ### Restore verification
 
-- Restore only into a newly created isolated local/test database, never over production: `createdb les-cadas_restore_test` followed by `pg_restore --no-owner --no-acl --dbname="$RESTORE_DATABASE_URL" les-cadas-lms.backup`.
+- Restore only into a newly created isolated local/test database, never over production: `createdb les_cadas_restore_test` followed by `pg_restore --no-owner --no-acl --dbname="$RESTORE_DATABASE_URL" les-cadas-lms.backup`.
 - Verify migration registry, expected schema objects, row counts for synthetic fixtures, and role/RLS behavior using synthetic accounts.
 - Run the complete CI test suite against the restored isolated database. Record restore duration and test result.
 - Production restore, PITR, credential rotation, and recovery-point decisions require a separately approved operator runbook and provider-specific backup policy.
@@ -106,7 +106,6 @@ This runbook documents the recovery procedure; it does not authorize production 
 - Do not edit or delete an already-applied migration. Add a new forward corrective migration with an explicit precondition, transactional behavior where supported, and a reviewed rollback/recovery note.
 - Test the migration from an empty local database and a seeded local database. Capture schema diff and integration results.
 - Never run migrations against Neon production as part of this engineering marathon. No automatic temporary Neon branches are permitted.
-
 
 ## H5P package storage configuration
 
