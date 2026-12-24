@@ -33,3 +33,6 @@ button:disabled{cursor:not-allowed}
 .password-input-toggle:hover{background:#dfe8d4}
 .password-input-toggle:focus-visible{outline:2px solid #648b72;outline-offset:2px}
 .management-table .password-input-wrap{min-width:170px}
+
+.form-grid .password-field{display:grid;gap:7px;min-width:0}
+.form-grid .password-field label{font-size:11px;font-weight:700;color:#496357}
