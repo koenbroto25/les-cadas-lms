@@ -24,3 +24,12 @@ button:disabled{cursor:not-allowed}
 .admin-auth-links .text-button{padding:4px 0}
 .admin-login-page .login-footnote{line-height:1.7}
 @media(max-width:760px){.admin-login-brand{min-height:290px;padding:110px 28px 35px}.admin-login-brand .brand-mark{top:28px;left:28px}}
+
+
+/* Shared password visibility control */
+.password-input-wrap{position:relative;display:block;width:100%;min-width:0}
+.password-input-wrap .password-input{width:100%;padding-right:88px}
+.password-input-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);height:30px;padding:0 8px;border:0;border-radius:6px;background:#edf1e7;color:#315b4d;font-size:10px;font-weight:700;white-space:nowrap}
+.password-input-toggle:hover{background:#dfe8d4}
+.password-input-toggle:focus-visible{outline:2px solid #648b72;outline-offset:2px}
+.management-table .password-input-wrap{min-width:170px}
