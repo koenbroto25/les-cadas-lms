@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { extname, join, relative, sep } from 'node:path';
 import type { AuthUser } from './auth';
@@ -79,7 +79,7 @@ async function collectAssetFiles(root: string, directory = root): Promise<Array<
     }
     if (!entry.isFile()) continue;
     const assetPath = normalizeH5PAssetPath(relative(root, absolute).split(sep).join('/'));
-    const bytes = await import('node:fs/promises').then(fs => fs.readFile(absolute));
+    const bytes = await readFile(absolute);
     if (bytes.length > 50 * 1024 * 1024) throw new Error('h5p_package_invalid:asset_too_large');
     result.push({
       path: assetPath, bytes, contentType: h5pContentType(assetPath),
@@ -173,6 +173,7 @@ export class FileSystemH5PPackageStorage implements H5PPackageStorage {
     if (!Buffer.isBuffer(archive) || archive.length === 0 || archive.length > MAX_H5P_PACKAGE_BYTES) {
       throw new Error('h5p_archive_size_invalid');
     }
+    await mkdir(this.root, { recursive: true });
     const stage = await mkdtemp(join(this.root, '.h5p-stage-'));
     try {
       const archivePath = join(stage, 'package.h5p');
@@ -185,8 +186,7 @@ export class FileSystemH5PPackageStorage implements H5PPackageStorage {
       await runPython(join(scripts, 'extract_h5p_package.py'), [archivePath, extractedPath]);
       const sha256 = createHash('sha256').update(archive).digest('hex');
       const storageKey = materialId + '/' + sha256;
-      const assets = await collectAssetFiles(extractedPath);
-      const { mkdir, rename, stat } = await import('node:fs/promises');
+      const { rename, stat } = await import('node:fs/promises');
       await mkdir(join(this.root, materialId), { recursive: true });
       const destination = join(this.root, storageKey);
       let created = true;
