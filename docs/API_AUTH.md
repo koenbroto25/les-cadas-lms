@@ -10,14 +10,15 @@ All endpoints are same-origin. State-changing requests pass the global Origin gu
 
 ## Admin users
 
-- GET /api/admin/users — returns at most 200 user summaries; password hashes are never selected.
+- GET /api/admin/users — paginated user summaries (`page`, `pageSize` 1–100, optional `search` by name/email); returns `pagination` and aggregate `summary`; password hashes are never selected.
 - POST /api/admin/users — creates a teacher or student. Required: email, fullName, password (12–256 chars), role (teacher|student). Admin creation is deliberately excluded from this endpoint and remains a one-time bootstrap/recovery operation.
 - PATCH /api/admin/users/:userId — updates fullName and/or isActive. Cannot deactivate the currently authenticated Admin. Role changes and password reset are not yet supported.
 
 ## Admin classes
 
-- GET /api/admin/classes — lists at most 200 classes with active student count and assigned teacher summaries.
+- GET /api/admin/classes — paginated class summaries (`page`, `pageSize` 1–100, optional `search` by class name/academic year), with active student count, assigned teacher/enrollment summaries, `pagination`, and aggregate `summary`.
 - POST /api/admin/classes — creates a class with name, schoolLevel (SD|SMP), grade, academicYear (YYYY/YYYY), and optional description.
+- PATCH /api/admin/classes/:classId — updates class name and/or description and/or active state; mutation is audited.
 - POST /api/admin/classes/:classId/teachers — assigns an active teacher using teacherId.
 - POST /api/admin/classes/:classId/students — enrolls an active student using studentId.
 

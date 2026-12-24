@@ -17,6 +17,16 @@ function actor(request: Request): AuthUser {
   return request.authUser;
 }
 
+
+type ListQuery = { page: number; pageSize: number; offset: number; search: string };
+function listQuery(request: Request): ListQuery | null {
+  const page = request.query.page === undefined ? 1 : Number(request.query.page);
+  const pageSize = request.query.pageSize === undefined ? 50 : Number(request.query.pageSize);
+  const search = typeof request.query.search === 'string' ? request.query.search.trim() : '';
+  if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100 || search.length > 120) return null;
+  return { page, pageSize, offset: (page - 1) * pageSize, search };
+}
+
 function handleError(error: unknown, response: Response, next: NextFunction): void {
   if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23505') {
     response.status(409).json({ error: 'already_exists' });
@@ -29,13 +39,27 @@ router.use(requireAuth, requireAdmin);
 
 router.get('/users', async (request, response, next) => {
   try {
-    const rows = await withUserContext(actor(request), async client => {
-      const result = await client.query(
-        'SELECT id, email, full_name, role, is_active, created_at FROM app_users ORDER BY created_at DESC LIMIT 200',
+    const query = listQuery(request);
+    if (!query) { response.status(400).json({ error: 'invalid_list_query' }); return; }
+    const data = await withUserContext(actor(request), async client => {
+      const values = [query.search, query.pageSize, query.offset];
+      const rows = await client.query(
+        "SELECT id, email, full_name, role, is_active, created_at FROM app_users " +
+        "WHERE ($1 = '' OR full_name ILIKE '%' || $1 || '%' OR email ILIKE '%' || $1 || '%') " +
+        "ORDER BY created_at DESC, id LIMIT $2 OFFSET $3", values,
       );
-      return result.rows;
+      const count = await client.query(
+        "SELECT count(*)::int AS total FROM app_users WHERE ($1 = '' OR full_name ILIKE '%' || $1 || '%' OR email ILIKE '%' || $1 || '%')",
+        [query.search],
+      );
+      const summary = await client.query(
+        "SELECT count(*)::int AS total, count(*) FILTER (WHERE is_active)::int AS active, " +
+        "count(*) FILTER (WHERE role='student' AND is_active)::int AS active_students, " +
+        "count(*) FILTER (WHERE role='teacher' AND is_active)::int AS active_teachers FROM app_users",
+      );
+      return { rows: rows.rows, total: count.rows[0].total, summary: summary.rows[0] };
     });
-    response.json({ users: rows });
+    response.json({ users: data.rows, pagination: { page: query.page, pageSize: query.pageSize, total: data.total, totalPages: Math.max(1, Math.ceil(data.total / query.pageSize)) }, summary: data.summary });
   } catch (error) { next(error); }
 });
 
@@ -120,7 +144,10 @@ router.patch('/users/:userId', async (request, response, next) => {
 
 router.get('/classes', async (request, response, next) => {
   try {
-    const classes = await withUserContext(actor(request), async client => {
+    const query = listQuery(request);
+    if (!query) { response.status(400).json({ error: 'invalid_list_query' }); return; }
+    const data = await withUserContext(actor(request), async client => {
+      const filter = query.search;
       const result = await client.query(
         `SELECT c.id, c.name, c.school_level, c.grade, c.academic_year, c.description, c.is_active, c.created_at,
           count(DISTINCT ce.student_id) FILTER (WHERE ce.status = 'active')::int AS student_count,
@@ -133,11 +160,18 @@ router.get('/classes', async (request, response, next) => {
          LEFT JOIN app_users student_user ON student_user.id = ce.student_id
          LEFT JOIN class_teachers ct ON ct.class_id = c.id
          LEFT JOIN app_users u ON u.id = ct.teacher_id
-         GROUP BY c.id ORDER BY c.created_at DESC LIMIT 200`,
+         WHERE ($1 = '' OR c.name ILIKE '%' || $1 || '%' OR c.academic_year ILIKE '%' || $1 || '%')
+         GROUP BY c.id ORDER BY c.created_at DESC, c.id LIMIT $2 OFFSET $3`,
+        [filter, query.pageSize, query.offset],
       );
-      return result.rows;
+      const count = await client.query(
+        "SELECT count(*)::int AS total FROM classes WHERE ($1 = '' OR name ILIKE '%' || $1 || '%' OR academic_year ILIKE '%' || $1 || '%')",
+        [filter],
+      );
+      const summary = await client.query("SELECT count(*)::int AS total, count(*) FILTER (WHERE is_active)::int AS active FROM classes");
+      return { rows: result.rows, total: count.rows[0].total, summary: summary.rows[0] };
     });
-    response.json({ classes });
+    response.json({ classes: data.rows, pagination: { page: query.page, pageSize: query.pageSize, total: data.total, totalPages: Math.max(1, Math.ceil(data.total / query.pageSize)) }, summary: data.summary });
   } catch (error) { next(error); }
 });
 

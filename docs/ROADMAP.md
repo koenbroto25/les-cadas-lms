@@ -1058,3 +1058,11 @@ Parallelize only where file/API/schema ownership does not overlap. A failing CI 
 - CI adds a production-shaped process smoke after build, verifying health, database readiness, and frontend HTML over HTTP using the ephemeral PostgreSQL service.
 - Dashboard and role-workspace panels provide retry controls; navigation active state and keyboard focus visibility are improved.
 - CI #113 exposed a readiness-test race: PostgreSQL integration and health tests run in separate Node test processes, so the runtime role may not exist when readiness is probed. The assertion now verifies both valid outcomes (ready when reachable, 503 unavailable while role/database setup is incomplete).
+
+
+## W1 Admin lifecycle and list scalability — 2026-12-24
+
+- User/class endpoints now use bounded pagination and search with total counts and summary aggregates; the dashboard reads aggregate counts instead of deriving totals from a truncated list.
+- Admin class name/description editing is exposed in the UI and continues to use the audited metadata PATCH handler.
+- Integration tests cover page boundaries, search totals, invalid page values, class metadata updates, and active-role summary counts.
+- Current class assignment dropdown loads up to 100 active accounts; server-side role-filtered account search is still needed if the account catalogue grows beyond that.

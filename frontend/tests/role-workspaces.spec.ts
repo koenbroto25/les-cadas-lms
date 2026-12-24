@@ -29,8 +29,15 @@ async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
     if (url.pathname === '/api/admin/users') return json(route, { users: [
       { id: ids.tutor, email: 'tutor@example.invalid', full_name: 'Tutor CI', role: 'teacher', is_active: true },
       { id: ids.student, email: 'siswa@example.invalid', full_name: 'Siswa CI', role: 'student', is_active: true },
-    ] }, method === 'POST' ? 201 : 200);
-    if (url.pathname === '/api/admin/classes' && method === 'GET') return json(route, { classes: [classRow] });
+    ], pagination: { page: Number(url.searchParams.get('page')??1), pageSize: Number(url.searchParams.get('pageSize')??50), total: 2, totalPages: 1 }, summary: { total: 2, active: 2, active_students: 1, active_teachers: 1 } }, method === 'POST' ? 201 : 200);
+    if (url.pathname === '/api/admin/classes' && method === 'GET') return json(route, { classes: [classRow], pagination: { page: 1, pageSize: 50, total: 1, totalPages: 1 }, summary: { total: 1, active: 1 } });
+    if (url.pathname === `/api/admin/classes/${ids.class}` && method === 'PATCH') {
+      const patch = await request.postDataJSON();
+      if (patch.name !== undefined) classRow.name = patch.name;
+      if (patch.description !== undefined) classRow.description = patch.description;
+      if (patch.isActive !== undefined) classRow.is_active = patch.isActive;
+      return json(route, { class: classRow });
+    }
     if (url.pathname === `/api/admin/classes/${ids.class}/teachers/${ids.tutor}` && method === 'DELETE') {
       classRow.teachers = classRow.teachers.filter(x => x.id !== ids.tutor);
       return json(route, { status: 'unassigned' });
@@ -94,6 +101,7 @@ test('Admin workspace exposes user, class and subject management screens', async
   await expect(page.getByText('Tutor CI', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Kelas', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Pengelolaan kelas' })).toBeVisible();
+  await page.getByLabel('Cari kelas').fill('Kelas');
   await expect(page.getByText('Kelas CI', { exact: true })).toBeVisible();
   await expect(page.locator('.class-member > span').getByText('Tutor CI', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Lepas tutor Tutor CI' }).click();
@@ -101,6 +109,11 @@ test('Admin workspace exposes user, class and subject management screens', async
   const enrollmentStatus = page.getByLabel('Status siswa Siswa CI di Kelas CI');
   await enrollmentStatus.selectOption('suspended');
   await expect(enrollmentStatus).toHaveValue('suspended');
+  await page.getByRole('button', { name: 'Edit metadata' }).click();
+  await page.getByLabel('Nama kelas').fill('Kelas CI Diperbarui');
+  await page.getByLabel('Keterangan').fill('Metadata diperbarui');
+  await page.getByRole('button', { name: 'Simpan perubahan' }).click();
+  await expect(page.getByText('Kelas CI Diperbarui', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Mata pelajaran' }).click();
   await expect(page.getByRole('heading', { name: 'Mata pelajaran', exact: true })).toBeVisible();
   await expect(page.getByText('Matematika', { exact: true })).toBeVisible();

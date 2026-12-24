@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 type Section = 'users' | 'classes';
 type AdminUser = { id: string; email: string; full_name: string; role: 'admin' | 'teacher' | 'student'; is_active: boolean; created_at: string };
+type PageInfo = { page: number; pageSize: number; total: number; totalPages: number };
 type AdminClass = { id: string; name: string; school_level: 'SD' | 'SMP'; grade: number; academic_year: string; description: string | null; is_active: boolean; student_count: number; teachers: { id: string; fullName: string }[]; students: { id: string; fullName: string; status: 'active' | 'suspended' | 'completed' }[] };
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -18,26 +19,29 @@ export default function AdminManagement({ section }: { section: Section }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageInfo, setPageInfo] = useState<PageInfo>({ page: 1, pageSize: 50, total: 0, totalPages: 1 });
+  const [editingClassId, setEditingClassId] = useState('');
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
+    setLoading(true); setError('');
+    const query = new URLSearchParams({ page: String(page), pageSize: '50', search });
     try {
       if (section === 'users') {
-        const data = await api<{ users: AdminUser[] }>('/api/admin/users');
-        setUsers(data.users);
+        const data = await api<{ users: AdminUser[]; pagination: PageInfo }>('/api/admin/users?' + query.toString());
+        setUsers(data.users); setPageInfo(data.pagination);
       } else {
         const [classData, userData] = await Promise.all([
-          api<{ classes: AdminClass[] }>('/api/admin/classes'),
-          api<{ users: AdminUser[] }>('/api/admin/users'),
+          api<{ classes: AdminClass[]; pagination: PageInfo }>('/api/admin/classes?' + query.toString()),
+          api<{ users: AdminUser[] }>('/api/admin/users?page=1&pageSize=100'),
         ]);
-        setClasses(classData.classes);
-        setUsers(userData.users);
+        setClasses(classData.classes); setPageInfo(classData.pagination); setUsers(userData.users);
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Gagal memuat data.');
     } finally { setLoading(false); }
-  }, [section]);
+  }, [section, page, search]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -96,6 +100,16 @@ export default function AdminManagement({ section }: { section: Section }) {
     finally { setBusy(false); }
   }
 
+  async function updateClass(event: FormEvent<HTMLFormElement>, item: AdminClass) {
+    event.preventDefault(); setBusy(true); setError(''); setSuccess('');
+    const form = new FormData(event.currentTarget);
+    try {
+      await api('/api/admin/classes/' + item.id, { method: 'PATCH', body: JSON.stringify({ name: form.get('name'), description: form.get('description') }) });
+      setEditingClassId(''); setSuccess('Metadata kelas diperbarui.'); await load();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal memperbarui metadata kelas.'); }
+    finally { setBusy(false); }
+  }
+
   async function addMember(event: FormEvent<HTMLFormElement>, classId: string, kind: 'teachers' | 'students') {
     event.preventDefault(); setBusy(true); setError(''); setSuccess('');
     const form = new FormData(event.currentTarget);
@@ -132,6 +146,7 @@ export default function AdminManagement({ section }: { section: Section }) {
     <div className="section-heading"><div><p className="eyebrow">ADMINISTRASI</p><h2>{section === 'users' ? 'Pengelolaan pengguna' : 'Pengelolaan kelas'}</h2></div><span className="data-note">Terhubung ke API</span></div>
     {error && <p className="management-alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>void load()}>Coba lagi</button></p>}
     {success && <p className="management-alert success" role="status">{success}</p>}
+    <form className="management-form" onSubmit={event=>{event.preventDefault();setPage(1);void load();}}><label>Cari {section === 'users' ? 'pengguna' : 'kelas'}<input value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}} placeholder={section === 'users' ? 'Nama atau email' : 'Nama kelas atau tahun ajaran'} maxLength={120}/></label></form>
     {section === 'users' ? <>
       <form className="management-form" onSubmit={createUser}>
         <h3>Tambah akun tutor / siswa</h3>
@@ -147,6 +162,7 @@ export default function AdminManagement({ section }: { section: Section }) {
         {loading ? <tr><td colSpan={5}>Memuat data...</td></tr> : users.map(user=><tr key={user.id}><td>{user.full_name}</td><td>{user.email}</td><td>{user.role === 'teacher' ? 'Tutor' : user.role === 'student' ? 'Siswa' : 'Admin'}</td><td><span className={user.is_active ? 'status-active' : 'status-inactive'}>{user.is_active ? 'Aktif' : 'Nonaktif'}</span></td><td>{user.role !== 'admin' && <><button className="text-button" disabled={busy} onClick={()=>void updateUser(user)}>{user.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button><form onSubmit={event=>void resetPassword(event,user)}><input aria-label={`Password baru untuk ${user.full_name}`} name="password" type="password" minLength={12} maxLength={256} autoComplete="new-password" placeholder="Password baru" required/><button className="text-button" disabled={busy}>Reset password</button></form></>}</td></tr>)}
         {!loading && users.length === 0 && <tr><td colSpan={5}>Belum ada akun. Tambahkan tutor atau siswa pertama.</td></tr>}
       </tbody></table></div>
+      <div className="list-pagination"><span>{pageInfo.total} pengguna · halaman {pageInfo.page} dari {pageInfo.totalPages}</span><button className="text-button" disabled={loading||page<=1} onClick={()=>setPage(value=>Math.max(1,value-1))}>Sebelumnya</button><button className="text-button" disabled={loading||page>=pageInfo.totalPages} onClick={()=>setPage(value=>value+1)}>Berikutnya</button></div>
     </> : <>
       <form className="management-form" onSubmit={createClass}>
         <h3>Buat kelas baru</h3>
@@ -162,6 +178,7 @@ export default function AdminManagement({ section }: { section: Section }) {
       <div className="class-list">
         {loading ? <p>Memuat kelas...</p> : classes.map(item=><article className="class-admin-card" key={item.id}>
           <div className="class-admin-heading"><div><b>{item.name}</b><small>{item.school_level} · Kelas {item.grade} · {item.academic_year} · {item.is_active ? 'Aktif' : 'Nonaktif'}</small></div><span>{item.student_count} siswa</span></div>
+          {editingClassId===item.id ? <form className="management-form" onSubmit={event=>void updateClass(event,item)}><label>Nama kelas<input name="name" defaultValue={item.name} required minLength={2} maxLength={120}/></label><label>Keterangan<input name="description" defaultValue={item.description??''} maxLength={1000}/></label><button className="primary-button compact" disabled={busy}>Simpan perubahan</button><button type="button" className="text-button" onClick={()=>setEditingClassId('')}>Batal</button></form> : <button className="text-button" disabled={busy} onClick={()=>setEditingClassId(item.id)}>Edit metadata</button>}
           <button className="text-button" disabled={busy} onClick={()=>void toggleClass(item)}>{item.is_active ? 'Nonaktifkan kelas' : 'Aktifkan kelas'}</button>
           <div className="class-teachers">{item.teachers.length ? item.teachers.map(teacher=><span className="class-member" key={teacher.id}><span>{teacher.fullName}</span><button className="text-button" aria-label={`Lepas tutor ${teacher.fullName}`} disabled={busy} onClick={()=>void removeTeacher(item.id,teacher.id)}>Lepas</button></span>) : 'Belum ada tutor ditetapkan'}</div>
           {item.students.length > 0 && <div className="class-enrollments"><b>Pendaftaran siswa</b>{item.students.map(student=><label key={student.id}>{student.fullName}<select aria-label={`Status siswa ${student.fullName} di ${item.name}`} value={student.status} disabled={busy} onChange={event=>void updateEnrollment(item.id,student.id,event.target.value as 'active'|'suspended'|'completed')}><option value="active">Aktif</option><option value="suspended">Ditangguhkan</option><option value="completed">Selesai</option></select></label>)}</div>}
@@ -172,6 +189,7 @@ export default function AdminManagement({ section }: { section: Section }) {
         </article>)}
         {!loading && classes.length===0 && <p className="management-empty">Belum ada kelas. Buat kelas pertama untuk memulai.</p>}
       </div>
+      <div className="list-pagination"><span>{pageInfo.total} kelas · halaman {pageInfo.page} dari {pageInfo.totalPages}</span><button className="text-button" disabled={loading||page<=1} onClick={()=>setPage(value=>Math.max(1,value-1))}>Sebelumnya</button><button className="text-button" disabled={loading||page>=pageInfo.totalPages} onClick={()=>setPage(value=>value+1)}>Berikutnya</button></div>
     </>}
   </section>;
 }

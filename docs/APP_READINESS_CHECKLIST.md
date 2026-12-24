@@ -151,3 +151,10 @@ CI builds the frontend/backend and starts the compiled backend with `NODE_ENV=pr
 
 - Dashboard, Admin, Tutor, and Student data panels expose retry actions for recoverable load failures.
 - Navigation announces the active item; keyboard focus is visibly indicated for interactive controls.
+
+
+## Admin academic lifecycle and scalable lists
+
+- Admin class metadata editing (name/description) uses the existing audited PATCH endpoint.
+- Admin user and class lists now accept validated pagination (page, pageSize 1–100) and bounded search; responses include total pages and aggregate counts for dashboard KPIs.
+- Search and pagination are wired into the Admin management screens. The class assignment selector currently loads the first 100 active accounts; expanding that selector to server-side role-filtered lookup remains a follow-up if the account catalogue exceeds 100 entries.

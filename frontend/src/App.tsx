@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
 type DashboardCard = { label: string; value: string; note: string };
-type AdminUserRow = { role: string; is_active: boolean };
-type AdminClassRow = { is_active: boolean };
+type AdminUserSummary = { active_students: number; active_teachers: number };
+type AdminClassSummary = { active: number };
 type TeacherClassRow = { student_count: number; material_count: number };
 type StudentClassRow = { published_material_count: number };
 type StudentMaterialRow = { id: string };
@@ -81,13 +81,13 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
         let next: DashboardCard[];
         if (user.role === 'admin') {
           const [userData, classData] = await Promise.all([
-            read<{ users: AdminUserRow[] }>('/api/admin/users'),
-            read<{ classes: AdminClassRow[] }>('/api/admin/classes'),
+            read<{ users: unknown[]; summary: AdminUserSummary }>('/api/admin/users'),
+            read<{ classes: unknown[]; summary: AdminClassSummary }>('/api/admin/classes'),
           ]);
           next = [
-            { label: 'Total siswa aktif', value: String(userData.users.filter(item => item.role === 'student' && item.is_active).length), note: 'Akun siswa terdaftar' },
-            { label: 'Tutor aktif', value: String(userData.users.filter(item => item.role === 'teacher' && item.is_active).length), note: 'Akun tutor terdaftar' },
-            { label: 'Kelas aktif', value: String(classData.classes.filter(item => item.is_active).length), note: 'Kelas dalam sistem' },
+            { label: 'Total siswa aktif', value: String(userData.summary.active_students), note: 'Akun siswa terdaftar' },
+            { label: 'Tutor aktif', value: String(userData.summary.active_teachers), note: 'Akun tutor terdaftar' },
+            { label: 'Kelas aktif', value: String(classData.summary.active), note: 'Kelas dalam sistem' },
           ];
         } else if (user.role === 'teacher') {
           const data = await read<{ classes: TeacherClassRow[] }>('/api/teacher/classes');

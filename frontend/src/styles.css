@@ -11,3 +11,7 @@
 :where(button,a,input,select,textarea,summary):focus-visible{outline:3px solid #648b72;outline-offset:3px}
 button:disabled{cursor:not-allowed}
 .management-empty{line-height:1.6}
+
+.list-pagination{display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:12px 4px;color:#718076;font-size:11px;flex-wrap:wrap}
+.list-pagination span{margin-right:auto}
+@media(max-width:520px){.list-pagination{justify-content:center}.list-pagination span{width:100%;text-align:center}}
