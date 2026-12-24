@@ -56,11 +56,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client-16
       - name: Tests
         run: npm test
-      - name: Local database bootstrap and synthetic role workflow
-        run: node backend/scripts/test-local-bootstrap.cjs
       - name: Ephemeral PostgreSQL and H5P storage backup/restore smoke
         run: node backend/scripts/test-backup-restore.cjs
       - name: Production build
         run: npm run build
       - name: Production server HTTP smoke
         run: node backend/scripts/test-production-server.cjs
+      - name: Local database bootstrap and synthetic role workflow
+        run: node backend/scripts/test-local-bootstrap.cjs
