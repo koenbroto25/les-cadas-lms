@@ -77,3 +77,24 @@ test('H5P package version migration creates RLS-protected version history and up
   assert.match(sql, /REVOKE ALL ON TABLE (public\.)?h5p_package_versions FROM PUBLIC/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
+
+test('H5P package and version SELECT policies enforce role and workspace visibility', () => {
+  const sql = fs.readFileSync(path.join(base, '005_h5p_package_versions.sql'), 'utf8');
+  assert.match(sql, /DROP POLICY IF EXISTS h5p_packages_select/i);
+  assert.match(sql, /app_current_user_role\(\) = 'admin'/i);
+  assert.match(sql, /ct\.teacher_id = app_current_user_id\(\)/i);
+  assert.match(sql, /ce\.student_id = app_current_user_id\(\)/i);
+  assert.match(sql, /lm\.publication_status = 'published'/i);
+  assert.doesNotMatch(sql, /FOR SELECT USING \(EXISTS \(\s*SELECT 1 FROM public\.learning_materials lm WHERE lm\.id = h5p_package_versions\.material_id\s*\)\)/i);
+});
+
+test('Neon durable H5P storage schema is append-only and RLS protected', () => {
+  const sql = fs.readFileSync(path.join(base, '006_h5p_neon_durable_storage.sql'), 'utf8');
+  assert.match(sql, /package_archive bytea NOT NULL/i);
+  assert.match(sql, /asset_bytes bytea NOT NULL/i);
+  assert.match(sql, /ALTER TABLE public\.h5p_package_blobs ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql, /ALTER TABLE public\.h5p_package_assets ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql, /GRANT SELECT, INSERT ON public\.h5p_package_blobs TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT SELECT, INSERT ON public\.h5p_package_assets TO les_cadas_runtime/i);
+  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+});
