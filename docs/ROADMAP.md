@@ -1202,3 +1202,34 @@ Workstreams may proceed in parallel only where files/contracts are independent. 
 - Production schema migrations 004/005 are **NOT Production Applied**.
 - H5P package versioning is **BLOCKED** by missing Production table until the migration review/approval gate is completed.
 - No deployment, new branch, alternate database, seed data, or Production write is authorized by this roadmap update.
+
+
+### 13.7 Execution log — 2026-12-24
+
+Repository-only implementation started directly on `main`:
+
+| Commit | Change | Evidence state |
+|---|---|---|
+| `b71274ce1cdd4b2294d94f71b54aa75a9cda39a0` | Added canonical finalization plan and current baseline | Implemented |
+| `c008fa483458810a1b7832b6ce5885a0b12f3e01` | Reconciled readiness checklist with single-target policy | Implemented |
+| `e78aa91111d341218194f4c841480500b02aab0d` | Converted old preview addendum to historical/non-operational record | Implemented |
+| `d9cc825048ecb0a0fad154190c97b3910b3369da` | Serialized frontend answered-event submission and added bounded retry for transient failures | Implemented; exact-SHA CI pending |
+| `6214a1952293f7a5d4b4ca7d0a2f2662e0437c31` | Changed student progress best score to normalized percentage (raw/max × 100) | Implemented; exact-SHA CI pending |
+| `5818d5c0b6d59726a0c9949c5a20e9eac0851579` | Changed Tutor results aggregation to normalized percentage | Implemented; exact-SHA CI pending |
+| `3eb2a7ebb0c7e9bcde312f48332f7efb0d81d407` | Fixed migration 004 so password change actually deletes the user's active sessions before recording `sessionsRevoked=true` | Implemented; not Production Applied |
+| `70297469f08e1414a068f77c16ed0f3a3dcfbd98` | Removed PostgreSQL service, alternate DB credentials, backup/restore DB creation, and local bootstrap DB workflow from canonical CI | Implemented; CI run not yet observed |
+
+**Migration review finding:** the original migration 004 wrote audit metadata claiming sessions were revoked but did not delete rows from `app_sessions`. The repository migration now includes `DELETE FROM public.app_sessions WHERE user_id = p_user_id`. This corrected SQL is still only implemented in GitHub; it has not been applied to Neon Production.
+
+**Migration 005 review:** creates `h5p_package_versions`, its index, RLS and runtime grants, and adjusts H5P package update policy. It remains unapplied. Neon Production still records only migrations 001–003 and does not contain `h5p_package_versions`.
+
+**CI policy correction:** the prior CI workflow provisioned an ephemeral PostgreSQL service, created a temporary restore database, and ran local bootstrap against another database. Those operations conflict with the user's single-database policy. The workflow was rewritten to retain package validation, typecheck, frontend unit/browser tests, and build, without provisioning any database. Backend DB integration/backup/restore assertions are consequently not currently run in CI; they are explicitly unverified and must not be reported as passing.
+
+### 13.8 Immediate next execution gates
+
+1. Verify exact current `main` HEAD and whether GitHub Actions CI starts for the rewritten workflow; inspect every job and rerun/fix failures on the new exact SHA.
+2. Add non-database unit/contract tests for xAPI event queue ordering, retry boundaries, duplicate event IDs, score normalization, and migration SQL static invariants.
+3. Audit all workflow files and scripts for database creation, local PostgreSQL, temporary DB names, test seed writes, and hidden Neon branch creation. Disable/remove conflicting paths from the default CI workflow.
+4. Review H5P storage durability. Current adapter is filesystem-only; no durable storage volume has been selected or proven. Do not claim upload path Production-ready.
+5. Prepare a migration 004/005 approval package with exact SQL, object/privilege/RLS review, preflight and postflight queries, and rollback/recovery notes. Do not execute on Neon until explicit approval.
+6. Continue read-only route/RLS inspection on existing Production `main`; no test fixtures or writes.
