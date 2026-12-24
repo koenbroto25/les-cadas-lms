@@ -68,3 +68,14 @@ Baseline CI: #264, run 51687245279, SUCCESS on the exact baseline SHA.
 
 ## Acceptance policy
 A workstream can be marked DONE only with code evidence and its relevant tests. Genuine Lumi compatibility requires real Lumi exports. Production readiness requires separately approved operator acceptance and must not be inferred from CI.
+
+## Planning refresh — 2026-12-25
+
+- CI #266 / run 51687856365 completed SUCCESS on baseline SHA 43a79bf30a7de2c4f893fb2d46caa72bde6eb9d0. This is CI evidence only, not real Lumi or Production proof.
+- Detailed parallel marathon plan added at docs/WAVE1_NEXT_MARATHON_PLAN.md.
+- Roadmap advanced to v1.34 in section 13.26 and now records lanes A–I, dependency order, acceptance gates and safety constraints.
+- Current next execution priorities: Tutor draft preview + authorization; structured validation report + publish gate; Tutor package UX; read-only version history; H5P runtime hardening; xAPI replay/idempotency; genuine Lumi acceptance; role policy design.
+- No source implementation code changed in this planning refresh. No Neon Production query/write/migration/grant/RLS change, bootstrap account, deployment, DNS, secret access, or alternate branch/database/environment.
+
+### CI interpretation
+CI #266 passing does not close W1.1–W1.6. It does not prove genuine Lumi package compatibility, Production schema alignment, Neon persistence, live role/RLS enforcement, or operator UAT.
