@@ -124,7 +124,7 @@ authRouter.post('/admin/bootstrap', async (request: Request, response: Response,
     const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
     const fullName = typeof request.body?.fullName === 'string' ? request.body.fullName.trim() : '';
     const password = typeof request.body?.password === 'string' ? request.body.password : '';
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254
         || fullName.length < 2 || fullName.length > 160
         || password.length < 12 || password.length > 256) {
       return response.status(400).json({ error: 'invalid_bootstrap_payload' });
@@ -145,11 +145,11 @@ authRouter.post('/admin/password/forgot', async (request: Request, response: Res
     const apiKey = process.env.RESEND_API_KEY ?? '';
     const from = process.env.AUTH_EMAIL_FROM ?? '';
     const baseUrl = process.env.APP_BASE_URL ?? '';
-    if (!apiKey || !from || !/^https:\\/\\//.test(baseUrl)) {
+    if (!apiKey || !from || !/^https:\/\//.test(baseUrl)) {
       return response.status(503).json({ error: 'password_recovery_not_configured' });
     }
     const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return response.status(400).json({ error: 'invalid_email' });
     }
     const token = createSessionToken();
