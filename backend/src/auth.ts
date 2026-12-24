@@ -1,4 +1,5 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
+import { timingSafeEqual } from 'node:crypto';
 import { pool, withUserContext } from './db';
 import { createSessionToken, hashPassword, hashSessionToken, readCookie, verifyPassword } from './security';
 
@@ -102,6 +103,95 @@ authRouter.post('/password/change', requireAuth, async (request: Request, respon
     });
     if (!changed) return response.status(409).json({ error: 'password_change_not_applied' });
     return response.status(200).json({ status: 'password_changed', otherSessionsRevoked: true });
+  } catch (error) { return next(error); }
+});
+
+
+function constantTimeSecretMatch(candidate: string, expected: string): boolean {
+  const left = Buffer.from(candidate);
+  const right = Buffer.from(expected);
+  return left.length === right.length && left.length > 0 && timingSafeEqual(left, right);
+}
+
+authRouter.post('/admin/bootstrap', async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    if (!pool) return response.status(503).json({ error: 'database_unavailable' });
+    const expected = process.env.ADMIN_BOOTSTRAP_TOKEN ?? '';
+    const supplied = typeof request.body?.bootstrapToken === 'string' ? request.body.bootstrapToken : '';
+    if (expected.length < 32 || !constantTimeSecretMatch(supplied, expected)) {
+      return response.status(403).json({ error: 'bootstrap_not_authorized' });
+    }
+    const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
+    const fullName = typeof request.body?.fullName === 'string' ? request.body.fullName.trim() : '';
+    const password = typeof request.body?.password === 'string' ? request.body.password : '';
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254
+        || fullName.length < 2 || fullName.length > 160
+        || password.length < 12 || password.length > 256) {
+      return response.status(400).json({ error: 'invalid_bootstrap_payload' });
+    }
+    const passwordHash = await hashPassword(password);
+    const result = await pool.query(
+      'SELECT app_auth_bootstrap_first_admin($1, $2, $3) AS created',
+      [email, fullName, passwordHash],
+    );
+    if (result.rows[0]?.created !== true) return response.status(409).json({ error: 'admin_already_exists' });
+    return response.status(201).json({ status: 'first_admin_created' });
+  } catch (error) { return next(error); }
+});
+
+authRouter.post('/admin/password/forgot', async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    if (!pool) return response.status(503).json({ error: 'database_unavailable' });
+    const apiKey = process.env.RESEND_API_KEY ?? '';
+    const from = process.env.AUTH_EMAIL_FROM ?? '';
+    const baseUrl = process.env.APP_BASE_URL ?? '';
+    if (!apiKey || !from || !/^https:\\/\\//.test(baseUrl)) {
+      return response.status(503).json({ error: 'password_recovery_not_configured' });
+    }
+    const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+      return response.status(400).json({ error: 'invalid_email' });
+    }
+    const token = createSessionToken();
+    const expiresAt = new Date(Date.now() + 20 * 60 * 1000);
+    const created = await pool.query(
+      'SELECT app_auth_create_admin_password_reset($1, $2, $3) AS created',
+      [email, hashSessionToken(token), expiresAt],
+    );
+    if (created.rows[0]?.created === true) {
+      const resetUrl = new URL('/admin/reset-password', baseUrl);
+      resetUrl.searchParams.set('token', token);
+      const mail = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from,
+          to: [email],
+          subject: 'Reset password Admin LES CADAS',
+          html: `<p>Permintaan reset password Admin LES CADAS diterima.</p><p><a href="${resetUrl.toString()}">Buat password baru</a></p><p>Tautan berlaku 20 menit dan hanya dapat digunakan sekali. Jika Anda tidak meminta reset, abaikan email ini.</p>`,
+        }),
+      });
+      if (!mail.ok) return response.status(503).json({ error: 'recovery_delivery_unavailable' });
+    }
+    return response.status(202).json({ status: 'if_account_exists_email_sent' });
+  } catch (error) { return next(error); }
+});
+
+authRouter.post('/admin/password/reset', async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    if (!pool) return response.status(503).json({ error: 'database_unavailable' });
+    const token = typeof request.body?.token === 'string' ? request.body.token : '';
+    const password = typeof request.body?.password === 'string' ? request.body.password : '';
+    if (token.length < 32 || token.length > 128 || password.length < 12 || password.length > 256) {
+      return response.status(400).json({ error: 'invalid_reset_payload' });
+    }
+    const passwordHash = await hashPassword(password);
+    const result = await pool.query(
+      'SELECT app_auth_consume_admin_password_reset($1, $2) AS changed',
+      [hashSessionToken(token), passwordHash],
+    );
+    if (result.rows[0]?.changed !== true) return response.status(400).json({ error: 'reset_link_invalid_or_expired' });
+    return response.status(200).json({ status: 'password_reset', sessionsRevoked: true });
   } catch (error) { return next(error); }
 });
 
