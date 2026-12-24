@@ -121,3 +121,13 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 - Production prerequisites: set `ADMIN_BOOTSTRAP_TOKEN` as a Vercel Production encrypted/sensitive environment variable; set `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, and `APP_BASE_URL` for email recovery. Never commit these values. Do not expose the bootstrap token in public documentation or source.
 - The existing `DATABASE_URL` is the least-privilege runtime role. The online bootstrap database function is deliberately narrow and callable only by that role; the endpoint additionally requires the out-of-band bootstrap token.
 - These source changes do not mean migration 008 has been applied, the bootstrap token configured, email delivery verified, or an Admin account created.
+
+## Admin bootstrap and password recovery — Migration 008
+
+- Neon Production migration `008_admin_online_bootstrap_and_password_recovery` is applied on the sole `main` branch.
+- `GET /api/auth/admin/bootstrap/status` checks the one-time bootstrap state through a SECURITY DEFINER function.
+- `POST /api/auth/admin/bootstrap` requires a server-only `ADMIN_BOOTSTRAP_TOKEN` (minimum 32 characters), then creates the first Admin only. The database function serializes concurrent bootstrap attempts with an advisory transaction lock and refuses a second Admin.
+- `POST /api/auth/admin/password/forgot` and `POST /api/auth/admin/password/reset` use single-use, hashed, expiring reset tokens. Reset revokes all sessions and writes an audit event.
+- Keep `ADMIN_BOOTSTRAP_TOKEN`, `RESEND_API_KEY`, and sender configuration exclusively in Vercel Production environment variables; never commit them or send them through chat.
+- Required recovery configuration: `RESEND_API_KEY`, verified `AUTH_EMAIL_FROM`, and HTTPS `APP_BASE_URL`. These values were not configured or delivery-tested at the time of the 2026-12-24 checkpoint.
+- The reset-token table has RLS enabled and no direct runtime/public table privileges; the runtime can execute only the narrowly scoped SECURITY DEFINER functions.
