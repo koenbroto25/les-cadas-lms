@@ -1493,3 +1493,39 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 **Safety and release rule**
 - No Production schema/data changes, account creation, test-user seeding, or secret reads were performed in this session.
 - Do not mark Wave 2 fully closed until the approval-gated migration, private configuration, live role acceptance, and genuine-package interoperability have recorded evidence.
+
+### 13.21 Migration 008 Production application — 2026-12-24
+
+**Explicit approval received:** user approved Migration 008 for Neon Production.
+
+**Exact target verified before apply**
+- Neon project: `orange-sea-38609437`.
+- Database: `les_cadas_lms`.
+- Sole branch and default Production branch: `main`, ID `br-dawn-bird-bi6yp89z`.
+- Connection identity: `current_database=les_cadas_lms`, owner role `les_cadas_app`.
+- Pre-apply migration registry contained exactly 001–007; migration 008 objects were absent.
+
+**Applied atomically to Production**
+- `008_admin_online_bootstrap_and_password_recovery` — applied at `2026-12-24T11:53:02.931Z`.
+- Created `auth_password_resets`, its user/created index, and RLS.
+- Created four SECURITY DEFINER functions for bootstrap status, first Admin bootstrap, reset-token creation, and reset-token consumption.
+- Revoked PUBLIC execute and granted the four functions to `les_cadas_runtime`.
+- Recorded version 008 in `schema_migrations`.
+- Follow-up hardening revoked all direct table privileges on `auth_password_resets` from PUBLIC and `les_cadas_runtime`; access is function-only.
+- No Admin account or reset token was created. Existing Production user count was zero at verification.
+
+**Post-apply verification**
+- Migration registry now contains 001–008.
+- `auth_password_resets` exists with RLS enabled.
+- All four functions exist, are SECURITY DEFINER, owned by `les_cadas_app`; runtime EXECUTE is true and PUBLIC EXECUTE is false.
+- Runtime direct SELECT/INSERT on `auth_password_resets` is false; a direct runtime SELECT attempt is denied.
+- Runtime can call `app_auth_admin_bootstrap_available()`, which currently returns true (no Admin account exists).
+- No student/user/business rows were inserted.
+
+**Remaining Wave 2 external configuration and acceptance**
+- Vercel Production currently lists only `DATABASE_URL`; `ADMIN_BOOTSTRAP_TOKEN`, `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, and `APP_BASE_URL` are absent.
+- First Admin registration therefore remains blocked until a strong bootstrap token is configured privately in Vercel. Admin identity/password must be entered by the authorized operator through the Admin page; no credentials are stored in GitHub or this chat.
+- Email password recovery remains blocked until Resend key, verified sender, and HTTPS application base URL are configured privately. No email delivery was attempted.
+- The deployed Production aliases and API health/readiness could not be independently fetched from this execution environment; Vercel deployment READY alone is not runtime acceptance.
+- Existing Admin/Tutor/Student live role acceptance and genuine Lumi Desktop export compatibility remain open. CI fixture/mocked-API results are not substitutes.
+- Wave 2 is **not fully closed** until those external gates have evidence.
