@@ -1366,7 +1366,7 @@ Do not close Wave 2 or claim final-running while CI is not green on exact HEAD, 
 
 **Verification state at this checkpoint:**
 - CI #204 passed on exact SHA `aec019bbed4af8c1989519d25ab03eb4ae510afd`, including all 14 steps in its only job.
-- CI #206 was triggered for SHA `b273e36034d8151c35652d2e4dd00b30594a577d` and was pending at the last check. It must finish before this commit is considered verified.
+- CI #206 for SHA `b273e36034d8151c35652d2e4dd00b30594a577d` was cancelled by the subsequent main push; it was superseded, not a test failure. CI #207 is the verification gate for the latest code-and-roadmap SHA.
 - Vercel automatically created a Production deployment for SHA `b273e36034d8151c35652d2e4dd00b30594a577d`; it was BUILDING at the last check. The previous commit deployment was READY, but it predated the final root/build/environment configuration.
 - The current deploy must be checked for successful inclusion of the `api/[...path].ts` function and then tested at `/api/health` and `/api/ready`.
 - Vercel project environment-variable read-back confirms a Production-only sensitive `DATABASE_URL` exists. Values remain encrypted and were not read back.
@@ -1380,3 +1380,36 @@ Do not close Wave 2 or claim final-running while CI is not green on exact HEAD, 
 4. Verify authentication and role workflows without creating synthetic Production records; use only existing authorized accounts/data.
 5. Resolve any runtime issue with a new main commit and repeat exact-SHA CI plus Vercel deployment verification.
 6. Complete atomic H5P blob/metadata transaction design and genuine Lumi import/playback only after a real export is supplied.
+
+
+### 13.17 Exact-HEAD and deployment verification — 2026-12-24
+
+**GitHub exact HEAD:** `bafab43cbedf3a038ed00304a24fe2c210bfac6a`.
+
+**CI #207:** SUCCESS on that exact SHA. The only job, `Static, browser, typecheck and build verification`, completed all 14 steps successfully:
+- H5P fixture/archive safety validation
+- Workspace dependency installation
+- Playwright Chromium installation
+- Typecheck all workspaces
+- Backend typecheck and pure contract tests (no database)
+- Frontend unit tests (no database)
+- H5P browser playback and xAPI forwarding with mocked API
+- Production build
+- All post-job cleanup steps
+
+CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was cancelled when the next main commit superseded it; it is not counted as a failure.
+
+**Vercel:** Production deployment `dpl_HhoDQ5dmqtUXpzgSLmbZGrg5PYYQ` for the same SHA `bafab43cbedf3a038ed00304a24fe2c210bfac6a` is `READY`. Vercel project `les-cadas-lms` reports SSO disabled, and the sensitive Production-only `DATABASE_URL` is present. The project now uses repository-root build configuration and the repository's `frontend/dist` output. The public project aliases include:
+- `https://les-cadas-lms-apphubsite.vercel.app`
+- `https://les-cadas-lms-preview.vercel.app` (legacy alias retained)
+
+**Verification boundary:** this execution environment could not independently fetch the public domain or `/api/health`; Vercel's Hobby runtime-log retention returned no recent request logs. Deployment READY and CI PASS are established, but HTTP health, Neon readiness from the deployed function, interactive login, and role-based browser acceptance remain **NOT VERIFIED**. Do not claim the application is fully accessible or that authentication works until these checks are performed from a real browser session.
+
+**Production safety:** migrations 004–007 remain Production Applied on the one Neon Production branch. No additional schema migration, fixture/student data insert, account creation, or H5P package upload was performed in this verification batch. The Production runtime uses `les_cadas_runtime` (`rolbypassrls=false)); the privileged `les_cadas_app` role was not used.
+
+**Open closeout gates:**
+1. Verify `/api/health` and `/api/ready` from a real browser/network path; readiness must report Neon connected.
+2. Verify sign-in and Admin/Tutor/Student role access with existing authorized accounts only.
+3. Redesign H5P archive/blob, package-version, active-pointer, material, and audit writes as one atomic transaction before claiming failure-safe package publishing.
+4. Test a genuine Lumi export and browser playback; generated fixtures are not real interoperability evidence.
+5. Keep Wave 2 open until all four gates have evidence.
