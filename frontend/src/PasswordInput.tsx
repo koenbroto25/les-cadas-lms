@@ -10,7 +10,7 @@ export default function PasswordInput(props: PasswordInputProps) {
       role="button"
       tabIndex={0}
       className="password-input-toggle"
-      aria-label={visible ? 'Sembunyikan password' : 'Lihat password'}
+      aria-label={visible ? 'Sembunyikan' : 'Tampilkan'}
       aria-pressed={visible}
       onClick={() => setVisible(value => !value)}
       onKeyDown={event => {
