@@ -41,7 +41,8 @@ app.use('/api/teacher', teacherRouter);
 app.use('/api/student', xapiRouter);
 app.use('/api', learningRouter);
 
-if (process.env.NODE_ENV === 'production') {
+// Vercel serves frontend/dist as static output; its serverless function handles API routes only.
+if (process.env.NODE_ENV === 'production' && process.env.VERCEL !== '1') {
   const frontendDist = resolve(__dirname, '../../frontend/dist');
   const indexFile = join(frontendDist, 'index.html');
   if (!existsSync(indexFile)) throw new Error('Production frontend build is missing. Run the workspace build before starting the server.');
