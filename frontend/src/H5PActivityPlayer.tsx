@@ -43,7 +43,8 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
     const initKey = materialId + ':' + fixtureKey + ':' + String(packageAvailable);
     const submitEvent = (statement: unknown) => {
       void eventQueue.enqueue(statement).catch(() => undefined);
-    };    void (async () => {
+    };
+    void (async () => {
       try {
         let playerPromise: Promise<unknown>;
         if (!initialization.current || initialization.current.key !== initKey) {
