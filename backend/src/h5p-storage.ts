@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { extname, join, relative, sep } from 'node:path';
+import { extname, join, relative, resolve, sep } from 'node:path';
 import type { AuthUser } from './auth';
 import { withUserContext } from './db';
 
@@ -168,7 +168,7 @@ export class FileSystemH5PPackageStorage implements H5PPackageStorage {
   private readonly root: string;
   constructor(root: string) { this.root = root; }
 
-  async save(materialId: string, archive: Buffer, _actor: AuthUser): Promise<StoredH5PPackage> {
+  async save(materialId: string, archive: Buffer, _actor?: AuthUser): Promise<StoredH5PPackage> {
     if (!UUID.test(materialId)) throw new Error('invalid_material_id');
     if (!Buffer.isBuffer(archive) || archive.length === 0 || archive.length > MAX_H5P_PACKAGE_BYTES) {
       throw new Error('h5p_archive_size_invalid');
@@ -190,8 +190,14 @@ export class FileSystemH5PPackageStorage implements H5PPackageStorage {
       await mkdir(join(this.root, materialId), { recursive: true });
       const destination = join(this.root, storageKey);
       let created = true;
-      try { await stat(destination); created = false; }
-      catch { await rename(stage, destination); }
+      try {
+        await stat(destination);
+        created = false;
+        await rm(stage, { recursive: true, force: true });
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        await rename(stage, destination);
+      }
       return { storageKey, sha256, created, metadata: {
         title: parsed.title, mainLibrary: parsed.mainLibrary, mainLibraryVersion: parsed.mainLibraryVersion,
         libraryCount: parsed.libraryCount, fileCount: parsed.fileCount, uncompressedBytes: parsed.uncompressedBytes,
@@ -206,9 +212,18 @@ export class FileSystemH5PPackageStorage implements H5PPackageStorage {
     if (!STORAGE_KEY.test(storageKey)) throw new Error('invalid_h5p_storage_key');
     const assetPath = normalizeH5PAssetPath(relativePath);
     const { readFile } = await import('node:fs/promises');
-    const path = join(this.root, storageKey, 'content', ...assetPath.split('/'));
+    const path = this.resolveFile(storageKey, assetPath);
     const bytes = await readFile(path).catch(() => null);
     return bytes ? { bytes, contentType: h5pContentType(assetPath) } : null;
+  }
+
+  resolveFile(storageKey: string, relativePath: string): string {
+    if (!STORAGE_KEY.test(storageKey)) throw new Error('invalid_h5p_storage_key');
+    const assetPath = normalizeH5PAssetPath(relativePath);
+    const base = resolve(this.root, storageKey, 'content');
+    const target = resolve(base, ...assetPath.split('/'));
+    if (!target.startsWith(base + sep)) throw new Error('invalid_h5p_storage_path');
+    return target;
   }
 
   async remove(storageKey: string): Promise<void> {
