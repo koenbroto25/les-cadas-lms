@@ -200,7 +200,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
     }
     response.status(201).json({ status: 'stored', version: saved.versionNumber, sha256: stored.sha256 });
   } catch (error) {
-    if (stored?.created) await packageStorage.remove(stored.storageKey).catch(() => undefined);
+    if (stored?.created && packageStorage) await packageStorage.remove(stored.storageKey).catch(() => undefined);
     if (error instanceof Error && error.message.startsWith('h5p_package_invalid:')) { response.status(422).json({ error: 'h5p_package_invalid' }); return; }
     next(error);
   }
