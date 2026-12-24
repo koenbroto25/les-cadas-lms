@@ -14,9 +14,10 @@ LES CADAS should feel like one cohesive, polished learning product—not a colle
 The delivery order is:
 
 1. Make the existing basic LMS workflows reliable and demonstrably usable.
-2. Apply Mantine UI as the shared component and interaction foundation.
-3. Revisit the deferred authoring, content, visualization, and learning-engine candidates only after the basic product is proven.
-4. Integrate a candidate only when it solves a validated product need and passes the evaluation gates in this document.
+2. Complete the core Lumi → H5P package lifecycle → H5P Player → xAPI/progress engine path as an MVP priority.
+3. Apply Mantine UI as the shared component and interaction foundation around authoring/import, review, publishing, playback and results.
+4. Revisit only the optional deferred authoring, content, visualization, and learning-engine candidates after the basic product is proven.
+5. Integrate an optional candidate only when it solves a validated product need and passes the evaluation gates in this document.
 
 **Non-goal:** adding every library listed here. This is a decision register, not a commitment to install all candidates.
 
@@ -121,12 +122,12 @@ Do not treat these approximate sampled colors as final brand specifications; der
 
 ## 3. Deferred open-source candidate register
 
-Everything in this section is **DEFERRED** until the current basic LMS workflows are mature and proven. No package installation, migration, production change, or feature commitment is implied by listing a candidate.
+The core Lumi/H5P path is **NOT DEFERRED**: Lumi Desktop is the selected external authoring workflow and H5P Standalone Player is the existing browser runtime. They are required MVP engines and receive priority alongside core LMS workflows. Only the additional candidates below remain deferred. This does not authorize package changes, migrations, Production changes, or deployment.
 
 | Candidate | Potential role | Decision / guard |
 |---|---|---|
-| Lumi Desktop | H5P content authoring | Keep as the external authoring workflow. Certify genuine Lumi exports before claiming compatibility. |
-| H5P Standalone Player | H5P playback | Already part of the current product path; preserve and harden it rather than replacing it casually. |
+| Lumi Desktop | Core MVP authoring source | Required external authoring tool. Build and certify import/validation/version/preview/publish workflow using genuine exports; do not rebuild the desktop authoring application inside React. |
+| H5P Standalone Player | Core MVP playback runtime | Existing `h5p-standalone` 3.8.2 path; harden real Lumi compatibility, assets, events, responsive lifecycle and accessibility. Do not replace without a measured blocker. |
 | BlockNote | Rich-text/block content editor | Evaluate only if the basic material editor needs richer authoring. Review package-level licenses; avoid GPL-only add-ons unless explicitly accepted. |
 | eXeLearning | Structured educational content authoring | Treat as an external content source/import workflow, not an embedded LMS subsystem. Review AGPL obligations before any distribution/integration. |
 | Adapt Framework / Authoring | Responsive course authoring | External candidate only. Separate server/database architecture and GPL licensing make direct embedding a non-trivial decision. |
@@ -204,3 +205,12 @@ The owner review of deferred ideas should not start until:
 | Date | Decision | Status |
 |---|---|---|
 | 2026-12-25 | Mantine UI approved as immediate shared UI foundation; repository asset `CADAS Cara Cerdas Logo-1.png` on `main` confirmed as the authoritative brand source; other open-source engines and authoring candidates deferred until basic LMS maturity/proof. | Approved / staged |
+
+
+## 9. Core engine priority clarification — 2026-12-25
+
+- Lumi Desktop and H5P Standalone Player are core MVP dependencies/workflows, not deferred enhancements.
+- Lumi remains the external authoring environment. The LMS owns secure package intake, validation, versioning, review, publishing, assignment, playback authorization, xAPI ingestion, progress and results.
+- The student-facing H5P player is integrated inside the CADAS learning workspace; Tutor/Admin authoring/import controls use the shared Mantine UX. Mantine wraps the LMS workflow and must not replace or interfere with H5P runtime assets, lifecycle, keyboard behavior, resizing or focus management.
+- Genuine Lumi exports are required to certify interoperability. Generated fixtures and mocked API tests are useful regression tests but are not certification.
+- Optional engines such as BlockNote, Adapt, eXeLearning embedding, React Flow, PixiJS, Phaser, Three.js, ECharts, Motion and React Admin remain deferred according to their individual use cases and license review.
