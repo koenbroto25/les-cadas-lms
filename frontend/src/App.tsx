@@ -55,7 +55,7 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
         <label htmlFor="password">Password</label><input id="password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan password" required maxLength={256}/>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="primary-button" disabled={busy}>{busy ? 'Memeriksa...' : 'Masuk ke LMS'}</button>
-      </form><p className="login-footnote">Akun diberikan oleh Admin LES CADAS.</p></div></section>
+      </form><p className="login-footnote">Akun diberikan oleh Admin LES CADAS. <a href="/admin">Masuk khusus Admin</a>.</p></div></section>
   </main>;
 }
 
