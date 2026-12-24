@@ -1119,3 +1119,86 @@ Parallelize only where file/API/schema ownership does not overlap. A failing CI 
 - Complete owner UAT after an accessible review environment exists, then separately approve first production Admin provisioning and deployment.
 
 No deployment, Neon production migration/write, production account provisioning, or owner UAT was performed in this marathon. Engineering CI success is not a production-readiness certificate.
+
+
+---
+
+## 13. Canonical finalization baseline — 2026-12-24 (authoritative)
+
+### 13.1 Non-negotiable topology and evidence rules
+
+This section supersedes older workflow, preview, local-database, and test-environment instructions elsewhere in this document.
+
+- The only source repository target is GitHub `koenbroto25/les-cadas-lms`, branch `main`. No additional Git branches, forks, PR branches, or alternate source-of-truth repositories.
+- The only database target is Neon project `orange-sea-38609437`, database `les_cadas_lms`, existing default Production branch `main` (`br-dawn-bird-bi6yp89z`). No additional Neon branches, cloned databases, disposable databases, local PostgreSQL, preview databases, or temporary DBs.
+- CI is permitted only as a verification mechanism for the exact GitHub `main` commit. CI results are not evidence that Neon Production behavior has been proven.
+- No test may claim Production verification based on mock data, fixtures, local/ephemeral databases, or simulated database behavior. Production write tests require separate explicit approval and an approved safe test-data plan.
+- Do not deploy to, configure, or use preview/staging/alternate hosting as a project target. Hosting/deployment is out of scope until separately approved.
+- Destructive or schema/data-changing operations on Neon Production require explicit, specific user approval before execution.
+- Report every item using exactly one of these evidence states:
+  - **Implemented** — code/documentation is present on GitHub `main`.
+  - **Verified** — behavior is proven on the named real target, with exact evidence.
+  - **Production Applied** — a migration or data change was actually applied to Neon Production `main`.
+  These states are not interchangeable.
+
+### 13.2 Verified baseline at start of this session
+
+| Item | Current evidence | Status |
+|---|---|---|
+| GitHub HEAD | `7ccaea645b4e1875756a087a4a97a3f84f019c4a` | Verified |
+| CI | CI #126, SUCCESS, exact HEAD above; [run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51495193381) | Verified by CI only |
+| Neon branch inventory | Exactly one branch: default/primary `main`, ID `br-dawn-bird-bi6yp89z` | Verified |
+| Neon migration registry | `001_initial_lms_schema`, `002_auth_sessions_rls`, `003_auth_session_lookup` | Production Applied |
+| Neon application tables | 13 public application tables | Verified read-only |
+| H5P package version table | `to_regclass('public.h5p_package_versions')` returned NULL | Production schema gap |
+| H5P business data | `h5p_packages=0`, `learning_materials=0` | Verified read-only |
+| Production writes this audit | None | No mutation |
+
+**Important correction:** earlier checklist language describing isolated/ephemeral PostgreSQL tests, local DB bootstrap, temporary restore databases, or staging/preview workflows is historical CI evidence only. It is not an approved execution target under the current canonical topology and must not be used to claim Production verification. Such test workflows must be removed, disabled, or rewritten so future CI is non-mutating with respect to any database and does not create alternate DB environments.
+
+### 13.3 Critical findings and work priorities
+
+| ID | Finding | Required action | Gate |
+|---|---|---|---|
+| P0-1 | Production has only migrations 001–003; H5P version table is absent although runtime code queries it | Inspect exact migration sources and dependency order; prepare migration review and pre/postflight SQL | Explicit user approval before Production apply |
+| P0-2 | H5P upload/versioning code depends on `h5p_package_versions` | Align runtime and schema contract; verify all query columns, constraints, indexes, RLS and grants | Migration approval + Production verification |
+| P0-3 | Package storage adapter is filesystem-based and requires `H5P_STORAGE_DIR` | Define a durable storage decision within the user's approved architecture; do not silently introduce a third service or claim ephemeral disk is durable | Owner decision |
+| P0-4 | Frontend xAPI listener has a single `submitting` boolean and can discard later answered events while a request is pending | Implement serialized event queue, retry/error behavior, stable event IDs and tests for bursts/duplicates | CI exact main SHA; Production behavior remains unverified |
+| P0-5 | Progress `best_score` currently receives raw score while xAPI carries raw and max | Store/compare a documented normalized score (or a consistent raw/max tuple) without losing raw score/max; review schema compatibility first | Code + schema contract review |
+| P1-1 | Actual Lumi Desktop export compatibility is not established by generated fixtures | Define package acceptance matrix; use genuine export artifacts supplied/approved by owner; do not call fixture-only tests Lumi certification | Evidence required |
+| P1-2 | CI history contains local/ephemeral DB and storage tests | Audit workflow files and scripts; remove or neutralize DB provisioning and shadow DB usage in future CI | CI policy compliance |
+| P1-3 | Admin/Tutor/Student route and RLS claims need a current evidence matrix | Reconcile every route, role, workspace and class boundary; label historical smoke tests accurately | Read-only Production checks + code tests |
+| P1-4 | Password lifecycle and backup/recovery have remaining non-production and operational questions | Inventory implementation and define safe, approval-gated production procedures | No Production mutation without approval |
+
+### 13.4 Parallel marathon execution plan
+
+Workstreams may proceed in parallel only where files/contracts are independent. All changes are committed directly to GitHub `main`; no branches or PRs.
+
+| Workstream | Scope | Immediate deliverables | Depends on |
+|---|---|---|---|
+| M0 — Control plane | Baseline, policy, evidence, roadmap | Exact SHA/CI/Neon inventory; status ledger; remove conflicting instructions | None |
+| M1 — H5P schema/runtime | Migration 004/005 source discovery, schema contract, query compatibility | Migration review, SQL preflight/postflight, table/column/RLS/grant matrix | M0; user approval before Production apply |
+| M2 — xAPI reliability | Queue, stable IDs, retry, idempotency, score normalization | Serialized event dispatch; unit/browser tests for rapid consecutive events and duplicate delivery | M0; schema contract coordination with M1 |
+| M3 — Package storage | H5P storage configuration, atomic writes, checksum, asset delivery | Durable storage decision and explicit configuration contract; no new external service without approval | M0; owner decision |
+| M4 — Authorization/security | Route inventory, role gates, RLS and audit coverage | Route × role × workspace matrix; code-level negative tests; read-only Production policy inspection | M0/M1 |
+| M5 — CI hygiene | Workflow and script audit | CI must run on main SHA without creating/connecting to any alternate database; tests that require DB are converted to pure unit/contract tests or safely omitted pending approval | M0 |
+| M6 — Product/UAT | Admin/Tutor/Student workflows and Lumi compatibility | Acceptance checklist, genuine Lumi package evidence when provided, manual UAT record | M1–M4 |
+| M7 — Release control | Final exact-SHA gate and evidence closeout | Same-SHA CI status, Production schema evidence, blockers and explicit owner decisions | M0–M6 |
+
+**Execution order:** M0 first; M1/M2/M4/M5/M3 can be analyzed in parallel after contracts are fixed; M6 follows integrated fixes; M7 closes only after every gate has evidence. CI failures must be fixed and rerun on the new exact `main` SHA. Never state “100% complete” while an approval gate or external dependency remains open.
+
+### 13.5 Production migration approval gate
+
+- Migration files 004/005 have not been established as Production Applied by the current registry.
+- Before asking for approval, inspect the exact committed SQL file paths and contents, all referenced columns/functions/policies, migration runner behavior, and rollback/recovery implications.
+- Provide the user a concise change summary, exact target (`orange-sea-38609437` / `les_cadas_lms` / `main`), preflight output, expected objects, risk, and postflight checks.
+- Do not apply any migration, insert fixture data, or alter Production grants/policies until the user explicitly approves that specific operation.
+- If approval is not given, continue all repository-only implementation and read-only verification; mark the Production dependency BLOCKED_APPROVAL.
+
+### 13.6 Current session decision
+
+- Wave 2 remains **IN PROGRESS**, not final-running.
+- CI #126 is green for its exact commit but does not close Production H5P schema/storage or runtime certification.
+- Production schema migrations 004/005 are **NOT Production Applied**.
+- H5P package versioning is **BLOCKED** by missing Production table until the migration review/approval gate is completed.
+- No deployment, new branch, alternate database, seed data, or Production write is authorized by this roadmap update.
