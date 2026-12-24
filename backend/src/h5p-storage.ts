@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { extname, join, relative, resolve, sep } from 'node:path';
 import type { AuthUser } from './auth';
+import type { PoolClient } from 'pg';
 import { withUserContext } from './db';
 
 export const MAX_H5P_PACKAGE_BYTES = 20 * 1024 * 1024;
@@ -16,8 +17,15 @@ export type H5PPackageMetadata = {
 };
 export type StoredH5PPackage = { storageKey: string; sha256: string; metadata: H5PPackageMetadata; created: boolean };
 export type H5PAsset = { bytes: Buffer; contentType: string };
+export type PreparedH5PPackage = {
+  storageKey: string;
+  sha256: string;
+  metadata: H5PPackageMetadata;
+  persist(client: PoolClient): Promise<StoredH5PPackage>;
+};
 export interface H5PPackageStorage {
   save(materialId: string, archive: Buffer, actor: AuthUser): Promise<StoredH5PPackage>;
+  prepare?(materialId: string, archive: Buffer, actor: AuthUser): Promise<PreparedH5PPackage>;
   readAsset(storageKey: string, relativePath: string, actor: AuthUser): Promise<H5PAsset | null>;
   remove(storageKey: string): Promise<void>;
 }
@@ -90,7 +98,7 @@ async function collectAssetFiles(root: string, directory = root): Promise<Array<
 }
 
 export class NeonH5PPackageStorage implements H5PPackageStorage {
-  async save(materialId: string, archive: Buffer, actor: AuthUser): Promise<StoredH5PPackage> {
+  async prepare(materialId: string, archive: Buffer, actor: AuthUser): Promise<PreparedH5PPackage> {
     if (!UUID.test(materialId)) throw new Error('invalid_material_id');
     if (!Buffer.isBuffer(archive) || archive.length === 0 || archive.length > MAX_H5P_PACKAGE_BYTES) {
       throw new Error('h5p_archive_size_invalid');
@@ -102,7 +110,7 @@ export class NeonH5PPackageStorage implements H5PPackageStorage {
       await writeFile(archivePath, archive, { flag: 'wx' });
       const scripts = join(__dirname, '../scripts');
       const validated = await runPython(join(scripts, 'validate_h5p_packages.py'), [archivePath]);
-      const parsed = JSON.parse(validated.trim().split('\n').at(-1) ?? '{}') as H5PPackageMetadata & { status?: string };
+      const parsed = JSON.parse(validated.trim().split('\\n').at(-1) ?? '{}') as H5PPackageMetadata & { status?: string };
       if (parsed.status !== 'valid' || typeof parsed.title !== 'string' || typeof parsed.mainLibrary !== 'string'
         || typeof parsed.mainLibraryVersion !== 'string') throw new Error('h5p_package_invalid:metadata_missing');
       await runPython(join(scripts, 'extract_h5p_package.py'), [archivePath, extractedPath]);
@@ -110,38 +118,54 @@ export class NeonH5PPackageStorage implements H5PPackageStorage {
       if (assets.length === 0) throw new Error('h5p_package_invalid:assets_missing');
       const sha256 = createHash('sha256').update(archive).digest('hex');
       const storageKey = materialId + '/' + sha256;
-      const created = await withUserContext(actor, async client => {
-        const blob = await client.query(
-          'INSERT INTO h5p_package_blobs (storage_key, material_id, package_sha256, package_archive, archive_bytes, uploaded_by) ' +
-          'VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (storage_key) DO NOTHING',
-          [storageKey, materialId, sha256, archive, archive.length, actor.id],
-        );
-        const existing = await client.query(
-          'SELECT archive_bytes FROM h5p_package_blobs WHERE storage_key=$1',
-          [storageKey],
-        );
-        if (!existing.rowCount || Number(existing.rows[0].archive_bytes) !== archive.length) {
-          throw new Error('h5p_storage_integrity_conflict');
-        }
-        for (const asset of assets) {
-          await client.query(
-            'INSERT INTO h5p_package_assets (storage_key, asset_path, content_type, asset_bytes, asset_sha256) ' +
-            'VALUES ($1,$2,$3,$4,$5) ON CONFLICT (storage_key, asset_path) DO NOTHING',
-            [storageKey, asset.path, asset.contentType, asset.bytes, asset.sha256],
-          );
-        }
-        return (blob.rowCount ?? 0) > 0;
-      });
+      const metadata: H5PPackageMetadata = {
+        title: parsed.title, mainLibrary: parsed.mainLibrary, mainLibraryVersion: parsed.mainLibraryVersion,
+        libraryCount: parsed.libraryCount, fileCount: parsed.fileCount, uncompressedBytes: parsed.uncompressedBytes,
+      };
+      let persisted = false;
       return {
-        storageKey, sha256, created,
-        metadata: {
-          title: parsed.title, mainLibrary: parsed.mainLibrary, mainLibraryVersion: parsed.mainLibraryVersion,
-          libraryCount: parsed.libraryCount, fileCount: parsed.fileCount, uncompressedBytes: parsed.uncompressedBytes,
+        storageKey, sha256, metadata,
+        persist: async client => {
+          if (persisted) throw new Error('h5p_package_already_persisted');
+          persisted = true;
+          const blob = await client.query(
+            'INSERT INTO h5p_package_blobs (storage_key, material_id, package_sha256, package_archive, archive_bytes, uploaded_by) ' +
+            'VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (storage_key) DO NOTHING',
+            [storageKey, materialId, sha256, archive, archive.length, actor.id],
+          );
+          const existing = await client.query(
+            'SELECT archive_bytes, package_sha256 FROM h5p_package_blobs WHERE storage_key=$1',
+            [storageKey],
+          );
+          if (!existing.rowCount || Number(existing.rows[0].archive_bytes) !== archive.length
+            || existing.rows[0].package_sha256 !== sha256) {
+            throw new Error('h5p_storage_integrity_conflict');
+          }
+          for (const asset of assets) {
+            await client.query(
+              'INSERT INTO h5p_package_assets (storage_key, asset_path, content_type, asset_bytes, asset_sha256) ' +
+              'VALUES ($1,$2,$3,$4,$5) ON CONFLICT (storage_key, asset_path) DO NOTHING',
+              [storageKey, asset.path, asset.contentType, asset.bytes, asset.sha256],
+            );
+            const storedAsset = await client.query(
+              'SELECT asset_sha256 FROM h5p_package_assets WHERE storage_key=$1 AND asset_path=$2',
+              [storageKey, asset.path],
+            );
+            if (!storedAsset.rowCount || storedAsset.rows[0].asset_sha256 !== asset.sha256) {
+              throw new Error('h5p_storage_integrity_conflict');
+            }
+          }
+          return { storageKey, sha256, created: (blob.rowCount ?? 0) > 0, metadata };
         },
       };
     } finally {
       await rm(stage, { recursive: true, force: true }).catch(() => undefined);
     }
+  }
+
+  async save(materialId: string, archive: Buffer, actor: AuthUser): Promise<StoredH5PPackage> {
+    const prepared = await this.prepare(materialId, archive, actor);
+    return withUserContext(actor, client => prepared.persist(client));
   }
 
   async readAsset(storageKey: string, relativePath: string, actor: AuthUser): Promise<H5PAsset | null> {
@@ -159,8 +183,8 @@ export class NeonH5PPackageStorage implements H5PPackageStorage {
     });
   }
 
-  // Neon storage rows are immutable to the runtime role. Failed metadata commits may leave
-  // an orphan blob; a retry is idempotent and reuses it. Cleanup requires a privileged job.
+  // Neon storage rows are immutable to the runtime role. Failed transactions roll back
+  // blob and asset inserts together with package metadata; no compensating delete is needed.
   async remove(_storageKey: string): Promise<void> { /* immutable by design */ }
 }
 
