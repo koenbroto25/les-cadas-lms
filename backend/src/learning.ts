@@ -106,11 +106,11 @@ router.post('/teacher/materials', requireRole('teacher'), async (request, respon
 
 router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'), async (request, response, next) => {
   let stored: Awaited<ReturnType<NonNullable<ReturnType<typeof getH5PPackageStorage>>['save']>> | null = null;
-  const storage = getH5PPackageStorage();
+  const packageStorage = getH5PPackageStorage();
   try {
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
     if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
-    if (!storage) { response.status(503).json({ error: 'h5p_storage_not_configured' }); return; }
+    if (!packageStorage) { response.status(503).json({ error: 'h5p_storage_not_configured' }); return; }
     if ((request.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase() !== 'application/octet-stream') {
       response.status(415).json({ error: 'h5p_upload_requires_octet_stream' }); return;
     }
@@ -122,7 +122,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
         'JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ct.teacher_id=$2',
         [materialId, actor(request).id],
       );
-      return result.rowCount > 0;
+      return (result.rowCount ?? 0) > 0;
     });
     if (!assigned) { response.status(404).json({ error: 'material_not_found' }); return; }
     const chunks: Buffer[] = [];
@@ -134,7 +134,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
       chunks.push(chunk);
     }
     if (total === 0) { response.status(400).json({ error: 'h5p_archive_empty' }); return; }
-    stored = await storage.save(materialId, Buffer.concat(chunks));
+    stored = await packageStorage.save(materialId, Buffer.concat(chunks));
     const saved = await withUserContext(actor(request), async client => {
       const current = await client.query(
         'SELECT lm.id FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
@@ -195,12 +195,12 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
       return { versionNumber };
     });
     if (!saved) {
-      if (stored.created) await storage.remove(stored.storageKey);
+      if (stored.created) await packageStorage.remove(stored.storageKey);
       response.status(404).json({ error: 'material_not_found' }); return;
     }
     response.status(201).json({ status: 'stored', version: saved.versionNumber, sha256: stored.sha256 });
   } catch (error) {
-    if (stored?.created) await storage.remove(stored.storageKey).catch(() => undefined);
+    if (stored?.created) await packageStorage.remove(stored.storageKey).catch(() => undefined);
     if (error instanceof Error && error.message.startsWith('h5p_package_invalid:')) { response.status(422).json({ error: 'h5p_package_invalid' }); return; }
     next(error);
   }
