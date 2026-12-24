@@ -96,7 +96,7 @@ authRouter.post('/password/change', requireAuth, async (request: Request, respon
     if (!token || token.length > 128) return response.status(401).json({ error: 'session_expired' });
     const passwordHash = await hashPassword(newPassword);
     const changed = await withUserContext(request.authUser, async client => {
-      const result = await client.query('SELECT app_auth_change_password($1, $2) AS changed', [request.authUser!.id, passwordHash]);
+      const result = await client.query('SELECT app_auth_change_password($1, $2, $3) AS changed', [request.authUser!.id, passwordHash, hashSessionToken(token)]);
       if (result.rows[0]?.changed !== true) return false;
       return true;
     });
