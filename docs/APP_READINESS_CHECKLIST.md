@@ -158,3 +158,15 @@ CI builds the frontend/backend and starts the compiled backend with `NODE_ENV=pr
 - Admin class metadata editing (name/description) uses the existing audited PATCH endpoint.
 - Admin user and class lists now accept validated pagination (page, pageSize 1–100) and bounded search; responses include total pages and aggregate counts for dashboard KPIs.
 - Search and pagination are wired into the Admin management screens. The class assignment selector currently loads the first 100 active accounts; expanding that selector to server-side role-filtered lookup remains a follow-up if the account catalogue exceeds 100 entries.
+
+
+## W4 H5P package lifecycle — implementation added, exact-SHA CI pending
+
+- Tutor can create an H5P draft and upload a raw .h5p package through the authenticated assignment-scoped API.
+- The archive is size-limited, validated for archive safety and dependency closure, extracted into a staged storage directory, and committed atomically by checksum.
+- Migration 005 adds version history with RLS; the current package pointer is updated only for the assigned Tutor/Admin. Replacement preserves previous version metadata.
+- Student package assets are served only for published content in an active class and active enrollment.
+- H5P publish is blocked until a validated package exists.
+- CI integration covers upload, version replacement, checksum, package asset delivery and non-enrolled denial. The latest CI for these new changes must pass before this checklist is checked.
+- H5P_STORAGE_DIR must be configured to a durable mounted path; Python 3 is required. No cloud object-storage provider or production volume has been selected/provisioned.
+- Retention cleanup, provider adapter for object storage, real Lumi Desktop export certification, and host-specific durable volume provisioning remain external/remaining gates.

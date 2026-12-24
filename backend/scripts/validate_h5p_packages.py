@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+import stat
 import zipfile
 from pathlib import PurePosixPath
 
@@ -40,10 +41,12 @@ def validate(path: str) -> dict:
         for entry in infos:
             name = entry.filename
             posix = PurePosixPath(name)
-            if posix.is_absolute() or ".." in posix.parts or "\\" in name or "\x00" in name:
+            if posix.is_absolute() or ".." in posix.parts or "\\" in name or "\x00" in name or (posix.parts and ":" in posix.parts[0]):
                 raise PackageValidationError("unsafe_archive_path")
             if entry.flag_bits & 0x1:
                 raise PackageValidationError("encrypted_archive_not_supported")
+            if stat.S_ISLNK(entry.external_attr >> 16):
+                raise PackageValidationError("symlink_archive_entry_not_supported")
             total += entry.file_size
             if entry.file_size and entry.file_size / max(entry.compress_size, 1) > MAX_COMPRESSION_RATIO:
                 raise PackageValidationError("compression_ratio_exceeded")
@@ -118,6 +121,7 @@ def validate(path: str) -> dict:
             "status": "valid",
             "title": manifest["title"],
             "mainLibrary": main,
+            "mainLibraryVersion": f"{libraries[main][0][0]}.{libraries[main][0][1]}",
             "libraryCount": len(libraries),
             "fileCount": len(infos),
             "uncompressedBytes": total,

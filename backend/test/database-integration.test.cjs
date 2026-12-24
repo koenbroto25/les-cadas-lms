@@ -2,6 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
+const { spawnSync } = require('node:child_process');
 const { Pool } = require('pg');
 const request = require('supertest');
 
@@ -33,6 +35,13 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
       GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO les_cadas_runtime;
     `);
 
+    const h5pStorageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'les-cadas-h5p-api-'));
+    const h5pFixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'les-cadas-h5p-fixtures-'));
+    process.env.H5P_STORAGE_DIR = h5pStorageDir;
+    const fixtureBuild = spawnSync(process.env.PYTHON_BIN || 'python3', [path.join(__dirname, '../scripts/build_h5p_test_fixtures.py'), '--output', h5pFixtureDir], { encoding: 'utf8' });
+    assert.equal(fixtureBuild.status, 0, fixtureBuild.stderr || fixtureBuild.stdout);
+    const firstH5PBytes = fs.readFileSync(path.join(h5pFixtureDir, 'sd-mathematics.h5p'));
+    const secondH5PBytes = fs.readFileSync(path.join(h5pFixtureDir, 'smp-english-reading.h5p'));
     const { app } = require('../dist/app.js');
     const { hashPassword } = require('../dist/auth.js');
     const password = 'Cadas-Integration-Password-2026!';
@@ -160,6 +169,26 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
       [classA.id, tutor.id],
     );
     const h5pMaterialId = h5pMaterialResult.rows[0].id;
+    const missingPackageMaterial = await tutorAgent.post('/api/teacher/materials').set('Origin', 'http://localhost')
+      .send({ classSubjectId: (await adminDb.query('SELECT id FROM class_subjects WHERE class_id=$1 AND subject_id=$2', [classA.id, subject.id])).rows[0].id,
+        title: 'H5P Draft Without Package', contentKind: 'h5p', contentData: {}, publicationStatus: 'draft' });
+    assert.equal(missingPackageMaterial.status, 201);
+    const publishWithoutPackage = await tutorAgent.patch('/api/teacher/materials/' + missingPackageMaterial.body.material.id).set('Origin', 'http://localhost')
+      .send({ publicationStatus: 'published' });
+    assert.equal(publishWithoutPackage.status, 409);
+    const firstUpload = await tutorAgent.put('/api/teacher/materials/' + h5pMaterialId + '/h5p-package')
+      .set('Origin', 'http://localhost').set('Content-Type', 'application/octet-stream').send(firstH5PBytes);
+    assert.equal(firstUpload.status, 201, JSON.stringify(firstUpload.body));
+    assert.equal(firstUpload.body.version, 1);
+    const secondUpload = await tutorAgent.put('/api/teacher/materials/' + h5pMaterialId + '/h5p-package')
+      .set('Origin', 'http://localhost').set('Content-Type', 'application/octet-stream').send(secondH5PBytes);
+    assert.equal(secondUpload.status, 201, JSON.stringify(secondUpload.body));
+    assert.equal(secondUpload.body.version, 2);
+    const storedVersions = await adminDb.query('SELECT version_number, package_sha256 FROM h5p_package_versions WHERE material_id=$1 ORDER BY version_number', [h5pMaterialId]);
+    assert.equal(storedVersions.rows.length, 2);
+    assert.notEqual(storedVersions.rows[0].package_sha256, storedVersions.rows[1].package_sha256);
+    const packageCurrent = await adminDb.query('SELECT package_sha256, storage_key FROM h5p_packages WHERE material_id=$1', [h5pMaterialId]);
+    assert.equal(packageCurrent.rows[0].package_sha256, secondUpload.body.sha256);
 
     const studentAgent = request.agent(app);
     const studentLogin = await studentAgent.post('/api/auth/login').set('Origin', 'http://localhost').send({ email: student.email, password });
@@ -171,6 +200,12 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
     assert.equal(materials.status, 200);
     assert.ok(materials.body.materials.some(row => row.title === 'Materi teks CI'));
     assert.ok(materials.body.materials.some(row => row.id === h5pMaterialId));
+    const packageManifest = await studentAgent.get(`/api/student/materials/${h5pMaterialId}/h5p-content/h5p.json`);
+    assert.equal(packageManifest.status, 200);
+    assert.equal(packageManifest.body.title, 'SMP English — Reading Comprehension');
+    const packageLibrary = await studentAgent.get(`/api/student/materials/${h5pMaterialId}/h5p-content/libraries/H5P.LesCadasQuiz-1.0/js/quiz.js`);
+    assert.equal(packageLibrary.status, 200);
+    assert.match(packageLibrary.text, /function LesCadasQuiz/);
     const openH5P = await studentAgent.post(`/api/student/materials/${h5pMaterialId}/open`).set('Origin', 'http://localhost');
     assert.equal(openH5P.status, 200, JSON.stringify(openH5P.body));
     assert.equal(openH5P.body.status, 'opened');
@@ -257,6 +292,8 @@ test('PostgreSQL integration: roles, enrollment, H5P xAPI persistence and idempo
     const outsiderAgent = request.agent(app);
     const outsiderLogin = await outsiderAgent.post('/api/auth/login').set('Origin', 'http://localhost').send({ email: outsider.email, password });
     assert.equal(outsiderLogin.status, 200);
+    const outsiderPackage = await outsiderAgent.get(`/api/student/materials/${h5pMaterialId}/h5p-content/h5p.json`);
+    assert.equal(outsiderPackage.status, 404);
     const outsiderOpen = await outsiderAgent.post(`/api/student/materials/${h5pMaterialId}/open`).set('Origin', 'http://localhost');
     assert.equal(outsiderOpen.status, 404);
     const outsiderResult = await outsiderAgent.post(`/api/student/materials/${h5pMaterialId}/xapi`).set('Origin', 'http://localhost').send({ statement: { ...statement, id: 'c3c11c1d-1b42-4c2f-9c31-83e6f1a5a401' } });

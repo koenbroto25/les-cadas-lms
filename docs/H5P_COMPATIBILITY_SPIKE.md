@@ -115,3 +115,16 @@ Selected runtime: h5p-standalone 3.8.2 (pinned in frontend/package.json). A Reac
 
 - CI #85 on exact SHA `bec2e4b0cfc8fd82cb15faf1d800f3f19fda3484` completed SUCCESS. Browser suite 14/14 PASS; backend suite 19/19 PASS; typecheck, H5P fixture validation, and production build PASS.
 - This run confirms the self-authored fixture browser proof remains green after responsive CSS/test changes. It does not establish Lumi Desktop export compatibility or private durable upload/storage.
+
+
+## H5P package lifecycle implementation — 24 December 2026
+
+- Tutor upload is available for .h5p material drafts through an authenticated, class-assignment-scoped binary endpoint. Uploads are capped at 20 MiB and validated with the repository archive validator before extraction.
+- Validation rejects traversal/absolute paths, duplicate paths, encrypted archives, symbolic links, excessive file counts, excessive expansion/compression ratios, missing manifest/content, invalid library metadata, and unresolved declared library dependencies.
+- Packages are extracted into a configured storage root using a staged directory and atomic rename. The storage contract is provider-neutral; the included filesystem adapter requires H5P_STORAGE_DIR to point to a durable mounted volume in any persistent environment. No ephemeral serverless disk is suitable.
+- Migration 005 adds version history with RLS and scoped teacher/admin writes. Current package metadata is stored in h5p_packages; previous package versions remain retained.
+- Student playback serves extracted package assets only after checking published material, active class and active enrollment. Arbitrary third-party libraries remain subject to package validation and actual runtime compatibility.
+- A material of kind h5p cannot be published until a validated package is attached.
+- CI integration tests package upload, checksum, version replacement, current-version metadata, authorized asset playback, and denial to a non-enrolled Student.
+- Python 3 is required by the current validator/extractor. Configure PYTHON_BIN where the executable is not python3.
+- Retention/garbage-collection policy, cloud object-storage adapter, persistent-volume provisioning, and actual Lumi Desktop export certification remain separate gates. Do not claim those are complete.

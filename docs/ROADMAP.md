@@ -1066,3 +1066,13 @@ Parallelize only where file/API/schema ownership does not overlap. A failing CI 
 - Admin class name/description editing is exposed in the UI and continues to use the audited metadata PATCH handler.
 - Integration tests cover page boundaries, search totals, invalid page values, class metadata updates, and active-role summary counts.
 - Current class assignment dropdown loads up to 100 active accounts; server-side role-filtered account search is still needed if the account catalogue grows beyond that.
+
+
+## W4 H5P package lifecycle — 2026-12-24
+
+- Added provider-neutral H5P storage interface with a filesystem adapter configured only through H5P_STORAGE_DIR; storage is staged and atomically committed under a material/checksum key.
+- Added bounded archive validation, symlink/path traversal rejection, safe extraction, package checksum, manifest/library metadata, and version history.
+- Migration 005 adds RLS-protected package version records and scoped update/insert policies. Teacher upload is class-assignment scoped; Student asset delivery is limited to published materials and active enrollment.
+- Publishing H5P content without a validated package is rejected. Previous package versions are retained after replacement.
+- Automated integration covers upload, replacement/versioning, checksum, authorized asset fetch and cross-student denial.
+- External/remaining: durable storage volume configuration for the chosen host, object-storage adapter/provider selection, retention cleanup, Python runtime provisioning, and real Lumi export certification.

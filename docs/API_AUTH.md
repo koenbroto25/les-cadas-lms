@@ -99,3 +99,11 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 - POST /api/auth/password/change — requires a valid session and current password; accepts currentPassword and newPassword (12–256 characters).
 - The backend verifies the current password, hashes the new password, invokes migration 004's identity-bound SECURITY DEFINER function, writes an audit event, and revokes all other sessions while retaining the current session.
 - Password recovery by email/token is not implemented because no verified delivery provider or recovery-channel policy is configured. Admin-assisted reset remains available and revokes all sessions.
+
+
+## H5P package endpoints
+
+- PUT /api/teacher/materials/:materialId/h5p-package — authenticated assigned Tutor only; accepts application/octet-stream, max 20 MiB. Requires H5P_STORAGE_DIR and Python 3. Validates archive, computes SHA-256, extracts package, records current metadata plus version history and audit event. Returns version and checksum.
+- GET /api/student/materials/:materialId/h5p-content/* — authenticated Student only; serves one extracted package asset only when the material is published, its class is active, and the Student has an active enrollment.
+- POST/PATCH material creation accepts contentKind=h5p, but publishing is rejected until a validated package has been uploaded.
+- Package assets are not placed in the public frontend static directory. Storage keys are opaque material/checksum paths and are never accepted from browser input.

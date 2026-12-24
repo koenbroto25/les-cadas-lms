@@ -34,6 +34,7 @@ async function main() {
       ['002_auth_sessions_rls.sql', '002_auth_sessions_rls'],
       ['003_auth_session_lookup.sql', '003_auth_session_lookup'],
       ['004_self_service_password_change.sql', '004_self_service_password_change'],
+      ['005_h5p_package_versions.sql', '005_h5p_package_versions'],
     ];
     for (const [filename, version] of migrations) {
       if (version !== '001_initial_lms_schema') {

@@ -106,3 +106,8 @@ This runbook documents the recovery procedure; it does not authorize production 
 - Do not edit or delete an already-applied migration. Add a new forward corrective migration with an explicit precondition, transactional behavior where supported, and a reviewed rollback/recovery note.
 - Test the migration from an empty local database and a seeded local database. Capture schema diff and integration results.
 - Never run migrations against Neon production as part of this engineering marathon. No automatic temporary Neon branches are permitted.
+
+
+## H5P package storage configuration
+
+The Tutor H5P upload flow requires Python 3 and a persistent writable storage mount. Set H5P_STORAGE_DIR to the mounted durable directory and, where needed, set PYTHON_BIN to the Python executable. The application refuses H5P upload/playback when storage is not configured. Do not point this setting at an ephemeral serverless filesystem. The repository's filesystem adapter implements the provider-neutral storage interface; a cloud object-storage adapter and host-specific volume provisioning require a separate approved provider decision.

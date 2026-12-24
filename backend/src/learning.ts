@@ -1,6 +1,9 @@
 import { Router, type Request, type Response, type NextFunction, type RequestHandler } from 'express';
 import { requireAuth, type AuthUser } from './auth';
 import { withSystemUserContext, withUserContext } from './db';
+import { readFile, stat } from 'node:fs/promises';
+import { extname } from 'node:path';
+import { getH5PPackageStorage, MAX_H5P_PACKAGE_BYTES } from './h5p-storage';
 
 const router = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -78,7 +81,7 @@ router.post('/teacher/materials', requireRole('teacher'), async (request, respon
     const { classSubjectId, title, description, contentKind, contentData, publicationStatus } = request.body ?? {};
     if (typeof classSubjectId !== 'string' || !UUID.test(classSubjectId)) { response.status(400).json({ error: 'invalid_class_subject_id' }); return; }
     if (typeof title !== 'string' || title.trim().length < 2 || title.trim().length > 180) { response.status(400).json({ error: 'invalid_title' }); return; }
-    if (!['text', 'link', 'video', 'file'].includes(contentKind)) { response.status(400).json({ error: 'unsupported_content_kind' }); return; }
+    if (!['text', 'link', 'video', 'file', 'h5p'].includes(contentKind)) { response.status(400).json({ error: 'unsupported_content_kind' }); return; }
     if (description !== undefined && description !== null && (typeof description !== 'string' || description.length > 2000)) { response.status(400).json({ error: 'invalid_description' }); return; }
     if (contentData !== undefined && (contentData === null || typeof contentData !== 'object' || Array.isArray(contentData))) { response.status(400).json({ error: 'invalid_content_data' }); return; }
     if (publicationStatus !== undefined && !['draft', 'published'].includes(publicationStatus)) { response.status(400).json({ error: 'invalid_publication_status' }); return; }
@@ -100,6 +103,139 @@ router.post('/teacher/materials', requireRole('teacher'), async (request, respon
   } catch (error) { errorHandler(error, response, next); }
 });
 
+
+router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'), async (request, response, next) => {
+  let stored: Awaited<ReturnType<NonNullable<ReturnType<typeof getH5PPackageStorage>>['save']>> | null = null;
+  const storage = getH5PPackageStorage();
+  try {
+    const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
+    if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
+    if (!storage) { response.status(503).json({ error: 'h5p_storage_not_configured' }); return; }
+    if ((request.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase() !== 'application/octet-stream') {
+      response.status(415).json({ error: 'h5p_upload_requires_octet_stream' }); return;
+    }
+    const length = Number(request.headers['content-length'] ?? 0);
+    if (length > MAX_H5P_PACKAGE_BYTES) { response.status(413).json({ error: 'h5p_archive_too_large' }); return; }
+    const assigned = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        'SELECT lm.id FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
+        'JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ct.teacher_id=$2',
+        [materialId, actor(request).id],
+      );
+      return result.rowCount > 0;
+    });
+    if (!assigned) { response.status(404).json({ error: 'material_not_found' }); return; }
+    const chunks: Buffer[] = [];
+    let total = 0;
+    for await (const part of request) {
+      const chunk = Buffer.isBuffer(part) ? part : Buffer.from(part);
+      total += chunk.length;
+      if (total > MAX_H5P_PACKAGE_BYTES) { request.resume(); response.status(413).json({ error: 'h5p_archive_too_large' }); return; }
+      chunks.push(chunk);
+    }
+    if (total === 0) { response.status(400).json({ error: 'h5p_archive_empty' }); return; }
+    stored = await storage.save(materialId, Buffer.concat(chunks));
+    const saved = await withUserContext(actor(request), async client => {
+      const current = await client.query(
+        'SELECT lm.id FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
+        'JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ct.teacher_id=$2 FOR UPDATE OF lm',
+        [materialId, actor(request).id],
+      );
+      if (!current.rowCount) return null;
+      const prior = await client.query(
+        'SELECT version_number FROM h5p_package_versions WHERE material_id=$1 AND package_sha256=$2',
+        [materialId, stored!.sha256],
+      );
+      let versionNumber: number;
+      if (prior.rowCount) {
+        versionNumber = prior.rows[0].version_number;
+      } else {
+        const next = await client.query(
+          'SELECT COALESCE(max(version_number), 0)::int + 1 AS version_number FROM h5p_package_versions WHERE material_id=$1',
+          [materialId],
+        );
+        versionNumber = next.rows[0].version_number;
+        const metadata = {
+          mainLibrary: stored!.metadata.mainLibrary,
+          libraryCount: stored!.metadata.libraryCount,
+          fileCount: stored!.metadata.fileCount,
+          uncompressedBytes: stored!.metadata.uncompressedBytes,
+        };
+        await client.query(
+          'INSERT INTO h5p_package_versions (material_id, version_number, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by) ' +
+          'VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9)',
+          [materialId, versionNumber, stored!.metadata.title, stored!.metadata.mainLibraryVersion, stored!.metadata.mainLibrary,
+            stored!.storageKey, stored!.sha256, JSON.stringify(metadata), actor(request).id],
+        );
+      }
+      const metadata = {
+        mainLibrary: stored!.metadata.mainLibrary,
+        libraryCount: stored!.metadata.libraryCount,
+        fileCount: stored!.metadata.fileCount,
+        uncompressedBytes: stored!.metadata.uncompressedBytes,
+      };
+      await client.query(
+        'INSERT INTO h5p_packages (material_id, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by) ' +
+        'VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8) ' +
+        'ON CONFLICT (material_id) DO UPDATE SET package_name=EXCLUDED.package_name, package_version=EXCLUDED.package_version, ' +
+        'content_type=EXCLUDED.content_type, storage_key=EXCLUDED.storage_key, package_sha256=EXCLUDED.package_sha256, ' +
+        'library_metadata=EXCLUDED.library_metadata, uploaded_by=EXCLUDED.uploaded_by',
+        [materialId, stored!.metadata.title, stored!.metadata.mainLibraryVersion, stored!.metadata.mainLibrary,
+          stored!.storageKey, stored!.sha256, JSON.stringify(metadata), actor(request).id],
+      );
+      await client.query(
+        "UPDATE learning_materials SET content_kind='h5p', content_data=$2::jsonb, updated_at=now() WHERE id=$1",
+        [materialId, JSON.stringify({ packageAvailable: true, packageVersion: versionNumber, packageSha256: stored!.sha256 })],
+      );
+      await client.query(
+        'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1,$2,$3,$4,$5)',
+        [actor(request).id, 'h5p.package_uploaded', 'learning_material', materialId,
+          JSON.stringify({ versionNumber, packageSha256: stored!.sha256, packageBytes: total })],
+      );
+      return { versionNumber };
+    });
+    if (!saved) {
+      if (stored.created) await storage.remove(stored.storageKey);
+      response.status(404).json({ error: 'material_not_found' }); return;
+    }
+    response.status(201).json({ status: 'stored', version: saved.versionNumber, sha256: stored.sha256 });
+  } catch (error) {
+    if (stored?.created) await storage.remove(stored.storageKey).catch(() => undefined);
+    if (error instanceof Error && error.message.startsWith('h5p_package_invalid:')) { response.status(422).json({ error: 'h5p_package_invalid' }); return; }
+    next(error);
+  }
+});
+
+router.get('/student/materials/:materialId/h5p-content/*', requireRole('student'), async (request, response, next) => {
+  try {
+    const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
+    const wildcard = request.params[0] ?? '';
+    const relativePath = Array.isArray(wildcard) ? wildcard[0] : wildcard;
+    if (!UUID.test(materialId) || !relativePath) { response.status(400).json({ error: 'invalid_h5p_asset_path' }); return; }
+    const storage = getH5PPackageStorage();
+    if (!storage) { response.status(503).json({ error: 'h5p_storage_not_configured' }); return; }
+    const packageRow = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        "SELECT hp.storage_key FROM h5p_packages hp JOIN learning_materials lm ON lm.id=hp.material_id " +
+        "JOIN class_subjects cs ON cs.id=lm.class_subject_id JOIN classes c ON c.id=cs.class_id " +
+        "JOIN class_enrollments ce ON ce.class_id=c.id " +
+        "WHERE lm.id=$1 AND lm.content_kind='h5p' AND lm.publication_status='published' " +
+        "AND c.is_active=true AND ce.student_id=$2 AND ce.status='active'",
+        [materialId, actor(request).id],
+      );
+      return result.rows[0] ?? null;
+    });
+    if (!packageRow) { response.status(404).json({ error: 'published_enrolled_h5p_package_not_found' }); return; }
+    let filePath: string;
+    try { filePath = storage.resolveFile(packageRow.storage_key, relativePath); }
+    catch { response.status(400).json({ error: 'invalid_h5p_asset_path' }); return; }
+    const info = await stat(filePath).catch(() => null);
+    if (!info?.isFile()) { response.status(404).json({ error: 'h5p_asset_not_found' }); return; }
+    const content = await readFile(filePath);
+    response.type(extname(filePath)).send(content);
+  } catch (error) { next(error); }
+});
+
 router.patch('/teacher/materials/:materialId', requireRole('teacher'), async (request, response, next) => {
   try {
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
@@ -111,6 +247,19 @@ router.patch('/teacher/materials/:materialId', requireRole('teacher'), async (re
     if (contentData !== undefined && (contentData === null || typeof contentData !== 'object' || Array.isArray(contentData))) { response.status(400).json({ error: 'invalid_content_data' }); return; }
     if (publicationStatus !== undefined && !['draft', 'published', 'archived'].includes(publicationStatus)) { response.status(400).json({ error: 'invalid_publication_status' }); return; }
     if (![title, description, contentData, publicationStatus, sortOrder].some(value => value !== undefined)) { response.status(400).json({ error: 'no_changes' }); return; }
+    if (publicationStatus === 'published') {
+      const packageCheck = await withUserContext(actor(request), async client => {
+        const result = await client.query(
+          'SELECT lm.content_kind, EXISTS(SELECT 1 FROM h5p_packages hp WHERE hp.material_id=lm.id) AS has_package ' +
+          'FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
+          'JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ct.teacher_id=$2',
+          [materialId, actor(request).id],
+        );
+        return result.rows[0] ?? null;
+      });
+      if (!packageCheck) { response.status(404).json({ error: 'material_not_found' }); return; }
+      if (packageCheck.content_kind === 'h5p' && !packageCheck.has_package) { response.status(409).json({ error: 'h5p_package_required_before_publish' }); return; }
+    }
     const updated = await withUserContext(actor(request), async client => {
       const result = await client.query(
         `UPDATE learning_materials lm SET

@@ -5,8 +5,8 @@ type Dispatcher = { on: (name: string, callback: (event: unknown) => void) => vo
 type H5PWindow = Window & { H5P?: { externalDispatcher?: Dispatcher } };
 const FIXTURES = new Set(['sd-mathematics', 'smp-english']);
 
-export default function H5PActivityPlayer({ materialId, fixtureKey, onRecorded }: {
-  materialId: string; fixtureKey: string; onRecorded: () => void;
+export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvailable = false, onRecorded }: {
+  materialId: string; fixtureKey: string; packageAvailable?: boolean; onRecorded: () => void;
 }) {
   const target = useRef<HTMLDivElement>(null);
   const initialization = useRef<{ key: string; promise: Promise<unknown> } | null>(null);
@@ -17,12 +17,12 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, onRecorded }
     let dispatcher: Dispatcher | undefined;
     let listener: ((event: unknown) => void) | undefined;
     let submitting = false;
-    if (!FIXTURES.has(fixtureKey) || !target.current) {
+    if ((!packageAvailable && !FIXTURES.has(fixtureKey)) || !target.current) {
       setError('Paket aktivitas belum tersedia atau belum disetujui.'); setStatus('');
       return;
     }
-    const fixturePath = '/h5p-fixtures/' + fixtureKey;
-    const initKey = materialId + ':' + fixtureKey;
+    const fixturePath = packageAvailable ? '/api/student/materials/' + encodeURIComponent(materialId) + '/h5p-content' : '/h5p-fixtures/' + fixtureKey;
+    const initKey = materialId + ':' + fixtureKey + ':' + String(packageAvailable);
     const submitEvent = async (statement: unknown) => {
       if (submitting || disposed) return;
       submitting = true;
@@ -84,7 +84,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, onRecorded }
       disposed = true;
       if (dispatcher && listener) dispatcher.off?.('xAPI', listener);
     };
-  }, [materialId, fixtureKey, onRecorded]);
+  }, [materialId, fixtureKey, packageAvailable, onRecorded]);
   return <article className="h5p-activity">
     <div className="h5p-player-status" aria-live="polite">{status}</div>
     {error && <p className="management-alert error" role="alert">{error}</p>}

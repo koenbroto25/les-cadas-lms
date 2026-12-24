@@ -65,3 +65,15 @@ test('self-service password migration is identity-bound, audited and not executa
   assert.match(sql, /GRANT EXECUTE ON FUNCTION app_auth_change_password\(uuid, text\) TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
+
+
+test('H5P package version migration creates RLS-protected version history and update policy', () => {
+  const sql = fs.readFileSync(path.join(base, '005_h5p_package_versions.sql'), 'utf8');
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS h5p_package_versions/i);
+  assert.match(sql, /ALTER TABLE h5p_package_versions ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql, /CREATE POLICY h5p_package_versions_select/i);
+  assert.match(sql, /CREATE POLICY h5p_package_versions_insert/i);
+  assert.match(sql, /CREATE POLICY h5p_packages_teacher_admin_update/i);
+  assert.match(sql, /REVOKE ALL ON TABLE h5p_package_versions FROM PUBLIC/i);
+  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+});

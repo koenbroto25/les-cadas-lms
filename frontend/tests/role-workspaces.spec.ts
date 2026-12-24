@@ -110,8 +110,8 @@ test('Admin workspace exposes user, class and subject management screens', async
   await enrollmentStatus.selectOption('suspended');
   await expect(enrollmentStatus).toHaveValue('suspended');
   await page.getByRole('button', { name: 'Edit metadata' }).click();
-  await page.getByLabel('Nama kelas').fill('Kelas CI Diperbarui');
-  await page.getByLabel('Keterangan').fill('Metadata diperbarui');
+  await page.locator('.class-admin-card').getByLabel('Nama kelas').fill('Kelas CI Diperbarui');
+  await page.locator('.class-admin-card').getByLabel('Keterangan').fill('Metadata diperbarui');
   await page.getByRole('button', { name: 'Simpan perubahan' }).click();
   await expect(page.getByText('Kelas CI Diperbarui', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Mata pelajaran' }).click();
@@ -155,7 +155,7 @@ test('Student workspace exposes enrolled classes, published materials and own pr
   await expect(page.getByText('Kelas CI', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Materi belajar' }).click();
   await expect(page.getByText('Materi untuk siswa')).toBeVisible();
-  await page.getByRole('button', { name: 'Mulai / lanjutkan' }).click();
+  await page.getByRole('button', { name: 'Lihat kembali' }).click();
   await expect(page.getByRole('button', { name: 'Sedang dipelajari' })).toBeVisible();
   await page.getByRole('button', { name: 'Progres' }).click();
   await expect(page.getByText('completed · 1 percobaan · nilai terbaik 1')).toBeVisible();

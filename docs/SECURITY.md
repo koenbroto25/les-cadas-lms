@@ -71,3 +71,12 @@ Global middleware currently applies Helmet, a 1 MB JSON body limit, same-origin 
 - Complete audit-event coverage for every state-changing endpoint and verify that failed mutations do not leave partial audit records.
 - Add structured logging and explicit production redaction tests; do not emit raw database error details.
 - No production migration, production write, or credential provisioning is authorized by this audit.
+
+
+## H5P package access
+
+- Tutor upload requires authentication, Tutor role, and assignment to the material's class.
+- The server validates and extracts package archives before recording metadata; archive assets are stored outside the public frontend directory.
+- Student package asset reads require an active enrollment in an active class and a published H5P material. Non-enrolled access returns 404.
+- Version metadata is RLS-protected; current package pointer updates are restricted to Admin or the assigned Tutor.
+- H5P upload requires H5P_STORAGE_DIR on a durable mount and Python 3. No production volume or object-storage provider is provisioned by this code change.
