@@ -6,14 +6,14 @@ LMS Basic untuk kegiatan belajar LES CADAS, Balikpapan.
 
 **[Master Roadmap F0–F9](docs/ROADMAP.md)** — sumber kebenaran fase, checklist, workstream paralel, acceptance gates, evidence, dan kriteria MVP final. Baca Bagian 0.0 sebelum setiap sesi: hanya GitHub `main` dan NeonDB production `main`; branch baru dilarang.
 
-**[Vercel Preview & Neon Readiness Addendum](docs/ROADMAP_VERCEL_PREVIEW_ADDENDUM.md)** — konfigurasi Vercel staging preview, bukti CI #124, dan audit read-only Neon production.
+**[Open-Source Development & Brand Guide](docs/OPEN_SOURCE_DEVELOPMENT_GUIDE.md)** — keputusan Mantine UI, kandidat open-source yang ditunda, dan identitas visual CADAS.
 
 ## Stack
 
-- Frontend: React + TypeScript + Vite (`frontend/`)
+- Frontend: React 19 + TypeScript + Vite + Mantine v8 (`frontend/`)
 - Backend: Node.js + Express + TypeScript (`backend/`)
 - DB: NeonDB PostgreSQL (`les_cadas_lms`)
-- H5P: Lumi authoring + runtime setelah compatibility validation
+- H5P: H5P Standalone Player 3.8.2; genuine Lumi export compatibility remains unverified
 - CI: GitHub Actions pada push ke `main`
 
 ## Menjalankan lokal
@@ -58,55 +58,16 @@ Perintah `npm run dev` menjalankan frontend Vite dan backend API secara bersamaa
 
 See [Application Engineering Readiness](docs/APP_READINESS_CHECKLIST.md) for the current code-first closeout plan. Manual review is deferred until the app is runnable in an owner-accessible review environment. No deployment or production database mutation is implied by a green CI run.
 
-## Reproducible local PostgreSQL setup
+## Database and test safety
 
-Create an empty local database named `les_cadas_lms_dev`, then apply the repository migrations with the guarded bootstrap command:
+The project has one approved database target: Neon Production `les_cadas_lms`, default branch `main`. Do not create or use local, ephemeral, temporary, preview, staging, or alternate databases for this project. Do not run database-backed tests or seed fixtures against Production. Current GitHub Actions checks are DB-free static, unit/contract, fixture, and mocked-browser checks; they do not certify live Production behavior.
 
-```bash
-DEV_DATABASE_ADMIN_URL="postgres://postgres:LOCAL_ADMIN_PASSWORD@localhost:5432/les_cadas_lms_dev" DEV_RUNTIME_PASSWORD="a-unique-local-runtime-password" npm run db:bootstrap:local --workspace @les-cadas/backend
-```
+Production schema/data/grant changes, account provisioning, secrets configuration, and deployment require separate explicit approval. Historical local/ephemeral test instructions in older documentation are superseded by this rule and must not be followed.
 
-The bootstrap creates/updates only the local `les_cadas_runtime` role, applies migrations 001–003 once, and grants the runtime role the schema/table privileges required by the RLS policies. It rejects remote hosts and database names without a `_dev` or `_test` suffix.
+## CADAS brand asset
 
-Seed synthetic data using the local admin connection:
+Use only the committed original logo: [CADAS Cara Cerdas Logo-1.png](CADAS%20Cara%20Cerdas%20Logo-1.png). The frontend references the same Git blob through `frontend/public/brand/CADAS Cara Cerdas Logo-1.png` so Vite can serve it. Do not substitute images from web search or third-party brands.
 
-```bash
-DEV_DATABASE_ADMIN_URL="postgres://postgres:LOCAL_ADMIN_PASSWORD@localhost:5432/les_cadas_lms_dev" DEMO_PASSWORD="a-unique-demo-password" npm run seed:demo --workspace @les-cadas/backend
-```
+## Current verification boundary
 
-Set runtime-role URL in the terminal environment (not the admin URL), then start both applications from the repository root:
-
-```bash
-export DATABASE_URL="postgres://les_cadas_runtime:LOCAL_RUNTIME_PASSWORD@localhost:5432/les_cadas_lms_dev"
-npm run dev
-```
-
-On Windows PowerShell, use `$env:DATABASE_URL="postgres://les_cadas_runtime:LOCAL_RUNTIME_PASSWORD@localhost:5432/les_cadas_lms_dev"` before `npm run dev`. Keep all values local; do not use Neon credentials for these commands.
-
-## Operational recovery runbook (local/approved environment only)
-
-This runbook documents the recovery procedure; it does not authorize production access or operations.
-
-### Backup
-
-- Confirm the target environment and obtain explicit approval before any production backup.
-- For local/test PostgreSQL only, use `pg_dump --format=custom --no-owner --no-acl --file=les-cadas-lms.backup "$DATABASE_URL"`.
-- Store backup artifacts outside Git and restrict access; never place student data, credentials, or connection strings in the repository.
-- Record database version, migration registry state, timestamp, backup checksum, and exact application commit associated with the backup.
-
-### Restore verification
-
-- Restore only into a newly created isolated local/test database, never over production: `createdb les_cadas_restore_test` followed by `pg_restore --no-owner --no-acl --dbname="$RESTORE_DATABASE_URL" les-cadas-lms.backup`.
-- Verify migration registry, expected schema objects, row counts for synthetic fixtures, and role/RLS behavior using synthetic accounts.
-- Run the complete CI test suite against the restored isolated database. Record restore duration and test result.
-- Production restore, PITR, credential rotation, and recovery-point decisions require a separately approved operator runbook and provider-specific backup policy.
-
-### Migration recovery
-
-- Do not edit or delete an already-applied migration. Add a new forward corrective migration with an explicit precondition, transactional behavior where supported, and a reviewed rollback/recovery note.
-- Test the migration from an empty local database and a seeded local database. Capture schema diff and integration results.
-- Never run migrations against Neon production as part of this engineering marathon. No automatic temporary Neon branches are permitted.
-
-## H5P package storage configuration
-
-The Tutor H5P upload flow requires Python 3 and a persistent writable storage mount. Set H5P_STORAGE_DIR to the mounted durable directory and, where needed, set PYTHON_BIN to the Python executable. The application refuses H5P upload/playback when storage is not configured. Do not point this setting at an ephemeral serverless filesystem. The repository's filesystem adapter implements the provider-neutral storage interface; a cloud object-storage adapter and host-specific volume provisioning require a separate approved provider decision.
+See [Master Roadmap](docs/ROADMAP.md) and [Application Engineering Readiness](docs/APP_READINESS_CHECKLIST.md) for exact-SHA CI status, implementation evidence, and external acceptance gates. A successful CI run is not evidence of live Neon connectivity, real account role acceptance, genuine Lumi interoperability, or production deployment.

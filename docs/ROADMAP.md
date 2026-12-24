@@ -2,8 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.30
-- Update dokumentasi: 2026-12-25. Sebelum perubahan dokumentasi ini, GitHub `main` HEAD `9f9925c3bbb554c06661d945bc2c9fc1253e4c20`; CI #247 SUCCESS pada exact SHA tersebut. Neon Production `main` mencatat migration 001–008 (lihat Section 13.21). Wave 2 tetap IN PROGRESS: first Admin bootstrap, konfigurasi email recovery, live role acceptance, runtime health/readiness recheck, dan genuine Lumi export interoperability masih memerlukan bukti eksternal/operator. Dokumen acuan pengembangan: [OPEN_SOURCE_DEVELOPMENT_GUIDE.md](OPEN_SOURCE_DEVELOPMENT_GUIDE.md). Mantine UI disetujui untuk adopsi segera; engine/editor open-source lainnya ditunda sampai fitur dasar matang dan terbukti.
+- Versi: 1.31
+- Update dokumentasi: 2026-12-25. Implementasi awal Mantine v8 dan identitas visual CADAS masuk ke `main` pada code SHA `fd4480f3a318c985d84e638be8d17ee8902f5216`. CI #255 gagal pada parent SHA karena import password input yang sudah tidak digunakan; perbaikan ada pada SHA di atas dan CI #256 sedang diverifikasi. Jangan menyatakan Mantine acceptance DONE sebelum exact-SHA CI dan UI/browser assertions lulus. Logo resmi repository `CADAS Cara Cerdas Logo-1.png` juga disalin tanpa perubahan ke `frontend/public/brand/` agar disajikan Vite melalui public asset path. Tidak ada perubahan Neon Production atau deployment.
 
 ## 0. Aturan pengelolaan
 
@@ -1540,3 +1540,44 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 - The deployed Production aliases and API health/readiness could not be independently fetched from this execution environment; Vercel deployment READY alone is not runtime acceptance.
 - Existing Admin/Tutor/Student live role acceptance and genuine Lumi Desktop export compatibility remain open. CI fixture/mocked-API results are not substitutes.
 - Wave 2 is **not fully closed** until those external gates have evidence.
+
+
+### 13.22 One-session implementation marathon — 2026-12-25
+
+**Starting baseline**
+- Repository: `koenbroto25/les-cadas-lms`; only branch `main`.
+- Starting exact HEAD: `b10af63ee00031738de2d53deee79fd3d6951274`.
+- Starting CI #254: SUCCESS on the starting documentation SHA.
+- Official logo asset: root `CADAS Cara Cerdas Logo-1.png`, blob SHA `2bc0579406441c092af4fd67b79f273d22935716`.
+
+**Implemented on main**
+- Commit `9d467889ec179211a17fc5732702cdef9c799846`: add Mantine v8 dependencies, `MantineProvider`, centralized CADAS theme, Mantine login controls, and shared `BrandLogo` component.
+- Reuse the exact existing logo blob at `frontend/public/brand/CADAS Cara Cerdas Logo-1.png`; no external image search or replacement artwork.
+- Main login, Admin portal, authenticated sidebar, and loading screen now reference the shared original logo component.
+- Main palette tokens are introduced around CADAS navy and yellow accents.
+- Commit `fd4480f3a318c985d84e638be8d17ee8902f5216`: remove an obsolete unused import detected by CI typecheck.
+
+**CI evidence**
+- CI #255, run `51684768092`, on SHA `9d467889ec179211a17fc5732702cdef9c799846`: FAILED at TypeScript typecheck because `PasswordInput` import became unused after login migrated to Mantine. This is a real intermediate failure and is not counted as passing.
+- CI #256, run `51684795451`, on SHA `fd4480f3a318c985d84e638be8d17ee8902f5216`: verification pending at the time of this entry. Do not mark this implementation verified until all steps finish successfully.
+- CI currently performs H5P fixture/archive checks, dependency install, browser setup, TypeScript checks, DB-free backend contracts, frontend tests, mocked-API H5P browser tests, and production build. It does not prove live Neon behavior or role UAT.
+
+**Acceptance status**
+- Mantine provider/theme and initial login migration: IMPLEMENTED; exact-SHA verification pending.
+- Official logo source: VERIFIED in GitHub; frontend asset reference implemented; visual browser rendering still requires browser evidence.
+- Admin/Tutor/Student core workflow: pre-existing roadmap baseline; this batch did not rewrite those workflows.
+- H5P/xAPI: pre-existing code and fixture/mock CI coverage; no new Production storage or live xAPI verification.
+- Authorization/security: no new authorization code changes in this batch.
+- Neon Production: no reads/writes/migrations performed in this batch; historical migration 001–008 evidence remains in Section 13.21.
+- Deployment, DNS, first Admin provisioning, email secrets, genuine Lumi package test, and owner UAT remain outside this batch and require operator action/approval.
+
+**Guardrails honored**
+- Only GitHub `main` was updated.
+- No additional branch, database, Neon branch, staging environment, or deployment was created.
+- No Neon Production schema/data/grant change was made.
+
+**Remaining engineering tasks**
+- Wait for CI #256 exact-SHA result and repair any failure.
+- Add browser assertions for the actual logo URL and Mantine login controls.
+- Continue Mantine migration across shared Admin/Tutor/Student components only after the first UI foundation passes.
+- Reconcile README and readiness language so historical local/ephemeral database examples are not mistaken for approved project targets.
