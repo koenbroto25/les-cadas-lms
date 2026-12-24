@@ -39,3 +39,23 @@ test('rejects malformed H5P archives before persisting content', async () => {
 });
 
 test.after(() => fs.rmSync(temporary, { recursive: true, force: true }));
+
+
+test('Neon H5P blobs, assets, package versions, active pointer and audit share one transaction', () => {
+  const storageSource = fs.readFileSync(path.join(__dirname, '../src/h5p-storage.ts'), 'utf8');
+  const learningSource = fs.readFileSync(path.join(__dirname, '../src/learning.ts'), 'utf8');
+  assert.match(storageSource, /async prepare\(materialId: string, archive: Buffer, actor: AuthUser\)/);
+  assert.match(storageSource, /persist: async client =>/);
+  assert.match(storageSource, /INSERT INTO h5p_package_blobs[\s\S]*INSERT INTO h5p_package_assets/);
+  assert.match(learningSource, /const prepared = packageStorage\.prepare[\s\S]*await packageStorage\.prepare\(materialId, archive, actor\(request\)\)/);
+  const lock = learningSource.indexOf('FOR UPDATE OF lm');
+  const persist = learningSource.indexOf('await prepared.persist(client)');
+  const version = learningSource.indexOf('INSERT INTO h5p_package_versions', persist);
+  const active = learningSource.indexOf('INSERT INTO h5p_packages', version);
+  const material = learningSource.indexOf("UPDATE learning_materials SET content_kind='h5p'", active);
+  const audit = learningSource.indexOf("'h5p.package_uploaded'", material);
+  assert.ok(lock >= 0 && lock < persist, 'material must be locked before persisting the archive');
+  assert.ok(persist < version && version < active && active < material && material < audit,
+    'archive/assets, version, active package, material pointer and audit must run in one transaction');
+  assert.match(learningSource, /h5p_material_not_found/);
+});
