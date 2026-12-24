@@ -1,0 +1,70 @@
+# WAVE 1 — Execution Log
+
+Updated: 2026-12-25
+Target: koenbroto25/les-cadas-lms, branch main
+Baseline: f134b73ddbddc50d54d926fb7c6c5d85abce264e
+Baseline CI: #264, run 51687245279, SUCCESS on the exact baseline SHA.
+
+## Scope and safety
+- Source inspection only in this checkpoint; no source-code changes yet.
+- No Neon Production queries, writes, migrations, grants, RLS changes, secrets, account provisioning, deployment, or DNS changes.
+- No alternate branch, database, or environment created.
+- Existing CI is DB-free and uses synthetic H5P fixtures; it does not prove Production behavior or genuine Lumi interoperability.
+
+## W1.0 — Source audit
+
+### Confirmed source paths
+- Frontend player: frontend/src/H5PActivityPlayer.tsx
+- Frontend learning workspace: frontend/src/LearningWorkspace.tsx
+- Frontend player preparation: frontend/scripts/prepare-h5p-player.mjs
+- Backend H5P lifecycle and asset routes: backend/src/learning.ts
+- Storage adapters: backend/src/h5p-storage.ts
+- xAPI ingestion and progress projection: backend/src/xapi.ts
+- Package validator/extractor: backend/scripts/validate_h5p_packages.py, backend/scripts/extract_h5p_package.py
+- Current browser tests: frontend/tests/h5p-player.spec.ts
+- Current storage tests: backend/test/h5p-storage.test.cjs
+- Current xAPI contract tests: backend/test/xapi-contract.test.cjs
+- CI workflow: .github/workflows/ci.yml
+
+### Implemented in source (not newly verified against Production)
+1. H5P upload endpoint is PUT /api/teacher/materials/:materialId/h5p-package; it checks assigned Tutor ownership, content type, archive size, and validates/extracts before persisting.
+2. Neon storage adapter stages package content, writes archive and extracted assets through the request transaction, and uses SHA-256 storage keys.
+3. Upload transaction writes version metadata, active package pointer, material content metadata, and audit event.
+4. Student asset endpoint is GET /api/student/materials/:materialId/h5p-content/*; it is enrollment- and publication-gated.
+5. H5P runtime dependency is h5p-standalone@3.8.2; player currently switches between synthetic fixture assets and authenticated Student package assets.
+6. xAPI ingestion accepts only answered statements, ignores client actor identity, derives student identity from authenticated session, checks published/enrolled material, serializes attempt numbering, deduplicates event IDs, and projects normalized score/progress.
+7. Archive validator checks extension, compressed/uncompressed size, file count, duplicate names, traversal, symlinks, encryption, manifest, main library, dependencies, semantics, and referenced JS/CSS resources.
+
+### Gaps / blockers discovered
+1. Browser playback tests use generated synthetic H5P.LesCadasQuiz fixtures and mocked API responses. They do not demonstrate genuine Lumi Desktop exports or compatibility with standard Lumi content libraries.
+2. No real Lumi .h5p package has been supplied/verified in this session. Lumi compatibility remains BLOCKED pending real exports.
+3. Tutor workspace creates and uploads H5P packages, but its preview UI explicitly reports that H5P preview is unavailable. A Tutor preview route/player mode is still needed.
+4. H5P player has no visible package validation report/version history workflow in the current workspace.
+5. prepare-h5p-player.mjs builds fixture assets as part of normal dev/build preparation. CI playback proof is therefore fixture-backed.
+6. Current upload/authorization and database policies use legacy role names admin/teacher/student; confirmed product model is Owner/Admin LES/Tutor/Student/Parent. Role/schema changes need a separate backward-compatible design and explicit Production migration approval.
+7. Migration 006_h5p_neon_durable_storage.sql exists in GitHub and defines archive/asset BYTEA storage, but its presence in source does not prove it is applied to Production. Production schema changes remain approval-gated.
+8. Current CI workflow intentionally avoids database provisioning and DB integration. It proves static, fixture, typecheck, and build behavior only.
+9. No CI run has yet been observed for any new Wave 1 implementation commit because no implementation commit has been made in this checkpoint.
+
+## Workstream status after W1.0
+| Workstream | Status | Evidence / next action |
+|---|---|---|
+| W1.0 Source audit | DONE (read-only source map) | This log |
+| W1.1 Lumi compatibility | BLOCKED | Needs genuine Lumi exports and content-type matrix |
+| W1.2 H5P runtime | PARTIAL | Runtime and fixtures exist; real packages and Tutor preview need testing |
+| W1.3 Package lifecycle | PARTIAL | Source lifecycle exists; review UI, version UX, and real-package tests remain |
+| W1.4 xAPI & progress | PARTIAL | Source + fixture/contract tests exist; persisted end-to-end evidence unavailable |
+| W1.5 Mantine UX | PARTIAL | Mantine shell exists; learning workspace remains mostly legacy/native UI |
+| W1.6 Integration & QA | PARTIAL | CI #264 baseline passed; real Lumi and DB-backed acceptance remain open |
+
+## Next implementation order
+1. Add Tutor-safe preview for draft H5P packages, without weakening Student enrollment/publish gates.
+2. Add a package inspection/validation response contract and a visible Tutor validation report.
+3. Add version history and rollback controls only after verifying the actual API/schema contract.
+4. Expand H5P runtime tests around cleanup, resize, keyboard/focus, missing libraries, and failed asset loading.
+5. Extend xAPI tests for actor binding, cross-student event-ID replay, duplicates, rapid events, and progress invariants.
+6. Validate against operator-provided genuine Lumi exports; do not relabel synthetic fixtures as Lumi evidence.
+7. Reconcile Owner/Admin LES/Tutor/Student/Parent permissions in a separate migration proposal; no Production apply without explicit approval.
+
+## Acceptance policy
+A workstream can be marked DONE only with code evidence and its relevant tests. Genuine Lumi compatibility requires real Lumi exports. Production readiness requires separately approved operator acceptance and must not be inferred from CI.
