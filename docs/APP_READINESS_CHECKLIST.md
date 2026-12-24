@@ -235,3 +235,14 @@ This section is authoritative over historical test/deployment notes above.
 - [ ] Reconcile route/role/workspace security coverage and Production RLS evidence.
 - [ ] Rework CI so it respects the single-repository/single-Production-database policy.
 - [ ] Complete Admin/Tutor/Student acceptance and record exact evidence.
+
+
+## Execution update — 2026-12-24
+
+- Frontend H5P answered-event submission is now serialized in the browser; events are queued rather than discarded while another request is pending. Transient server/network failures are retried with the same event ID; validation/auth failures are not retried.
+- Student progress and Tutor results now express best score as normalized percentage: `score_raw / score_max * 100`. Raw and maximum values remain preserved in each activity attempt.
+- Migration 004 source was corrected: password change now deletes active session rows before writing audit metadata that says sessions were revoked. This source change is not applied to Neon Production.
+- CI workflow was changed to remove its PostgreSQL service, alternate database URLs, temporary restore database, and local DB bootstrap. It now runs package validation, typecheck, frontend unit/browser tests, and build without provisioning a database.
+- Backend database integration, production backup/restore, and DB-backed role workflow tests are not currently executed by CI. Their Production behavior remains unverified; do not infer a pass from prior historical CI runs.
+- Latest repository commit at this update: `70297469f08e1414a068f77c16ed0f3a3dcfbd98`. Exact-SHA CI result has not yet been observed.
+- Neon Production remains unchanged: only migrations 001–003 are recorded; `h5p_package_versions` is absent.
