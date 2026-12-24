@@ -2,10 +2,8 @@
 
 **Current status: CORE ENGINEERING PASS / PRODUCTION ACCEPTANCE GATED.** CI #121 passes on exact SHA `0c96b610563109d1c53adc638ab2a5f2cc162d2f`. Manual owner UAT, production storage/operations, real Lumi exports, first Admin provisioning and deployment remain open.
 
-**Latest verified baseline before this responsive-test update:** `25f6a176add34235d4627376826a7eb3045d7eff` (branch `main`).
-**CI #81:** SUCCESS — [workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51374268369), exact SHA `25f6a176add34235d4627376826a7eb3045d7eff`. CI #81 ran all workflow steps successfully, including fixture validation, dependency install, Chromium, typecheck, five browser tests, 19 backend tests including PostgreSQL integration, and production build. A new responsive viewport matrix is added in the next commit and requires its own exact-SHA CI run.
-**CI scope:** 5 Playwright browser tests passed; 19 backend tests passed; fixture validation, typecheck, and production build passed.
-**Environment boundary:** PostgreSQL integration tests ran against ephemeral GitHub Actions PostgreSQL 16 with synthetic `.invalid` accounts. No Neon production test data, production migration, first Admin bootstrap, or deployment was performed.
+**Latest verified baseline:** CI #121 SUCCESS on exact code SHA `0c96b610563109d1c53adc638ab2a5f2cc162d2f` ([workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51482654628)). CI #121 completed fixture validation, typecheck, H5P browser/xAPI, backend and PostgreSQL integration, role-workspace browser tests, PostgreSQL + H5P storage backup/restore, production build, production HTTP smoke, and local synthetic bootstrap. CI #122 also passed on the subsequent documentation commit. Historical CI #75/#81 evidence below is retained as dated history.
+**Environment boundary:** PostgreSQL integration and restore tests used ephemeral GitHub Actions PostgreSQL with synthetic accounts. No Neon production test data, production migration, first Admin bootstrap, or deployment was performed.
 
 | Acceptance criterion | Status | Evidence / boundary |
 |---|---|---|
@@ -28,7 +26,8 @@
 | Enrollment/publication authorization | PASS — automated integration | Outsider Student cannot submit for a non-enrolled material; publication/enrollment constraints enforced. |
 | Runtime database role hardening | PASS — ephemeral PostgreSQL | CI verifies `les_cadas_runtime` is neither superuser nor BYPASSRLS and tests access in transaction-scoped RLS context. |
 | Typecheck, tests, production build | PASS | CI #75 completed all workflow steps successfully on code SHA `8701f8f142871c7a349897cdabeb3dd0af6ea193`. |
-| Automated responsive viewport smoke (Admin/Tutor/Student at mobile/tablet/desktop) | PASS — CI #121 | Role-workspace browser tests pass; this is not human UAT. |\n| Manual UX/UAT Admin, Tutor, Student | NOT VERIFIED | Desktop/tablet/mobile review with real sessions, keyboard/accessibility review, screenshots, and human acceptance remain required. |
+| Automated responsive viewport smoke (Admin/Tutor/Student at mobile/tablet/desktop) | PASS — CI #121 | Role-workspace browser tests pass; this is not human UAT. |
+| Manual UX/UAT Admin, Tutor, Student | NOT VERIFIED | Desktop/tablet/mobile review with real sessions, keyboard/accessibility review, screenshots, and human acceptance remain required. |
 | Lumi Desktop export compatibility | NOT VERIFIED | Fixtures are original LES CADAS test packages, not Lumi exports or third-party content types. |
 | H5P package upload/versioning and authorized playback | PASS — CI #121 | Code uses a configured filesystem storage root; production durable volume/provider provisioning and retention policy remain external. |
 | Neon production runtime smoke test | NOT RUN | No production student records or test events were written. |

@@ -41,7 +41,7 @@
 ### D. Runtime and operational readiness
 - [x] Node.js 22/npm workspace local development scripts.
 - [x] Backend health and database readiness endpoints.
-- [x] Add local PostgreSQL bootstrap for migrations 001–003, restricted to localhost and `_dev`/`_test` database names; add synthetic Admin/Tutor/Student seed. Guard tests pass in CI #91; end-to-end bootstrap, seed, role login, role-scoped API, and forbidden-role API checks are added to CI #92.
+- [x] Add local PostgreSQL bootstrap for migrations 001–005, restricted to localhost and `_dev`/`_test` database names; add synthetic Admin/Tutor/Student seed. Guard tests pass in CI #91; end-to-end bootstrap, seed, role login, role-scoped API, and forbidden-role API checks are added to CI #92.
 - [x] Root `npm run dev` starts frontend and backend together and coordinates Ctrl+C/child shutdown; README documents the command.
 - [x] Runtime config validates PORT range and PostgreSQL DATABASE_URL format; production startup requires DATABASE_URL. Unit tests cover missing/invalid config.
 - [x] Production backend serves `frontend/dist` and API from one origin; CI #121 builds and starts the compiled server and verifies health, readiness and frontend HTML over HTTP.
