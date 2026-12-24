@@ -15,3 +15,12 @@ button:disabled{cursor:not-allowed}
 .list-pagination{display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:12px 4px;color:#718076;font-size:11px;flex-wrap:wrap}
 .list-pagination span{margin-right:auto}
 @media(max-width:520px){.list-pagination{justify-content:center}.list-pagination span{width:100%;text-align:center}}
+
+.admin-login-page .admin-login-brand{background:#102f2b}
+.admin-login-brand .brand-mark{position:absolute;top:42px;left:9%}
+.admin-login-brand .eyebrow{margin-top:35px;color:#b8c9ac}
+.admin-login-page .login-card form{gap:9px}
+.admin-auth-links{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.admin-auth-links .text-button{padding:4px 0}
+.admin-login-page .login-footnote{line-height:1.7}
+@media(max-width:760px){.admin-login-brand{min-height:290px;padding:110px 28px 35px}.admin-login-brand .brand-mark{top:28px;left:28px}}
