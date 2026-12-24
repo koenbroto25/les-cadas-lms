@@ -13,6 +13,7 @@ import AdminSubjects from './AdminSubjects';
 import TeacherClassInsights from './TeacherClassInsights';
 import AccountSecurity from './AccountSecurity';
 import AdminPortal from './AdminPortal';
+import PasswordInput from './PasswordInput';
 
 type User = { id: string; email: string; fullName: string; role: 'admin' | 'teacher' | 'student' };
 type AuthState = 'loading' | 'signed_out' | 'signed_in';
@@ -52,7 +53,7 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
     <section className="login-panel"><div className="login-card"><p className="eyebrow">LEARNING SPACE</p><h2>Selamat datang</h2><p className="muted">Masuk untuk melanjutkan kegiatan belajar.</p>
       <form onSubmit={submit}>
         <label htmlFor="email">Email</label><input id="email" type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="nama@email.com" required maxLength={254}/>
-        <label htmlFor="password">Password</label><input id="password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan password" required maxLength={256}/>
+        <label htmlFor="password">Password</label><PasswordInput id="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan password" required maxLength={256}/>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="primary-button" disabled={busy}>{busy ? 'Memeriksa...' : 'Masuk ke LMS'}</button>
       </form><p className="login-footnote">Akun diberikan oleh Admin LES CADAS. <a href="/admin">Masuk khusus Admin</a>.</p></div></section>
