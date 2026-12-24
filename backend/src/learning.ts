@@ -302,7 +302,7 @@ router.get('/teacher/results', requireRole('teacher'), async (request, response,
     const rows = await withUserContext(actor(request), async client => {
       const result = await client.query(
         `SELECT u.id AS student_id, u.full_name AS student_name, lm.id AS material_id, lm.title AS material_title,
-          count(aa.id)::int AS attempts_count, max(aa.score_raw) AS best_score,
+          count(aa.id)::int AS attempts_count, max(CASE WHEN aa.score_max > 0 THEN aa.score_raw::numeric / aa.score_max * 100 END) AS best_score,
           bool_or(aa.completion_status = 'completed') AS completed,
           max(aa.completed_at) AS last_completed_at
          FROM class_teachers ct
