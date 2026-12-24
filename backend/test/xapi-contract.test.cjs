@@ -68,3 +68,27 @@ test('CI and repository scripts cannot provision an alternate database', () => {
     'backend/test/seed-demo.test.cjs',
   ]) assert.equal(fs.existsSync(path.join(root, removed)), false, removed + ' must remain removed');
 });
+
+const { normalizeH5PAssetPath, h5pContentType, NeonH5PPackageStorage } = require('../dist/h5p-storage.js');
+
+test('H5P asset paths accept nested relative paths and reject traversal', () => {
+  assert.equal(normalizeH5PAssetPath('content/images/cover.png'), 'content/images/cover.png');
+  for (const value of ['../secret', 'content/../../secret', '/etc/passwd', 'content\\\\secret', 'content//asset.js', 'content/C:/secret', '']) {
+    assert.throws(() => normalizeH5PAssetPath(value), { message: 'invalid_h5p_storage_path' });
+  }
+});
+
+test('H5P asset MIME mapping is explicit and has a binary fallback', () => {
+  assert.equal(h5pContentType('libraries/H5P.Foo-1.0/foo.js'), 'application/javascript');
+  assert.equal(h5pContentType('libraries/H5P.Foo-1.0/style.css'), 'text/css');
+  assert.equal(h5pContentType('content/images/a.webp'), 'image/webp');
+  assert.equal(h5pContentType('content/data.bin'), 'application/octet-stream');
+});
+
+test('Neon H5P storage rejects invalid identifiers before database access', async () => {
+  const storage = new NeonH5PPackageStorage();
+  const teacher = { id: 'not-a-user', email: 'x@example.invalid', fullName: 'x', role: 'teacher' };
+  const student = { ...teacher, role: 'student' };
+  await assert.rejects(storage.save('not-a-uuid', Buffer.from('x'), teacher), { message: 'invalid_material_id' });
+  await assert.rejects(storage.readAsset('../bad', 'content/index.html', student), { message: 'invalid_h5p_storage_key' });
+});
