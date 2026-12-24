@@ -64,7 +64,7 @@ Migration approach:
 
 ### 2.4 CADAS brand system based on the supplied logo
 
-The uploaded CADAS logo is the source of truth for the brand lockup and wordmark. Preserve the original artwork, spelling, proportions, colors, and slogan. Do not redraw, crop, recolor, stretch, or place effects over the logo.
+The authoritative CADAS brand asset is the repository-root file [`CADAS Cara Cerdas Logo-1.png`](../CADAS%20Cara%20Cerdas%20Logo-1.png) on GitHub `main` (blob SHA `2bc0579406441c092af4fd67b79f273d22935716`, PNG, 1,310,791 bytes). Use this exact repository asset as the source of truth for the brand lockup and wordmark. Preserve its original artwork, spelling, proportions, colors, and slogan. Do not substitute the earlier chat upload `cadas-logo.webp`, redraw, crop, recolor, stretch, or place effects over the repository logo.
 
 **Brand wording**
 - Primary wordmark: CADAS
@@ -104,7 +104,7 @@ Do not treat these approximate sampled colors as final brand specifications; der
 - Authenticated shell: compact logo/wordmark in the sidebar or top navigation; do not repeat the full slogan in every screen.
 - Browser favicon/app icon: create a separate approved derivative from the logo; do not crop the original ad hoc.
 - Small/mobile contexts: use a prepared compact logo variant only if it is supplied/approved; preserve legibility.
-- Store the original image as a repository asset in a dedicated brand asset directory when the binary upload path is available. The source upload for this task is `cadas-logo.webp` (2048 × 682). Until the asset is committed and referenced by the frontend, do not claim the live app already displays it.
+- The original image is already committed at repository root as `CADAS Cara Cerdas Logo-1.png`. Reference this exact filename/path in frontend assets and documentation; do not duplicate it under a different name unless a deliberate asset migration is reviewed. The logo being present in GitHub does not prove that the running frontend has rendered it; verify the actual login and app-shell references before claiming UI integration is complete.
 
 ### 2.5 Mantine acceptance criteria
 
@@ -203,4 +203,4 @@ The owner review of deferred ideas should not start until:
 
 | Date | Decision | Status |
 |---|---|---|
-| 2026-12-25 | Mantine UI approved as immediate shared UI foundation; uploaded CADAS logo approved as brand source; other open-source engines and authoring candidates deferred until basic LMS maturity/proof. | Approved / staged |
+| 2026-12-25 | Mantine UI approved as immediate shared UI foundation; repository asset `CADAS Cara Cerdas Logo-1.png` on `main` confirmed as the authoritative brand source; other open-source engines and authoring candidates deferred until basic LMS maturity/proof. | Approved / staged |
