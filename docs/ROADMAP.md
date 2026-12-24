@@ -2,8 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.31
-- Update dokumentasi: 2026-12-25. Mantine v8 initial integration is on code SHA `6ab654461c37f8991b7162f82cdf02ad7fd60aaa` (login, shared theme/provider, official logo, and browser assertions). CI #255 and #256 failed on earlier SHAs; fixes were committed in #258/#259 and CI #259 for exact code SHA `6ab654461c37f8991b7162f82cdf02ad7fd60aaa` is queued/pending. CI #257 documentation-only run is still in progress. Do not mark acceptance DONE until the latest exact-SHA run passes.
+- Versi: 1.32
+- Update dokumentasi: 2026-12-25. Role architecture clarified: Owner is the first/bootstrap owner and application developer with full system access; Admin LES is a distinct operational role; Tutor, Student, and Parent/Guardian have scoped workspaces. CI #260 (run 51685230970) SUCCESS on exact current documentation SHA 9ec8f5e0a30773fbc63d7216efaf7f9b01e58429; this confirms the current code and docs snapshot, but does not complete role implementation or live UAT.
 
 ## 0. Aturan pengelolaan
 
@@ -1584,3 +1584,65 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 - Complete visual/responsive review and role-workspace regression after CI passes.
 - Continue Mantine migration across shared Admin/Tutor/Student components only after the first UI foundation passes.
 - Reconcile README and readiness language so historical local/ephemeral database examples are not mistaken for approved project targets.
+
+
+### 13.23 Role architecture decision and parallel development plan — 2026-12-25
+
+**Decision confirmed by product owner**
+- [x] Owner is the first/bootstrap account and also the application developer. Owner has full access to all academic, financial, tutor, student, parent/guardian, operational, configuration, audit, and system-development areas.
+- [x] Admin LES is a separate role from Owner. Admin LES performs center operations only within permissions explicitly granted/configured by Owner.
+- [x] Tutor has access only to assigned classes, learning materials, and permitted student learning results.
+- [x] Student has access only to their own enrollment, learning materials, attempts, and progress.
+- [x] Parent/Guardian is a separate read-oriented role, linked to one or more verified students; parent access is limited to linked students.
+- [x] Mantine is the shared UI component/design system, not an LMS, identity provider, role engine, or ready-made parent dashboard. Role logic, APIs, relationship verification, and backend authorization remain application responsibilities.
+
+**Role and permission invariants**
+1. Owner is not an alias or subtype of Admin LES. Never bootstrap the first account as ordinary Admin.
+2. Owner has full application-level access, including development/system configuration; sensitive operations remain audited.
+3. Admin LES permissions are explicitly assigned by Owner and are enforced by backend middleware/service policies and database policies where applicable.
+4. Parent/Guardian must not inherit Student credentials or impersonate a student. A verified parent-student relationship is required before any child data is returned.
+5. A parent may see only permitted progress, attendance, assignment completion, learning summaries, and tutor notes for linked students. No access to unrelated students, private tutor/admin notes, credentials, or system settings.
+6. Multiple guardians per student and multiple students per guardian are supported by the relationship model, subject to verification and revocation.
+7. No UI-only access control. Negative authorization tests must cover API routes and data boundaries.
+8. Do not change Neon Production schema, grants, policies, or data until a read-only schema/role audit is complete and the user gives specific approval.
+
+**Parallel marathon plan (execution order and integration gates)**
+
+| Wave | Workstream | Scope | Dependency / exit evidence |
+|---|---|---|---|
+| R0 | Architecture audit | Inspect current role enum/constraints, auth/session, middleware, RLS, route guards, frontend routing, ERD and migrations. Map current Admin references to Owner vs Admin LES without changing semantics blindly. | Read-only audit report; exact file/schema inventory; no Production mutation. |
+| R1A | Role contract | Define canonical role IDs, permission matrix, Owner bootstrap invariant, Admin LES delegation, Tutor/Student scope, Parent relationship rules. | Reviewed role matrix and API contract. |
+| R1B | Data model design | Design parent_student relationship, guardian verification/revocation/audit, owner/admin permission grants. Check whether existing schema can represent Owner without a migration. | ERD and migration proposal only; Production remains unchanged. |
+| R1C | Authorization design | Centralize role and resource policies; specify route-level and row-level access decisions for each role. | Threat model and negative-test matrix. |
+| R2A | Owner Portal UI | Reframe initial Admin bootstrap/login/dashboard as Owner Portal; full system overview, academic/financial/tutor/student/guardian and developer controls. | Mantine responsive UI; all metrics clearly identify mock vs live data. |
+| R2B | Owner backend | Owner-only overview, account/role management, permission delegation, audit and system settings APIs. | Contract tests; backend enforcement; no first account created automatically. |
+| R3A | Admin LES workspace | Operational dashboard, class/student/tutor/course workflows, configurable permissions. | Tests proving Admin LES cannot access Owner-only system controls. |
+| R3B | Permission management | Owner grants/revokes granular Admin LES permissions; least-privilege defaults and audit. | Positive and negative permission tests. |
+| R4A | Tutor workspace | Assigned classes, materials, learning results and progress reporting. | Cross-class denial tests. |
+| R4B | Student workspace | Own learning dashboard, materials, H5P activities, attempts and progress. | Cross-student denial tests. |
+| R5A | Parent Portal UI | Parent dashboard, child switcher, progress/attendance/activity summaries, notifications and tutor feedback. | Responsive Mantine UI; accessible empty/loading/error states. |
+| R5B | Parent relationship backend | Guardian invitations/verification, link approval, revocation, multiple guardians/children, audit trail. | API contract and abuse/negative tests. |
+| R5C | Parent data access | Read-only child progress APIs, strict linked-student filtering, safe aggregation. | Tests for unlinked student denial, revoked links, multiple links and data leakage. |
+| R6 | Integration and design-system completion | Apply Mantine consistently to role shells and shared components; avoid adding advanced OSS engines until basic LMS is proven. | UI regression, responsive and accessibility checks. |
+| R7 | Quality and security marathon | Run static checks, typecheck, unit/contract tests, browser tests, route-role matrix, permission matrix and exact-SHA CI. | All required checks pass on one exact main SHA; failures fixed and rerun. |
+| R8 | Operator acceptance and release | Owner bootstrap by operator, live role UAT, real Lumi export, approved storage/runtime/hosting and operational checks. | Explicit owner acceptance and recorded external evidence; deployment remains separately approval-gated. |
+
+**Parallel execution rules**
+- R0 is a prerequisite. After R0, R1A/R1B/R1C can proceed in parallel against one agreed contract.
+- UI workstreams (R2A/R3A/R4A/R5A) can proceed in parallel using clearly labelled mock fixtures after the role contract is frozen.
+- Backend workstreams (R2B/R3B/R4B/R5B/R5C) can proceed in parallel only after API and permission contracts are agreed.
+- R6 integrates shared Mantine components continuously; do not perform a broad UI rewrite before the login/theme foundation is green.
+- R7 runs continuously and again at the final exact SHA. Wait for CI completion; repair failures and rerun on the new SHA.
+- Never use additional Git branches, alternate databases, local/temporary/preview databases, or test writes to Neon Production. Keep only repository main and Neon Production default branch main.
+- Production migrations, grants, role changes, first Owner account creation, secrets, deployment and DNS require separate explicit approval. This roadmap update authorizes documentation and planning only.
+
+**Current status**
+- Role decisions: CONFIRMED.
+- Role contract, schema audit, Parent relationship model, Owner/Admin separation in code: TODO; not yet implemented or verified.
+- Parent Portal: PLANNED; no claim of existing functional dashboard.
+- Mantine v8 initial provider/theme/login integration: implemented; CI #260 SUCCESS on exact docs SHA 9ec8f5e0a30773fbc63d7216efaf7f9b01e58429. This is not evidence that all role workspaces have been migrated to Mantine.
+- Neon Production: unchanged by this roadmap update.
+- Deployment, first Owner bootstrap, live role UAT and genuine Lumi interoperability: not performed by this update.
+
+**Change log**
+- 2026-12-25 — Version 1.32: formalized Owner as full-access owner/developer, separated Admin LES, added Parent/Guardian role and linked-student access rules, and established R0–R8 parallel implementation plan.
