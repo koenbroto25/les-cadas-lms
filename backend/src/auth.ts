@@ -113,6 +113,14 @@ function constantTimeSecretMatch(candidate: string, expected: string): boolean {
   return left.length === right.length && left.length > 0 && timingSafeEqual(left, right);
 }
 
+authRouter.get('/admin/bootstrap/status', async (_request: Request, response: Response, next: NextFunction) => {
+  try {
+    if (!pool) return response.status(503).json({ error: 'database_unavailable' });
+    const result = await pool.query('SELECT app_auth_admin_bootstrap_available() AS available');
+    return response.status(200).json({ available: result.rows[0]?.available === true });
+  } catch (error) { return next(error); }
+});
+
 authRouter.post('/admin/bootstrap', async (request: Request, response: Response, next: NextFunction) => {
   try {
     if (!pool) return response.status(503).json({ error: 'database_unavailable' });
