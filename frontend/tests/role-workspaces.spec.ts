@@ -24,6 +24,7 @@ async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
     if (url.pathname === '/api/auth/me') return json(route, { error: 'unauthorized' }, 401);
     if (url.pathname === '/api/auth/login') return json(route, { user });
     if (url.pathname === '/api/auth/logout') return json(route, {}, 204);
+    if (url.pathname === '/api/auth/password/change' && method === 'POST') return json(route, { status: 'password_changed', otherSessionsRevoked: true });
     if (url.pathname === '/api/admin/users') return json(route, { users: [
       { id: ids.tutor, email: 'tutor@example.invalid', full_name: 'Tutor CI', role: 'teacher', is_active: true },
       { id: ids.student, email: 'siswa@example.invalid', full_name: 'Siswa CI', role: 'student', is_active: true },
@@ -144,6 +145,18 @@ test('Student workspace exposes enrolled classes, published materials and own pr
   await expect(page.getByText('completed · 1 percobaan · nilai terbaik 1')).toBeVisible();
 });
 
+
+
+test('all roles can open the account security screen and submit a password change', async ({ page }) => {
+  await mockApi(page, 'student');
+  await page.getByRole('button', { name: 'Keamanan akun' }).click();
+  await expect(page.getByRole('heading', { name: 'Ubah password' })).toBeVisible();
+  await page.getByLabel('Password saat ini').fill('Integration-Password-2026!');
+  await page.getByLabel('Password baru', { exact: true }).fill('New-Integration-Password-2026!');
+  await page.getByLabel('Konfirmasi password baru').fill('New-Integration-Password-2026!');
+  await page.getByRole('button', { name: 'Perbarui password' }).click();
+  await expect(page.getByRole('status')).toContainText('Password berhasil diperbarui');
+});
 
 // Responsive role-workspace smoke matrix. These are browser-layout checks with mocked API data,
 // not human UAT or proof against the production hosting/database environment.

@@ -11,15 +11,16 @@ import AdminManagement from './AdminManagement';
 import LearningWorkspace from './LearningWorkspace';
 import AdminSubjects from './AdminSubjects';
 import TeacherClassInsights from './TeacherClassInsights';
+import AccountSecurity from './AccountSecurity';
 
 type User = { id: string; email: string; fullName: string; role: 'admin' | 'teacher' | 'student' };
 type AuthState = 'loading' | 'signed_out' | 'signed_in';
 
 const roleLabel: Record<User['role'], string> = { admin: 'Administrator', teacher: 'Tutor', student: 'Siswa' };
 const navItems: Record<User['role'], string[]> = {
-  admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran'],
-  teacher: ['Ringkasan', 'Kelas saya', 'Daftar siswa', 'Materi', 'Hasil belajar'],
-  student: ['Beranda', 'Kelas saya', 'Materi belajar', 'Progres'],
+  admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran', 'Keamanan akun'],
+  teacher: ['Ringkasan', 'Kelas saya', 'Daftar siswa', 'Materi', 'Hasil belajar', 'Keamanan akun'],
+  student: ['Beranda', 'Kelas saya', 'Materi belajar', 'Progres', 'Keamanan akun'],
 };
 
 function Login({ onLogin }: { onLogin: (user: User) => void }) {
@@ -129,7 +130,9 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
     </aside>
     <section className="workspace"><header className="topbar"><span>LES CADAS / {active.toUpperCase()}</span><span className="topbar-role">{roleLabel[user.role]}</span></header>
       <section className="welcome"><div><p className="eyebrow">RUANG BELAJAR LES CADAS</p><h1>{user.role==='student'?'Halo,':'Selamat datang,'}<br/><em>{firstName}.</em></h1><p>{user.role==='admin'?'Kelola kelas, tutor, siswa, dan materi pembelajaran dari satu tempat.':user.role==='teacher'?'Pantau kelas dan siapkan pengalaman belajar terbaik untuk siswa.':'Semua kegiatan belajarmu akan tersusun rapi di sini.'}</p></div><div className="welcome-symbol" aria-hidden="true">✳</div></section>
-      {user.role === 'admin' && active === 'Mata pelajaran' ? (
+      {active === 'Keamanan akun' ? (
+        <AccountSecurity />
+      ) : user.role === 'admin' && active === 'Mata pelajaran' ? (
         <AdminSubjects />
       ) : user.role === 'teacher' && (active === 'Daftar siswa' || active === 'Hasil belajar') ? (
         <TeacherClassInsights mode={active === 'Daftar siswa' ? 'students' : 'results'} />

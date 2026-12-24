@@ -91,3 +91,10 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 - CI #75 passed all five browser tests (two H5P playback/xAPI forwarding and three role-workspace smoke tests), all 19 backend tests including ephemeral PostgreSQL integration, typecheck, and production build on code SHA `8701f8f142871c7a349897cdabeb3dd0af6ea193`.
 - CI checks out the triggering commit SHA using `${{ github.sha }}` to avoid testing a moving branch head.
 - Manual responsive UX/UAT, Neon production runtime smoke test, first Admin bootstrap, secure H5P package upload/storage, and production hosting remain open.
+
+
+## Self-service password lifecycle
+
+- POST /api/auth/password/change — requires a valid session and current password; accepts currentPassword and newPassword (12–256 characters).
+- The backend verifies the current password, hashes the new password, invokes migration 004's identity-bound SECURITY DEFINER function, writes an audit event, and revokes all other sessions while retaining the current session.
+- Password recovery by email/token is not implemented because no verified delivery provider or recovery-channel policy is configured. Admin-assisted reset remains available and revokes all sessions.
