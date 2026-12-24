@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import PasswordInput from './PasswordInput';
 
 type Mode = 'login' | 'register' | 'forgot' | 'reset';
 
@@ -127,7 +128,7 @@ export default function AdminPortal() {
             <label htmlFor="admin-full-name">Nama lengkap</label>
             <input id="admin-full-name" name="fullName" autoComplete="name" required minLength={2} maxLength={160} placeholder="Nama Administrator"/>
             <label htmlFor="bootstrap-token">Token bootstrap</label>
-            <input id="bootstrap-token" name="bootstrapToken" type="password" autoComplete="off" required minLength={32} maxLength={256} placeholder="Token khusus dari pengelola"/>
+            <PasswordInput id="bootstrap-token" name="bootstrapToken" autoComplete="off" required minLength={32} maxLength={256} placeholder="Token khusus dari pengelola"/>
           </>}
           {mode !== 'reset' && <>
             <label htmlFor="admin-email">Email</label>
@@ -135,7 +136,7 @@ export default function AdminPortal() {
           </>}
           {(mode === 'login' || mode === 'register' || mode === 'reset') && <>
             <label htmlFor="admin-password">{mode === 'login' ? 'Password' : 'Password baru'}</label>
-            <input id="admin-password" name="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'login' ? 1 : 12} maxLength={256} placeholder={mode === 'login' ? 'Masukkan password' : 'Minimal 12 karakter'}/>
+            <PasswordInput id="admin-password" name="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'login' ? 1 : 12} maxLength={256} placeholder={mode === 'login' ? 'Masukkan password' : 'Minimal 12 karakter'}/>
           </>}
           {mode === 'forgot' && <input type="hidden" name="purpose" value="admin-password-reset"/>}
           <button className="primary-button" disabled={busy}>{busy ? 'Memproses...' : mode === 'login' ? 'Masuk sebagai Admin' : mode === 'register' ? 'Buat akun Admin' : mode === 'forgot' ? 'Kirim tautan reset' : 'Simpan password baru'}</button>
