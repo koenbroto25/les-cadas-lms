@@ -1466,3 +1466,30 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 1. End-to-end login and role authorization for existing Admin, Tutor, and Student accounts, using real sessions and without sharing passwords or session tokens in chat.
 2. A controlled transaction rollback verification and genuine Lumi package import/playback. No additional Production data or migrations are authorized by this evidence.
 3. Keep Wave 2 open until role checks and real-package interoperability have evidence.
+
+### 13.20 Finalization checkpoint — 2026-12-24 (exact HEAD)
+
+**Repository and CI**
+- Repository: `koenbroto25/les-cadas-lms`; only target branch: `main`.
+- Exact HEAD: `e821052bc0e8a40cc909fce34f9e347a1be64246`.
+- CI run #51578123874: **SUCCESS** on that exact SHA. The single verification job passed H5P fixture/archive validation, dependency installation, Playwright Chromium setup, workspace typecheck, backend non-database tests, frontend unit tests, H5P browser playback/xAPI forwarding with mocked API, and production build.
+- Added browser coverage for main sign-in and Admin first-registration password visibility controls. Tests verify show/hide state and preservation of the entered value.
+- Source audit confirms password entry points in main sign-in, Admin portal (bootstrap/login/reset), Account Security, and Admin user management use the shared `PasswordInput` control. The admin reset form's visibility behavior is supplied by the same shared component; the new direct browser assertions cover main sign-in and bootstrap token/password.
+
+**Production deployment**
+- Vercel Production deployment: `dpl_CtwUTZnc4d5r4C5AZ1UHNzcXnFmr`.
+- Deployment state: **READY**, Git source branch `main`, exact SHA `e821052bc0e8a40cc909fce34f9e347a1be64246`.
+- Production aliases include `https://les-cadas-lms-apphubsite.vercel.app`.
+- CI and Vercel report success on the same exact SHA. This does not establish live Admin provisioning, email delivery, role acceptance, or database migration state.
+
+**Still open — external or approval-gated**
+1. Migration `008_admin_online_bootstrap_and_password_recovery` is code-only in this checkpoint. No Neon Production migration or data write was performed. Apply only after explicit, specific Production approval and a read-only verification of current migration state/checksum.
+2. First Admin bootstrap requires the server-side `ADMIN_BOOTSTRAP_TOKEN` to be configured privately in Vercel. Do not expose it in source or chat; no Admin account was created in this session.
+3. Email recovery requires verified `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, and HTTPS `APP_BASE_URL` in Vercel Production. Their effective delivery was not tested in this session.
+4. Live sign-in and Admin/Tutor/Student role acceptance require an authorized operator browser session and existing approved accounts. CI uses mocked API responses for the relevant browser tests; it is not live role UAT.
+5. Genuine Lumi export interoperability and real H5P package import/playback remain unverified. Fixture-based CI is not proof of compatibility with a real export.
+6. Public `/api/health` and `/api/ready` were not independently revalidated from this execution environment during this checkpoint. Deployment READY is not equivalent to runtime health/readiness.
+
+**Safety and release rule**
+- No Production schema/data changes, account creation, test-user seeding, or secret reads were performed in this session.
+- Do not mark Wave 2 fully closed until the approval-gated migration, private configuration, live role acceptance, and genuine-package interoperability have recorded evidence.
