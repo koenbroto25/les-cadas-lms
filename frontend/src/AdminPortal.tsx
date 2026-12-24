@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import PasswordInput from './PasswordInput';
+import BrandLogo from './BrandLogo';
 
 type Mode = 'login' | 'register' | 'forgot' | 'reset';
 
@@ -110,7 +111,7 @@ export default function AdminPortal() {
   const title = mode === 'login' ? 'Masuk Admin' : mode === 'register' ? 'Buat Admin pertama' : mode === 'forgot' ? 'Lupa password?' : 'Buat password baru';
   return <main className="login-page admin-login-page">
     <section className="login-brand admin-login-brand">
-      <div className="brand-mark">LC</div>
+      <BrandLogo className="login-brand-logo" />
       <p className="eyebrow">LES CADAS · ADMINISTRATOR</p>
       <h1>Ruang kendali,<br/><em>lebih terarah.</em></h1>
       <p>Portal khusus pengelola LES CADAS untuk mengatur kelas, tutor, siswa, dan kegiatan belajar.</p>

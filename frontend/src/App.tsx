@@ -14,6 +14,8 @@ import TeacherClassInsights from './TeacherClassInsights';
 import AccountSecurity from './AccountSecurity';
 import AdminPortal from './AdminPortal';
 import PasswordInput from './PasswordInput';
+import { Anchor, Button, Paper, PasswordInput as MantinePasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
+import BrandLogo from './BrandLogo';
 
 type User = { id: string; email: string; fullName: string; role: 'admin' | 'teacher' | 'student' };
 type AuthState = 'loading' | 'signed_out' | 'signed_in';
@@ -49,17 +51,33 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
   }
 
   return <main className="login-page">
-    <section className="login-brand"><div className="brand-mark">LC</div><p className="eyebrow">LES CADAS · BALIKPAPAN</p><h1>Belajar bertahap,<br/><em>tumbuh hebat.</em></h1><p>Ruang belajar untuk siswa, tutor, dan pengelola LES CADAS.</p><div className="login-orbit" aria-hidden="true">✳</div></section>
-    <section className="login-panel"><div className="login-card"><p className="eyebrow">LEARNING SPACE</p><h2>Selamat datang</h2><p className="muted">Masuk untuk melanjutkan kegiatan belajar.</p>
-      <form onSubmit={submit}>
-        <label htmlFor="email">Email</label><input id="email" type="email" autoComplete="username" value={email} onChange={e=>setEmail(e.target.value)} placeholder="nama@email.com" required maxLength={254}/>
-        <label htmlFor="password">Password</label><PasswordInput id="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Masukkan password" required maxLength={256}/>
-        {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="primary-button" disabled={busy}>{busy ? 'Memeriksa...' : 'Masuk ke LMS'}</button>
-      </form><p className="login-footnote">Akun diberikan oleh Admin LES CADAS. <a href="/admin">Masuk khusus Admin</a>.</p></div></section>
+    <section className="login-brand">
+      <BrandLogo className="login-brand-logo" />
+      <p className="eyebrow">LES CADAS · BALIKPAPAN</p>
+      <h1>Bukan sekadar belajar.<br/><em>Belajar menjadi lebih cerdas.</em></h1>
+      <p>Ruang belajar untuk siswa, tutor, dan pengelola LES CADAS.</p>
+      <div className="login-orbit" aria-hidden="true">✳</div>
+    </section>
+    <section className="login-panel">
+      <Paper className="login-card cadas-login-card" radius="lg" p="xl" shadow="sm" withBorder>
+        <Stack gap="md">
+          <Text className="eyebrow">LEARNING SPACE</Text>
+          <Title order={2}>Selamat datang</Title>
+          <Text className="muted">Masuk untuk melanjutkan kegiatan belajar.</Text>
+          <form onSubmit={submit} className="cadas-login-form">
+            <TextInput id="email" label="Email" type="email" autoComplete="username" value={email}
+              onChange={event => setEmail(event.currentTarget.value)} placeholder="nama@email.com" required maxLength={254} size="md"/>
+            <MantinePasswordInput id="password" label="Password" autoComplete="current-password" value={password}
+              onChange={event => setPassword(event.currentTarget.value)} placeholder="Masukkan password" required maxLength={256} size="md"/>
+            {error && <Text className="form-error" role="alert">{error}</Text>}
+            <Button type="submit" fullWidth loading={busy} size="md" mt="sm">Masuk ke LMS</Button>
+          </form>
+          <Text className="login-footnote">Akun diberikan oleh Admin LES CADAS. <Anchor href="/admin">Masuk khusus Admin</Anchor>.</Text>
+        </Stack>
+      </Paper>
+    </section>
   </main>;
 }
-
 function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [active, setActive] = useState(navItems[user.role][0]);
   const firstName = user.fullName.trim().split(/\s+/)[0] || 'Pengguna';
@@ -127,7 +145,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
   }
 
   return <main className="app-shell">
-    <aside className="sidebar"><div className="brand-lockup"><div className="brand-mark small">LC</div><div><b>LES CADAS</b><small>LEARNING SPACE</small></div></div>
+    <aside className="sidebar"><div className="brand-lockup"><BrandLogo className="sidebar-brand-logo" /></div>
       <div className="side-caption">MENU UTAMA</div><nav>{navItems[user.role].map(item=><button key={item} className={active===item?'nav-item active':'nav-item'} aria-current={active===item?'page':undefined} onClick={()=>setActive(item)}>{item}</button>)}</nav>
       <div className="sidebar-bottom"><div className="side-avatar">{firstName.slice(0,1).toUpperCase()}</div><div className="side-user"><b>{user.fullName}</b><small>{roleLabel[user.role]}</small></div><button className="logout-button" onClick={logout} aria-label="Keluar">↗</button></div>
     </aside>
@@ -169,7 +187,7 @@ export default function App() {
     return () => { alive = false; };
   }, []);
   if (window.location.pathname.startsWith('/admin')) return <AdminPortal />;
-  if (state === 'loading') return <main className="loading-screen"><div className="brand-mark">LC</div><p>Menyiapkan ruang belajar...</p></main>;
+  if (state === 'loading') return <main className="loading-screen"><BrandLogo className="loading-brand-logo" /><p>Menyiapkan ruang belajar...</p></main>;
   if (!user) return <Login onLogin={next=>{setUser(next);setState('signed_in');}}/>;
   return <Dashboard user={user} onLogout={()=>{setUser(null);setState('signed_out');}}/>;
 }

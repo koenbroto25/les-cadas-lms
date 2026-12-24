@@ -36,3 +36,24 @@ button:disabled{cursor:not-allowed}
 
 .form-grid .password-field{display:grid;gap:7px;min-width:0}
 .form-grid .password-field label{font-size:11px;font-weight:700;color:#496357}
+
+/* CADAS brand system + Mantine integration */
+:root{--cadas-navy:#172b70;--cadas-navy-deep:#10245f;--cadas-yellow:#ffc400;--cadas-red:#f23845;--cadas-blue:#079fe3;--cadas-green:#59c936;--cadas-purple:#a923e8;font-family:'DM Sans',ui-sans-serif,system-ui,sans-serif}
+body{background:#f7f8fc;color:#172b70}
+.login-brand,.sidebar{background:var(--cadas-navy)}
+.admin-login-page .admin-login-brand{background:var(--cadas-navy-deep)}
+.primary-button{background:var(--cadas-navy)}.primary-button:hover{background:var(--cadas-navy-deep)}
+.nav-item:hover,.nav-item.active{background:#2a4089}
+.topbar-role{background:#fff4c2;color:#594500}
+.cadas-logo{display:block;width:100%;height:auto;object-fit:contain;object-position:left center}
+.login-brand-logo{width:min(340px,82%);max-height:118px;margin-bottom:30px}
+.sidebar-brand-logo{width:184px;max-height:72px}
+.loading-brand-logo{width:min(260px,72vw);max-height:110px}
+.cadas-login-card{width:min(100%,440px);border-color:#e5e9f4}
+.cadas-login-form{display:grid;gap:14px;margin-top:12px}
+.cadas-login-card .login-footnote{line-height:1.7}.cadas-login-card .form-error{margin:0}
+.cadas-login-card .mantine-Button-root{background:var(--cadas-navy)}
+.cadas-login-card .mantine-Button-root:hover{background:var(--cadas-navy-deep)}
+.mantine-TextInput-input:focus,.mantine-PasswordInput-input:focus{border-color:var(--cadas-navy)}
+.brand-lockup{min-height:76px;align-items:center}
+@media(max-width:760px){.login-brand-logo{width:min(280px,78%);margin-bottom:20px}.sidebar-brand-logo{width:150px;max-height:60px}}
