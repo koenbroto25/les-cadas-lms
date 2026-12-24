@@ -27,6 +27,7 @@ test('xAPI route is student-only and event IDs are idempotent', () => {
   assert.match(source, /ON CONFLICT \(event_id\) DO NOTHING/);
   assert.match(source, /pg_advisory_xact_lock/);
   assert.match(schema, /event_id text UNIQUE/);
+  assert.match(source, /ON CONFLICT \\(event_id\\) DO NOTHING/);
 });
 
 test('progress and Tutor reporting use normalized raw/max scores', () => {
@@ -53,4 +54,18 @@ test('route registration and role guards keep Admin, Tutor, and Student APIs sep
   assert.match(learning, /requireRole\('teacher'\)/);
   assert.match(learning, /requireRole\('student'\)/);
   assert.match(xapi, /router\.use\(requireAuth, studentOnly\)/);
+});
+
+test('CI and repository scripts cannot provision an alternate database', () => {
+  const workflow = read('.github/workflows/ci.yml');
+  assert.doesNotMatch(workflow, /services:\s*\n\s+postgres:/i);
+  assert.doesNotMatch(workflow, /CREATE DATABASE|pg_restore|pg_dump|DATABASE_URL|TEST_DATABASE_ADMIN_URL/i);
+  for (const removed of [
+    'backend/scripts/bootstrap-local-db.cjs',
+    'backend/scripts/seed-demo.cjs',
+    'backend/scripts/test-backup-restore.cjs',
+    'backend/scripts/test-local-bootstrap.cjs',
+    'backend/test/database-integration.test.cjs',
+    'backend/test/seed-demo.test.cjs',
+  ]) assert.equal(fs.existsSync(path.join(root, removed)), false, removed + ' must remain removed');
 });
