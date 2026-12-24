@@ -1,6 +1,7 @@
 import { Router, type Request, type RequestHandler } from 'express';
 import { requireAuth, type AuthUser } from './auth';
 import { withSystemUserContext } from './db';
+import { normalizedScorePercent } from './xapi-score';
 
 const router = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -127,7 +128,7 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
                                THEN COALESCE(student_progress.completed_at, now())
                                ELSE student_progress.completed_at END,
            updated_at = now()`,
-        [actor(request).id, materialId, statement.completion, (statement.scoreRaw / statement.scoreMax) * 100],
+        [actor(request).id, materialId, statement.completion, normalizedScorePercent(statement.scoreRaw, statement.scoreMax)],
       );
       return { status: 'recorded' as const, attemptNumber: inserted.rows[0].attempt_number };
     });
