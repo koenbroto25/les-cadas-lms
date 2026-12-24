@@ -12,6 +12,10 @@ export default function AdminPortal() {
 
   useEffect(() => {
     let alive = true;
+    fetch('/api/auth/admin/bootstrap/status', { credentials: 'same-origin' })
+      .then(async response => response.ok ? response.json() : null)
+      .then(data => { if (alive && data) setHasAdmin(data.available !== true); })
+      .catch(() => undefined);
     fetch('/api/auth/me', { credentials: 'same-origin' })
       .then(async response => response.ok ? response.json() : null)
       .then(data => {
@@ -140,7 +144,6 @@ export default function AdminPortal() {
           {mode === 'login' && <>
             <button type="button" className="text-button" onClick={()=>{setError('');setNotice('');setMode('forgot');}}>Lupa password?</button>
             {hasAdmin === false && <button type="button" className="text-button" onClick={()=>setMode('register')}>Registrasi Admin pertama</button>}
-            <button type="button" className="text-button" onClick={()=>setMode('register')}>Bootstrap / buat Admin pertama</button>
           </>}
           {mode !== 'login' && <button type="button" className="text-button" onClick={()=>{setError('');setNotice('');setMode('login');}}>Kembali ke login Admin</button>}
         </div>
