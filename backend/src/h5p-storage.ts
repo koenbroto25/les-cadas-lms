@@ -100,6 +100,9 @@ export class FileSystemH5PPackageStorage implements H5PPackageStorage {
 }
 
 export function getH5PPackageStorage(): H5PPackageStorage | null {
+  // Production must never write H5P packages to an ephemeral/container filesystem.
+  // Neon-backed storage is the approved design; until its adapter/schema are active, fail closed.
+  if (process.env.NODE_ENV === 'production') return null;
   const configured = process.env.H5P_STORAGE_DIR?.trim();
   return configured ? new FileSystemH5PPackageStorage(configured) : null;
 }
