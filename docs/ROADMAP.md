@@ -1038,3 +1038,9 @@ No branch or temporary Neon environment may be created for any item in this plan
 7. W7 cross-role loading/empty/error/retry, responsive/accessibility and integrated regression.
 
 Parallelize only where file/API/schema ownership does not overlap. A failing CI blocks closeout claims; fix root cause and rerun on corrected exact SHA. Genuine Lumi exports, approved storage provider/credentials, production operations, owner acceptance and hosting remain external/approval-gated.
+
+
+## W2 / W6 implementation note — 2026-12-24
+
+- Tutor material cards now expose a safe, read-only preview for plain text and a controlled external-link action for link/video content. Preview renders text as text; it does not interpret teacher content as HTML.
+- README now documents an isolated local/test backup-restore verification procedure and forward-only migration recovery principles. This is documentation, not a completed backup/restore drill or production recovery certification.
