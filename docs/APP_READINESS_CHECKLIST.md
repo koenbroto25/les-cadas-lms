@@ -256,3 +256,17 @@ This section is authoritative over historical test/deployment notes above.
 - xAPI event submissions are serialized client-side; student and Tutor best-score views use normalized percentage from raw/max. These changes require exact-SHA CI verification.
 - Canonical CI no longer provisions PostgreSQL, temporary restore databases, or local bootstrap DBs. DB integration and backup/restore tests are therefore not part of the current CI workflow. They are **unverified**, not passed.
 - At this checkpoint no GitHub Actions run was returned for the newest `main` SHA. An external Vercel status is not CI evidence and is not an approved deployment target.
+
+
+## Six-workstream execution update — 2026-12-24
+
+- Added a serial xAPI event queue and tests for event ordering, transient retry, 4xx non-retry, and duplicate event ID preservation.
+- Added backend score normalization helper and tests for different max scores and invalid values.
+- Added route-role contract tests for Admin, Teacher/Tutor, Student and xAPI student-only access.
+- Audited the only GitHub workflow and backend scripts. Removed local DB bootstrap, demo seed, temporary restore DB and DB integration workflows/tests. CI now runs backend non-database tests.
+- Production catalog revealed broad H5P package SELECT policy and direct runtime CRUD on `app_sessions` and `schema_migrations`. Migration 005 corrects H5P package/version visibility. Migration 007 isolates sessions and migration registry behind narrow functions. Both are implemented in GitHub only.
+- Migration 004 was tightened to validate the current session hash, preserve the active session, revoke other sessions and write an audit event.
+- Chosen durable storage design is Neon BYTEA archive + extracted asset rows in the same database; migration 006 is prepared. Production filesystem storage now fails closed. The database adapter remains to be implemented.
+- Genuine Lumi Desktop export has not been provided; generated fixtures do not certify Lumi interoperability.
+- Production remains unchanged: only migrations 001–003 applied.
+- Current exact-SHA CI status must be read from GitHub Actions; do not count cancelled or historical CI runs as a pass.
