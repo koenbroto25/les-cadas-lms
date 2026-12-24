@@ -57,7 +57,7 @@ test('only trusted system context can ingest activity scores and update progress
 
 test('self-service password migration is identity-bound, audited and not executable by PUBLIC', () => {
   const sql = fs.readFileSync(path.join(base, '004_self_service_password_change.sql'), 'utf8');
-  assert.match(sql, /CREATE OR REPLACE FUNCTION app_auth_change_password\(p_user_id uuid, p_password_hash text, p_current_token_hash text\)/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION app_auth_change_password\(\s*p_user_id uuid,\s*p_password_hash text,\s*p_current_token_hash text\s*\)/i);
   assert.match(sql, /SECURITY DEFINER/i);
   assert.match(sql, /app_current_user_id\(\) IS DISTINCT FROM p_user_id/i);
   assert.match(sql, /session_token_hash = p_current_token_hash/i);
