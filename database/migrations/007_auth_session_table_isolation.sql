@@ -40,7 +40,7 @@ SET search_path = pg_catalog, public
 AS $function$
 DECLARE affected integer;
 BEGIN
-  IF public.app_current_user_role() <> 'admin'
+  IF public.app_current_user_role() IS DISTINCT FROM 'admin'
      AND public.app_current_user_id() IS DISTINCT FROM p_user_id THEN
     RAISE EXCEPTION 'not authorized to revoke sessions';
   END IF;
