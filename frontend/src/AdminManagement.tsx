@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import PasswordInput from './PasswordInput';
 
 type Section = 'users' | 'classes';
 type AdminUser = { id: string; email: string; full_name: string; role: 'admin' | 'teacher' | 'student'; is_active: boolean; created_at: string };
@@ -165,13 +166,13 @@ export default function AdminManagement({ section }: { section: Section }) {
         <div className="form-grid">
           <label>Nama lengkap<input name="fullName" required minLength={2} maxLength={160}/></label>
           <label>Email<input name="email" type="email" required maxLength={254}/></label>
-          <label>Password awal<input name="password" type="password" required minLength={12} maxLength={256} autoComplete="new-password"/></label>
+          <label>Password awal<PasswordInput name="password" required minLength={12} maxLength={256} autoComplete="new-password"/></label>
           <label>Peran<select name="role" defaultValue="teacher"><option value="teacher">Tutor</option><option value="student">Siswa</option></select></label>
         </div>
         <button className="primary-button compact" disabled={busy}>{busy ? 'Memproses...' : 'Buat akun'}</button>
       </form>
       <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-        {loading ? <tr><td colSpan={5}>Memuat data...</td></tr> : users.map(user=><tr key={user.id}><td>{user.full_name}</td><td>{user.email}</td><td>{user.role === 'teacher' ? 'Tutor' : user.role === 'student' ? 'Siswa' : 'Admin'}</td><td><span className={user.is_active ? 'status-active' : 'status-inactive'}>{user.is_active ? 'Aktif' : 'Nonaktif'}</span></td><td>{user.role !== 'admin' && <><button className="text-button" disabled={busy} onClick={()=>void updateUser(user)}>{user.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button><form onSubmit={event=>void resetPassword(event,user)}><input aria-label={`Password baru untuk ${user.full_name}`} name="password" type="password" minLength={12} maxLength={256} autoComplete="new-password" placeholder="Password baru" required/><button className="text-button" disabled={busy}>Reset password</button></form></>}</td></tr>)}
+        {loading ? <tr><td colSpan={5}>Memuat data...</td></tr> : users.map(user=><tr key={user.id}><td>{user.full_name}</td><td>{user.email}</td><td>{user.role === 'teacher' ? 'Tutor' : user.role === 'student' ? 'Siswa' : 'Admin'}</td><td><span className={user.is_active ? 'status-active' : 'status-inactive'}>{user.is_active ? 'Aktif' : 'Nonaktif'}</span></td><td>{user.role !== 'admin' && <><button className="text-button" disabled={busy} onClick={()=>void updateUser(user)}>{user.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button><form onSubmit={event=>void resetPassword(event,user)}><PasswordInput aria-label={`Password baru untuk ${user.full_name}`} name="password" minLength={12} maxLength={256} autoComplete="new-password" placeholder="Password baru" required/><button className="text-button" disabled={busy}>Reset password</button></form></>}</td></tr>)}
         {!loading && users.length === 0 && <tr><td colSpan={5}>Belum ada akun. Tambahkan tutor atau siswa pertama.</td></tr>}
       </tbody></table></div>
       <div className="list-pagination"><span>{pageInfo.total} pengguna · halaman {pageInfo.page} dari {pageInfo.totalPages}</span><button className="text-button" disabled={loading||page<=1} onClick={()=>setPage(value=>Math.max(1,value-1))}>Sebelumnya</button><button className="text-button" disabled={loading||page>=pageInfo.totalPages} onClick={()=>setPage(value=>value+1)}>Berikutnya</button></div>
