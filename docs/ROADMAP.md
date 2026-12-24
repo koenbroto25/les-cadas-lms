@@ -2,8 +2,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.28
-- Status sesi terakhir (2026-12-24): GitHub `main` HEAD `bfa96bb0377c1fd92c05be4a5e662c8566ef4e61`. Historical CI #126 SUCCESS pada SHA `7ccaea645b4e1875756a087a4a97a3f84f019c4a`; exact-SHA GitHub Actions run for the current post-hardening HEAD has not yet been observed. Canonical CI has been rewritten to avoid alternate database provisioning. Neon Production `main` still has migrations 001–003 only; H5P package versioning is blocked pending explicit approval for migration 005. Wave 2 remains IN PROGRESS; see Sections 13.7–13.10 for current work and blockers.
+- Versi: 1.29
+- Update dokumentasi: 2026-12-25. Sebelum perubahan dokumentasi ini, GitHub `main` HEAD `9f9925c3bbb554c06661d945bc2c9fc1253e4c20`; CI #247 SUCCESS pada exact SHA tersebut. Neon Production `main` mencatat migration 001–008 (lihat Section 13.21). Wave 2 tetap IN PROGRESS: first Admin bootstrap, konfigurasi email recovery, live role acceptance, runtime health/readiness recheck, dan genuine Lumi export interoperability masih memerlukan bukti eksternal/operator. Dokumen acuan pengembangan: [OPEN_SOURCE_DEVELOPMENT_GUIDE.md](OPEN_SOURCE_DEVELOPMENT_GUIDE.md). Mantine UI disetujui untuk adopsi segera; engine/editor open-source lainnya ditunda sampai fitur dasar matang dan terbukti.
 
 ## 0. Aturan pengelolaan
 
@@ -130,6 +130,11 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 - Mock API hanya untuk UI development; wajib ditandai sebagai mock.
 - Integrasikan perubahan kecil secara rutin; jangan menunggu semua workstream selesai.
 
+### 1.5 Acuan pengembangan lanjutan dan identitas CADAS
+- [x] Satu dokumen khusus dibuat: [docs/OPEN_SOURCE_DEVELOPMENT_GUIDE.md](OPEN_SOURCE_DEVELOPMENT_GUIDE.md). Dokumen tersebut memuat keputusan Mantine, aturan brand dari logo CADAS, daftar kandidat open-source, lisensi/kompatibilitas, urutan evaluasi, dan gate review.
+- [x] Mantine UI menjadi satu-satunya pengecualian yang boleh mulai diadopsi sebelum basic LMS dinyatakan proven.
+- [-] BlockNote, eXeLearning, Adapt, React Flow, PixiJS, Phaser, Three.js, ECharts, Motion, dan React Admin ditunda sampai acceptance gate basic LMS terpenuhi dan pemilik menyetujui kandidat yang akan dipakai.
+
 ## 4. Master phase checklist
 
 ## F0 — Repository, baseline, dan delivery foundation
@@ -168,6 +173,8 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 - [ ] F1.1.2 Komponen button, input, select, modal, table, card, badge.
 - [~] F1.1.3 Loading, empty, error states tersedia pada login/dashboard; success state dan komponen reusable belum lengkap.
 - [ ] F1.1.4 Accessibility dasar: keyboard, focus, label, contrast.
+- [~] F1.1.5 Adopsi Mantine UI disetujui sebagai shared React component system; mulai bertahap dari provider/theme dan komponen dasar. Belum boleh ditandai DONE sebelum dependency lockfile, typecheck, tests, build, dan UI regression lulus. Karena frontend saat ini React 19.0, gunakan Mantine v8 yang kompatibel; jangan naik ke Mantine v9 sebelum upgrade React 19.2+ ditinjau dan diuji.
+- [~] F1.1.6 Identitas visual CADAS berdasarkan logo resmi yang diunggah: wordmark CADAS, descriptor CARA CERDAS, slogan “Bukan sekadar belajar. Belajar menjadi lebih cerdas.”; gunakan navy sebagai warna UI utama, yellow sebagai aksen, warna logo lainnya secara selektif. Logo asli harus dipertahankan proporsinya dan tidak boleh digambar ulang atau diregangkan. File aset asli belum dikomit ke repository; integrasi visual final menunggu asset binary tersedia di repo.
 
 ### F1.2 App shell
 - [~] F1.2.1 App shell responsive desktop/mobile sudah dibuat; tablet/manual viewport validation belum dilakukan.
@@ -525,11 +532,11 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Area | Status awal | Catatan |
 |---|---|---|
 | Repository | DONE | Public, branch main, permission push terverifikasi; README dan roadmap sudah ter-commit |
-| Frontend | IN PROGRESS | Login screen dan role-aware Admin/Tutor/Siswa dashboard shell; live data CRUD dan manual UX validation belum selesai |
+| Frontend | IN PROGRESS | Login dan role-aware workspace tersedia; Mantine UI telah disetujui tetapi belum diimplementasikan/diuji; CADAS brand asset belum dikomit; live workflow dan manual UX validation masih terbuka |
 | Backend | IN PROGRESS | Login/me/logout, scrypt, hashed sessions, Helmet/rate limit, RLS context helper; CRUD API dan authorization integration tests belum selesai |
 | NeonDB | RLS SMOKE TEST PASS | Project `orange-sea-38609437`; satu branch `main`; 13 tables; 11 user-owned tables RLS enabled; 24 policies; student/teacher/admin isolation tested; all temporary fixtures cleaned |
-| Lumi/H5P | NOT STARTED | Mulai dari compatibility spike kecil |
-| CI | PASS | CI #20 pada SHA `0663b0d1680bcf0645fa873bbcb6e8f399d524e6`: install, typecheck, tests, production build PASS |
+| Lumi/H5P | IN PROGRESS | H5P runtime/storage/versioning telah berkembang; genuine Lumi export compatibility dan beberapa live acceptance gates masih terbuka |
+| CI | PASS (checkpoint sebelum docs update) | CI #247 SUCCESS pada exact SHA `9f9925c3bbb554c06661d945bc2c9fc1253e4c20`; setiap commit dokumentasi/UI berikutnya harus diverifikasi pada exact SHA baru |
 | Production hosting | DEFERRED | Pilih setelah MVP siap |
 | Domain | DEFERRED | Hubungkan saat production release |
 
@@ -551,6 +558,7 @@ Tambahkan entri terbaru di bagian atas setiap sesi.
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
+| 1.29 | 2026-12-25 | Tambah acuan pengembangan open-source dan CADAS brand; Mantine UI diizinkan untuk adopsi segera; kandidat engine lain ditunda; koreksi status CI #247 dan Migration 008 Production. | 
 | 1.5 | 2026-12-23 | CI #20 PASS; latest main-only audit, Neon RLS smoke-test evidence, roadmap and next parallel plan reconciled | 
 | 1.4 | 2026-12-23 | Final CI #19 PASS on latest main; production-main RLS smoke-test evidence and fixture cleanup; next parallel wave recorded | 
 | 1.3 | 2026-12-23 | Runtime-role RLS smoke test evidence and fixture cleanup verified; roadmap status updated | 
