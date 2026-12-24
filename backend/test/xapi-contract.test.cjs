@@ -33,7 +33,7 @@ test('xAPI route is student-only and event IDs are idempotent', () => {
 test('progress and Tutor reporting use normalized raw/max scores', () => {
   const xapi = read('backend/src/xapi.ts');
   const learning = read('backend/src/learning.ts');
-  assert.match(xapi, /statement\.scoreRaw \/ statement\.scoreMax\) \* 100/);
+  assert.match(xapi, /normalizedScorePercent\(statement\.scoreRaw, statement\.scoreMax\)/);
   assert.match(learning, /aa\.score_raw::numeric \/ aa\.score_max \* 100/);
 });
 
