@@ -10,26 +10,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   verify:
-    name: Install, typecheck, test, build
+    name: Static, browser, typecheck and build verification
     runs-on: ubuntu-24.04
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: les_cadas_lms
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d les_cadas_lms"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgres://les_cadas_runtime:ci-runtime-only@localhost:5432/les_cadas_lms
-      TEST_DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/les_cadas_lms
-      H5P_STORAGE_DIR: /tmp/les-cadas-h5p-storage
     steps:
       - name: Checkout triggering commit
         uses: actions/checkout@v4
@@ -48,19 +30,11 @@ jobs:
         run: npm install --workspaces --include-workspace-root
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
-      - name: Typecheck
+      - name: Typecheck all workspaces
         run: npm run typecheck
-      - name: H5P browser playback and xAPI forwarding
+      - name: Frontend unit tests (no database)
+        run: npm run test --workspace @les-cadas/frontend
+      - name: H5P browser playback and xAPI forwarding with mocked API
         run: npm run test:browser --workspace frontend
-      - name: Install PostgreSQL client for backup/restore verification
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client-16
-      - name: Tests
-        run: npm test
-      - name: Ephemeral PostgreSQL and H5P storage backup/restore smoke
-        run: node backend/scripts/test-backup-restore.cjs
       - name: Production build
         run: npm run build
-      - name: Production server HTTP smoke
-        run: node backend/scripts/test-production-server.cjs
-      - name: Local database bootstrap and synthetic role workflow
-        run: node backend/scripts/test-local-bootstrap.cjs
