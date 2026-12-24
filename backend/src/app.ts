@@ -33,7 +33,12 @@ app.get('/api/ready', async (_request, response) => {
 });
 
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false });
+const adminBootstrapLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false });
+const adminRecoveryLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 3, standardHeaders: 'draft-7', legacyHeaders: false });
 app.use('/api/auth/login', loginLimiter);
+app.use('/api/auth/admin/bootstrap', adminBootstrapLimiter);
+app.use('/api/auth/admin/password/forgot', adminRecoveryLimiter);
+app.use('/api/auth/admin/password/reset', adminRecoveryLimiter);
 app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/admin', catalogRouter);
