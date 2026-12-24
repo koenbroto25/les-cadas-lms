@@ -246,3 +246,13 @@ This section is authoritative over historical test/deployment notes above.
 - Backend database integration, production backup/restore, and DB-backed role workflow tests are not currently executed by CI. Their Production behavior remains unverified; do not infer a pass from prior historical CI runs.
 - Latest repository commit at this update: `70297469f08e1414a068f77c16ed0f3a3dcfbd98`. Exact-SHA CI result has not yet been observed.
 - Neon Production remains unchanged: only migrations 001–003 are recorded; `h5p_package_versions` is absent.
+
+
+## Security and verification correction — 2026-12-24
+
+- Migration 004 source now actually deletes the user's existing `app_sessions` rows after password change. It is **Implemented** in GitHub only; not **Production Applied**.
+- Migration 005 is **not Production Applied**. Neon Production does not contain `h5p_package_versions`; H5P upload/versioning is blocked until explicit approval and application.
+- Neon Production RLS catalog: 11 application tables enabled; `app_sessions` and `schema_migrations` disabled. The latter two remain documented architecture review items.
+- xAPI event submissions are serialized client-side; student and Tutor best-score views use normalized percentage from raw/max. These changes require exact-SHA CI verification.
+- Canonical CI no longer provisions PostgreSQL, temporary restore databases, or local bootstrap DBs. DB integration and backup/restore tests are therefore not part of the current CI workflow. They are **unverified**, not passed.
+- At this checkpoint no GitHub Actions run was returned for the newest `main` SHA. An external Vercel status is not CI evidence and is not an approved deployment target.
