@@ -132,17 +132,29 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
       chunks.push(chunk);
     }
     if (total === 0) { response.status(400).json({ error: 'h5p_archive_empty' }); return; }
-    stored = await packageStorage.save(materialId, Buffer.concat(chunks), actor(request));
+    const archive = Buffer.concat(chunks);
+    // Validate and extract before opening the DB transaction; persist bytes and metadata atomically.
+    const prepared = packageStorage.prepare
+      ? await packageStorage.prepare(materialId, archive, actor(request))
+      : null;
     const saved = await withUserContext(actor(request), async client => {
       const current = await client.query(
         'SELECT lm.id FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
         'JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ct.teacher_id=$2 FOR UPDATE OF lm',
         [materialId, actor(request).id],
       );
-      if (!current.rowCount) return null;
+      if (!current.rowCount) throw new Error('h5p_material_not_found');
+
+      // Neon adapter writes into this exact transaction. The local filesystem adapter is
+      // retained for development only and is compensated in catch if the DB transaction fails.
+      const uploaded = prepared
+        ? await prepared.persist(client)
+        : await packageStorage.save(materialId, archive, actor(request));
+      stored = uploaded;
+
       const prior = await client.query(
         'SELECT version_number FROM h5p_package_versions WHERE material_id=$1 AND package_sha256=$2',
-        [materialId, stored!.sha256],
+        [materialId, uploaded.sha256],
       );
       let versionNumber: number;
       if (prior.rowCount) {
@@ -153,24 +165,24 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
           [materialId],
         );
         versionNumber = next.rows[0].version_number;
-        const metadata = {
-          mainLibrary: stored!.metadata.mainLibrary,
-          libraryCount: stored!.metadata.libraryCount,
-          fileCount: stored!.metadata.fileCount,
-          uncompressedBytes: stored!.metadata.uncompressedBytes,
+        const versionMetadata = {
+          mainLibrary: uploaded.metadata.mainLibrary,
+          libraryCount: uploaded.metadata.libraryCount,
+          fileCount: uploaded.metadata.fileCount,
+          uncompressedBytes: uploaded.metadata.uncompressedBytes,
         };
         await client.query(
           'INSERT INTO h5p_package_versions (material_id, version_number, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by) ' +
           'VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9)',
-          [materialId, versionNumber, stored!.metadata.title, stored!.metadata.mainLibraryVersion, stored!.metadata.mainLibrary,
-            stored!.storageKey, stored!.sha256, JSON.stringify(metadata), actor(request).id],
+          [materialId, versionNumber, uploaded.metadata.title, uploaded.metadata.mainLibraryVersion, uploaded.metadata.mainLibrary,
+            uploaded.storageKey, uploaded.sha256, JSON.stringify(versionMetadata), actor(request).id],
         );
       }
       const metadata = {
-        mainLibrary: stored!.metadata.mainLibrary,
-        libraryCount: stored!.metadata.libraryCount,
-        fileCount: stored!.metadata.fileCount,
-        uncompressedBytes: stored!.metadata.uncompressedBytes,
+        mainLibrary: uploaded.metadata.mainLibrary,
+        libraryCount: uploaded.metadata.libraryCount,
+        fileCount: uploaded.metadata.fileCount,
+        uncompressedBytes: uploaded.metadata.uncompressedBytes,
       };
       await client.query(
         'INSERT INTO h5p_packages (material_id, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by) ' +
@@ -178,27 +190,24 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
         'ON CONFLICT (material_id) DO UPDATE SET package_name=EXCLUDED.package_name, package_version=EXCLUDED.package_version, ' +
         'content_type=EXCLUDED.content_type, storage_key=EXCLUDED.storage_key, package_sha256=EXCLUDED.package_sha256, ' +
         'library_metadata=EXCLUDED.library_metadata, uploaded_by=EXCLUDED.uploaded_by',
-        [materialId, stored!.metadata.title, stored!.metadata.mainLibraryVersion, stored!.metadata.mainLibrary,
-          stored!.storageKey, stored!.sha256, JSON.stringify(metadata), actor(request).id],
+        [materialId, uploaded.metadata.title, uploaded.metadata.mainLibraryVersion, uploaded.metadata.mainLibrary,
+          uploaded.storageKey, uploaded.sha256, JSON.stringify(metadata), actor(request).id],
       );
       await client.query(
         "UPDATE learning_materials SET content_kind='h5p', content_data=$2::jsonb, updated_at=now() WHERE id=$1",
-        [materialId, JSON.stringify({ packageAvailable: true, packageVersion: versionNumber, packageSha256: stored!.sha256 })],
+        [materialId, JSON.stringify({ packageAvailable: true, packageVersion: versionNumber, packageSha256: uploaded.sha256 })],
       );
       await client.query(
         'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1,$2,$3,$4,$5)',
         [actor(request).id, 'h5p.package_uploaded', 'learning_material', materialId,
-          JSON.stringify({ versionNumber, packageSha256: stored!.sha256, packageBytes: total })],
+          JSON.stringify({ versionNumber, packageSha256: uploaded.sha256, packageBytes: total })],
       );
-      return { versionNumber };
+      return { versionNumber, sha256: uploaded.sha256 };
     });
-    if (!saved) {
-      if (stored.created) await packageStorage.remove(stored.storageKey);
-      response.status(404).json({ error: 'material_not_found' }); return;
-    }
-    response.status(201).json({ status: 'stored', version: saved.versionNumber, sha256: stored.sha256 });
+    response.status(201).json({ status: 'stored', version: saved.versionNumber, sha256: saved.sha256 });
   } catch (error) {
     if (stored?.created && packageStorage) await packageStorage.remove(stored.storageKey).catch(() => undefined);
+    if (error instanceof Error && error.message === 'h5p_material_not_found') { response.status(404).json({ error: 'material_not_found' }); return; }
     if (error instanceof Error && error.message.startsWith('h5p_package_invalid:')) { response.status(422).json({ error: 'h5p_package_invalid' }); return; }
     next(error);
   }
