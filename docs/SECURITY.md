@@ -48,3 +48,26 @@ A focused test using synthetic fixtures on Neon production `main` passed student
 
 ## Production database rule
 Only project `orange-sea-38609437`, database `les_cadas_lms`, existing default branch `main` may be used. Never use Neon tools that create temporary branches. Review migration SQL and CI before any production schema change.
+
+
+## Route authorization inventory — audited 2026-12-24
+
+| Route family | Authentication / role gate | Data boundary | Remaining verification |
+|---|---|---|---|
+| `/api/auth/login`, `/me`, `/logout` | Login is public and rate-limited; `/me` requires a valid session; logout revokes the presented session | Session lookup uses the narrow database function; session rows are backend-only | Add complete unauthenticated, expiry, cookie and recovery lifecycle regression |
+| `/api/admin/*` | Admin router applies `requireAuth` and Admin-only middleware | Queries use transaction-local Admin context; class/user/catalog mutations write audit events | Expand endpoint-by-endpoint negative-role and audit coverage; paginate large lists |
+| `/api/teacher/*` | Teacher router applies `requireAuth` and Teacher-only middleware | Class roster/material/results queries constrain by assigned class and actor ID | Complete same-class/cross-class matrix for every route, including malformed IDs and inactive memberships |
+| `/api/student/*` and student routes in learning router | Student-only gates on Student handlers | Active enrollment, active class, published material and actor-scoped progress constrain results | Verify suspended/completed enrollment behavior across all student endpoints and all content types |
+| `/api/*/xapi` | Authenticated Student handler; actor identity is server-derived | Material enrollment/publication checks, RLS system context and duplicate event protection | Expand route-specific denial matrix and malformed/oversized payload tests |
+| `/api/health`, `/api/ready` | Public operational endpoints | Readiness returns only connection status, not credentials | Add process-level production server HTTP smoke |
+
+Global middleware currently applies Helmet, a 1 MB JSON body limit, same-origin mutation guard, login rate limit, and generic client-facing 500 errors. The error handler currently writes the error message to stderr; production log redaction/structured logging review remains open. This inventory is a source-code route map, not a claim that the full authorization matrix has passed.
+
+## Security work still open
+
+- Complete automated unauthenticated/wrong-role/same-class/cross-class tests for every registered route.
+- Verify RLS policies and app runtime role privileges in the ephemeral integration database for all protected tables, not only representative workflows.
+- Implement self-service password change and recovery-token delivery; Admin-assisted password reset does not close this requirement.
+- Complete audit-event coverage for every state-changing endpoint and verify that failed mutations do not leave partial audit records.
+- Add structured logging and explicit production redaction tests; do not emit raw database error details.
+- No production migration, production write, or credential provisioning is authorized by this audit.

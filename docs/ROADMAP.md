@@ -1044,3 +1044,9 @@ Parallelize only where file/API/schema ownership does not overlap. A failing CI 
 
 - Tutor material cards now expose a safe, read-only preview for plain text and a controlled external-link action for link/video content. Preview renders text as text; it does not interpret teacher content as HTML.
 - README now documents an isolated local/test backup-restore verification procedure and forward-only migration recovery principles. This is documentation, not a completed backup/restore drill or production recovery certification.
+
+
+## W3 / W5 implementation note — 2026-12-24
+
+- Student progress history now displays last-accessed and completion timestamps returned by the authenticated progress API. This improves visibility of recorded progress; it does not create H5P bookmark/resume-state persistence for arbitrary packages.
+- Security documentation now includes a route-family authorization inventory grounded in the current Express router registrations and explicitly separates source review from automated matrix evidence. Full route-by-route negative tests remain open.
