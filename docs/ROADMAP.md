@@ -1767,3 +1767,51 @@ Wave 1 has started on the sole main branch. The read-only source audit is record
 7. Owner/Admin LES/Tutor/Student/Parent authorization design and migration proposal. Production changes require specific explicit approval.
 
 Safety record: no branch/database/environment was created; no Neon Production query/write/migration/grant/RLS change, secret access, account provisioning, deployment, or DNS change occurred.
+
+## 13.26 — WAVE 1 next parallel marathon plan — 2026-12-25
+
+### Baseline update
+- Planning baseline is commit 43a79bf30a7de2c4f893fb2d46caa72bde6eb9d0.
+- CI #266 (run 51687856365) completed SUCCESS on that exact SHA. This validates the current CI workflow only; it is not genuine Lumi interoperability or Neon Production acceptance.
+- The detailed execution plan is docs/WAVE1_NEXT_MARATHON_PLAN.md.
+- No implementation code, Neon Production state, deployment, DNS, secrets, or bootstrap account was changed while writing this plan.
+
+### Parallel marathon lanes
+
+| Lane | Focus | Main deliverable | Gate |
+|---|---|---|---|
+| A | Package validation contract | Typed validation report and API tests | Stable safe error codes; no path/internal leakage |
+| B | Tutor draft preview | Tutor-only preview route and access matrix | Assigned Tutor only; Student route remains published/enrolled only |
+| C | Tutor H5P UX | Upload state, validation report, preview and publish gate in LMS workspace | Clear status and actionable errors |
+| D | Package version lifecycle | Read-only version history, then safe rollback design | Immutable prior versions; rollback auditable/atomic |
+| E | H5P runtime | Lifecycle, event cleanup, resize, keyboard/focus, error handling | No duplicate listeners/events or stale DOM |
+| F | xAPI integrity | Actor binding, replay, duplicate/retry, score/progress invariants | Server-derived actor and idempotent results |
+| G | Lumi interoperability | Genuine Lumi export matrix | Real package/browser evidence; unsupported types explicit |
+| H | Role architecture | Owner/Admin LES/Tutor/Student/Parent authorization and migration proposal | Negative access tests; no bootstrap relabeling |
+| I | QA integration | Continuous exact-SHA CI and acceptance matrix | All relevant CI checks green on one exact main SHA |
+
+### Execution order
+1. W1-A contracts and access boundaries: lanes A, B, D (read-only schema inspection), F, H (design only), I.
+2. W1-B vertical slice: Tutor preview, structured validation, package panel, read-only version history.
+3. W1-C runtime/results: player lifecycle and accessibility; xAPI security/idempotency; Student resume/progress.
+4. W1-D real Lumi acceptance using operator-supplied packages; no fixture-based certification.
+5. W1-E full regression; wait for CI, fix failures and rerun on the new exact SHA; update roadmap/log/checklist.
+
+### Priority
+1. Tutor draft preview and authorization.
+2. Structured validation report and publish gate.
+3. Tutor package management UX.
+4. Read-only version history; rollback only after atomic semantics are proven.
+5. H5P runtime hardening.
+6. xAPI actor binding, replay/idempotency and progress invariants.
+7. Genuine Lumi package compatibility.
+8. Owner/Admin LES/Tutor/Student/Parent policy design and migration proposal.
+
+### Completion gates and safety
+- Wave 1 is not complete until the end-to-end vertical slice passes with genuine Lumi package evidence, role/authorization tests, xAPI persistence/progress invariants in an approved test context, UX acceptance and exact-SHA CI.
+- Synthetic fixtures remain useful for deterministic regression but must not be called genuine Lumi evidence.
+- No additional branch/database/environment; no Production schema/data/grant/RLS mutation or migration without explicit approval; no Owner bootstrap; no deployment/DNS change without explicit approval.
+- Production behavior must not be inferred from mocked API tests or DB-free CI.
+
+### Change log
+- 2026-12-25 — Version 1.34: added parallel Wave 1 marathon lanes A–I, dependency gates, prioritized execution sequence, CI #266 baseline result, genuine Lumi acceptance requirement, and Production safety boundaries.
