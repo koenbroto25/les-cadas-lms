@@ -32,6 +32,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Typecheck all workspaces
         run: npm run typecheck
+      - name: Backend typecheck and pure contract tests (no database)
+        run: npm run test --workspace @les-cadas/backend
       - name: Frontend unit tests (no database)
         run: npm run test --workspace @les-cadas/frontend
       - name: H5P browser playback and xAPI forwarding with mocked API
