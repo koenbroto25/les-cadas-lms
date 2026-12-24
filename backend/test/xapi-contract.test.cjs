@@ -27,7 +27,6 @@ test('xAPI route is student-only and event IDs are idempotent', () => {
   assert.match(source, /ON CONFLICT \(event_id\) DO NOTHING/);
   assert.match(source, /pg_advisory_xact_lock/);
   assert.match(schema, /event_id text UNIQUE/);
-  assert.match(source, /ON CONFLICT \\(event_id\\) DO NOTHING/);
 });
 
 test('progress and Tutor reporting use normalized raw/max scores', () => {
