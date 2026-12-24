@@ -110,7 +110,7 @@ export class NeonH5PPackageStorage implements H5PPackageStorage {
       await writeFile(archivePath, archive, { flag: 'wx' });
       const scripts = join(__dirname, '../scripts');
       const validated = await runPython(join(scripts, 'validate_h5p_packages.py'), [archivePath]);
-      const parsed = JSON.parse(validated.trim().split('\\n').at(-1) ?? '{}') as H5PPackageMetadata & { status?: string };
+      const parsed = JSON.parse(validated.trim().split('\n').at(-1) ?? '{}') as H5PPackageMetadata & { status?: string };
       if (parsed.status !== 'valid' || typeof parsed.title !== 'string' || typeof parsed.mainLibrary !== 'string'
         || typeof parsed.mainLibraryVersion !== 'string') throw new Error('h5p_package_invalid:metadata_missing');
       await runPython(join(scripts, 'extract_h5p_package.py'), [archivePath, extractedPath]);
