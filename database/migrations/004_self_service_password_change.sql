@@ -18,6 +18,9 @@ BEGIN
   IF NOT FOUND THEN
     RETURN false;
   END IF;
+  -- Revoke every existing session after a credential change. The caller must
+  -- authenticate again; the audit metadata below now reflects a real DB action.
+  DELETE FROM public.app_sessions WHERE user_id = p_user_id;
   INSERT INTO public.audit_events (actor_user_id, action, entity_type, entity_id, metadata)
   VALUES (p_user_id, 'user.password_changed', 'app_user', p_user_id,
           jsonb_build_object('sessionsRevoked', true, 'source', 'self_service'));
