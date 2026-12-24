@@ -39,10 +39,10 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
             const data = await response.json().catch(() => ({}));
             if (!response.ok) {
               const error = new Error(data.error ?? 'Hasil aktivitas gagal disimpan.');
+              (error as Error & { retryable?: boolean }).retryable = response.status >= 500;
               // Retry transient server failures only; validation/auth failures need user action.
-              if (response.status < 500 || attempt === 2) throw error;
-              lastError = error;
-              continue;
+              if (response.status >= 500 && attempt < 2) { lastError = error; continue; }
+              throw error;
             }
             if (!disposed) {
               setError('');
@@ -52,7 +52,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
             return;
           } catch (cause) {
             lastError = cause instanceof Error ? cause : new Error('Hasil aktivitas gagal disimpan.');
-            if (attempt === 2) break;
+            if ((lastError as Error & { retryable?: boolean }).retryable === false || attempt === 2) break;
           }
         }
         if (!disposed) setError(lastError?.message ?? 'Hasil aktivitas gagal disimpan.');
