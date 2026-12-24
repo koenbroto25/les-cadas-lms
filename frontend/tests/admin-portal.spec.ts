@@ -89,3 +89,44 @@ test('Admin reset-password deep link accepts a new password once', async ({ page
     password: 'New-Admin-Password-2026!',
   });
 });
+
+test('password visibility toggle preserves values on the main sign-in form', async ({ page }) => {
+  await page.goto('/');
+  const password = page.getByLabel('Password');
+  await password.fill('Main-Login-Test-2026!');
+  await expect(password).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Tampilkan' }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await expect(password).toHaveValue('Main-Login-Test-2026!');
+  await page.getByRole('button', { name: 'Sembunyikan' }).click();
+  await expect(password).toHaveAttribute('type', 'password');
+  await expect(password).toHaveValue('Main-Login-Test-2026!');
+});
+
+test('password visibility toggle works for Admin bootstrap token and password', async ({ page }) => {
+  await page.route('**/api/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/auth/admin/bootstrap/status') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ available: true }) });
+    }
+    if (url.pathname === '/api/auth/me') {
+      return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'authentication_required' }) });
+    }
+    return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'not_found' }) });
+  });
+
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Registrasi Admin pertama' }).click();
+  const token = page.getByLabel('Token bootstrap');
+  const password = page.getByLabel('Password baru');
+  await token.fill('bootstrap-test-token-12345678901234567890');
+  await password.fill('Admin-Visibility-Test-2026!');
+  await expect(token).toHaveAttribute('type', 'password');
+  await expect(password).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Tampilkan' }).nth(0).click();
+  await expect(token).toHaveAttribute('type', 'text');
+  await expect(token).toHaveValue('bootstrap-test-token-12345678901234567890');
+  await page.getByRole('button', { name: 'Tampilkan' }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await expect(password).toHaveValue('Admin-Visibility-Test-2026!');
+});
