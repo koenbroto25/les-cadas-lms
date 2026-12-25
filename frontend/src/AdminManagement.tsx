@@ -130,13 +130,14 @@ export default function AdminManagement({ section }: { section: Section }) {
 
   async function createClass(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setSuccess('');
-    const form = new FormData(event.currentTarget);
+    const target = event.currentTarget;
+    const form = new FormData(target);
     try {
       await api('/api/admin/classes', { method: 'POST', body: JSON.stringify({
         name: form.get('name'), schoolLevel: form.get('schoolLevel'), grade: Number(form.get('grade')),
         academicYear: form.get('academicYear'), description: form.get('description'),
       }) });
-      event.currentTarget.reset(); setSuccess('Kelas berhasil dibuat.'); await load();
+      target.reset(); setSuccess('Kelas berhasil dibuat.'); await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal membuat kelas.'); }
     finally { setBusy(false); }
   }
