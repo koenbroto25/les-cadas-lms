@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS public.h5p_content_user_data (
   sub_content_id text NOT NULL DEFAULT '*'
     CHECK (length(sub_content_id) BETWEEN 1 AND 128),
   previous_state text NOT NULL
-    CHECK (octet_length(previous_state) BETWEEN 1 AND 262144),
+    CHECK (octet_length(previous_state) BETWEEN 1 AND 49152),
   updated_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (student_id, material_id, data_type, sub_content_id)
 );
