@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.53
-- Update dokumentasi: 2026-12-25. P0-P1 implementation checkpoint is CI #377 PASS; Guardian security checkpoint CI #516 PASS. Latest Guardian migration repair is committed on main at df96aadfe23d5837fb872ca07ecb7d78c0d273d2; CI #542 is pending on that exact SHA. See Section 13.38. Release remains IN PROGRESS.
+- Versi: 1.54
+- Update dokumentasi: 2026-12-25. P0-P1 implementation checkpoint is CI #377 PASS; Guardian security checkpoint CI #516 PASS. Guardian migration/test repair reached CI #545 PASS on exact SHA 684f2dbef857762a9e6a33a4bcd7e7e7e253d2d3. W1 preview and validation hardening are committed through e92b564a182dc8f721b1dd0c82544dd17428838; CI #554 is pending on that exact SHA. See Sections 13.38–13.39. Release remains IN PROGRESS.
 
 ## 0. Aturan pengelolaan
 
@@ -2354,3 +2354,38 @@ CI #538 is a historical failure on SHA 92ce22b2004c51f00e3aad56015b4153ff6d48f5 
 - [!] Deployment, operator UAT, physical-device UAT and genuine Lumi interoperability — remain separate acceptance gates.
 
 No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed. Release remains IN PROGRESS.
+
+
+## 13.39 W0 recovery and W1 parallel hardening — 2026-12-25
+
+### W0 — Guardian migration and regression recovery
+- [x] Rebuilt migration 010 into a single coherent file after discovering a malformed token regex literal and duplicated/trailing function SQL.
+- [x] Corrected Guardian migration contract assertions, including schema-qualified identity helper checks and JavaScript regex escaping.
+- [x] CI #545 / run 51778803227 — SUCCESS on exact SHA `684f2dbef857762a9e6a33a4bcd7e7e7e253d2d3`. All workflow stages passed: H5P fixture validation, dependency install, Chromium install, workspace typecheck, backend typecheck and pure contract tests, frontend unit tests, H5P browser playback/xAPI forwarding, and production build.
+- [!] This is a CI pass for SHA `684f2db...`, not for subsequent W1 commits. It is not PostgreSQL parser/live RLS proof and does not authorize applying migration 010.
+
+### W1 — implemented in this continuation
+- [x] Tutor H5P preview endpoint now requires the material to be assigned to the authenticated Tutor, remain in `draft`, and have `content_kind='h5p'`; preview responses remain private/no-store.
+- [x] Tutor workspace hides the H5P preview action after publication; the synthetic Tutor→Student browser journey asserts the preview action is absent after publish.
+- [x] Added route-security regression coverage for the draft/assignment boundary.
+- [x] H5P validation failures now preserve a bounded machine-readable validator code from the Python validator, return a structured `{status:'invalid', code}` response without filesystem/process details, and surface the code with a safe user-facing message in the Tutor UI.
+- [x] Added storage validation regression expecting `archive_invalid` for a malformed archive and static contract checks for the structured failure response.
+- [~] CI #554 / run 51779082818 — pending on exact SHA `e92b564a182dc8f721b1dd0c82544dd17428838`. The preceding CI #548 on SHA `bde79602233cc8c0e49386cd461342e43a2c9f37` remains in progress; it is not final acceptance evidence.
+
+### W1 lane reconciliation
+| Lane | Current status | Remaining exit evidence |
+|---|---|---|
+| A — Package contract/API security | PARTIAL, strengthened | CI #554; executable cross-class/role matrix and live authorization remain separate; static contracts are not live DB proof. |
+| B — Tutor preview/H5P runtime | PARTIAL, draft preview boundary fixed | CI #554 browser run; full lifecycle and real package coverage remain. |
+| C — Storage integrity/recovery | CODE + MOCK TESTS PRESENT | Report-only scanner, review-only retention planner and checksum recovery tests exist; Production read-only scan and backup/restore remain approval-gated. |
+| D — xAPI/progress integrity | MOCK/FAKE-POOL TESTS PRESENT | Replay, conflict, concurrency, rollback and monotonic progress tests exist; live PostgreSQL transaction evidence remains approval-gated. |
+| E — Admin/Tutor/Student/Guardian UX and accessibility | PARTIAL | Mantine migration is incomplete; automated axe/keyboard/responsive coverage exists, human assistive-tech review remains. |
+| F — Tutor-to-Student learning journey | SYNTHETIC JOURNEY PRESENT | CI browser verification on latest exact SHA pending; genuine Lumi UAT only after accessible dashboard and approved deployment. |
+
+### Release and environment boundaries
+- W0 source-level recovery is not complete until the latest exact-SHA CI succeeds; CI #545 PASS is a historical checkpoint for its own SHA.
+- W1 is not declared complete. Remaining work includes full UI/Mantine acceptance, comprehensive H5P lifecycle matrix, exact-SHA full CI, live PostgreSQL/RLS tests, genuine Lumi interoperability, physical-device UAT and operator UAT.
+- Migration 010 remains unapplied. No Neon Production query/schema/data/grant/RLS change, no deployment, no hosting change, and no DNS change was performed.
+- Genuine Lumi exports remain an internal post-dashboard acceptance gate; do not ask the operator for exports before the dashboard is accessible.
+
+Release remains **IN PROGRESS**.
