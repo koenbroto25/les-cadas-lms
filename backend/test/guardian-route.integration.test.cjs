@@ -208,6 +208,14 @@ test('guardian invitation requires authenticated guardian acceptance and exposes
   assert.equal(expired.status, 404);
   assert.equal(memory.link.status, 'pending', 'expired token must not activate a guardian link');
 
+  const renewedExpired = await post('/api/admin/guardians/' + GUARDIAN_ID + '/invitations', {
+    studentId: STUDENT_ID, guardianConsentConfirmed: true,
+  });
+  assert.equal(renewedExpired.status, 201, 'an expired pending invitation may be reissued after renewed verification');
+  assert.notEqual(renewedExpired.body.invitationToken, reissued.body.invitationToken);
+  assert.equal(memory.link.tokenHash, hashSessionToken(renewedExpired.body.invitationToken));
+  assert.ok(new Date(memory.link.expiresAt) > new Date());
+
   const otherChild = await get('/api/guardian/children/' + OTHER_STUDENT_ID);
   assert.equal(otherChild.status, 404);
   assert.equal(otherChild.body.error, 'linked_student_not_found');
