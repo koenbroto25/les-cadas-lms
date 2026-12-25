@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import H5PActivityPlayer from './H5PActivityPlayer';
-import { Alert, Button, Paper, Select, Text, TextInput, Textarea } from '@mantine/core';
+import { Alert, Button, Paper, Select, TextInput, Textarea } from '@mantine/core';
 
 type Role = 'teacher' | 'student';
 type Subject = { id: string; name: string };
