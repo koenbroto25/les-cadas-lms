@@ -74,11 +74,14 @@ class MemoryPool {
           };
           return { rows: [], rowCount: 1 };
         }
-        if (sql.includes('SELECT max(attempt_number) FILTER')) {
+        if (sql.includes('WITH logical_sessions AS')) {
           const [materialId, studentId, registration] = params;
           const rows = [...pool.attempts.values()].filter(row => row.studentId === studentId && row.materialId === materialId);
-          const sessionRows = rows.filter(row => row.registration === registration);
-          return { rows: [{ session_attempt_number: sessionRows.length ? sessionRows[0].sessionNumber : null,
+          const registrations = [...new Set(rows.map(row => row.registration))];
+          const firstSeen = new Map(registrations.map(id => [id, Math.min(...rows.filter(row => row.registration === id).map(row => row.eventNumber))]));
+          const currentFirst = firstSeen.get(registration);
+          const sessionAttempt = currentFirst === undefined ? null : [...firstSeen.values()].filter(value => value <= currentFirst).length;
+          return { rows: [{ session_attempt_number: sessionAttempt, next_attempt_number: registrations.length + 1,
             next_event_number: rows.reduce((max, row) => Math.max(max, row.eventNumber), 0) + 1 }], rowCount: 1 };
         }
         if (sql.includes('INSERT INTO activity_attempts')) {
@@ -89,7 +92,7 @@ class MemoryPool {
           const payload = JSON.parse(payloadText);
           const registration = payload.context.registration;
           const prior = [...pool.attempts.values()].find(row => row.key === key && row.registration === registration);
-          const sessionNumber = prior ? prior.sessionNumber : eventNumber;
+          const sessionNumber = prior ? prior.sessionNumber : new Set([...pool.attempts.values()].filter(row => row.key === key).map(row => row.registration)).size + 1;
           pool.attempts.set(eventId, { key, studentId, materialId, scoreRaw, scoreMax, success, completion,
             payload, registration, sessionNumber, eventNumber });
           return { rows: [{ id: 'event-' + eventNumber, attempt_number: eventNumber }], rowCount: 1 };
@@ -259,4 +262,8 @@ test('multiple answered events from one H5P player session count as one logical 
   assert.equal(progress.attempts_count, 1);
   assert.equal(progress.completion_status, 'completed');
   assert.equal(progress.best_score, 100);
+  const nextAttempt = await sendEvent(statement(104, 2, 4, false, 'bbbbbbbb-1000-4000-8000-000000000001'));
+  assert.equal(nextAttempt.body.attemptNumber, 2);
+  assert.equal(nextAttempt.body.eventNumber, 4);
+  assert.equal(memoryPool.progress.get(STUDENT_ID + ':' + MATERIAL_ID).attempts_count, 2);
 });

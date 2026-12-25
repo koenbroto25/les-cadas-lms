@@ -183,7 +183,9 @@ test('new xAPI events increment attempts once and progress remains monotonic', (
   assert.ok(insertAttempt >= 0 && progressWrite > insertAttempt);
   assert.ok(duplicateBranch > insertAttempt && duplicateBranch < progressWrite);
   assert.ok(source.includes('ON CONFLICT (event_id) DO NOTHING'));
-  assert.ok(source.includes('attempts_count = student_progress.attempts_count + 1'));
+  assert.ok(source.includes('attempts_count = student_progress.attempts_count + EXCLUDED.attempts_count'));
+  assert.match(source, /COALESCE\(NULLIF\(event_payload #>> '\{context,registration\}', ''\), event_id::text\)/);
+  assert.match(source, /next_attempt_number/);
   assert.ok(source.includes('GREATEST(student_progress.best_score, EXCLUDED.best_score)'));
   assert.ok(source.includes("student_progress.completion_status = 'completed' OR EXCLUDED.completion_status = 'completed'"));
   assert.ok(source.includes('COALESCE(student_progress.completed_at, now())'));
@@ -209,7 +211,7 @@ test('Student progress and Tutor results expose consistent attempt, score, and c
   assert.ok(studentMaterials.includes('LEFT JOIN student_progress sp'));
   assert.ok(studentMaterials.includes('sp.best_score, sp.attempts_count'));
   assert.ok(tutorResults.includes('activity_attempts aa'));
-  assert.ok(tutorResults.includes('count(aa.id)::int AS attempts_count'));
+  assert.ok(tutorResults.includes("count(DISTINCT COALESCE(NULLIF(aa.event_payload #>> '{context,registration}', ''), aa.event_id::text))::int AS attempts_count"));
   assert.ok(tutorResults.includes('aa.score_raw::numeric / aa.score_max * 100'));
   assert.ok(tutorResults.includes("bool_or(aa.completion_status = 'completed')"));
 });
