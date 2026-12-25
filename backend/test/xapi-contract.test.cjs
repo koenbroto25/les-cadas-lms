@@ -23,8 +23,8 @@ test('rejects zero, negative, non-finite, and out-of-range score inputs', () => 
 test('xAPI route is student-only and event IDs are idempotent', () => {
   const source = read('backend/src/xapi.ts');
   const schema = read('database/migrations/001_initial_lms_schema.sql');
-  assert.match(source, /router\\.use\\(requireAuth, studentOnly\\)/);
-  assert.match(source, /ON CONFLICT \\(event_id\\) DO NOTHING/);
+  assert.match(source, /router\.use\(requireAuth, studentOnly\)/);
+  assert.match(source, /ON CONFLICT \(event_id\) DO NOTHING/);
   assert.match(source, /pg_advisory_xact_lock/);
   assert.match(schema, /event_id text UNIQUE/);
 });
@@ -32,8 +32,8 @@ test('xAPI route is student-only and event IDs are idempotent', () => {
 test('progress and Tutor reporting use normalized raw/max scores', () => {
   const xapi = read('backend/src/xapi.ts');
   const learning = read('backend/src/learning.ts');
-  assert.match(xapi, /normalizedScorePercent\\(statement\\.scoreRaw, statement\\.scoreMax\\)/);
-  assert.match(learning, /aa\\.score_raw::numeric \\/ aa\\.score_max \\* 100/);
+  assert.match(xapi, /normalizedScorePercent\(statement\.scoreRaw, statement\.scoreMax\)/);
+  assert.match(learning, /aa\.score_raw::numeric \/ aa\.score_max \* 100/);
 });
 
 test('route registration and role guards keep Admin, Tutor, and Student APIs separated', () => {
@@ -43,16 +43,16 @@ test('route registration and role guards keep Admin, Tutor, and Student APIs sep
   const teacher = read('backend/src/teacher.ts');
   const learning = read('backend/src/learning.ts');
   const xapi = read('backend/src/xapi.ts');
-  assert.match(app, /app\\.use\\('\\/api\\/admin', adminRouter\\)/);
-  assert.match(app, /app\\.use\\('\\/api\\/admin', catalogRouter\\)/);
-  assert.match(app, /app\\.use\\('\\/api\\/teacher', teacherRouter\\)/);
-  assert.match(app, /app\\.use\\('\\/api\\/student', xapiRouter\\)/);
-  assert.match(admin, /router\\.use\\(requireAuth, requireAdmin\\)/);
-  assert.match(catalog, /router\\.use\\(requireAuth, adminOnly\\)/);
-  assert.match(teacher, /router\\.use\\(requireAuth, teacherOnly\\)/);
-  assert.match(learning, /requireRole\\('teacher'\\)/);
-  assert.match(learning, /requireRole\\('student'\\)/);
-  assert.match(xapi, /router\\.use\\(requireAuth, studentOnly\\)/);
+  assert.match(app, /app\.use\('\/api\/admin', adminRouter\)/);
+  assert.match(app, /app\.use\('\/api\/admin', catalogRouter\)/);
+  assert.match(app, /app\.use\('\/api\/teacher', teacherRouter\)/);
+  assert.match(app, /app\.use\('\/api\/student', xapiRouter\)/);
+  assert.match(admin, /router\.use\(requireAuth, requireAdmin\)/);
+  assert.match(catalog, /router\.use\(requireAuth, adminOnly\)/);
+  assert.match(teacher, /router\.use\(requireAuth, teacherOnly\)/);
+  assert.match(learning, /requireRole\('teacher'\)/);
+  assert.match(learning, /requireRole\('student'\)/);
+  assert.match(xapi, /router\.use\(requireAuth, studentOnly\)/);
 });
 
 test('Tutor package version history is scoped to assigned classes and omits storage internals', () => {
@@ -61,11 +61,11 @@ test('Tutor package version history is scoped to assigned classes and omits stor
     learning.indexOf("router.get('/teacher/materials/:materialId/h5p-versions'"),
     learning.indexOf("router.get('/teacher/materials/:materialId/h5p-preview/*'"),
   );
-  assert.match(route, /requireRole\\('teacher'\\)/);
-  assert.match(route, /JOIN class_teachers ct ON ct\\.class_id = cs\\.class_id/);
-  assert.match(route, /ct\\.teacher_id\\s*=\\s*\\$2/);
-  assert.match(route, /ORDER BY hpv\\.version_number DESC/);
-  assert.match(route, /hpv\\.package_sha256/);
+  assert.match(route, /requireRole\('teacher'\)/);
+  assert.match(route, /JOIN class_teachers ct ON ct\.class_id = cs\.class_id/);
+  assert.match(route, /ct\.teacher_id\s*=\s*\$2/);
+  assert.match(route, /ORDER BY hpv\.version_number DESC/);
+  assert.match(route, /hpv\.package_sha256/);
   assert.doesNotMatch(route, /storage_key|package_archive|asset_bytes/);
 });
 
@@ -75,19 +75,19 @@ test('Tutor draft preview assets require assigned Tutor access and remain separa
     learning.indexOf("router.get('/teacher/materials/:materialId/h5p-preview/*'"),
     learning.indexOf("router.get('/student/materials/:materialId/h5p-content/*'"),
   );
-  assert.match(route, /requireRole\\('teacher'\\)/);
-  assert.match(route, /ct\\.teacher_id\\s*=\\s*\\$2/);
-  assert.match(route, /storage\\.readAsset\\(packageRow\\.storage_key, relativePath, actor\\(request\\)\\)/);
+  assert.match(route, /requireRole\('teacher'\)/);
+  assert.match(route, /ct\.teacher_id\s*=\s*\$2/);
+  assert.match(route, /storage\.readAsset\(packageRow\.storage_key, relativePath, actor\(request\)\)/);
   assert.match(route, /Cache-Control', 'private, no-store'/);
-  assert.doesNotMatch(route, /lm\\.publication_status|ce\\.student_id|JOIN class_enrollments/);
+  assert.doesNotMatch(route, /lm\.publication_status|ce\.student_id|JOIN class_enrollments/);
   const player = read('frontend/src/H5PActivityPlayer.tsx');
-  assert.match(player, /preview \\? '\\/api\\/teacher\\/materials\\/' : '\\/api\\/student\\/materials\\/'/);
-  assert.match(player, /if \\(preview\\) \\{ setStatus\\('Mode pratinjau Tutor — hasil tidak dicatat\\.'\\); return; \\}/);
+  assert.match(player, /preview \? '\/api\/teacher\/materials\/' : '\/api\/student\/materials\/'/);
+  assert.match(player, /if \(preview\) \{ setStatus\('Mode pratinjau Tutor — hasil tidak dicatat\.'\); return; \}/);
 });
 
 test('CI and repository scripts cannot provision an alternate database', () => {
   const workflow = read('.github/workflows/ci.yml');
-  assert.doesNotMatch(workflow, /services:\\s*\\n\\s+postgres:/i);
+  assert.doesNotMatch(workflow, /services:\s*\n\s+postgres:/i);
   assert.doesNotMatch(workflow, /CREATE DATABASE|pg_restore|pg_dump|DATABASE_URL|TEST_DATABASE_ADMIN_URL/i);
   for (const removed of [
     'backend/scripts/bootstrap-local-db.cjs',
@@ -103,7 +103,7 @@ const { normalizeH5PAssetPath, h5pContentType, NeonH5PPackageStorage } = require
 
 test('H5P asset paths accept nested relative paths and reject traversal', () => {
   assert.equal(normalizeH5PAssetPath('content/images/cover.png'), 'content/images/cover.png');
-  for (const value of ['../secret', 'content/../../secret', '/etc/passwd', 'content\\\\secret', 'content//asset.js', 'content/C:/secret', '']) {
+  for (const value of ['../secret', 'content/../../secret', '/etc/passwd', 'content\\secret', 'content//asset.js', 'content/C:/secret', '']) {
     assert.throws(() => normalizeH5PAssetPath(value), { message: 'invalid_h5p_storage_path' });
   }
 });
