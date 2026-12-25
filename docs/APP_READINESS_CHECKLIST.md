@@ -312,3 +312,17 @@ This entry supersedes older CI snapshots above for the current code state.
 - No Neon Production mutation, secret access, Admin provisioning, deployment, or DNS change occurred.
 - Browser coverage now asserts the exact CADAS logo path, image load (`naturalWidth > 0`), Mantine login card visibility, and password visibility labels. Mantine implementation remains IN PROGRESS until CI #259 passes and responsive review/role-workspace regression evidence is reviewed.
 - Admin/Tutor/Student workflows, H5P storage, xAPI, authorization, and external acceptance remain subject to the canonical gates in the Master Roadmap Section 13.
+
+
+## Current CI checkpoint — 2026-12-25
+
+- Run #290 (51692180648), SHA `d8514b26dfccf5107a9ad96eea4db77eeb94498c`: FAILURE. Root cause: Tutor preview test regex expected spaces around SQL equality; implementation query omitted spaces. 41/42 backend contract tests passed; typecheck passed; subsequent steps skipped.
+- Fix committed on main as `7010fa57bba855133ec682f83c56aebd60d20eb9`, making the SQL equality assertion whitespace-tolerant.
+- Run #291 (51692864911) on the exact fix SHA was IN_PROGRESS at the time of this note. This is not a PASS; verify all steps to completion before release readiness.
+
+## Next product marathon
+- P0: Lumi H5P authoring editor/server, libraries/content types, create/edit/draft/autosave, media, preview, import/export, validation, versioning, publish, and player/xAPI lifecycle.
+- P1: complete Mantine role UX for Owner, Admin LES, Tutor, Student and Parent/Guardian; responsive, accessible, consistent loading/empty/error/success states.
+- P2: security and role isolation, package safety, xAPI idempotency, regression, accessibility, observability, documentation and exact-SHA CI closure.
+- Parallel lanes: (A) CI; (B) Lumi backend/editor; (C) Mantine role shell; (D) H5P workflow; (E) security/accessibility; (F) integration acceptance. Avoid overlapping file ownership.
+- Deployment and Neon Production changes remain approval-gated. Genuine Lumi export UAT is after dashboard access; do not ask for exports before that.
