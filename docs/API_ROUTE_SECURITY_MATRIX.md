@@ -171,37 +171,28 @@ Exact CI #364 / run 51752796935 PASS on SHA b31cb8b182dc01323b971fc051e3d963fb86
 **Evidence boundary:** these are dynamic Express route and application-flow tests, not PostgreSQL integration tests. They do not prove RLS, PostgreSQL advisory-lock semantics, transaction rollback/isolation, or live cross-workspace data isolation. Those remain open and approval-gated for Production.
 
 
-## Engineering audit checkpoint — CI #366 (2026-12-25)
+## P0-P1 execution checkpoint — CI #377 (2026-12-25)
 
-Exact implementation SHA: `6d303d8f97a9767fa93a228ed19a67d648216989` — CI #366 PASS (run 51754688251). Backend 77/77, frontend unit 6/6, Playwright 29/29, production build 764 modules. No deployment or Production database operation was performed.
+Implementation SHA: `15a96b3c13aa07869b91ce8fd3e602da6da40741` — [CI #377 PASS](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51758592174). Evidence: backend 78/78, frontend unit 6/6, Playwright 31/31, production build 764 modules.
 
-### 1. Tutor UX and navigation audit
-- PASS: role navigation is exposed through a named `nav`, exactly one current page is marked with `aria-current="page"`, keyboard focus is visible, and mobile/tablet/desktop layouts have no page-level horizontal overflow in the tested journeys.
-- PASS: synthetic Tutor journey covers draft creation, H5P upload/validation, preview without xAPI persistence, publication, Student completion, and Tutor result visibility.
-- PARTIAL: navigation is client-side component state, not URL-backed routing. Refresh/deep-link/browser back-forward restoration to a selected workspace section is not implemented. Add only if desired product behavior is confirmed.
-- PARTIAL: upload is a two-request workflow (create draft, then upload package). A failed upload can leave a draft without a valid package; existing draft upload path can recover, but explicit partial-success/retry UX should be strengthened.
+### P0 — code-level implementation
 
-### 2. Attempt/progress/completion/replay audit
-- PASS: replay identity, changed-payload conflict, monotonic completion/best score, serialized concurrent event numbering, and rollback-on-progress-write-failure are covered in the fake-Pool Express route harness.
-- IMPORTANT SEMANTIC GAP: the xAPI route persists each unique `answered` statement as one `activity_attempts` row and increments `attempts_count` per statement. A multi-question H5P package may emit multiple answered statements within one learner activity run. Thus the current count is reliably an answered-event count, not yet proven to mean a whole-activity attempt. Existing fixtures are single-question. UI labels currently say “Percobaan”; confirm intended semantics and test a multi-question package before treating this as a true attempt count.
-- PARTIAL: Student “Lanjutkan” restores the last-accessed activity, but no persisted H5P `contentUserData` state is configured. This is activity-level resume, not proven restoration to the learner's exact question/interaction state.
-- NOT VERIFIED: fake-Pool rollback simulation is not PostgreSQL transaction/RLS proof. Live transaction behavior remains approval-gated.
+- **Logical H5P attempts:** frontend creates one xAPI `context.registration` per player mount. Backend groups multiple `answered` events with the same registration into one logical attempt, stores the stable logical `attemptNumber` in event JSONB, and preserves unique per-event sequencing for the existing database uniqueness constraint. Student progress increments once per registration; Tutor results aggregate distinct registrations. Legacy events without registration retain one-event/one-attempt fallback.
+- **Replay and transaction behavior:** exact replay remains idempotent; changed payload conflicts; distinct answers in one registration remain auditable; a new registration increments the logical attempt; monotonic score/completion, concurrency and injected progress-write rollback are tested.
+- **H5P teardown:** player now uses the pinned library's supported `embedType: 'iframe'`. A small custom script bridges xAPI from the player frame with `postMessage`; the parent validates both same-origin and the exact iframe `contentWindow`. Unmount removes the frame and parent message listener. No undocumented `destroy()` API is called.
+- **Evidence boundary:** transaction and security route tests still use the fake in-memory Pool. They do not prove PostgreSQL rollback, RLS, advisory locks, grants, or live cross-workspace isolation.
 
-### 3. Security and transaction failure tests
-- PASS: CI #366 adds an injected progress-write failure after attempt insertion; the route returns 500, both fake transaction tables roll back, and retry records attempt number 1 exactly once.
-- Evidence limit: transaction rollback is simulated by the in-memory Pool; PostgreSQL rollback, advisory-lock semantics and RLS remain unverified.
+### P1 — code-level implementation
 
-### 4. Accessibility automation
-- PASS — smoke only: CI #366 checks named visible Tutor controls, accessible navigation name, single current page, keyboard focus, and existing responsive role journeys.
-- NOT A WCAG CONFORMANCE AUDIT: no axe-core/ARIA APG full scan, contrast audit, screen-reader review, or H5P content accessibility audit has been completed. This gate remains PARTIAL.
+- **Tutor navigation:** workspace section is stored in the `section` URL query parameter; refresh, deep links, back and forward restore the selected section.
+- **Upload recovery:** if the draft is created but the first H5P upload fails, the UI retains the draft, explains the partial success and exposes the existing draft upload form for retry. Browser test forces a 503 then verifies successful retry.
+- **Accessibility smoke:** automated tests cover accessible names for visible interactive controls, named navigation, one current-page item, keyboard activation and a 4.5:1 contrast threshold for the active Tutor navigation label. This is a targeted smoke check, not a full axe-core/WCAG, screen-reader or H5P-content accessibility audit.
 
-### 5. H5P lifecycle / teardown decision
-- Confirmed pinned dependency: `h5p-standalone@3.8.2`. Its public constructor returns a Promise and supports `embedType: 'div' | 'iframe'`; the public README/API does not document an instance `destroy()` method. See the upstream [README](https://github.com/tunapanda/h5p-standalone/blob/v3.8.2/README.md) and [v3.8.2 release](https://github.com/tunapanda/h5p-standalone/releases/tag/v3.8.2).
-- Current app-managed cleanup removes only the player mount DOM and unregisters its exact xAPI listener. This prevents stale application forwarding and removes the embedded player DOM, but in `embedType: 'div'` the package loads scripts/styles into the parent document; removing DOM is not proof that all library-global resources/timers are disposed.
-- Recommended robust isolation: evaluate a per-player disposable iframe realm with a narrow postMessage xAPI bridge, then test load failure, unmount during pending initialization, multi-instance isolation, remount and no post-unmount events. Do not call an undocumented `destroy()` method or claim native teardown until verified upstream.
+### Remaining gates — not falsely marked complete
 
-### 6. Documentation reconciliation
-- This checkpoint supersedes older historical “proxy error / punycode OPEN” entries: CI #364 already verified those fixes; CI #365 verified documentation; CI #366 verifies this audit/test batch.
-- Current product status remains **IN PROGRESS**. Production RLS, storage/backup, true multi-question attempt semantics, full accessibility, per-player H5P isolation, approved deployment, physical-device UAT and genuine Lumi compatibility remain open.
+- **H5P exact-state resume:** not implemented. “Lanjutkan” currently reopens the activity, not the exact question/interaction state. Durable `contentUserData` requires a user-state persistence contract/schema and explicit approval before any Production schema change. No migration was applied.
+- **Live PostgreSQL/RLS verification:** remains open. Do not use an alternate/local/staging database and do not touch Neon Production without explicit approval.
+- Full axe-core scan, screen-reader review, physical-device UAT, live operator UAT, genuine Lumi export interoperability, approved deployment, storage/backup acceptance remain open.
+- Product/release status remains **IN PROGRESS**, not 100% complete.
 
-No deployment, Neon Production query/migration/grant/RLS/data operation, hosting/DNS change or Owner/Admin bootstrap was performed. Do not request genuine Lumi exports before the Tutor dashboard is accessible.
+No deployment, Neon Production query/migration/grant/RLS/data operation, hosting/DNS change or Owner/Admin bootstrap was performed. Genuine Lumi exports remain a later acceptance gate; do not request them before the Tutor dashboard is accessible.
