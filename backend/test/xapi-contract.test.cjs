@@ -29,7 +29,7 @@ test('xAPI route is student-only and event IDs are idempotent', () => {
   assert.match(source, /SELECT student_id, material_id, event_payload = \$2::jsonb AS same_payload FROM activity_attempts WHERE event_id = \$1/);
   assert.match(source, /classifyExistingEvent/);
   assert.match(source, /classifyExistingEvent\(existing\.rows\[0\] \?\? null, actor\(request\)\.id, materialId\)/);
-  assert.match(source, /status: 'event_id_conflict'/);
+  assert.match(source, /result\.status === 'event_id_conflict'/);
   assert.match(source, /response\.status\(409\).*xapi_event_id_conflict/);
   assert.match(schema, /event_id text UNIQUE/);
 });
@@ -128,6 +128,7 @@ test('H5P package uploads are draft-only, including the locked transaction reche
     learning.indexOf("router.get('/teacher/materials/:materialId/h5p-versions'"),
   );
   assert.match(route, /SELECT lm\.id, lm\.publication_status/);
+  assert.match(route, /SELECT lm\.id, lm\.publication_status FROM learning_materials lm JOIN class_subjects cs ON cs\.id=lm\.class_subject_id [\s\S]*?FOR UPDATE OF lm/);
   assert.match(route, /assigned !== 'draft'/);
   assert.match(route, /current\.rows\[0\]\.publication_status !== 'draft'/);
   assert.match(route, /h5p_upload_requires_draft/);

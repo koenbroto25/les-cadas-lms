@@ -140,7 +140,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
       : null;
     const saved = await withUserContext(actor(request), async client => {
       const current = await client.query(
-        'SELECT lm.id FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
+        'SELECT lm.id, lm.publication_status FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
         'JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ct.teacher_id=$2 FOR UPDATE OF lm',
         [materialId, actor(request).id],
       );
