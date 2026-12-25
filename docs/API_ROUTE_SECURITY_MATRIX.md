@@ -149,3 +149,23 @@ Links: [CI #350](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51746
 - Exact-SHA CI #357 / run 51750014073 PASS on 4a2ce770e76705a4dbadfa6cd0d91c750c98b8c6.
 - Classification: source-level contract only. It confirms the current route source contains actor-context and audit-write patterns; it does not execute the routes, prove transaction commit/rollback behavior, or verify persisted audit rows in PostgreSQL.
 - Dynamic negative authorization tests and approved live RLS verification remain open. No Neon Production query or mutation was performed.
+
+
+## Dynamic route verification checkpoint — CI #364 (2026-12-25)
+
+A new test-only Pool injection is guarded by NODE_ENV=test and is not exposed as an HTTP endpoint. Supertest now exercises the real Express route/middleware stack with a deterministic in-memory Pool substitute.
+
+| Scenario | Dynamic result | Scope |
+|---|---|---|
+| Missing session to Student xAPI | 401 | Express/auth route |
+| Teacher role to Student xAPI | 403 | Express role middleware |
+| Student role to Tutor classes | 403 before transaction client | Express role middleware |
+| Inaccessible/unpublished/inactive enrollment fixture | 404, no attempt/progress writes | xAPI route with fake Pool |
+| Exact xAPI replay | Duplicate, no additional attempt | xAPI route with fake Pool |
+| Same event ID with changed payload | 409 conflict | xAPI route with fake Pool |
+| Lower incomplete score after completion | Completion and best score do not regress | Progress route with fake Pool |
+| Eight concurrent distinct events | Attempt numbers 1–8; progress increments eight times | Fake Pool lock simulation |
+
+Exact CI #364 / run 51752796935 PASS on SHA b31cb8b182dc01323b971fc051e3d963fb86248f.
+
+**Evidence boundary:** these are dynamic Express route and application-flow tests, not PostgreSQL integration tests. They do not prove RLS, PostgreSQL advisory-lock semantics, transaction rollback/isolation, or live cross-workspace data isolation. Those remain open and approval-gated for Production.

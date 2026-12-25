@@ -3,21 +3,21 @@
 Date: 2026-12-25
 Repository: koenbroto25/les-cadas-lms
 Branch: main
-Baseline: 4a2ce770e76705a4dbadfa6cd0d91c750c98b8c6
-Latest implementation CI #357: SUCCESS — https://github.com/koenbroto25/les-cadas-lms/actions/runs/51750014073
+Baseline: b31cb8b182dc01323b971fc051e3d963fb86248f
+Latest implementation CI #364: SUCCESS — https://github.com/koenbroto25/les-cadas-lms/actions/runs/51752796935
 
 ## Acceptance matrix
 
 | Gate | Status | Evidence / remaining |
 |---|---|---|
 | Existing CI baseline | PASS | Exact-SHA CI #317 all steps passed. |
-| Route inventory and static SQL contracts | PASS | Current backend contract suite; dynamic Admin/query negative audit remains. |
+| Route inventory and static SQL contracts | PASS | Current backend contract suite plus dynamic Express route guards using fake Pool; live PostgreSQL/RLS negative audit remains. |
 | H5P fixture playback | PASS | Playwright with synthetic fixture and mocked API only. |
-| H5P teardown/remount and multi-instance | PARTIAL — fixture CI | Multi-instance isolation, unmount and post-unmount no-xAPI dispatch pass in CI #352/#357; full destroy/prop-change/remount lifecycle remains unverified. |
+| H5P app-managed lifecycle and multi-instance | PASS — fixture CI | CI #364: multi-instance, navigation unmount/remount, real fixture interaction, and no post-unmount xAPI forwarding. h5p-standalone public API has no documented destroy() method; native internal disposal remains an upstream limitation. |
 | Package SHA and immutable storage source | PARTIAL | Existing adapter source; orphan scan, retention planner and recovery tooling remain. |
-| xAPI duplicate handling | PARTIAL | Existing event ID conflict logic and serial client queue; broaden replay/order/progress tests. |
+| xAPI duplicate handling and progress | PASS — fake Pool route tests | CI #364: exact replay, changed-payload conflict, 8 concurrent events, attempt numbering, best-score and completion monotonicity. Live PostgreSQL transaction/RLS behavior remains unverified. |
 | Admin/Tutor/Student Mantine workspace | PARTIAL | Provider/theme/login exist; workspace migration remains. |
-| Tutor authoring/publish | PARTIAL | Draft, upload, validation, preview, version history and publish gate exist; UX and error recovery remain. |
+| Tutor authoring/publish | SYNTHETIC CI PASS | Draft, upload, preview, publish and Student completion/Tutor result journey passes with fixtures/mocks; operator UAT remains pending. |
 | Student resume/progress | PARTIAL | Open/progress endpoints and player exist; continuity and lifecycle/accessibility remain. |
 | Accessibility | NOT VERIFIED | Automated role journeys and responsive smoke are not a complete accessibility audit. |
 | Genuine Lumi package compatibility | NOT VERIFIED | Await accessible dashboard and genuine package UAT. |
@@ -147,3 +147,22 @@ CI #354: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51749879300
 CI #357: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51750014073
 
 The release remains **IN PROGRESS**. The two intermediate CI runs #355 and #356 were cancelled/superseded and are not counted as passing evidence. No Neon Production operation, deployment, hosting/DNS change, or Owner/Admin bootstrap was performed.
+
+
+## No-deployment hardening checkpoint — CI #364 (2026-12-25)
+
+| Gate | Status | Exact evidence / remaining |
+|---|---|---|
+| Vite proxy ECONNREFUSED | PASS | Test-only API stub listens on 127.0.0.1:3001; Playwright starts asset preparation and Vite; explicit unmocked API fallback test passes. No ECONNREFUSED entries in CI #364 logs. |
+| punycode DEP0040 | PASS | setup-node upgraded to v6.2.0; no punycode warning in CI #364 logs. |
+| Dynamic route guards | PASS — fake Pool | 401 missing session, 403 wrong role, 404 inaccessible content; role denial before transaction. No live DB. |
+| xAPI replay/progress | PASS — fake Pool | Exact replay, event ID conflict, completion monotonicity, best-score max, attempt count, 8 concurrent distinct events. No live PostgreSQL/RLS. |
+| H5P lifecycle | PASS — fixture | Multi-instance and navigation remount tested through a real fixture interaction; post-unmount app listener does not forward events. Native h5p-standalone destroy API is not documented. |
+| Tutor preview | PASS — fixture | Preview does not persist/forward xAPI in synthetic journey. |
+| CI #364 | PASS | Run 51752796935, SHA b31cb8b182dc01323b971fc051e3d963fb86248f; backend 76/76, frontend unit 6/6, Playwright 28/28, build 764 modules. |
+
+Interim debugging runs #359–#363 failed on newly added tests and were corrected; none is counted as a pass. The latest exact SHA #364 is green.
+
+CI #364: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51752796935
+
+Release remains **IN PROGRESS**. No deployment, Neon Production query/migration/grant/RLS operation, hosting/DNS change or Owner/Admin bootstrap was performed. Device tests, genuine Lumi interoperability and operator UAT require an accessible dashboard and explicit deployment approval.

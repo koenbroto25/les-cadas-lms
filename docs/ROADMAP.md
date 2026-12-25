@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.45
-- Update dokumentasi: 2026-12-25. Finalization marathon checkpoint records CI #353–#357, Node 24 action runtime adoption, xAPI queue recovery coverage, and Admin mutation audit-contract coverage. Exact-SHA evidence is recorded in Section 13.33; release remains IN PROGRESS.
+- Versi: 1.50
+- Update dokumentasi: 2026-12-25. No-deployment hardening checkpoint records CI #364 PASS, deterministic API proxy stub, setup-node v6.2.0, dynamic xAPI route/progress tests, and H5P remount verification. Exact-SHA evidence is recorded in Section 13.34; release remains IN PROGRESS.
 
 ## 0. Aturan pengelolaan
 
@@ -2152,3 +2152,64 @@ Links: [CI #353](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51748
 | Deployment / Production | APPROVAL GATED | No deployment or Neon Production query/mutation/migration/grant/RLS operation was performed in this checkpoint. |
 
 **Release status: IN PROGRESS.** CI #357 is the latest implementation regression pass on its exact SHA. It is not a 100% product release acceptance or a deployment claim.
+
+
+## 13.34 — No-deployment hardening: proxy, runtime warnings, dynamic route tests and H5P remount — 2026-12-25
+
+### Exact-SHA verification
+| CI | Run | SHA | Result | Key evidence |
+|---|---:|---|---|---|
+| #359 | 51751733103 | ea7d749b4382dc66a2a4ff9caaccfa520feaf991 | FAIL | First dynamic route test exposed a wrong role fixture; corrected in the next commit. |
+| #360 | 51751849731 | db95274dc7e272852c139a194b0ddb98fd6762c3 | FAIL | Backend dynamic route/progress tests passed; browser fixtures were not prepared by the custom server launcher. |
+| #361 | 51752138359 | 8651265fe933f797d695ac1ce2eeb01ec3aec612 | FAIL | H5P static asset preparation fixed; remount test selected the wrong button label. |
+| #362 | 51752380472 | 7582efe9741edbab59c8a5383112a4e07569d24e | FAIL | Browser suite exposed that a synthetic dispatcher event did not prove a real remounted player event. |
+| #363 | 51752611363 | cfe97aa96441199b1f877670703c97ad62b9e893 | FAIL | Waiting for player readiness alone did not make synthetic dispatch a reliable remount assertion. |
+| #364 | 51752796935 | b31cb8b182dc01323b971fc051e3d963fb86248f | PASS | 76 backend tests, 6 frontend unit tests, 28 Playwright tests, 764 modules built; all workflow steps passed. |
+
+CI #364: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51752796935
+
+### 1. Vite proxy failures — fixed in CI test harness
+- Root cause: Playwright started Vite on port 4173 but no API process was listening on the configured proxy target at port 3001. Unmocked API requests therefore generated connection-refused logs.
+- Added frontend/scripts/playwright-server.mjs: runs the same prepare-h5p-player.mjs preparation as the regular frontend dev command, starts a deterministic test-only API stub on 127.0.0.1:3001, then starts Vite on 127.0.0.1:4173.
+- Unmocked API requests now receive explicit JSON 501 test_api_unmocked responses; real endpoint tests must install their own explicit mock. The Vite proxy target is loopback 127.0.0.1.
+- Added frontend/tests/api-proxy-fallback.spec.ts to verify status, content type marker and JSON body.
+- CI #364 logs contain no ECONNREFUSED matches. This proves the Playwright harness no longer logs the previous proxy connection failures; it does not imply that the real backend is available in browser CI.
+
+### 2. punycode deprecation — resolved in CI
+- CI logs placed DEP0040 immediately after the actions/setup-node@v5 action initialized its runtime, before project test/build steps; it was not emitted by LMS application code.
+- Updated .github/workflows/ci.yml to actions/setup-node@v6.2.0.
+- CI #364 logs contain no punycode / DEP0040 warning. Node.js 20 action-runtime warning is also absent.
+
+### 3. Dynamic route and progress verification
+- Added guarded dependency injection setPoolForTests in backend/src/db.ts. It throws unless NODE_ENV=test; it is not an HTTP route and is not enabled as a production runtime override.
+- Added backend/test/xapi-route.integration.test.cjs, exercising the real Express app/router with Supertest and a deterministic in-memory Pool substitute:
+  - missing session → 401;
+  - wrong role on student xAPI and Tutor routes → 403 before transaction client acquisition;
+  - inaccessible/unpublished/inactive-enrollment fixture → 404 and no attempt/progress writes;
+  - exact replay → duplicate with no extra attempt;
+  - same event ID with changed payload → 409;
+  - lower later incomplete score cannot regress completion or best score;
+  - distinct concurrent events serialize attempt numbering and increment progress exactly once per event.
+- CI #364 backend suite: 76 passed, 0 failed.
+- Classification: dynamic Express route/transaction-flow tests against a fake in-memory Pool. These are stronger than source-only assertions but are not live PostgreSQL, RLS, transaction isolation, or Production database evidence.
+
+### 4. H5P lifecycle and Tutor preview
+- Added remount-after-navigation browser coverage to frontend/tests/h5p-player.spec.ts: unmount the players, return to the learning workspace, mount the same H5P content again, interact with the real fixture question, verify exactly one new xAPI event, then unmount and verify no further app-level xAPI forwarding.
+- CI #364 Playwright: 28 passed. Existing Tutor preview journey continues to assert preview mode does not record xAPI results.
+- The pinned h5p-standalone public API documents construction and a Promise result but does not document a public destroy() method. Do not invent or call an undocumented disposal method. The verified lifecycle boundary is application-owned DOM/listener cleanup and remount behavior; library-internal resource disposal remains a documented limitation pending a supported upstream API.
+- Synthetic fixtures only; genuine Lumi package interoperability remains pending until the Tutor dashboard is accessible.
+
+### Current no-deployment acceptance
+| Gate | Status | Evidence / limitation |
+|---|---|---|
+| Vite proxy connection-refused noise | PASS | Deterministic local API stub + explicit fallback test; no ECONNREFUSED in CI #364. |
+| punycode DEP0040 | PASS | setup-node v6.2.0; no warning in CI #364. |
+| Backend dynamic route guards | PASS — fake Pool | 401/403/404 and no transaction for role denials; not live RLS. |
+| xAPI replay and progress monotonicity | PASS — fake Pool | Replay, conflict, lower score, completion preservation and concurrent numbering covered. |
+| H5P app lifecycle | PASS — fixture | Multi-instance, navigation unmount/remount, real interaction and post-unmount no-forwarding pass. No documented native destroy API. |
+| Tutor preview isolation | PASS — fixture | Preview does not record xAPI in synthetic journey. |
+| Production build | PASS — build only | 764 modules transformed; no deployment. |
+| Live Neon RLS, Production data and backup/restore | NOT VERIFIED / APPROVAL GATED | No Production DB query, migration, grant or RLS operation performed. |
+| Human/device/Lumi UAT | BLOCKED / NOT TESTED | Requires accessible deployed dashboard and explicit deployment approval. |
+
+**Release remains IN PROGRESS.** CI #364 is the latest exact-SHA regression pass; it does not certify live PostgreSQL/RLS, deployment, device testing, genuine Lumi interoperability or operator UAT.

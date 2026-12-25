@@ -198,3 +198,18 @@ Links: [CI #350](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51746
 - Lane A remains PARTIAL (source audit contract improved; dynamic route/database negatives remain). Lane B remains PARTIAL (fixture multi-instance/unmount evidence; full destroy/prop-change/remount and genuine Lumi remain). Lane C remains CODE/MOCK PASS, no Production scan. Lane D remains PARTIAL, no persisted concurrency proof. Lanes E/F remain synthetic CI PASS with human/deployed UAT pending.
 - No deployment, Neon Production query/mutation/migration/grant/RLS change, hosting/DNS operation or bootstrap was performed.
 - Release remains IN PROGRESS.
+
+
+## No-deployment hardening checkpoint — CI #364 (2026-12-25)
+
+- CI #364 / run 51752796935: PASS on exact SHA b31cb8b182dc01323b971fc051e3d963fb86248f.
+- Backend 76/76, frontend unit 6/6, Playwright 28/28, production build 764 modules.
+- Vite proxy failures: fixed in the Playwright harness using a deterministic API stub on 127.0.0.1:3001 and the regular H5P fixture preparation script. Explicit unmocked API fallback test added. CI #364 has no ECONNREFUSED log entries.
+- punycode DEP0040: traced to setup-node@v5 action initialization (warning appeared before project commands); upgraded to actions/setup-node@v6.2.0. No warning in CI #364.
+- Dynamic route/progress: real Express routes exercised via Supertest with a fake in-memory Pool; missing session, wrong role, inaccessible content, replay, conflict, completion/best-score monotonicity and concurrent attempt numbering pass. This is not live PostgreSQL/RLS evidence.
+- H5P: remount after navigation now tested with a real fixture interaction and event forwarding; unmount prevents further app-level forwarding. The public h5p-standalone API does not document a destroy() method, so do not claim internal native teardown.
+- Tutor preview journey remains synthetic and asserts that preview does not record results.
+- Interim CI #359–#363 failed while the new tests and test harness were being corrected; CI #364 is the first final green run after those corrections.
+- Remaining gates: live PostgreSQL/RLS, Production storage/backup, human accessibility review, physical-device tests, genuine Lumi package interoperability, and operator UAT. They require live DB or an approved accessible deployment.
+- No deployment, Neon Production query/mutation/migration/grant/RLS change, hosting/DNS operation or bootstrap was performed.
+- Release remains IN PROGRESS.
