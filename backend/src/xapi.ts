@@ -1,6 +1,6 @@
 import { Router, type Request, type RequestHandler } from 'express';
 import { requireAuth, type AuthUser } from './auth';
-import { withSystemUserContext } from './db';
+import { withSystemUserContext, withUserContext } from './db';
 import { normalizedScorePercent } from './xapi-score';
 import { authorizeRole } from './authorization';
 
@@ -175,6 +175,91 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
     if (result.status === 'not_available') { response.status(404).json({ error: 'published_enrolled_h5p_material_not_found' }); return; }
     if (result.status === 'event_id_conflict') { response.status(409).json({ error: 'xapi_event_id_conflict' }); return; }
     response.status(200).json(result);
+  } catch (error) { next(error); }
+});
+
+const MAX_H5P_STATE_BYTES = 256 * 1024;
+type H5PContentUserData = { dataType: 'state'; previousState: string; subContentId: string };
+
+export function normalizeH5PContentUserData(input: unknown): H5PContentUserData[] | null {
+  if (!Array.isArray(input) || input.length > 25) return null;
+  const normalized: H5PContentUserData[] = [];
+  const seen = new Set<string>();
+  for (const item of input) {
+    const value = record(item);
+    if (value?.dataType !== 'state' || typeof value.previousState !== 'string') return null;
+    const subContentId = value.subContentId === undefined ? '*' : value.subContentId;
+    if (typeof subContentId !== 'string' || subContentId.length < 1 || subContentId.length > 128) return null;
+    if (Buffer.byteLength(value.previousState, 'utf8') < 1 || Buffer.byteLength(value.previousState, 'utf8') > MAX_H5P_STATE_BYTES) return null;
+    try { JSON.parse(value.previousState); } catch { return null; }
+    const key = subContentId;
+    if (seen.has(key)) return null;
+    seen.add(key);
+    normalized.push({ dataType: 'state', previousState: value.previousState, subContentId });
+  }
+  return normalized;
+}
+
+async function findAccessibleStudentH5P(client: import('pg').PoolClient, materialId: string, studentId: string): Promise<boolean> {
+  const result = await client.query(
+    `SELECT lm.id FROM learning_materials lm
+     JOIN class_subjects cs ON cs.id = lm.class_subject_id
+     JOIN class_enrollments ce ON ce.class_id = cs.class_id
+     WHERE lm.id = $1 AND lm.content_kind = 'h5p'
+       AND lm.publication_status = 'published'
+       AND ce.student_id = $2 AND ce.status = 'active'
+     LIMIT 1`,
+    [materialId, studentId],
+  );
+  return Boolean(result.rowCount);
+}
+
+router.get('/materials/:materialId/h5p-state', async (request, response, next) => {
+  try {
+    const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
+    if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
+    const contentUserData = await withUserContext(actor(request), async client => {
+      if (!await findAccessibleStudentH5P(client, materialId, actor(request).id)) return null;
+      const result = await client.query(
+        `SELECT data_type, previous_state, sub_content_id
+         FROM h5p_content_user_data
+         WHERE student_id = $1 AND material_id = $2
+         ORDER BY sub_content_id`,
+        [actor(request).id, materialId],
+      );
+      return result.rows.map(row => ({
+        dataType: row.data_type,
+        previousState: row.previous_state,
+        subContentId: row.sub_content_id,
+      }));
+    });
+    if (contentUserData === null) { response.status(404).json({ error: 'published_enrolled_h5p_material_not_found' }); return; }
+    response.json({ contentUserData });
+  } catch (error) { next(error); }
+});
+
+router.put('/materials/:materialId/h5p-state', async (request, response, next) => {
+  try {
+    const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
+    if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
+    const contentUserData = normalizeH5PContentUserData(request.body?.contentUserData);
+    if (!contentUserData) { response.status(400).json({ error: 'invalid_h5p_content_user_data' }); return; }
+    const saved = await withUserContext(actor(request), async client => {
+      if (!await findAccessibleStudentH5P(client, materialId, actor(request).id)) return null;
+      for (const state of contentUserData) {
+        await client.query(
+          `INSERT INTO h5p_content_user_data
+            (student_id, material_id, data_type, sub_content_id, previous_state, updated_at)
+           VALUES ($1, $2, $3, $4, $5, now())
+           ON CONFLICT (student_id, material_id, data_type, sub_content_id)
+           DO UPDATE SET previous_state = EXCLUDED.previous_state, updated_at = now()`,
+          [actor(request).id, materialId, state.dataType, state.subContentId, state.previousState],
+        );
+      }
+      return contentUserData.length;
+    });
+    if (saved === null) { response.status(404).json({ error: 'published_enrolled_h5p_material_not_found' }); return; }
+    response.json({ status: 'saved', saved });
   } catch (error) { next(error); }
 });
 
