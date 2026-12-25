@@ -1,7 +1,7 @@
 # H5P / Lumi Desktop Compatibility Acceptance
 
 Date: 2026-12-24  
-Status: **H5P iframe isolation and synthetic playback CI PASS — genuine Lumi export evidence pending**
+Status: **H5P iframe isolation and synthetic playback CI PASS — genuine Lumi export evidence pending after Tutor dashboard access**
 
 ## What is implemented
 
@@ -33,9 +33,12 @@ For each supplied Lumi export, record:
 9. A student outside the class and a non-student role are denied.
 10. Backup/restore and checksum round-trip for the package archive and assets after durable Neon storage is implemented.
 
-## Owner input required
+## Owner input and timing
 
-Upload at least one genuine Lumi Desktop `.h5p` export (preferably the most representative activity intended for production). Without that artifact, the Lumi-specific compatibility evidence remains BLOCKED_INPUT.
+- Do not request or require a genuine Lumi Desktop .h5p export while the Tutor dashboard is unfinished or inaccessible.
+- Continue internal implementation, mocked browser testing, and product UX work using the repository's self-authored fixtures.
+- After the Tutor dashboard is accessible following explicit deployment approval, the owner may provide a representative Lumi export as a post-dashboard acceptance artifact.
+- Until then, status is POST_DASHBOARD_ACCEPTANCE_PENDING, not an operator blocker or required input.
 
 
 ## P0-P1 execution checkpoint — CI #377 (2026-12-25)

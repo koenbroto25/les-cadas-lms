@@ -23,7 +23,8 @@ Status: IN PROGRESS — engineering evidence only; not a release approval.
 | CI #575 | PASS | Guardian FORCE RLS lifecycle policy contract, backend/frontend tests, H5P browser and production build |
 | CI #576 | PASS | Admin search race regression; typecheck, backend/frontend tests, H5P browser and production build |
 | CI #579 | PASS | AdminManagement/AdminPortal/Guardian Mantine controls; full typecheck, backend/frontend tests, H5P browser and production build |
-| Latest CI-verified code SHA | `5e23c7249abdbd143914f07640e1297d01a9edf7` | CI #579 PASS |
+| CI #582 | PASS | Tutor LearningWorkspace Mantine controls, H5P iframe teardown regression and full build/test suite |
+| Latest CI-verified code SHA | `3bb104d36d64e687275cf9d997eec8dd0856f870` | CI #582 PASS |
 | Neon Production | NOT TESTED | No live database transaction/RLS proof |
 | Deployment and operator UAT | NOT RUN | Approval-gated |
 
@@ -155,3 +156,10 @@ Until then, release status remains IN PROGRESS / NOT READY.
 - CI #579 / run 51798615208 passed on exact SHA `5e23c7249abdbd143914f07640e1297d01a9edf7`.
 - Tutor LearningWorkspace authoring/edit controls are in the next source batch; native file inputs remain intentionally retained for actual .h5p package selection and upload.
 - Student/Tutor full journey and human accessibility acceptance remain open.
+
+
+## H5P player lifecycle and Lumi acceptance timing — 2026-12-25
+
+- The pinned h5p-standalone 3.8.2 player is mounted in embedType iframe. Teardown removes the iframe browsing context and parent message/pagehide/timer listeners; no unsupported destroy() call is used.
+- Playwright test "multiple H5P instances isolate xAPI and remove listeners after unmount" covers independent player instances, unmount/navigation, rejection of stale frame messages, and clean remount.
+- Genuine Lumi Desktop export compatibility is not a pre-dashboard blocker. It becomes a post-dashboard acceptance artifact only after Tutor dashboard access is available following explicit deployment approval. Current state: POST_DASHBOARD_ACCEPTANCE_PENDING.

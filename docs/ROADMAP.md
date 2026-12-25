@@ -2499,3 +2499,13 @@ Release remains **IN PROGRESS**.
 - AdminManagement form/table/select migrations and AdminPortal control migration are covered by this passing run. Guardian progress table/alerts are also migrated to Mantine. Earlier failures #577 and #578 were test-locator/value assertion mismatches; the tests now target Mantine input controls and displayed selected labels.
 - Next code batch migrates Tutor LearningWorkspace authoring/edit controls to Mantine while retaining native file inputs for .h5p upload/replacement. CI #580 is required before acceptance of that batch.
 - Remaining UX: complete Student LearningWorkspace controls and manual keyboard/screen-reader/physical-device acceptance. Production DB/RLS and storage recovery validation remain approval-gated; genuine Lumi acceptance remains post-dashboard. No deployment or Production DB operation was performed. Release remains **IN PROGRESS / NOT READY**.
+
+
+## 13.49 CI #582 — Tutor Mantine workspace and H5P player verification — 2026-12-25
+
+- **CI #582 / run 51799323311 — PASS** on exact SHA 3bb104d36d64e687275cf9d997eec8dd0856f870. Full workflow passed: fixture/archive validation, workspace typecheck, backend contract tests, frontend unit tests, Playwright H5P playback/xAPI mocked forwarding and role-workspace tests, and production build.
+- Tutor LearningWorkspace authoring/edit controls now use Mantine; native file inputs remain for genuine .h5p file selection and replacement. Browser tests cover the H5P upload/preview flow and keyboard labels.
+- H5P iframe teardown behavior is covered by the multiple-player isolation/unmount test: iframe player instances are removed on navigation, and stale xAPI messages from a removed frame do not reach the API. The implementation deliberately does not call an undocumented destroy() method; iframe browsing contexts are disposable.
+- Next: hide the Tutor class selector when no class is assigned and assert the empty state in the materials section. CI #583 must verify this.
+- Genuine Lumi export is a post-dashboard acceptance gate. Do not request an export or treat it as an operator blocker before the Tutor dashboard is accessible after explicit deployment approval.
+- No Neon Production operation, deployment, hosting/DNS change, or alternate branch/database was performed. Migrations 009/010 remain unapplied. Release remains IN PROGRESS / NOT READY.
