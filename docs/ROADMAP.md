@@ -2236,7 +2236,7 @@ Implementation SHA: `15a96b3c13aa07869b91ce8fd3e602da6da40741` — [CI #377 PASS
 
 ### Remaining gates — not falsely marked complete
 
-- **H5P exact-state resume:** not implemented. “Lanjutkan” currently reopens the activity, not the exact question/interaction state. Durable `contentUserData` requires a user-state persistence contract/schema and explicit approval before any Production schema change. No migration was applied.
+- **H5P exact-state resume:** implemented in source and covered by fixture-backed browser reload tests. Migration `009_h5p_content_user_data.sql` is prepared but unapplied; durable Production persistence and live PostgreSQL/RLS verification remain approval-gated.
 - **Live PostgreSQL/RLS verification:** remains open. Do not use an alternate/local/staging database and do not touch Neon Production without explicit approval.
 - Full axe-core scan, screen-reader review, physical-device UAT, live operator UAT, genuine Lumi export interoperability, approved deployment, storage/backup acceptance remain open.
 - Product/release status remains **IN PROGRESS**, not 100% complete.
@@ -2262,14 +2262,14 @@ Implementation commits on `main`:
 - A failed save does not clear the registration, preserving the same logical attempt for retry.
 - Storage-denied browsers use an in-memory fallback. That fallback covers component remounts but cannot guarantee continuity across a full reload; this limitation must remain visible in acceptance notes.
 - Added unit and Playwright regression coverage for the attempt lifecycle.
-- Added axe-core WCAG 2.1 A/AA scans to the Admin, Tutor and Student workspace browser tests.
+- Added axe-core WCAG 2.1 A/AA scans to the Admin, Tutor and Student workspace browser tests; Guardian was added to the automated accessibility, keyboard and responsive checks in the later CI #473 wave.
 
 ### Evidence status
-- CI #379 is the earlier implementation checkpoint and CI #386 is the current combined implementation/accessibility checkpoint. Their final conclusions must be reconciled against the exact triggering SHAs before any gate is marked PASS.
+- CI #379/#386 are historical checkpoints, superseded by the later CI #421 and Guardian CI #473/#516 evidence below. Every PASS remains tied to its exact triggering SHA.
 - These tests remain synthetic browser/fixture tests with mocked APIs. They do not prove PostgreSQL/RLS behavior, genuine Lumi compatibility, or production deployment behavior.
 
 ### Still open / approval gated
-- Exact H5P question/answer state resume is not implemented. Durable `contentUserData` still needs an approved persistence contract and schema change; do not create/apply a Production migration without explicit approval.
+- H5P `contentUserData` capture/restore and reload resume are implemented and fixture-tested. Migration 009 remains unapplied to Neon Production; live persistence and RLS acceptance require explicit approval.
 - Live PostgreSQL transaction/RLS/cross-workspace negative tests remain unverified. Do not use another database or touch Neon Production without explicit approval.
 - axe-core results must pass on the exact current SHA; remediation may be required if violations are found. Human screen-reader review and H5P-content accessibility review remain open.
 - Genuine Lumi package UAT, physical-device UAT, live operator UAT and deployment remain deferred until the dashboard is accessible and explicit deployment approval is obtained.
@@ -2288,7 +2288,7 @@ Implementation is confined to repository branch `main`; no alternate branch, dat
 - Added a Guardian workspace with linked-child summary, class list, progress and score read-only views.
 - Added guardian-initiated link revocation. Revoked links no longer satisfy the linked-child read queries.
 - Added Guardian API role guards and Admin invitation workflow.
-- Added prepared migration `010_guardian_student_links.sql` with guardian role constraint, relationship table, FORCE RLS, linked-child policies, and narrow column-level runtime update grants.
+- Added prepared migration `010_guardian_student_links.sql` with guardian role constraint, relationship table, FORCE RLS, linked-child policies, and column-scoped SELECT/INSERT grants with no direct runtime UPDATE privilege; state transitions use scoped SECURITY DEFINER functions.
 - Added backend fake-Pool route tests, migration safety/least-privilege contracts, route-security inventory checks, and a Playwright Guardian journey.
 
 ### Consent and privacy boundaries
@@ -2305,14 +2305,19 @@ Implementation is confined to repository branch `main`; no alternate branch, dat
 - Release remains **IN PROGRESS**. No deployment, Neon Production query/migration/grant/RLS/data change, hosting, or DNS change was performed.
 
 
-## Guardian transition hardening — pending CI #489 (2026-12-25)
+## Guardian transition hardening — CI PASS #516 (2026-12-25)
 
-A final least-privilege review found that direct runtime UPDATE rights on guardian-link rows would let a Guardian attempt status transitions without proving possession of the invitation token. The implementation was tightened before Production enablement:
+**Exact verified HEAD:** `94db63e52b0b914d7800391d4eaa6dbdb72c7a9c`. [GitHub Actions CI #516 PASS](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51774701343).
 
-- Runtime keeps SELECT and INSERT only on `parent_student_links`; no direct UPDATE grant remains.
-- Acceptance and revocation are routed through two narrow `SECURITY DEFINER` SQL functions with a fixed `search_path`, explicit Guardian identity/role checks, token-hash and expiry validation for acceptance, and the table's FORCE RLS policies still active.
-- PUBLIC execution is revoked; only `les_cadas_runtime` receives EXECUTE on those two functions.
-- Admin invitations use INSERT ... ON CONFLICT DO NOTHING. Duplicate guardian/student pairs return HTTP 409; the API does not silently replace an active, pending, or revoked relationship.
-- Added migration contract checks for function scope, PUBLIC revocation and absence of table UPDATE grants; added a duplicate-invitation route test.
+### Least-privilege implementation
+- Runtime has column-scoped SELECT and INSERT on `parent_student_links`; SELECT excludes invitation token hashes, expiry values, inviter identity and consent-verification metadata.
+- Runtime has no direct UPDATE privilege on the relationship table.
+- Guardian acceptance and revocation use narrow SECURITY DEFINER functions with fixed `search_path`, authenticated Guardian identity/role checks, token-hash format and expiry validation, and PUBLIC EXECUTE revoked.
+- Admin reissue uses a separate SECURITY DEFINER function that requires the Admin context, active Guardian and Student accounts, a valid token hash, and an expiry no later than seven days.
+- Reissue is allowed only for a revoked relationship or an expired pending invitation, and refreshes the consent-verification actor/timestamp. Active links and unexpired pending invitations return HTTP 409.
+- Route tests cover duplicate pending/active rejection, Guardian acceptance, replay rejection, revocation, reissue after revocation, expired-token rejection and reissue after expiry. Migration contracts verify RLS, scoped grants, function roles and no direct UPDATE.
 
-This hardening is code/schema proposal only. It has not been applied to Neon Production. CI #489 is the current exact-HEAD verification gate; do not treat the older #473 pass as evidence for these new SQL transition functions until #489 passes.
+### Release boundary
+- Migration 010 remains a repository proposal and has **not** been applied to Neon Production. Guardian accounts cannot be enabled in Production until explicit approval and migration application.
+- CI #516 proves source-level contracts and mocked/fake-Pool route/browser behavior only. It does not prove live PostgreSQL/RLS, function ownership/privileges on the Production database, or real transaction isolation.
+- No deployment, Neon Production query/migration/grant/RLS/data change, hosting, or DNS change was performed. Release remains **IN PROGRESS**.
