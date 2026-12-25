@@ -116,6 +116,23 @@ USING (
   )
 );
 
+CREATE POLICY learning_materials_guardian_linked_student_read
+ON public.learning_materials FOR SELECT
+USING (
+  app_current_user_role() = 'guardian'
+  AND publication_status = 'published'
+  AND EXISTS (
+    SELECT 1
+    FROM public.class_subjects cs
+    JOIN public.class_enrollments ce ON ce.class_id = cs.class_id
+    JOIN public.parent_student_links psl ON psl.student_id = ce.student_id
+    WHERE cs.id = learning_materials.class_subject_id
+      AND ce.status = 'active'
+      AND psl.guardian_id = app_current_user_id()
+      AND psl.status = 'active'
+  )
+);
+
 CREATE POLICY student_progress_guardian_linked_student_read
 ON public.student_progress FOR SELECT
 USING (
