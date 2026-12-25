@@ -217,3 +217,40 @@ CI links:
 Do not mark these new tests PASS until CI reaches a terminal successful conclusion for the exact relevant SHA. The accessibility suite may identify violations that require remediation.
 
 **Release remains IN PROGRESS.** No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed. Genuine Lumi exports remain deferred until the Tutor dashboard is accessible.
+
+
+## P0/P1 closure checkpoint — CI #421 (2026-12-25)
+
+Verified repository state:
+- Branch: `main`
+- HEAD: `abd2de20225c6029286991c9cd9dc9dd6f96a8e5`
+- GitHub Actions: [run #421 — PASS](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51766658809)
+
+### P0 — code implementation and automated verification
+
+| Area | Status | Evidence / boundary |
+|---|---|---|
+| Logical attempt continuity | PASS | Registration survives same-tab reload/remount; incomplete events retain identity and completion rotates it. |
+| H5P exact-state persistence | PASS — code + fixture browser test | Reads the actual H5P Core `contentUserData` cache shape, maps it to the bounded learner-state API contract, and restores it on player initialization. |
+| H5P reload resume | PASS — browser | Test selects an unfinished answer, waits for state persistence, reloads the page, and verifies the same interaction is restored. |
+| H5P lifecycle / preview isolation | PASS — browser | Preview does not record student results; iframe player lifecycle and parent message handling remain isolated. |
+| Tutor → Student → Tutor journey | PASS — browser | Draft creation, upload retry after synthetic 503, preview, publish, student playback/completion, and Tutor results are exercised. |
+| API/state validation and transaction contracts | PASS — automated tests | Bounded state payloads, access checks, replay/attempt behavior, and rollback contracts pass with mocked/in-memory database tests. |
+| Accessibility automation | PASS — CI checks | Automated workspace scans/checks pass. Manual screen-reader review and accessibility of arbitrary imported H5P content remain separate UAT gates. |
+| Typecheck, unit tests, production build | PASS | All jobs in CI #421 completed successfully. |
+
+### P0 — release gates still requiring explicit approval or real environment
+
+- Migration `009_h5p_content_user_data.sql` is prepared in the repository but **has not been applied**. Neon Production remains unchanged. Applying it requires the user's explicit approval.
+- Live PostgreSQL transaction, RLS, grants, and cross-workspace isolation are **not verified**. The passing route/transaction tests use an in-memory Pool and do not substitute for real PostgreSQL evidence.
+- Production deployment and live role-journey verification remain unperformed. No deployment or DNS change was made.
+- Genuine Lumi Desktop export interoperability and physical-device acceptance remain later UAT gates; do not request Lumi exports before the Tutor dashboard is accessible.
+
+### P1 — status
+
+- Tutor navigation, upload recovery, and the automated accessibility checks are implemented and covered by CI.
+- Parent/Guardian workspace is **not implemented in the runtime**. The role contract remains a proposal; a verified guardian–student relationship, invitation/consent flow, role/RLS migration, and parent read-only journey still need implementation and approval before any Production schema change.
+
+**Release decision: code-level P0/P1 checks covered by CI #421 are green, but the product is not yet production-ready.** The outstanding migration approval, live PostgreSQL/RLS proof, Parent/Guardian P1 scope, genuine Lumi interoperability, and device/live UAT must not be marked complete by inference.
+
+No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed in this checkpoint.
