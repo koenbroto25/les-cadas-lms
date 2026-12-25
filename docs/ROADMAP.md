@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.60
-- Update dokumentasi: 2026-12-25. CI #563/#565 and subsequent role UX/security batches are recorded in Sections 13.44–13.56. Latest verified full workflow is CI #588 PASS on exact documentation HEAD ef09f8aab5c7ebbd63de21807b52cfb48256ab0e. Mantine migrations span Admin, Tutor, Student, Guardian and AccountSecurity surfaces; release remains IN PROGRESS / NOT READY.
+- Versi: 1.61
+- Update dokumentasi: 2026-12-25. CI #590 PASS after repairing malformed SQL in migration 010; CI #591 adds a regression assertion against orphan SQL fragments and is pending on exact SHA aba6b2c1504033eea5c0459ae8228ad2a4db83d0. See Section 13.57. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
 
@@ -2561,3 +2561,14 @@ Release remains **IN PROGRESS**.
 - This run verified the roadmap 1.59 and role acceptance runbook update. The next documentation version is 1.60.
 - Latest application-code acceptance remains CI #585 PASS on exact SHA 0ca5785791fb12d265bc93834afcacd55fa4e4e4.
 - Human accessibility, screen-reader, physical-device and operator UAT remain open. No Production DB operation or deployment was performed. Release remains IN PROGRESS / NOT READY.
+
+
+## 13.57 Migration 010 syntax defect found and corrected — 2026-12-25
+
+- A renewed source audit found an orphaned SQL fragment (`rdian'` followed by `);`) immediately after the `parent_student_links_guardian_read` policy. This fragment made migration 010 syntactically invalid despite earlier static security-contract checks passing.
+- Removed only the orphaned fragment from `database/migrations/010_guardian_student_links.sql`; no policy or lifecycle logic was changed.
+- **CI #590 / run 51802617273 — PASS** on exact SHA `cb27c52620ff78c2f65ac0dd648a192daab71940`. H5P fixture/archive validation, workspace typecheck, backend tests, frontend tests, H5P mocked browser tests, and production build all passed after the SQL correction.
+- Added a regression assertion in `backend/test/migration-safety.test.cjs` to reject the same orphan fragment. **CI #591 / run 51802630760** is pending on exact SHA `aba6b2c1504033eea5c0459ae8228ad2a4db83d0`; do not claim this new assertion as CI-verified until that run completes.
+- Open issue inventory and pull request inventory are both empty at this checkpoint.
+- Migration 010 remains unapplied. Static source tests do not replace PostgreSQL parsing/execution, SECURITY DEFINER owner verification, FORCE RLS behavior, or approved transaction/concurrency testing. The `app_users` Guardian column-privilege review remains open.
+- No Neon Production query/mutation, schema/grant/RLS/migration operation, deployment, hosting/DNS change, or alternate branch/database was performed. Release remains **IN PROGRESS / NOT READY**.
