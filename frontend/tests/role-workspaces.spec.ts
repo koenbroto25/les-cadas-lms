@@ -276,6 +276,7 @@ test('Tutor workspace section is deep-linkable and restores browser history', as
   await mockApi(page, 'teacher');
   await page.getByRole('button', { name: 'Materi', exact: true }).click();
   await expect(page).toHaveURL(/section=Materi/);
+  await page.route('**/api/auth/me', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: ids.tutor, email: 'teacher@example.invalid', fullName: 'Tutor CI', role: 'teacher' } }) }));
   await page.reload();
   const nav = page.getByRole('navigation', { name: 'Navigasi utama' });
   await expect(nav.getByRole('button', { name: 'Materi', exact: true })).toHaveAttribute('aria-current', 'page');

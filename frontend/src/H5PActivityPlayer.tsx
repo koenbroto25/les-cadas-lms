@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { H5P } from 'h5p-standalone';
 import { createXapiEventQueue, isXapiEventForMaterial } from './xapi-event-queue.mjs';
-type Dispatcher = { on: (name: string, callback: (event: unknown) => void) => void; off?: (name: string, callback: (event: unknown) => void) => void; removeListener?: (name: string, callback: (event: unknown) => void) => void };
-type H5PWindow = Window & { H5P?: { externalDispatcher?: Dispatcher } };
 const FIXTURES = new Set(['sd-mathematics', 'smp-english']);
 const ANSWERED = 'http://adlnet.gov/expapi/verbs/answered';
 export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvailable = false, preview = false, onRecorded }: {
@@ -14,7 +12,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
  const [registration] = useState(() => crypto.randomUUID());
  useEffect(()=>{onRecordedRef.current=onRecorded},[onRecorded]);
  useEffect(()=>{
-  let disposed=false, dispatcher:Dispatcher|undefined, listener:((event:unknown)=>void)|undefined;
+  let disposed=false, frame:HTMLIFrameElement|null=null, messageListener:((event:MessageEvent)=>void)|undefined;
   setCanRetry(false);
   const mount=target.current;
   const queue=createXapiEventQueue({
@@ -33,7 +31,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
   if(!initialization||initialization.key!==initializationKey){
    const promise=(async()=>{
     mount.replaceChildren();
-    await new H5P(mount,{id:materialId,h5pJsonPath:assetRoot,librariesPath:assetRoot+'/libraries',contentJsonPath:assetRoot+'/content',embedType:'iframe',frameJs:'/h5p-player/frame.bundle.js',frameCss:'/h5p-player/styles/h5p.css',frame:true,icon:false,reportingIsEnabled:true,xAPIObjectIRI:'urn:les-cadas:h5p:'+materialId});
+    await new H5P(mount,{id:materialId,h5pJsonPath:assetRoot,librariesPath:assetRoot+'/libraries',contentJsonPath:assetRoot+'/content',embedType:'iframe',frameJs:'/h5p-player/frame.bundle.js',frameCss:'/h5p-player/styles/h5p.css',customJs:['/h5p-player/xapi-parent-bridge.js'],frame:true,icon:false,reportingIsEnabled:true,xAPIObjectIRI:'urn:les-cadas:h5p:'+materialId});
    })();
    initialization={key:initializationKey,promise};
    initializationRef.current=initialization;
@@ -42,24 +40,25 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
   void pendingInitialization.promise.then(()=>{
    if(disposed)return;
    if(preview){setStatus('Mode pratinjau Tutor — hasil tidak dicatat.');return}
-   dispatcher=(window as H5PWindow).H5P?.externalDispatcher;
-   if(!dispatcher)throw new Error('Runtime tidak menyediakan xAPI event dispatcher.');
-   listener=event=>{
-    const envelope=event as {data?:{statement?:unknown};statement?:unknown}, raw=envelope?.data?.statement??envelope?.statement;
-    if(!raw||typeof raw!=='object')return;
-    const statement=raw as Record<string,unknown>,verb=statement.verb as {id?:string}|undefined;
+   frame=mount.querySelector('iframe.h5p-iframe');
+   if(!frame?.contentWindow)throw new Error('Player H5P tidak membuat iframe terisolasi.');
+   messageListener=event=>{
+    if(event.origin!==window.location.origin||event.source!==frame?.contentWindow)return;
+    const message=event.data as {source?:string;type?:string;statement?:unknown}|null;
+    if(message?.source!=='les-cadas-h5p'||message.type!=='xapi'||!message.statement||typeof message.statement!=='object')return;
+    const statement=message.statement as Record<string,unknown>,verb=statement.verb as {id?:string}|undefined;
     if(verb?.id!==ANSWERED||!isXapiEventForMaterial(statement,materialId))return;
-    const context = statement.context && typeof statement.context === 'object' ? statement.context as Record<string, unknown> : {};
+    const context=statement.context&&typeof statement.context==='object'?statement.context as Record<string,unknown>:{};
     void queue.enqueue({...statement,id:typeof statement.id==='string'?statement.id:crypto.randomUUID(),context:{...context,registration}}).catch(()=>undefined);
    };
-   dispatcher.on('xAPI',listener);setStatus('Pilih jawaban dan kirim untuk menyimpan hasil.');
+   window.addEventListener('message',messageListener);setStatus('Pilih jawaban dan kirim untuk menyimpan hasil.');
   }).catch(cause=>{
    if(initializationRef.current===pendingInitialization) initializationRef.current=null;
    if(!disposed){setStatus('');setError(cause instanceof Error?cause.message:'Player H5P tidak dapat dimuat.');setCanRetry(true)}
   });
   return ()=>{
    disposed=true;
-   if(dispatcher&&listener){if(dispatcher.off)dispatcher.off('xAPI',listener);else dispatcher.removeListener?.('xAPI',listener)}
+   if(messageListener)window.removeEventListener('message',messageListener);
    // The supported iframe mode gives each player a disposable browsing context.
    mount?.replaceChildren();
   };

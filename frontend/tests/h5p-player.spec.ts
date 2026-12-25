@@ -133,15 +133,15 @@ test('multiple H5P instances isolate xAPI and remove listeners after unmount', a
 
   await page.getByRole('button', { name: 'Beranda' }).click();
   await expect(page.locator('.h5p-activity')).toHaveCount(0);
-  const dispatched = await page.evaluate((id) => {
-    const dispatcher = (window as Window & { H5P?: { externalDispatcher?: { trigger?: (name: string, event: unknown) => void } } }).H5P?.externalDispatcher;
-    if (typeof dispatcher?.trigger !== 'function') return false;
-    dispatcher.trigger('xAPI', { data: { statement: {
-      id: crypto.randomUUID(),
-      verb: { id: 'http://adlnet.gov/expapi/verbs/answered' },
-      object: { id: 'urn:les-cadas:h5p:' + id },
-      result: { score: { raw: 1, max: 1 }, completion: true },
-    } } });
+  const dispatched = await page.evaluate(async (id) => {
+    const probe = document.createElement('iframe');
+    document.body.append(probe);
+    probe.contentWindow?.postMessage({ source: 'les-cadas-h5p', type: 'xapi', statement: {
+      id: crypto.randomUUID(), verb: { id: 'http://adlnet.gov/expapi/verbs/answered' },
+      object: { id: 'urn:les-cadas:h5p:' + id }, result: { score: { raw: 1, max: 1 }, completion: true },
+    } }, location.origin);
+    await new Promise(resolve => setTimeout(resolve, 50));
+    probe.remove();
     return true;
   }, firstId);
   expect(dispatched).toBe(true);
