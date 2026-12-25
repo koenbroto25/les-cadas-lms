@@ -104,7 +104,7 @@ test('Tutor draft preview assets require assigned Tutor access and remain separa
   const player = read('frontend/src/H5PActivityPlayer.tsx');
   assert.ok(player.includes("preview ? '/api/teacher/materials/' : '/api/student/materials/'"), 'Tutor preview and Student playback must use separate asset roots');
   assert.ok(player.includes('Mode pratinjau Tutor — hasil dan status siswa tidak dicatat.'), 'Tutor preview must show a no-recording status');
-  assert.match(player, /if \(preview\) \{[\\s\\S]*?return;/, 'Tutor preview must return before xAPI listener registration');
+  assert.ok(player.indexOf('if (preview) {') >= 0 && player.indexOf('if (preview) {') < player.indexOf("window.addEventListener('message', messageListener)"), 'Tutor preview must return before xAPI listener registration');
 });
 
 
