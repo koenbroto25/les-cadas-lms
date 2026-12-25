@@ -297,7 +297,7 @@ test('Tutor navigation is keyboard operable and active navigation text meets AA 
   await expect(item).toHaveAttribute('aria-current', 'page');
   const ratio = await item.evaluate(element => {
     const parse = (value: string) => {
-      const match = value.match(/rgba?\\(([^)]+)\\)/);
+      const match = value.match(/rgba?\(([^)]+)\)/);
       if (!match) return null;
       const parts = match[1].split(',').map(part => Number(part.trim()));
       return { rgb: parts.slice(0, 3), alpha: parts.length > 3 ? parts[3] : 1 };
