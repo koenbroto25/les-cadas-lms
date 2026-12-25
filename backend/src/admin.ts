@@ -1,7 +1,7 @@
 import { Router, type Request, type Response, type NextFunction, type RequestHandler } from 'express';
 import { requireAuth, type AuthUser } from './auth';
 import { withUserContext } from './db';
-import { hashPassword } from './security';
+import { createSessionToken, hashPassword, hashSessionToken } from './security';
 import { authorizeRole } from './authorization';
 
 const router = Router();
@@ -28,7 +28,7 @@ function listQuery(request: Request): ListQuery | null {
   const activeValue = request.query.isActive;
   const isActive = activeValue === undefined ? null : activeValue === 'true' ? true : activeValue === 'false' ? false : 'invalid';
   if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100 || search.length > 120
-    || (role !== null && !['admin', 'teacher', 'student'].includes(String(role))) || isActive === 'invalid') return null;
+    || (role !== null && !['admin', 'teacher', 'student', 'guardian'].includes(String(role))) || isActive === 'invalid') return null;
   return { page, pageSize, offset: (page - 1) * pageSize, search, role: role as string | null, isActive: isActive as boolean | null };
 }
 
@@ -86,7 +86,7 @@ router.post('/users', async (request, response, next) => {
       response.status(400).json({ error: 'invalid_password' }); return;
     }
     // Admin creation remains reserved for the one-time bootstrap/recovery procedure.
-    if (role !== 'teacher' && role !== 'student') {
+    if (role !== 'teacher' && role !== 'student' && role !== 'guardian') {
       response.status(400).json({ error: 'invalid_role' }); return;
     }
     const passwordHash = await hashPassword(password);
@@ -355,6 +355,66 @@ router.patch('/classes/:classId/students/:studentId', async (request, response, 
     if (!enrollment) { response.status(404).json({ error: 'enrollment_not_found' }); return; }
     response.json({ enrollment });
   } catch (error) { next(error); }
+});
+
+
+router.post('/guardians/:guardianId/invitations', async (request, response, next) => {
+  try {
+    const guardianId = Array.isArray(request.params.guardianId) ? request.params.guardianId[0] : request.params.guardianId;
+    const studentId = request.body?.studentId;
+    // The Admin confirms that guardian identity and parental authority were checked offline.
+    // The guardian must still authenticate and explicitly accept the one-time invitation.
+    if (!UUID.test(guardianId) || typeof studentId !== 'string' || !UUID.test(studentId)) {
+      response.status(400).json({ error: 'invalid_guardian_or_student_id' }); return;
+    }
+    if (request.body?.guardianConsentConfirmed !== true) {
+      response.status(400).json({ error: 'guardian_consent_confirmation_required' }); return;
+    }
+    if (guardianId === studentId) { response.status(400).json({ error: 'guardian_student_must_differ' }); return; }
+    const token = createSessionToken();
+    const tokenHash = hashSessionToken(token);
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    const result = await withUserContext(actor(request), async client => {
+      const accounts = await client.query(
+        "SELECT id, role, is_active FROM app_users WHERE id = ANY($1::uuid[])",
+        [[guardianId, studentId]],
+      );
+      const guardian = accounts.rows.find((row: { id: string }) => row.id === guardianId);
+      const student = accounts.rows.find((row: { id: string }) => row.id === studentId);
+      if (!guardian || guardian.role !== 'guardian' || !guardian.is_active) return { status: 'guardian_not_found' as const };
+      if (!student || student.role !== 'student' || !student.is_active) return { status: 'student_not_found' as const };
+      const inserted = await client.query(
+        `INSERT INTO parent_student_links
+          (guardian_id, student_id, status, invitation_token_hash, invitation_expires_at, invited_by)
+         VALUES ($1, $2, 'pending', $3, $4, $5)
+         ON CONFLICT (guardian_id, student_id) DO UPDATE
+           SET status = 'pending', invitation_token_hash = EXCLUDED.invitation_token_hash,
+               invitation_expires_at = EXCLUDED.invitation_expires_at,
+               invited_by = EXCLUDED.invited_by, accepted_at = NULL, revoked_at = NULL,
+               updated_at = now()
+         WHERE parent_student_links.status <> 'active'
+         RETURNING id`,
+        [guardianId, studentId, tokenHash, expiresAt, actor(request).id],
+      );
+      if (!inserted.rowCount) return { status: 'link_already_active' as const };
+      await client.query(
+        'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1,$2,$3,$4,$5)',
+        [actor(request).id, 'guardian.student_link_invited', 'parent_student_link', inserted.rows[0].id,
+          JSON.stringify({ guardianId, studentId, expiresAt: expiresAt.toISOString() })],
+      );
+      return { status: 'invited' as const };
+    });
+    if (result.status === 'guardian_not_found' || result.status === 'student_not_found') {
+      response.status(404).json({ error: result.status }); return;
+    }
+    if (result.status === 'link_already_active') { response.status(409).json({ error: result.status }); return; }
+    response.status(201).json({
+      status: 'invited',
+      invitationToken: token,
+      expiresAt: expiresAt.toISOString(),
+      instruction: 'Berikan token ini kepada wali melalui kanal aman. Token hanya ditampilkan sekali dan wali harus masuk lalu menyetujuinya.',
+    });
+  } catch (error) { handleError(error, response, next); }
 });
 
 export const adminRouter = router;
