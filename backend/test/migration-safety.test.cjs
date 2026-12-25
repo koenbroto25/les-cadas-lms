@@ -213,7 +213,7 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   assert.match(createFunction, /public\.app_current_user_role\(\) IS DISTINCT FROM 'admin'/i);
   assert.match(createFunction, /public\.app_current_user_id\(\)/i);
   assert.match(createFunction, /invited_by, consent_verified_by, consent_verified_at/i);
-  assert.match(createFunction, /ON CONFLICT \\(guardian_id, student_id\\) DO NOTHING/i);
+  assert.match(createFunction, /ON CONFLICT \(guardian_id, student_id\) DO NOTHING/i);
   assert.match(createFunction, /reissue_guardian_invitation/i);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.create_guardian_invitation\(uuid, uuid, text, timestamptz\) FROM PUBLIC/i);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.create_guardian_invitation\(uuid, uuid, text, timestamptz\) TO les_cadas_runtime/i);
