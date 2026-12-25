@@ -129,7 +129,10 @@ USING (
 );
 
 REVOKE ALL ON public.parent_student_links FROM PUBLIC;
-GRANT SELECT, INSERT, UPDATE ON public.parent_student_links TO les_cadas_runtime;
+GRANT SELECT, INSERT ON public.parent_student_links TO les_cadas_runtime;
+GRANT UPDATE (status, invitation_token_hash, invitation_expires_at, invited_by,
+  consent_verified_by, consent_verified_at, accepted_at, revoked_at, updated_at)
+ON public.parent_student_links TO les_cadas_runtime;
 
 INSERT INTO public.schema_migrations (version, description)
 VALUES ('010_guardian_student_links', 'Guardian accounts, invitation consent, and read-only linked-student access')
