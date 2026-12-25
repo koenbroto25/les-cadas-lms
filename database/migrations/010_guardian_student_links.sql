@@ -54,12 +54,12 @@ ON public.parent_student_links FOR UPDATE
 USING (
   guardian_id = app_current_user_id()
   AND app_current_user_role() = 'guardian'
-  AND status = 'pending'
+  AND status IN ('pending', 'active')
 )
 WITH CHECK (
   guardian_id = app_current_user_id()
   AND app_current_user_role() = 'guardian'
-  AND status = 'active'
+  AND status IN ('active', 'revoked')
 );
 
 CREATE POLICY app_users_guardian_linked_student_read
