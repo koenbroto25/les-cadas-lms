@@ -213,6 +213,30 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
   }
 });
 
+router.get('/teacher/materials/:materialId/h5p-versions', requireRole('teacher'), async (request, response, next) => {
+  try {
+    const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
+    if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
+    const versions = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        `SELECT hpv.version_number, hpv.package_name, hpv.package_version, hpv.content_type,
+          hpv.package_sha256, hpv.library_metadata, hpv.created_at,
+          uploader.full_name AS uploaded_by_name
+         FROM h5p_package_versions hpv
+         JOIN learning_materials lm ON lm.id = hpv.material_id
+         JOIN class_subjects cs ON cs.id = lm.class_subject_id
+         JOIN class_teachers ct ON ct.class_id = cs.class_id
+         JOIN app_users uploader ON uploader.id = hpv.uploaded_by
+         WHERE hpv.material_id = $1 AND ct.teacher_id = $2
+         ORDER BY hpv.version_number DESC`,
+        [materialId, actor(request).id],
+      );
+      return result.rows;
+    });
+    response.json({ versions });
+  } catch (error) { next(error); }
+});
+
 router.get('/student/materials/:materialId/h5p-content/*', requireRole('student'), async (request, response, next) => {
   try {
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
