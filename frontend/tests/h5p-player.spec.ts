@@ -175,3 +175,50 @@ test('multiple H5P instances isolate xAPI and remove listeners after unmount', a
   await page.waitForTimeout(100);
   expect(received).toHaveLength(3);
 });
+
+
+test('keeps the same logical attempt when a student reloads an unfinished activity', async ({ page }) => {
+  const received: Array<{ statement: Record<string, any> }> = [];
+  let eventCount = 0;
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { user: student } }));
+  await page.route('**/api/student/classes', route => route.fulfill({ json: { classes: [
+    { id: 'b1e8e7d2-7c11-4d7f-8c89-17a6b5f4a001', name: 'Kelas Uji', school_level: 'SD', grade: 5, academic_year: '2026/2027', subjects: [] },
+  ] } }));
+  await page.route('**/api/student/materials', route => route.fulfill({ json: { materials: [
+    { id: materialId, title: 'SD Mathematics — Basic Multiplication', description: 'Attempt continuity fixture', content_kind: 'h5p',
+      content_data: { fixtureKey: 'sd-mathematics' }, class_name: 'Kelas Uji', subject_name: 'Uji', completion_status: 'not_started' },
+  ] } }));
+  await page.route('**/api/student/progress', route => route.fulfill({ json: { progress: [] } }));
+  await page.route('**/api/student/materials/*/open', route => route.fulfill({ status: 200, json: { status: 'opened' } }));
+  await page.route('**/api/student/materials/*/xapi', async route => {
+    const body = route.request().postDataJSON() as { statement: Record<string, any> };
+    eventCount += 1;
+    if (eventCount === 1) body.statement.result.completion = false;
+    received.push(body);
+    await route.fulfill({ status: 200, json: { status: 'recorded' } });
+  });
+
+  const answerOnce = async () => {
+    const activity = page.frameLocator('iframe.h5p-iframe').locator('.h5p-content');
+    await expect(activity.locator('input[type="radio"]')).toHaveCount(3);
+    await activity.locator('input[type="radio"]').nth(1).check();
+    await activity.getByRole('button', { name: 'Check answer' }).click();
+    await expect.poll(() => received.length).toBe(eventCount);
+  };
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Materi belajar' }).click();
+  await page.getByRole('button', { name: 'Mulai belajar' }).click();
+  await answerOnce();
+  const originalRegistration = received[0].statement.context.registration;
+  expect(originalRegistration).toBeTruthy();
+
+  await page.getByRole('button', { name: 'Beranda' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Materi belajar' }).click();
+  await page.getByRole('button', { name: 'Mulai belajar' }).click();
+  await answerOnce();
+
+  expect(received).toHaveLength(2);
+  expect(received[1].statement.context.registration).toBe(originalRegistration);
+});
