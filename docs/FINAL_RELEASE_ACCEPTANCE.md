@@ -249,9 +249,9 @@ Verified repository state:
 ### P1 — status
 
 - Tutor navigation, upload recovery, and the automated accessibility checks are implemented and covered by CI.
-- Parent/Guardian workspace is **not implemented in the runtime**. The role contract remains a proposal; a verified guardian–student relationship, invitation/consent flow, role/RLS migration, and parent read-only journey still need implementation and approval before any Production schema change.
+- At the earlier CI #421 checkpoint, Parent/Guardian was not yet implemented. This item was subsequently delivered in repository source and passed code-level CI #473; see the later Guardian checkpoint below. Production activation still requires explicit migration approval.
 
-**Release decision: code-level P0/P1 checks covered by CI #421 are green, but the product is not yet production-ready.** The outstanding migration approval, live PostgreSQL/RLS proof, Parent/Guardian P1 scope, genuine Lumi interoperability, and device/live UAT must not be marked complete by inference.
+**Historical release decision at the CI #421 checkpoint:** code-level checks were green, but the product was not production-ready. Guardian P1 source work was completed later and passed CI #473. Outstanding Production migration approval, live PostgreSQL/RLS proof, genuine Lumi interoperability, and device/live UAT still prevent a Production-ready decision.
 
 No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed in this checkpoint.
 
