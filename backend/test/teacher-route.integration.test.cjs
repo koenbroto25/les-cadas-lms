@@ -34,7 +34,7 @@ class TeacherMemoryPool {
     const pool = this;
     return {
       query: async (sql, params = []) => {
-        if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql.trim())) return { rows: [], rowCount: 0 };
+        if (['BEGIN', 'COMMIT', 'ROLLBACK', 'SET LOCAL ROLE les_cadas_runtime'].includes(sql.trim())) return { rows: [], rowCount: 0 };
         if (sql.includes('set_config(')) return { rows: [], rowCount: 1 };
         if (sql.includes('FROM class_teachers ct')
           && sql.includes('JOIN class_enrollments ce')
