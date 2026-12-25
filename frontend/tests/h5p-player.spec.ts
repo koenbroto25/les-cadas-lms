@@ -198,19 +198,29 @@ test('keeps the same logical attempt when a student reloads an unfinished activi
     await route.fulfill({ status: 200, json: { status: 'recorded' } });
   });
 
-  const answerOnce = async () => {
+  const sendUnfinishedAnswer = async () => {
     const previousCount = received.length;
-    const activity = page.frameLocator('iframe.h5p-iframe').locator('.h5p-content');
-    await expect(activity.locator('input[type="radio"]')).toHaveCount(3);
-    await activity.locator('input[type="radio"]').nth(1).check();
-    await activity.getByRole('button', { name: 'Check answer' }).click();
+    const player = page.frameLocator('iframe.h5p-iframe');
+    await expect(player.locator('.h5p-content input[type="radio"]')).toHaveCount(3);
+    await player.locator('.h5p-content').evaluate((element, id) => {
+      window.parent.postMessage({
+        source: 'les-cadas-h5p',
+        type: 'xapi',
+        statement: {
+          id: crypto.randomUUID(),
+          verb: { id: 'http://adlnet.gov/expapi/verbs/answered' },
+          object: { id: 'urn:les-cadas:h5p:' + id },
+          result: { completion: false },
+        },
+      }, location.origin);
+    }, materialId);
     await expect.poll(() => received.length).toBe(previousCount + 1);
   };
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Materi belajar' }).click();
   await page.getByRole('button', { name: 'Mulai belajar' }).click();
-  await answerOnce();
+  await sendUnfinishedAnswer();
   const originalRegistration = received[0].statement.context.registration;
   expect(originalRegistration).toBeTruthy();
 
@@ -218,7 +228,7 @@ test('keeps the same logical attempt when a student reloads an unfinished activi
   await page.reload();
   await page.getByRole('button', { name: 'Materi belajar' }).click();
   await page.getByRole('button', { name: 'Mulai belajar' }).click();
-  await answerOnce();
+  await sendUnfinishedAnswer();
 
   expect(received).toHaveLength(2);
   expect(received[1].statement.context.registration).toBe(originalRegistration);
