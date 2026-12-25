@@ -103,7 +103,12 @@ export default function AdminManagement({ section }: { section: Section }) {
       setInvitationToken(result.invitationToken);
       setSuccess('Undangan dibuat. Token hanya ditampilkan pada sesi ini; salin dan kirim melalui kanal aman.');
       target.reset();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Undangan belum dapat dibuat.'); }
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : '';
+      setError(message === 'link_already_exists'
+        ? 'Tautan wali–siswa sudah pernah dibuat. Hubungi Admin untuk peninjauan; sistem tidak menerbitkan token duplikat.'
+        : 'Undangan belum dapat dibuat.');
+    }
     finally { setBusy(false); }
   }
 
