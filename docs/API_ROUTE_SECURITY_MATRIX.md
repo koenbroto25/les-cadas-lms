@@ -77,6 +77,7 @@ The current source inventory contains 44 API route declarations across seven rou
 - Tutor router installs `requireAuth` and `teacherOnly` before route declarations.
 - Learning router installs `requireAuth` globally and each route declares a Tutor or Student role guard.
 - xAPI router installs `requireAuth` and `studentOnly` before route declarations.
+- Guardian router installs `requireAuth` and `guardianOnly` before route declarations; only invitation acceptance and own-link revocation mutate guardian-link state.
 - Guardian router installs `requireAuth` and `guardianOnly` before route declarations; all four routes are read-only except explicit invitation acceptance and link revocation.
 - Mutation routes are additionally covered by the application same-origin mutation guard.
 - Login, bootstrap, and password recovery endpoints have rate-limit middleware at application mount.
