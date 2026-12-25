@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.55
-- Update dokumentasi: 2026-12-25. P0-P1 implementation checkpoint is CI #377 PASS; Guardian security checkpoint CI #516 PASS. Guardian migration/test repair reached CI #545 PASS on exact SHA 684f2dbef857762a9e6a33a4bcd7e7e7e253d2d3. W1 preview and validation hardening are verified by CI #558 PASS on exact code SHA c17192e996ed48fa4ae69b1254af0f53825056e2. See Sections 13.38–13.40. Release remains IN PROGRESS.
+- Versi: 1.56
+- Update dokumentasi: 2026-12-25. P0-P1 implementation checkpoint is CI #377 PASS; Guardian security checkpoint CI #516 PASS. Guardian migration/test repair reached CI #545 PASS on exact SHA 684f2dbef857762a9e6a33a4bcd7e7e7e253d2d3. W1 preview and validation hardening are verified by CI #558 PASS on exact code SHA c17192e996ed48fa4ae69b1254af0f53825056e2. See Sections 13.38–13.43. CI #561 passed on exact documentation HEAD; release remains IN PROGRESS.
 
 ## 0. Aturan pengelolaan
 
@@ -2435,3 +2435,15 @@ Release remains **IN PROGRESS**.
 - Evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51780312695.
 - This closes the pending CI #560 checkpoint for the documentation HEAD. It does not expand the scope of the evidence: mocked API/browser tests and static contracts are not live PostgreSQL/RLS, Production storage/backup, genuine Lumi interoperability, device UAT, or operator sign-off.
 - Release remains **IN PROGRESS**. No Neon Production query/migration/schema/data/grant/RLS operation, deployment, hosting or DNS change was performed. Migrations 009 and 010 remain unapplied; no alternate branch or database was used.
+
+
+## 13.43 CI #561 exact-HEAD verification — 2026-12-25
+
+- **CI #561 / run 51780721689 — PASS** on exact branch `main` HEAD `1f5186ceb84c02da0dec9c2fe1514c6613e07ecb`.
+- The complete workflow job “Static, browser, typecheck and build verification” succeeded. All 11 substantive steps passed: H5P fixture/archive validation, workspace dependency installation, Playwright Chromium installation, all-workspace typecheck, backend typecheck and pure contract tests, frontend unit tests, H5P browser playback/xAPI forwarding with mocked APIs, and production build.
+- Evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51780721689.
+- This verifies the exact documentation HEAD and the existing source contracts. It does not establish live PostgreSQL/RLS/grant/transaction behavior, Production storage/backup recovery, genuine Lumi interoperability, human accessibility review, physical-device UAT, or operator sign-off.
+- W0 source repair and W1 source hardening remain CI-verified within their recorded exact-SHA boundaries. W1 is not fully closed: storage and progress lanes still have mock/fake-Pool evidence only; full Mantine migration and human accessibility review remain open.
+- **Next code-only priority:** continue the basic product UX/API completion and add deterministic automated coverage for outstanding role workflows and failure paths. Keep all test data synthetic and all database-facing tests mocked unless explicitly approved Production access is provided.
+- **Release remains IN PROGRESS.** Migrations 009 and 010 remain unapplied. No Neon Production query/migration/schema/data/grant/RLS operation, deployment, hosting or DNS change was performed. No alternate branch or database was used. Do not request genuine Lumi exports before the Tutor dashboard is accessible.
+
