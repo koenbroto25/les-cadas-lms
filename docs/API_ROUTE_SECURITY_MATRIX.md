@@ -141,3 +141,11 @@ Links: [CI #350](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51746
 - No Neon Production query/migration/data/grant/RLS change, Owner/Admin bootstrap, deployment, hosting or DNS operation was performed.
 
 **Release status: IN PROGRESS.** CI #352 is a verified regression milestone, not a declaration of 100% release acceptance.
+
+
+## Admin mutation audit-contract checkpoint — CI #357 (2026-12-25)
+
+- backend/test/route-security-matrix.test.cjs now asserts that all eight Admin mutation routes use withUserContext(actor(request), ...) and include an INSERT INTO audit_events operation.
+- Exact-SHA CI #357 / run 51750014073 PASS on 4a2ce770e76705a4dbadfa6cd0d91c750c98b8c6.
+- Classification: source-level contract only. It confirms the current route source contains actor-context and audit-write patterns; it does not execute the routes, prove transaction commit/rollback behavior, or verify persisted audit rows in PostgreSQL.
+- Dynamic negative authorization tests and approved live RLS verification remain open. No Neon Production query or mutation was performed.

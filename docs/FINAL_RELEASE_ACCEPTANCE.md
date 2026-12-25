@@ -3,8 +3,8 @@
 Date: 2026-12-25
 Repository: koenbroto25/les-cadas-lms
 Branch: main
-Baseline: 802a8244da287e3c4b1c81e52fde528eac37e407
-CI #317: SUCCESS — https://github.com/koenbroto25/les-cadas-lms/actions/runs/51726800561
+Baseline: 4a2ce770e76705a4dbadfa6cd0d91c750c98b8c6
+Latest implementation CI #357: SUCCESS — https://github.com/koenbroto25/les-cadas-lms/actions/runs/51750014073
 
 ## Acceptance matrix
 
@@ -13,7 +13,7 @@ CI #317: SUCCESS — https://github.com/koenbroto25/les-cadas-lms/actions/runs/5
 | Existing CI baseline | PASS | Exact-SHA CI #317 all steps passed. |
 | Route inventory and static SQL contracts | PASS | Current backend contract suite; dynamic Admin/query negative audit remains. |
 | H5P fixture playback | PASS | Playwright with synthetic fixture and mocked API only. |
-| H5P teardown/remount and multi-instance | NOT VERIFIED | Add lifecycle implementation and browser tests. |
+| H5P teardown/remount and multi-instance | PARTIAL — fixture CI | Multi-instance isolation, unmount and post-unmount no-xAPI dispatch pass in CI #352/#357; full destroy/prop-change/remount lifecycle remains unverified. |
 | Package SHA and immutable storage source | PARTIAL | Existing adapter source; orphan scan, retention planner and recovery tooling remain. |
 | xAPI duplicate handling | PARTIAL | Existing event ID conflict logic and serial client queue; broaden replay/order/progress tests. |
 | Admin/Tutor/Student Mantine workspace | PARTIAL | Provider/theme/login exist; workspace migration remains. |
@@ -126,3 +126,24 @@ Links: [CI #350](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51746
 - No Neon Production query/migration/data/grant/RLS change, Owner/Admin bootstrap, deployment, hosting or DNS operation was performed.
 
 **Release status: IN PROGRESS.** CI #352 is a verified regression milestone, not a declaration of 100% release acceptance.
+
+
+## Finalization marathon checkpoint — CI #353–#357 (2026-12-25)
+
+| Gate | Status | Exact evidence / remaining |
+|---|---|---|
+| CI workflow runtime | PASS | CI #354 on d9dcd772fdd558a78b4fe5d8c9877711c50c667d; checkout/setup-node upgraded to v5, all workflow stages pass, Node.js 20 action-runtime warning absent. |
+| xAPI queue recovery after exhausted retries | PASS — unit | CI #357 on 4a2ce770e76705a4dbadfa6cd0d91c750c98b8c6; backend 72/72 and frontend 6/6. Failed event retries twice, subsequent event is processed. |
+| Admin mutation audit contract | PASS — source contract | CI #357 verifies all eight Admin mutation routes use actor context and include audit_events writes. This does not prove database commit behavior or audit persistence. |
+| Playwright fixture browser suite | PASS | CI #357: 27 passed. Uses deterministic fixtures and mocked APIs; not live hosting or Production evidence. |
+| Production build | PASS — build only | CI #357: 764 modules transformed; build completed. No deployment occurred. |
+| Vite proxy ECONNREFUSED logs | OPEN | Some unmocked /api/* calls still log connection-refused in Playwright. Trace and replace with explicit deterministic stubs or explain. |
+| punycode deprecation | OPEN | DEP0040 remains in npm dependency tree; identify transitive package before remediation. |
+| Live authorization / PostgreSQL RLS | NOT VERIFIED | No live DB negative test or Production query was performed. |
+| Human/device/Lumi UAT | BLOCKED / NOT TESTED | Wait for approved deployment and accessible Tutor dashboard; only then run operator and genuine Lumi acceptance. |
+
+CI #353: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51748894834  
+CI #354: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51749879300  
+CI #357: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51750014073
+
+The release remains **IN PROGRESS**. The two intermediate CI runs #355 and #356 were cancelled/superseded and are not counted as passing evidence. No Neon Production operation, deployment, hosting/DNS change, or Owner/Admin bootstrap was performed.

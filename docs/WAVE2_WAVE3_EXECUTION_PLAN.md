@@ -186,3 +186,15 @@ Links: [CI #350](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51746
 - No Neon Production query/migration/data/grant/RLS change, Owner/Admin bootstrap, deployment, hosting or DNS operation was performed.
 
 **Release status: IN PROGRESS.** CI #352 is a verified regression milestone, not a declaration of 100% release acceptance.
+
+
+## Finalization marathon checkpoint — CI #354 and #357 (2026-12-25)
+
+- CI #354 / run 51749879300: PASS on exact SHA d9dcd772fdd558a78b4fe5d8c9877711c50c667d after updating actions/checkout and actions/setup-node to v5. Node.js 20 action-runtime warning no longer appears.
+- CI #357 / run 51750014073: PASS on exact SHA 4a2ce770e76705a4dbadfa6cd0d91c750c98b8c6. Backend 72/72, frontend unit 6/6, Playwright 27/27, production build 764 modules.
+- Added xAPI queue retry-exhaustion recovery test and Admin 8/8 mutation actor-context/audit source-contract test.
+- CI #355 and #356 were cancelled/superseded; neither is counted as PASS.
+- Remaining CI log warnings: punycode DEP0040 and Vite proxy ECONNREFUSED for some unmocked API requests. Both remain investigation items.
+- Lane A remains PARTIAL (source audit contract improved; dynamic route/database negatives remain). Lane B remains PARTIAL (fixture multi-instance/unmount evidence; full destroy/prop-change/remount and genuine Lumi remain). Lane C remains CODE/MOCK PASS, no Production scan. Lane D remains PARTIAL, no persisted concurrency proof. Lanes E/F remain synthetic CI PASS with human/deployed UAT pending.
+- No deployment, Neon Production query/mutation/migration/grant/RLS change, hosting/DNS operation or bootstrap was performed.
+- Release remains IN PROGRESS.

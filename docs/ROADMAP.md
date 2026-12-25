@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.40
-- Update dokumentasi: 2026-12-25. R0 read-only architecture audit completed and recorded in Section 13.24. Latest roadmap commit is followed by this update; exact-SHA CI must be checked after commit. CI #260 SUCCESS on prior SHA `9ec8f5e0a30773fbc63d7216efaf7f9b01e58429` is historical evidence, not validation of this new documentation commit.
+- Versi: 1.45
+- Update dokumentasi: 2026-12-25. Finalization marathon checkpoint records CI #353–#357, Node 24 action runtime adoption, xAPI queue recovery coverage, and Admin mutation audit-contract coverage. Exact-SHA evidence is recorded in Section 13.33; release remains IN PROGRESS.
 
 ## 0. Aturan pengelolaan
 
@@ -2113,3 +2113,42 @@ Links: [CI #350](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51746
 - No Neon Production query/migration/data/grant/RLS change, Owner/Admin bootstrap, deployment, hosting or DNS operation was performed.
 
 **Release status: IN PROGRESS.** CI #352 is a verified regression milestone, not a declaration of 100% release acceptance.
+
+
+## 13.33 — Finalization marathon: CI #353–#357 and regression hardening — 2026-12-25
+
+### Exact-SHA CI evidence
+| CI | Run | SHA | Result | Evidence |
+|---|---:|---|---|---|
+| #353 | 51748894834 | 904ab0ad9e970bf6d6710bb42e3c92b3257a170c | PASS | 71 backend tests, 5 frontend unit tests, 27 Playwright tests, 764 modules built. |
+| #354 | 51749879300 | d9dcd772fdd558a78b4fe5d8c9877711c50c667d | PASS | Updated actions/checkout and actions/setup-node from v4 to v5. All workflow stages passed; Node.js 20 action-runtime deprecation warning no longer appeared. |
+| #355 | 51749950655 | 3c90359f07d41a6790f1d7e5c21b770fad960c9e | CANCELLED | Superseded while the main-branch CI concurrency queue was processing newer commits; not counted as a pass. |
+| #356 | 51749990576 | e98b1e69967baa40f2ea0474def43b19bef58638 | CANCELLED | Superseded by the corrected Admin audit-contract matcher commit; not counted as a pass. |
+| #357 | 51750014073 | 4a2ce770e76705a4dbadfa6cd0d91c750c98b8c6 | PASS | 72 backend tests, 6 frontend unit tests, 27 Playwright tests, 764 modules built. All workflow steps passed. |
+
+Links: [CI #353](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51748894834) · [CI #354](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51749879300) · [CI #357](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51750014073)
+
+### Changes in this marathon
+- Updated .github/workflows/ci.yml to actions/checkout@v5 and actions/setup-node@v5. CI #354 verifies the updated workflow; Node.js 20 action-runtime deprecation warning is absent.
+- Added xAPI queue regression coverage: after an event exhausts transient 5xx retries, the queue must still process a later event. The test confirms two attempts for the failed event and successful processing of the next event.
+- Added an Admin route source-contract test for all eight mutation routes. Each must use withUserContext(actor(request), ...) and write an audit_events row. This is a source-level contract, not runtime database/audit persistence proof.
+- Existing xAPI event replay tests exercise same-actor/same-material/same-payload duplicate classification and conflict cases. SQL idempotency and progress update semantics remain source-level contracts, not live PostgreSQL concurrency evidence.
+
+### CI warnings still open
+- punycode emits Node.js DEP0040 deprecation warnings in the npm dependency tree. The exact transitive dependency has not yet been isolated; do not suppress the warning without identifying its source.
+- Playwright still logs Vite proxy ECONNREFUSED messages for some unmocked /api/* requests while the browser suite passes. These should be traced and replaced with explicit deterministic API stubs or otherwise explained. Do not treat the logs as production API tests.
+- CI #354/#357 prove code, fixture, mocked browser, and build gates only. They do not prove deployed behavior or live Neon authorization/RLS.
+
+### Current workstream disposition
+| Lane | Status | Remaining evidence |
+|---|---|---|
+| A — API/Admin security | PARTIAL | Admin mutation actor-context/audit source contract passes. Dynamic route authorization and cross-class/enrollment negative behavior still need executable route/database evidence. |
+| B — H5P runtime | PARTIAL | Fixture playback, multi-instance event isolation, retry, unmount and no post-unmount xAPI dispatch pass. Full public destroy API, prop-change lifecycle and genuine Lumi package compatibility remain unverified. |
+| C — storage integrity | CODE/MOCK PASS | Read-only scanner and synthetic tests exist. Production scan, backup/restore and retention execution remain unverified/approval-gated. |
+| D — xAPI/progress | PARTIAL | Queue order, stable retry ID, 4xx no-retry, retry exhaustion recovery, event identity classification and source SQL semantics covered. Persisted concurrency and read-model consistency remain unverified. |
+| E — role UX/accessibility | PARTIAL | Synthetic Admin/Tutor/Student workspace, keyboard focus/labels and mobile/tablet/desktop overflow checks pass. Human, screen-reader, contrast and deployed-device acceptance remain open. |
+| F — Tutor/Student journey | SYNTHETIC CI PASS | Fixture journey covers draft/upload/preview/publish/student completion/Tutor result. Real dashboard access, live storage and operator UAT remain open. |
+| Lumi interoperability | INTERNAL PENDING GATE | Wait until Tutor dashboard is accessible; do not request genuine exports earlier. |
+| Deployment / Production | APPROVAL GATED | No deployment or Neon Production query/mutation/migration/grant/RLS operation was performed in this checkpoint. |
+
+**Release status: IN PROGRESS.** CI #357 is the latest implementation regression pass on its exact SHA. It is not a 100% product release acceptance or a deployment claim.
