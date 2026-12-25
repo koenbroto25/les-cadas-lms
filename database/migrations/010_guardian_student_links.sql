@@ -1,0 +1,132 @@
+-- LES CADAS LMS migration 010: guardian accounts and consent-based student links.
+-- Prepared for review only. Do NOT apply to Neon Production without explicit approval.
+-- Guardian access is read-only and limited to explicitly accepted guardian/student links.
+
+ALTER TABLE public.app_users
+  DROP CONSTRAINT IF EXISTS app_users_role_check;
+ALTER TABLE public.app_users
+  ADD CONSTRAINT app_users_role_check
+  CHECK (role IN ('admin', 'teacher', 'student', 'guardian'));
+
+CREATE TABLE IF NOT EXISTS public.parent_student_links (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  guardian_id uuid NOT NULL REFERENCES public.app_users(id) ON DELETE CASCADE,
+  student_id uuid NOT NULL REFERENCES public.app_users(id) ON DELETE CASCADE,
+  status text NOT NULL CHECK (status IN ('pending', 'active', 'revoked')),
+  invitation_token_hash text,
+  invitation_expires_at timestamptz,
+  invited_by uuid NOT NULL REFERENCES public.app_users(id) ON DELETE RESTRICT,
+  accepted_at timestamptz,
+  revoked_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT parent_student_links_not_self CHECK (guardian_id <> student_id),
+  CONSTRAINT parent_student_links_pair_uq UNIQUE (guardian_id, student_id),
+  CONSTRAINT parent_student_links_invitation_state_ck CHECK (
+    (status = 'pending' AND invitation_token_hash IS NOT NULL AND invitation_expires_at IS NOT NULL)
+    OR (status IN ('active', 'revoked') AND invitation_token_hash IS NULL AND invitation_expires_at IS NULL)
+  )
+);
+
+CREATE INDEX IF NOT EXISTS parent_student_links_guardian_status_idx
+  ON public.parent_student_links (guardian_id, status, created_at DESC);
+CREATE INDEX IF NOT EXISTS parent_student_links_student_status_idx
+  ON public.parent_student_links (student_id, status);
+
+ALTER TABLE public.parent_student_links ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.parent_student_links FORCE ROW LEVEL SECURITY;
+
+CREATE POLICY parent_student_links_admin_manage
+ON public.parent_student_links FOR ALL
+USING (app_current_user_role() = 'admin')
+WITH CHECK (app_current_user_role() = 'admin');
+
+CREATE POLICY parent_student_links_guardian_read
+ON public.parent_student_links FOR SELECT
+USING (guardian_id = app_current_user_id() AND app_current_user_role() = 'guardian');
+
+CREATE POLICY parent_student_links_guardian_accept
+ON public.parent_student_links FOR UPDATE
+USING (
+  guardian_id = app_current_user_id()
+  AND app_current_user_role() = 'guardian'
+  AND status = 'pending'
+)
+WITH CHECK (
+  guardian_id = app_current_user_id()
+  AND app_current_user_role() = 'guardian'
+  AND status = 'active'
+);
+
+CREATE POLICY app_users_guardian_linked_student_read
+ON public.app_users FOR SELECT
+USING (
+  app_current_user_role() = 'guardian'
+  AND role = 'student'
+  AND EXISTS (
+    SELECT 1 FROM public.parent_student_links psl
+    WHERE psl.guardian_id = app_current_user_id()
+      AND psl.student_id = app_users.id
+      AND psl.status = 'active'
+  )
+);
+
+CREATE POLICY class_enrollments_guardian_linked_student_read
+ON public.class_enrollments FOR SELECT
+USING (
+  app_current_user_role() = 'guardian'
+  AND status = 'active'
+  AND EXISTS (
+    SELECT 1 FROM public.parent_student_links psl
+    WHERE psl.guardian_id = app_current_user_id()
+      AND psl.student_id = class_enrollments.student_id
+      AND psl.status = 'active'
+  )
+);
+
+CREATE POLICY classes_guardian_linked_student_read
+ON public.classes FOR SELECT
+USING (
+  app_current_user_role() = 'guardian'
+  AND EXISTS (
+    SELECT 1 FROM public.class_enrollments ce
+    JOIN public.parent_student_links psl ON psl.student_id = ce.student_id
+    WHERE ce.class_id = classes.id
+      AND ce.status = 'active'
+      AND psl.guardian_id = app_current_user_id()
+      AND psl.status = 'active'
+  )
+);
+
+CREATE POLICY class_subjects_guardian_linked_student_read
+ON public.class_subjects FOR SELECT
+USING (
+  app_current_user_role() = 'guardian'
+  AND EXISTS (
+    SELECT 1 FROM public.class_enrollments ce
+    JOIN public.parent_student_links psl ON psl.student_id = ce.student_id
+    WHERE ce.class_id = class_subjects.class_id
+      AND ce.status = 'active'
+      AND psl.guardian_id = app_current_user_id()
+      AND psl.status = 'active'
+  )
+);
+
+CREATE POLICY student_progress_guardian_linked_student_read
+ON public.student_progress FOR SELECT
+USING (
+  app_current_user_role() = 'guardian'
+  AND EXISTS (
+    SELECT 1 FROM public.parent_student_links psl
+    WHERE psl.guardian_id = app_current_user_id()
+      AND psl.student_id = student_progress.student_id
+      AND psl.status = 'active'
+  )
+);
+
+REVOKE ALL ON public.parent_student_links FROM PUBLIC;
+GRANT SELECT, INSERT, UPDATE ON public.parent_student_links TO les_cadas_runtime;
+
+INSERT INTO public.schema_migrations (version, description)
+VALUES ('010_guardian_student_links', 'Guardian accounts, invitation consent, and read-only linked-student access')
+ON CONFLICT (version) DO NOTHING;
