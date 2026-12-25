@@ -175,8 +175,14 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   assert.match(guardianUpdatePolicy, /status IN \('active', 'revoked'\)/i);
   assert.match(sql, /REVOKE ALL ON public\.parent_student_links FROM PUBLIC/i);
   assert.match(sql, /GRANT SELECT, INSERT ON public\.parent_student_links TO les_cadas_runtime/i);
-  const updateGrant = sql.slice(sql.indexOf('GRANT UPDATE ('), sql.indexOf('ON public.parent_student_links TO les_cadas_runtime'));
-  assert.match(updateGrant, /status, invitation_token_hash, invitation_expires_at,[\s\S]*accepted_at, revoked_at, updated_at/i);
-  assert.doesNotMatch(updateGrant, /invited_by|consent_verified_by|consent_verified_at/i);
+  assert.doesNotMatch(sql, /GRANT UPDATE[\s\S]*?ON public\.parent_student_links TO les_cadas_runtime/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.accept_guardian_invitation\(p_token_hash text\)[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
+  assert.match(sql, /link\.invitation_token_hash = p_token_hash/i);
+  assert.match(sql, /link\.invitation_expires_at > pg_catalog\.now\(\)/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.revoke_guardian_student_link\(p_student_id uuid\)[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.accept_guardian_invitation\(text\) FROM PUBLIC/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.revoke_guardian_student_link\(uuid\) FROM PUBLIC/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.accept_guardian_invitation\(text\) TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.revoke_guardian_student_link\(uuid\) TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
