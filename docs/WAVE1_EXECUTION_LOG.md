@@ -112,3 +112,32 @@ CI #266 passing does not close W1.1–W1.6. It does not prove genuine Lumi packa
 
 ### Safety / acceptance
 No Neon Production mutation, migration, grants/RLS change, Owner bootstrap, deployment, DNS operation, alternate branch, alternate database, or alternate environment. Synthetic fixtures remain synthetic and do not certify Lumi interoperability. Wave 1 remains IN PROGRESS.
+
+
+## Tutor draft preview checkpoint — 2026-12-25
+
+### Commits
+- `fd0bb6df26e0b8d916bc0ebd0233edb21629f89d` — Tutor-assigned draft asset route.
+- `61449c3048213da93cb4e0c9c7b1dd3f88d4722d` — non-recording H5P player preview mode.
+- `41ad396975d26aedd7b5d22a23d0b18630358b1b` — Tutor workspace preview toggle.
+- `1b0b5282aa08902c145a9b390fdaec02f10d7bfd` — stable callback for preview player.
+- `6031bf00a5c8c27476a8608dac9a985baa9b5922` — preview authorization/isolation contract test.
+- Roadmap update commit: `cddcaeaf270d22fd6d4f6a2b85d3a075628ca49d`.
+
+### Implemented
+1. Tutor preview asset endpoint verifies the authenticated Tutor is assigned to the material's class before reading any package asset.
+2. Preview response uses private/no-store caching and the same path normalization/storage reader as package assets.
+3. Student asset endpoint remains separately guarded by publication and active enrollment.
+4. Player preview mode uses Tutor preview URL and does not attach the xAPI event listener; the UI states that preview results are not recorded.
+5. Tutor workspace exposes a preview toggle only when packageAvailable is true.
+
+### CI
+- CI #270 / run `51690578690`: SUCCESS on `81cec8971d4891fe61b56b03629e5737e5a8622d`; validates version history backend and its test.
+- CI #276 / run `51690742869`: IN PROGRESS on `61449c3048213da93cb4e0c9c7b1dd3f88d4722d` at the last poll; does not include subsequent UI wiring and final preview contract test.
+- CI runs for intermediate commits after #276 were cancelled as newer commits were pushed. Exact-SHA CI for current main is still required.
+- Do not mark preview lane DONE until current-SHA typecheck, tests, browser suite and build are green.
+
+### Remaining
+Structured validation DTO/report and publish gate; full runtime lifecycle hardening; expanded xAPI replay/actor/idempotency/progress tests; genuine Lumi export acceptance; Owner/Admin LES/Tutor/Student/Parent policy/migration proposal; integrated final regression.
+
+No Neon Production changes, migration, grant/RLS change, deployment, DNS change, bootstrap action or alternate branch/database/environment. Wave 1 remains IN PROGRESS.
