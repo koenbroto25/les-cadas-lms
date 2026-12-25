@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.57
-- Update dokumentasi: 2026-12-25. P0-P1 implementation checkpoint is CI #377 PASS; Guardian security checkpoint CI #516 PASS. Guardian migration/test repair reached CI #545 PASS on exact SHA 684f2dbef857762a9e6a33a4bcd7e7e7e253d2d3. W1 preview and validation hardening are verified by CI #558 PASS on exact code SHA c17192e996ed48fa4ae69b1254af0f53825056e2. See Sections 13.38–13.43. CI #561 passed on exact documentation HEAD; Tutor route and empty-class CI #563/#565 passed; release remains IN PROGRESS.
+- Versi: 1.58
+- Update dokumentasi: 2026-12-25. CI #563/#565 and subsequent role UX/security batches are recorded in Sections 13.44–13.54. Latest verified full workflow is CI #586 PASS on exact documentation HEAD f14d87b78fc6a66f3f1e26b8bfdbd1f5e69ed756. Mantine migrations span Admin, Tutor, Student, Guardian and AccountSecurity surfaces; release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
 
@@ -2536,3 +2536,11 @@ Release remains **IN PROGRESS**.
 - App dashboard metrics error/retry feedback now uses Mantine Alert/Button. Together with prior Admin, Tutor, Student, and Guardian changes, all primary role workspaces now use Mantine for visible action/form controls; native file inputs and the custom password visibility control remain intentionally.
 - Manual keyboard/screen-reader/physical-device review and live operator UAT remain required. This is not a deployment approval. No Production DB operation or deployment was performed.
 - Release remains **IN PROGRESS / NOT READY** pending live DB/RLS/storage recovery approval, human accessibility, operator UAT, and explicit deployment approval.
+
+
+## 13.54 CI #586 — documentation consistency verification — 2026-12-25
+
+- **CI #586 / run 51800497780 — PASS** on exact documentation SHA f14d87b78fc6a66f3f1e26b8bfdbd1f5e69ed756. Typecheck, backend contract tests, frontend unit tests, H5P browser playback/xAPI, and production build all passed.
+- Roadmap version advanced to 1.58. This is a documentation-only verification; no application code changed in this commit.
+- Current verified code baseline includes CI #585 on SHA 0ca5785791fb12d265bc93834afcacd55fa4e4e4. Role UX design-system migrations are accepted by CI, but human accessibility/screen-reader/physical-device checks remain open.
+- No Neon Production query/mutation, migration, deployment, hosting or DNS change was performed. Migrations 009/010 remain unapplied; release remains IN PROGRESS / NOT READY.

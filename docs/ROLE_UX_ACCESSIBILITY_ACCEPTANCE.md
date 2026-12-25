@@ -180,3 +180,10 @@ Until then, release status remains IN PROGRESS / NOT READY.
 - AdminManagement/AdminPortal/AdminSubjects, TutorClassInsights/LearningWorkspace, GuardianWorkspace, AccountSecurity, and dashboard shell use Mantine for visible forms, tables, alerts, and actions.
 - Native file inputs are intentionally retained for H5P binary upload; custom PasswordInput is retained for the established show/hide accessibility behavior.
 - Human keyboard-only, NVDA/VoiceOver, contrast/zoom, and physical-device acceptance remain open.
+
+
+## CI #586 documentation verification — 2026-12-25
+
+- CI #586 / run 51800497780 passed on documentation SHA f14d87b78fc6a66f3f1e26b8bfdbd1f5e69ed756.
+- Latest application-code verification remains CI #585 on SHA 0ca5785791fb12d265bc93834afcacd55fa4e4.
+- Roadmap version 1.58 records CI #586 and consolidates the role UX and H5P acceptance boundary.
