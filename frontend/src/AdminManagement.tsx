@@ -80,19 +80,21 @@ export default function AdminManagement({ section }: { section: Section }) {
 
   async function createUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setSuccess('');
-    const form = new FormData(event.currentTarget);
+    const target = event.currentTarget;
+    const form = new FormData(target);
     try {
       await api('/api/admin/users', { method: 'POST', body: JSON.stringify({
         fullName: form.get('fullName'), email: form.get('email'), password: form.get('password'), role: form.get('role'),
       }) });
-      event.currentTarget.reset(); setSuccess('Akun berhasil dibuat.'); await load(); setAccountOptionsRetry(value => value + 1);
+      target.reset(); setSuccess('Akun berhasil dibuat.'); await load(); setAccountOptionsRetry(value => value + 1);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal membuat akun.'); }
     finally { setBusy(false); }
   }
 
   async function createGuardianInvitation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setSuccess(''); setInvitationToken('');
-    const form = new FormData(event.currentTarget);
+    const target = event.currentTarget;
+    const form = new FormData(target);
     try {
       const result = await api<{ invitationToken: string; expiresAt: string }>('/api/admin/guardians/' + String(form.get('guardianId')) + '/invitations', {
         method: 'POST',
@@ -100,7 +102,7 @@ export default function AdminManagement({ section }: { section: Section }) {
       });
       setInvitationToken(result.invitationToken);
       setSuccess('Undangan dibuat. Token hanya ditampilkan pada sesi ini; salin dan kirim melalui kanal aman.');
-      event.currentTarget.reset();
+      target.reset();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Undangan belum dapat dibuat.'); }
     finally { setBusy(false); }
   }
