@@ -254,3 +254,24 @@ Verified repository state:
 **Release decision: code-level P0/P1 checks covered by CI #421 are green, but the product is not yet production-ready.** The outstanding migration approval, live PostgreSQL/RLS proof, Parent/Guardian P1 scope, genuine Lumi interoperability, and device/live UAT must not be marked complete by inference.
 
 No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed in this checkpoint.
+
+
+## Guardian workspace implementation checkpoint — 2026-12-25
+
+### Implemented in repository source (not Production-enabled)
+- Runtime role union includes `guardian`; Admin user form supports Guardian account creation.
+- Admin invitation route requires `guardianConsentConfirmed: true`, verifies active Guardian and Student accounts, stores a SHA-256 token digest, records consent verification actor/time, and returns a one-time token valid for seven days.
+- Guardian must authenticate and accept the invitation. Acceptance is one-time, expires, is audited, and activates only the matching guardian/student link.
+- Guardian workspace displays linked children, active classes, progress status, best score, and attempt counts. Guardian access is read-only for learning data.
+- Guardian may revoke their own link; subsequent linked-child reads are denied.
+- Prepared migration `010_guardian_student_links.sql` adds role constraint, relationship/invitation schema, FORCE RLS policies, and least-privilege column-level update grants.
+- Added route-level fake-Pool tests, migration security contracts, route inventory checks, and a browser journey.
+
+### Not yet accepted
+- CI must be green for the exact final HEAD including all Guardian tests.
+- Migration 010 has **not** been applied. Neon Production schema/data/grants/RLS remain unchanged.
+- Live PostgreSQL/RLS and transaction validation are not performed; in-memory route tests do not establish Production authorization.
+- Admin-to-Guardian token delivery is manual/out-of-band; no email notification or automatic expiration cleanup is implemented.
+- Physical device and real operator UAT require an approved deployment; no deployment has occurred.
+
+**Release status remains IN PROGRESS.** No Neon Production operation, deployment, hosting, or DNS change was performed.
