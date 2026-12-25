@@ -32,6 +32,7 @@ for (const fixture of [
     ] } }));
     await page.route('**/api/student/progress', route => route.fulfill({ json: { progress: [] } }));
     await page.route('**/api/student/materials/*/open', route => route.fulfill({ status: 200, json: { status: 'opened' } }));
+  await page.route('**/api/student/materials/*/h5p-state', route => route.fulfill({ json: { contentUserData: [] } }));
     await page.route('**/api/student/materials/*/xapi', async route => {
       const body = route.request().postDataJSON() as { statement: Record<string, any> };
       received.push(body);
@@ -80,6 +81,7 @@ test('recovers from a transient H5P manifest load failure when Tutor/Student ret
   await page.route('**/api/student/materials', route => route.fulfill({ json: { materials: [{ id: material, title: 'SD Mathematics — Basic Multiplication', description: 'Fixture browser test', content_kind: 'h5p', content_data: { fixtureKey: 'sd-mathematics' }, class_name: 'Kelas Uji', subject_name: 'Uji', completion_status: 'not_started' }] } }));
   await page.route('**/api/student/progress', route => route.fulfill({ json: { progress: [] } }));
   await page.route('**/api/student/materials/*/open', route => route.fulfill({ status: 200, json: { status: 'opened' } }));
+  await page.route('**/api/student/materials/*/h5p-state', route => route.fulfill({ json: { contentUserData: [] } }));
   await page.route('**/api/student/materials/*/xapi', route => route.fulfill({ status: 200, json: { status: 'recorded' } }));
   await page.goto('/');
   await page.getByRole('button', { name: 'Materi belajar' }).click();
@@ -109,6 +111,7 @@ test('multiple H5P instances isolate xAPI and remove listeners after unmount', a
   ] } }));
   await page.route('**/api/student/progress', route => route.fulfill({ json: { progress: [] } }));
   await page.route('**/api/student/materials/*/open', route => route.fulfill({ status: 200, json: { status: 'opened' } }));
+  await page.route('**/api/student/materials/*/h5p-state', route => route.fulfill({ json: { contentUserData: [] } }));
   await page.route('**/api/student/materials/*/xapi', async route => {
     received.push(route.request().postDataJSON() as { statement: Record<string, any> });
     await route.fulfill({ status: 200, json: { status: 'recorded' } });
@@ -190,6 +193,7 @@ test('keeps the same logical attempt when a student reloads an unfinished activi
   ] } }));
   await page.route('**/api/student/progress', route => route.fulfill({ json: { progress: [] } }));
   await page.route('**/api/student/materials/*/open', route => route.fulfill({ status: 200, json: { status: 'opened' } }));
+  await page.route('**/api/student/materials/*/h5p-state', route => route.fulfill({ json: { contentUserData: [] } }));
   await page.route('**/api/student/materials/*/xapi', async route => {
     const body = route.request().postDataJSON() as { statement: Record<string, any> };
     eventCount += 1;
