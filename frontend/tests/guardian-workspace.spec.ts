@@ -74,7 +74,7 @@ test('Guardian accepts a one-time invitation, reads linked progress, and can rev
   await expect(page.getByRole('heading', { name: 'Siswa Uji' })).toBeVisible();
   await expect(page.getByText('Matematika SD 5A')).toBeVisible();
   await expect(page.getByText('Pecahan', { exact: true })).toBeVisible();
-  await expect(page.getByText('85%')).toBeVisible();
+  await expect(page.getByRole('cell', { name: '85%' })).toBeVisible();
 
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Hentikan tautan' }).click();
