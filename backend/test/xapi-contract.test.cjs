@@ -59,7 +59,7 @@ test('Tutor package version history is scoped to assigned classes and omits stor
   const learning = read('backend/src/learning.ts');
   const route = learning.slice(
     learning.indexOf("router.get('/teacher/materials/:materialId/h5p-versions'"),
-    learning.indexOf("router.get('/student/materials/:materialId/h5p-content/*'"),
+    learning.indexOf("router.get('/teacher/materials/:materialId/h5p-preview/*'"),
   );
   assert.match(route, /requireRole\('teacher'\)/);
   assert.match(route, /JOIN class_teachers ct ON ct\.class_id = cs\.class_id/);
