@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 const ids = {
   class: '00000000-0000-4000-8000-000000000001',
@@ -318,3 +319,22 @@ test('Tutor navigation is keyboard operable and active navigation text meets AA 
   });
   expect(ratio, 'active Tutor navigation label contrast').toBeGreaterThanOrEqual(4.5);
 });
+
+
+for (const role of ['admin', 'teacher', 'student'] as const) {
+  test(role + ' workspace passes automated WCAG 2.1 A/AA axe scan', async ({ page }) => {
+    await mockApi(page, role);
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(
+      results.violations.map(violation => ({
+        id: violation.id,
+        impact: violation.impact,
+        description: violation.description,
+        nodes: violation.nodes.map(node => ({ target: node.target, summary: node.failureSummary })),
+      })),
+      role + ' workspace WCAG violations',
+    ).toEqual([]);
+  });
+}
