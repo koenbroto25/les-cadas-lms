@@ -81,3 +81,56 @@ test('Guardian accepts a one-time invitation, reads linked progress, and can rev
   await expect(page.getByRole('status')).toContainText('Tautan wali telah dihentikan');
   await expect(page.getByText('Belum ada siswa yang ditautkan')).toBeVisible();
 });
+
+
+test('Guardian selection clears the previous child detail while the next child loads', async ({ page }) => {
+  const firstId = '91000000-0000-4000-8000-000000000001';
+  const secondId = '92000000-0000-4000-8000-000000000002';
+  await page.route('**/api/**', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.pathname === '/api/auth/me') {
+      return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'authentication_required' }) });
+    }
+    if (url.pathname === '/api/auth/login') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: guardian }) });
+    }
+    if (url.pathname === '/api/auth/logout') return route.fulfill({ status: 204, body: '' });
+    if (url.pathname === '/api/guardian/children' && request.method() === 'GET') {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ children: [
+        { student_id: firstId, full_name: 'Anak Pertama', class_count: 1, material_count: 1, completed_count: 1, average_score: 90 },
+        { student_id: secondId, full_name: 'Anak Kedua', class_count: 1, material_count: 1, completed_count: 0, average_score: 0 },
+      ] }) });
+    }
+    if (url.pathname === '/api/guardian/children/' + firstId) {
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        child: { id: firstId, full_name: 'Anak Pertama' }, classes: [],
+        progress: [{ material_id: 'a1000000-0000-4000-8000-000000000001', title: 'Materi Rahasia Anak Pertama', completion_status: 'completed', best_score: 90, attempts_count: 1, last_accessed_at: null, completed_at: null }],
+      }) });
+    }
+    if (url.pathname === '/api/guardian/children/' + secondId) {
+      await new Promise(resolve => setTimeout(resolve, 350));
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+        child: { id: secondId, full_name: 'Anak Kedua' }, classes: [],
+        progress: [{ material_id: 'a2000000-0000-4000-8000-000000000002', title: 'Materi Anak Kedua', completion_status: 'in_progress', best_score: null, attempts_count: 1, last_accessed_at: null, completed_at: null }],
+      }) });
+    }
+    return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'unmocked_api_' + url.pathname }) });
+  });
+
+  await page.goto('/');
+  await page.getByLabel('Email').fill(guardian.email);
+  await page.getByLabel('Password').fill('Guardian-Journey-Password-2026!');
+  await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
+  await page.getByRole('button', { name: 'Anak saya' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Anak Pertama' })).toBeVisible();
+  await expect(page.getByText('Materi Rahasia Anak Pertama')).toBeVisible();
+  await page.getByRole('button', { name: /Anak Kedua/ }).click();
+
+  await expect(page.getByRole('heading', { name: 'Anak Pertama' })).toHaveCount(0);
+  await expect(page.getByText('Materi Rahasia Anak Pertama')).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('Memuat progres siswa terpilih');
+  await expect(page.getByRole('heading', { name: 'Anak Kedua' })).toBeVisible();
+  await expect(page.getByText('Materi Anak Kedua')).toBeVisible();
+});
