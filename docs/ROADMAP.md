@@ -2563,6 +2563,18 @@ Release remains **IN PROGRESS**.
 - Human accessibility, screen-reader, physical-device and operator UAT remain open. No Production DB operation or deployment was performed. Release remains IN PROGRESS / NOT READY.
 
 
+
+
+## 13.58 CI #593 and live catalog evidence for Guardian pre-application gates — 2026-12-25
+
+- **CI #593 / run 51802950925 — PASS** on exact `main` SHA `44a83aec7f729b13801c9e4aa33f26c449ada5c9`. The single CI job completed successfully: fixture/archive validation, workspace typecheck, backend contract tests, frontend unit tests, H5P mocked browser playback/xAPI, and production build.
+- Read-only Neon catalog inspection reconfirmed that canonical Production `main` currently records migrations 001–008 only. Migrations 009 and 010 are not applied; no Production schema, grants, policy, or data was changed.
+- Read-only privilege evidence: `les_cadas_app` owns the database and has `BYPASSRLS`; `les_cadas_runtime` has `rolbypassrls=false` and is a member of `les_cadas_runtime`. Existing Production `app_users` RLS policies in migration 002 are permissive Admin/self/assigned-Teacher policies; Guardian policy from 010 is not present until the migration is applied.
+- A separate temporary validation branch was created from Production snapshot and inspected, then deleted. No alternate persistent branch remains. An initial attempt to use migration preparation tooling was rejected because its semicolon-splitting cannot safely parse the dollar-quoted SQL function bodies in migration 010; this is a tooling limitation, not evidence of invalid migration SQL.
+- A read-only `has_column_privilege` check run while logged in as `les_cadas_app` (the BYPASSRLS owner role) returned true for SELECT on `app_users.password_hash`. This is expected for the owner and is not a valid runtime-role privilege test. Future least-privilege tests must connect explicitly as `les_cadas_runtime`, not rely on role membership or owner-session checks.
+- Existing Guardian route tests use a fake in-memory Pool; they validate API behavior but do not prove PostgreSQL RLS, column privilege, SECURITY DEFINER effective owner, transaction rollback, or concurrent invitation semantics.
+- Next validation gate: use an ephemeral disposable PostgreSQL instance or a supported whole-file migration runner to execute migrations 009/010 and seeded synthetic fixtures. Verify FORCE RLS, function ownership and grants, Guardian `app_users` column visibility (especially `password_hash`), cross-student isolation, invitation replay/expiry/reissue concurrency, and rollback atomicity. Do not apply migrations to Production without separate explicit approval.
+- No Production migration/query mutation, deployment, hosting, DNS change, or change to the canonical branch was performed. Genuine Lumi export, human accessibility, physical-device testing, operator UAT, storage backup/restore acceptance, and explicit deployment approval remain open. Release remains **IN PROGRESS / NOT READY**.
 ## 13.57 Migration 010 syntax defect found and corrected — 2026-12-25
 
 - A renewed source audit found an orphaned SQL fragment (`rdian'` followed by `);`) immediately after the `parent_student_links_guardian_read` policy. This fragment made migration 010 syntactically invalid despite earlier static security-contract checks passing.
