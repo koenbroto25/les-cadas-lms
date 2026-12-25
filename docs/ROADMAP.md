@@ -1686,7 +1686,7 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 4. **H5P storage documentation is inconsistent:** ERD and some readiness sections describe external/filesystem storage; later roadmap records Neon BYTEA storage and atomic database persistence. Treat storage implementation status as NOT CERTIFIED until source adapters, runtime config, migrations, and Production catalog are reconciled read-only.
 5. **xAPI path exists but end-to-end confidence is limited:** browser CI uses mocked API and synthetic fixtures. Require event ordering, idempotency, actor binding, score normalization, retry semantics, and persisted progress evidence; fixture playback is not Lumi interoperability.
 6. **Role model is materially stale:** source docs/migrations and route guards still describe `admin/teacher/student`; the confirmed product model is `owner/admin/tutor/student/parent`. Do not make blind enum replacement or change production bootstrap functions.
-7. **Parent/Guardian is not represented in the audited ERD.** A verified, revocable guardian-student relation and scoped read APIs are design work, not existing functionality.
+7. At the R0.2 audit baseline, Parent/Guardian was not represented in the ERD. The later Guardian wave adds `parent_student_links`, scoped read APIs, consent verification and revocation in source/migration 010; Production schema activation remains approval-gated.
 8. **UX integration is incomplete:** Mantine has been introduced at provider/theme/login and shared logo layer. There is no evidence yet of a complete H5P content library, upload/review/publish journey, player workspace, authoring status panel, or role-complete Mantine migration.
 9. **Current CI #260 passed on prior exact SHA `9ec8f5e0a30773fbc63d7216efaf7f9b01e58429`;** it predates this roadmap update. New exact-SHA CI is required after the documentation commit.
 
@@ -1917,7 +1917,7 @@ Safety record: no branch/database/environment was created; no Neon Production qu
 | W1.3 package lifecycle | PARTIAL / CODE GATE PASS | Upload, validation report, preview, version history, publish gate; draft-only upload enforced. Storage migration 006 production application and retention/recovery remain unverified. |
 | W1.4 xAPI/progress | PARTIAL | Server actor, event ID conflict, duplicate behavior and mock browser forwarding covered; approved persisted event-to-progress acceptance remains outstanding. |
 | W1.5 learning UX | PARTIAL | Tutor upload/preview/version UI and Student player exist; full Mantine workspace integration and human UX acceptance remain. |
-| W1.6 role model | OPEN | Runtime remains `admin/teacher/student`; Owner/Admin LES/Tutor/Student/Parent model is not implemented. |
+| W1.6 role model | PARTIAL | Runtime source supports `admin/teacher/student/guardian`; Guardian consent/link API and read-only workspace pass CI #473. Owner/Admin LES split remains open; migration 010 is approval-gated and not applied. |
 | W1.7 final acceptance | OPEN | No approved accessible review deployment, no real Lumi acceptance, no first Owner/Admin provisioning, no production smoke. |
 
 Wave 1 therefore remains **IN PROGRESS**, not falsely closed by CI #308.
@@ -1954,7 +1954,7 @@ Wave 1 therefore remains **IN PROGRESS**, not falsely closed by CI #308.
 - Operational readiness: current health/readiness endpoints and generic error handling exist; redaction, backup restore, operational runbook and production readiness remain open.
 
 ### Batch C — status
-- `docs/ROLE_CONTRACT.md` defines Owner/Admin LES/Tutor/Student/Parent boundaries and a migration proposal. Existing runtime remains legacy `admin/teacher/student`.
+- `docs/ROLE_CONTRACT.md` defines Owner/Admin LES/Tutor/Student/Parent boundaries. At the historical CI #317 checkpoint runtime was legacy `admin/teacher/student`; Guardian runtime source and migration proposal 010 were subsequently added and passed CI #473. Owner/Admin LES split remains unresolved.
 - DB-free contract tests prevent accidental Owner/Parent route exposure and legacy Admin elevation.
 - Mantine dependencies/provider/theme are present and Login is partially Mantine-based. Dashboard, Admin/Tutor/Student workspaces and H5P runtime CSS isolation are **not** certified as fully migrated. No broad UI rewrite is claimed.
 
@@ -1990,7 +1990,7 @@ Wave 1 therefore remains **IN PROGRESS**, not falsely closed by CI #308.
 | Release regression | BASELINE PASS | CI #317 exact-SHA PASS. New code changes require their own exact-SHA CI. |
 
 ### Constraints and non-claims
-- Runtime roles remain admin/teacher/student; Owner and Parent/Guardian are design-only. No role migration is implemented.
+- Historical state at CI #317: runtime roles were admin/teacher/student. Subsequent Guardian source work adds the guardian runtime role and migration 010 proposal; Production role migration remains unapplied. Owner/Admin LES split remains design-only.
 - Synthetic H5P fixture playback and mocked API are not genuine Lumi Desktop interoperability evidence.
 - No Neon Production schema/data/grant/RLS change, migration, secret read, first Owner/Admin provisioning, deployment, hosting or DNS action was performed.
 - No claim is made that the application is 100% complete or production-certified.
