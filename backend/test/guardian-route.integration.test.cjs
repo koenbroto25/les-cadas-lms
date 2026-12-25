@@ -42,11 +42,19 @@ class GuardianMemoryPool {
           if (ids.includes(STUDENT_ID)) rows.push({ id: STUDENT_ID, role: 'student', is_active: true });
           return { rows, rowCount: rows.length };
         }
-        if (sql.includes('INSERT INTO parent_student_links')) {
-          if (pool.link) return { rows: [], rowCount: 0 };
-          pool.link = { id: '50000000-0000-4000-8000-000000000005', guardianId: params[0], studentId: params[1],
-            status: 'pending', tokenHash: params[2], expiresAt: params[3], invitedBy: params[4] };
-          return { rows: [{ id: pool.link.id }], rowCount: 1 };
+        if (sql.includes('create_guardian_invitation')) {
+          const [guardianId, studentId, tokenHash, expiresAt] = params;
+          if (pool.link && !(pool.link.status === 'revoked'
+            || (pool.link.status === 'pending' && new Date(pool.link.expiresAt) <= new Date()))) {
+            return { rows: [], rowCount: 0 };
+          }
+          if (!pool.link) {
+            pool.link = { id: '50000000-0000-4000-8000-000000000005', guardianId, studentId,
+              status: 'pending', tokenHash, expiresAt, invitedBy: ADMIN_ID, consentVerifiedBy: ADMIN_ID };
+            return { rows: [{ link_id: pool.link.id, created: true }], rowCount: 1 };
+          }
+          Object.assign(pool.link, { status: 'pending', tokenHash, expiresAt, invitedBy: ADMIN_ID, consentVerifiedBy: ADMIN_ID });
+          return { rows: [{ link_id: pool.link.id, created: false }], rowCount: 1 };
         }
         if (sql.includes('reissue_guardian_invitation')) {
           const [guardianId, studentId, tokenHash, expiresAt] = params;
