@@ -212,3 +212,8 @@ No deployment, Neon Production query/migration/grant/RLS/data operation, hosting
 The xAPI router now exposes three student-only route declarations: xAPI event ingestion plus GET/PUT learner-state endpoints. The state endpoints require a published H5P material and active enrollment, derive the actor from the authenticated session, and store state separately from scored attempts. The migration `009_h5p_content_user_data.sql` defines per-student/material/sub-content rows, FORCE RLS, a student self-scope policy, and least-privilege runtime grants.
 
 Migration 009 is committed as a reviewed migration artifact only. It has **not** been applied to Neon Production. Production migration and live PostgreSQL/RLS acceptance remain explicitly approval-gated. CI tests exercise the real Express route stack with a deterministic in-memory Pool and static migration contracts; they are not PostgreSQL/RLS proof.
+
+
+## Guardian link state transition privilege boundary
+
+The runtime database role has SELECT/INSERT on `parent_student_links`, but no direct UPDATE privilege. Authenticated acceptance and revocation are exposed only through `public.accept_guardian_invitation(text)` and `public.revoke_guardian_student_link(uuid)`. Both are SECURITY DEFINER with fixed search path, check `app_current_user_id()` and `app_current_user_role() = 'guardian'`, and execute while FORCE RLS remains enabled. Acceptance additionally requires the matching token hash and unexpired pending link. PUBLIC EXECUTE is revoked; EXECUTE is granted to `les_cadas_runtime`. Duplicate relationship pairs are rejected with HTTP 409 rather than silently reissued.
