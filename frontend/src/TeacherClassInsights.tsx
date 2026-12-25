@@ -26,7 +26,13 @@ export default function TeacherClassInsights({ mode }: { mode: 'students' | 'res
     return () => { active = false; };
   }, [retryKey]);
   useEffect(() => {
-    if (!selected) { setStudents([]); setResults([]); return; }
+    if (!selected) {
+      setStudents([]);
+      setResults([]);
+      setError('');
+      setLoading(false);
+      return;
+    }
     let active = true; setLoading(true); setError('');
     const request = mode === 'students'
       ? get<{ students: Student[] }>('/api/teacher/classes/' + selected + '/students').then(data => { if (active) setStudents(data.students); })
@@ -38,8 +44,15 @@ export default function TeacherClassInsights({ mode }: { mode: 'students' | 'res
   return <section className="management">
     <div className="section-heading"><div><p className="eyebrow">RUANG TUTOR</p><h2>{mode==='students'?'Daftar siswa':'Hasil belajar'}</h2></div></div>
     {error && <p className="management-alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>setRetryKey(value=>value+1)}>Coba lagi</button></p>}
-    <label className="management-form">Pilih kelas<select value={selected} onChange={event=>setSelected(event.target.value)}><option value="">Pilih kelas</option>{classes.map(item=><option key={item.id} value={item.id}>{item.name} · {item.academic_year}</option>)}</select></label>
-    {loading ? <p className="management-empty">Memuat data...</p> : mode==='students' ? <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Nama siswa</th><th>Email</th><th>Terdaftar</th></tr></thead><tbody>{students.map(item=><tr key={item.id}><td>{item.full_name}</td><td>{item.email}</td><td>{new Date(item.enrolled_at).toLocaleDateString('id-ID')}</td></tr>)}{students.length===0&&<tr><td colSpan={3}>Belum ada siswa aktif pada kelas ini.</td></tr>}</tbody></table></div>
+    <label className="management-form" htmlFor="teacher-class-select">Pilih kelas
+      <select id="teacher-class-select" aria-label="Pilih kelas" value={selected} onChange={event=>setSelected(event.target.value)}>
+        <option value="">Pilih kelas</option>{classes.map(item=><option key={item.id} value={item.id}>{item.name} · {item.academic_year}</option>)}
+      </select>
+    </label>
+    {loading ? <p className="management-empty" role="status">Memuat data...</p>
+      : classes.length === 0 ? <div className="empty-state" role="status"><div className="empty-icon" aria-hidden="true">✦</div><div><b>Belum ada kelas yang ditugaskan</b><p>Admin perlu menetapkan kelas kepada akun Tutor ini. Setelah ditugaskan, daftar siswa dan hasil belajar akan tampil di sini.</p></div></div>
+      : !selected ? <div className="empty-state" role="status"><div><b>Pilih kelas untuk melanjutkan</b><p>Pilih salah satu kelas yang ditugaskan untuk melihat data siswa.</p></div></div>
+      : mode==='students' ? <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Nama siswa</th><th>Email</th><th>Terdaftar</th></tr></thead><tbody>{students.map(item=><tr key={item.id}><td>{item.full_name}</td><td>{item.email}</td><td>{new Date(item.enrolled_at).toLocaleDateString('id-ID')}</td></tr>)}{students.length===0&&<tr><td colSpan={3}>Belum ada siswa aktif pada kelas ini.</td></tr>}</tbody></table></div>
       : <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Siswa</th><th>Materi</th><th>Percobaan</th><th>Nilai terbaik</th><th>Status</th></tr></thead><tbody>{results.map((item,index)=><tr key={item.student_id+'-'+item.material_id+'-'+index}><td>{item.student_name}</td><td>{item.material_title}</td><td>{item.attempts_count}</td><td>{item.best_score??'—'}</td><td>{item.completed?'Selesai':'Belum selesai'}</td></tr>)}{results.length===0&&<tr><td colSpan={5}>Belum ada aktivitas siswa pada kelas ini.</td></tr>}</tbody></table></div>}
   </section>;
 }
