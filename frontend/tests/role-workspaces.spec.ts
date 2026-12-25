@@ -336,7 +336,7 @@ test('Tutor navigation is keyboard operable and active navigation text meets AA 
 });
 
 
-for (const role of ['admin', 'teacher', 'student'] as const) {
+for (const role of ['admin', 'teacher', 'student', 'guardian'] as const) {
   test(role + ' workspace passes automated WCAG 2.1 A/AA axe scan', async ({ page }) => {
     await mockApi(page, role);
     if (role === 'guardian') await page.getByRole('button', { name: 'Anak saya', exact: true }).click();
