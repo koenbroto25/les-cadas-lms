@@ -2415,3 +2415,14 @@ Release remains **IN PROGRESS**.
 - [~] W1 is substantially hardened in source and CI, but the remaining items above mean the product is not release-ready and W1 is not fully closed.
 
 Release remains **IN PROGRESS**.
+
+
+## 13.41 W0/W1 documentation HEAD verification — 2026-12-25
+
+- **CI #559 / run 51779621062 — PASS** on exact documentation HEAD `f68a7d90eb565de6842cfe8288e3a2ab12d726b9` (branch `main`). The workflow completed successfully; its single verification job, “Static, browser, typecheck and build verification”, concluded `success`.
+- Evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51779621062.
+- CI #559 validates the roadmap/documentation commit. The preceding CI #558 remains the code-specific W1 checkpoint on `c17192e996ed48fa4ae69b1254af0f53825056e2`, with 88 backend tests, 9 frontend unit tests and 43 Playwright browser tests passing, plus typecheck, H5P fixture validation and production build.
+- The automated accessibility coverage already includes axe-core WCAG 2.1 A/AA scans for Admin, Tutor, Student and Guardian, keyboard/focus checks, and responsive overflow checks at mobile/tablet/desktop widths. This does not replace human screen-reader, assistive-technology, physical-device, or imported-content accessibility review.
+- W1 source-level items A/B/F are implemented and CI-verified. W1-C/D have report/mock/fake-Pool coverage only; they are not evidence of a Production storage scan, backup/restore, or live PostgreSQL transaction/RLS behavior. W1-E automated checks pass, while a full component-system migration and human accessibility review are not claimed complete.
+- **Release remains IN PROGRESS.** Remaining acceptance gates are live PostgreSQL/RLS/grant/transaction verification, Production storage and backup/restore acceptance, human screen-reader and physical-device UAT, genuine Lumi interoperability after the Tutor dashboard is accessible, operator UAT, and explicit release sign-off.
+- No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting change or DNS change was performed. Migration 009 and migration 010 remain unapplied. No alternate branch or database was used. Genuine Lumi exports are not requested before the dashboard is accessible.
