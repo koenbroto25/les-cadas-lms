@@ -16,6 +16,12 @@ type ContentUserData = {
   subContentId: string;
 };
 
+type H5PIntegrationWindow = Window & {
+  H5PIntegration?: {
+    contents?: Record<string, { contentUserData?: unknown }>;
+  };
+};
+
 function isContentUserData(value: unknown): value is ContentUserData[] {
   return Array.isArray(value) && value.length <= 25 && value.every(item =>
     item !== null && typeof item === 'object'
@@ -52,6 +58,7 @@ export default function H5PActivityPlayer({
     let disposed = false;
     let frame: HTMLIFrameElement | null = null;
     let messageListener: ((event: MessageEvent) => void) | undefined;
+    let stateTimer: number | undefined;
     let stateWrite = Promise.resolve();
     let lastPersistedState = '[]';
     let queuedState = '';
@@ -132,6 +139,40 @@ export default function H5PActivityPlayer({
     }
 
     const pendingInitialization = initialization;
+
+    const persistCurrentState = (keepalive = false) => {
+      if (preview || disposed) return;
+      const integration = (window as H5PIntegrationWindow).H5PIntegration;
+      const current = integration?.contents?.['cid-' + materialId]?.contentUserData;
+      if (!isContentUserData(current) || current.length === 0) return;
+      const serialized = JSON.stringify(current);
+      if (serialized === lastPersistedState || serialized === queuedState) return;
+      queuedState = serialized;
+      stateWrite = stateWrite.then(async () => {
+        const response = await fetch('/api/student/materials/' + encodeURIComponent(materialId) + '/h5p-state', {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contentUserData: current }),
+          keepalive: keepalive || undefined,
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error ?? 'Status aktivitas gagal disimpan.');
+        lastPersistedState = serialized;
+        if (!disposed) {
+          setError('');
+          setStatus('Posisi belajar tersimpan otomatis.');
+        }
+      }).catch(cause => {
+        if (!disposed) {
+          setError(cause instanceof Error ? cause.message : 'Status aktivitas gagal disimpan.');
+          setStatus('Penyimpanan posisi belajar akan dicoba kembali.');
+        }
+      }).finally(() => {
+        if (queuedState === serialized) queuedState = '';
+      });
+    };
+
     void pendingInitialization.promise.then(() => {
       if (disposed) return;
       if (preview) {
@@ -143,45 +184,9 @@ export default function H5PActivityPlayer({
 
       messageListener = event => {
         if (event.origin !== window.location.origin || event.source !== frame?.contentWindow) return;
-        const message = event.data as {
-          source?: string;
-          type?: string;
-          statement?: unknown;
-          contentUserData?: unknown;
-        } | null;
-        if (message?.source !== 'les-cadas-h5p') return;
-
-        if (message.type === 'user-state') {
-          if (!isContentUserData(message.contentUserData)) return;
-          const serialized = JSON.stringify(message.contentUserData);
-          if (serialized === lastPersistedState || serialized === queuedState) return;
-          queuedState = serialized;
-          stateWrite = stateWrite.then(async () => {
-            const response = await fetch('/api/student/materials/' + encodeURIComponent(materialId) + '/h5p-state', {
-              method: 'PUT',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ contentUserData: message.contentUserData }),
-            });
-            const data = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(data.error ?? 'Status aktivitas gagal disimpan.');
-            lastPersistedState = serialized;
-            if (!disposed) {
-              setError('');
-              setStatus('Posisi belajar tersimpan otomatis.');
-            }
-          }).catch(cause => {
-            if (!disposed) {
-              setError(cause instanceof Error ? cause.message : 'Status aktivitas gagal disimpan.');
-              setStatus('Penyimpanan posisi belajar akan dicoba kembali.');
-            }
-          }).finally(() => {
-            if (queuedState === serialized) queuedState = '';
-          });
-          return;
-        }
-
-        if (message.type !== 'xapi' || !message.statement || typeof message.statement !== 'object') return;
+        const message = event.data as { source?: string; type?: string; statement?: unknown } | null;
+        if (message?.source !== 'les-cadas-h5p' || message.type !== 'xapi'
+          || !message.statement || typeof message.statement !== 'object') return;
         const statement = message.statement as Record<string, unknown>;
         const verb = statement.verb as { id?: string } | undefined;
         if (verb?.id !== ANSWERED || !isXapiEventForMaterial(statement, materialId)) return;
@@ -200,7 +205,9 @@ export default function H5PActivityPlayer({
       };
 
       window.addEventListener('message', messageListener);
-      setStatus('Pilih jawaban dan kirim untuk menyimpan hasil.');
+      stateTimer = window.setInterval(() => persistCurrentState(), 5000);
+      window.addEventListener('pagehide', () => persistCurrentState(true), { once: true });
+      setStatus('Pilih jawaban dan kirim untuk menyimpan hasil. Posisi belajar disimpan otomatis.');
     }).catch(cause => {
       if (initializationRef.current === pendingInitialization) initializationRef.current = null;
       if (!disposed) {
@@ -211,7 +218,9 @@ export default function H5PActivityPlayer({
     });
 
     return () => {
+      persistCurrentState(true);
       disposed = true;
+      if (stateTimer !== undefined) window.clearInterval(stateTimer);
       if (messageListener) window.removeEventListener('message', messageListener);
       // The supported iframe mode gives each player a disposable browsing context.
       mount?.replaceChildren();
