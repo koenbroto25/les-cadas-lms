@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeAnsweredStatement, classifyExistingEvent } = require('../dist/xapi.js');
+const { normalizeAnsweredStatement, classifyExistingEvent, normalizeH5PContentUserData } = require('../dist/xapi.js');
 
 const base = {
   id: 'd5e8e37e-7ef1-4c32-94e4-3ed6a3f86b40',
@@ -46,4 +46,30 @@ test('classifies event replay only when actor, material, and normalized payload 
   assert.equal(classifyExistingEvent(existing, 'student-a', 'material-b'), 'event_id_conflict');
   assert.equal(classifyExistingEvent({ ...existing, same_payload: false }, 'student-a', 'material-a'), 'event_id_conflict');
   assert.equal(classifyExistingEvent(null, 'student-a', 'material-a'), 'not_available');
+});
+
+
+test('validates H5P contentUserData as bounded JSON state records', () => {
+  const state = [{ dataType: 'state', previousState: JSON.stringify({ answers: [1, 2] }), subContentId: '*' }];
+  assert.deepEqual(normalizeH5PContentUserData(state), state);
+  assert.deepEqual(normalizeH5PContentUserData([{ dataType: 'state', previousState: '{}'}]), [
+    { dataType: 'state', previousState: '{}', subContentId: '*' },
+  ]);
+});
+
+test('rejects invalid H5P state payloads, duplicate sub-content keys and oversized state', () => {
+  assert.equal(normalizeH5PContentUserData(null), null);
+  assert.equal(normalizeH5PContentUserData({ dataType: 'state', previousState: '{}' }), null);
+  assert.equal(normalizeH5PContentUserData([{ dataType: 'score', previousState: '{}' }]), null);
+  assert.equal(normalizeH5PContentUserData([{ dataType: 'state', previousState: '{invalid' }]), null);
+  assert.equal(normalizeH5PContentUserData([
+    { dataType: 'state', previousState: '{}', subContentId: '*' },
+    { dataType: 'state', previousState: '{"x":1}', subContentId: '*' },
+  ]), null);
+  assert.equal(normalizeH5PContentUserData([
+    { dataType: 'state', previousState: JSON.stringify({ value: 'x'.repeat(262145) }) },
+  ]), null);
+  assert.equal(normalizeH5PContentUserData(Array.from({ length: 26 }, () => ({
+    dataType: 'state', previousState: '{}', subContentId: String(Math.random()),
+  }))), null);
 });
