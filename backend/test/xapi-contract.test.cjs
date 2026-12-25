@@ -183,9 +183,9 @@ test('new xAPI events increment attempts once and progress remains monotonic', (
   assert.ok(insertAttempt >= 0 && progressWrite > insertAttempt);
   assert.ok(duplicateBranch > insertAttempt && duplicateBranch < progressWrite);
   assert.ok(source.includes('ON CONFLICT (event_id) DO NOTHING'));
-  assert.match(source, /attempts_count = student_progress\\.attempts_count \\+ 1/);
+  assert.ok(source.includes('attempts_count = student_progress.attempts_count + 1'));
   assert.ok(source.includes('GREATEST(student_progress.best_score, EXCLUDED.best_score)'));
-  assert.match(source, /student_progress\\.completion_status = 'completed' OR EXCLUDED\\.completion_status = 'completed'/);
+  assert.ok(source.includes("student_progress.completion_status = 'completed' OR EXCLUDED.completion_status = 'completed'"));
   assert.ok(source.includes('COALESCE(student_progress.completed_at, now())'));
   assert.match(source, /pg_advisory_xact_lock/);
 });
