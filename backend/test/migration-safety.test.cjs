@@ -124,3 +124,21 @@ test('password change revokes sessions and application code does not access app_
   assert.match(admin, /app_auth_revoke_user_sessions/);
   assert.doesNotMatch(admin, /DELETE FROM app_sessions/i);
 });
+
+
+test('H5P learner-state migration is additive, student-scoped and RLS protected', () => {
+  const sql = fs.readFileSync(path.join(base, '009_h5p_content_user_data.sql'), 'utf8');
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.h5p_content_user_data/i);
+  assert.match(sql, /PRIMARY KEY \(student_id, material_id, data_type, sub_content_id\)/i);
+  assert.match(sql, /previous_state text NOT NULL/i);
+  assert.match(sql, /octet_length\(previous_state\) BETWEEN 1 AND 49152/i);
+  assert.match(sql, /ALTER TABLE public\.h5p_content_user_data ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql, /ALTER TABLE public\.h5p_content_user_data FORCE ROW LEVEL SECURITY/i);
+  assert.match(sql, /student_id = app_current_user_id\(\)/i);
+  assert.match(sql, /app_current_user_role\(\) = 'student'/i);
+  assert.match(sql, /lm\.publication_status = 'published'/i);
+  assert.match(sql, /ce\.status = 'active'/i);
+  assert.match(sql, /REVOKE ALL ON public\.h5p_content_user_data FROM PUBLIC/i);
+  assert.match(sql, /GRANT SELECT, INSERT, UPDATE, DELETE ON public\.h5p_content_user_data TO les_cadas_runtime/i);
+  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+});
