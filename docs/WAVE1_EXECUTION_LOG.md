@@ -158,3 +158,20 @@ No Neon Production mutation, migration, grants/RLS change, Owner bootstrap, depl
 Structured validation DTO/report and publish gate; full runtime lifecycle hardening; expanded xAPI replay/actor/idempotency/progress tests; genuine Lumi export acceptance; Owner/Admin LES/Tutor/Student/Parent policy/migration proposal; integrated final regression.
 
 No Neon Production changes, migration, grant/RLS change, deployment, DNS change, bootstrap action or alternate branch/database/environment. Wave 1 remains IN PROGRESS.
+
+
+## 1.1 — Latest CI audit and follow-up (2026-12-25)
+
+- Checked all CI state known at this checkpoint. Run #290 / 51692180648 on `d8514b26dfccf5107a9ad96eea4db77eeb94498c` failed in backend contract tests: 41/42 passed; the single failure was an overly strict SQL-whitespace regex in the Tutor preview authorization test. Typecheck passed; later frontend/browser/build steps were skipped.
+- Corrected that test and committed `7010fa57bba855133ec682f83c56aebd60d20eb9` to `main`. Run #291 / 51692864911 for the exact correction SHA was IN_PROGRESS when this log was updated. Must be polled to terminal status and all failed jobs fixed before calling CI green.
+- No Production DB, deployment, DNS, or Owner bootstrap operations performed.
+
+### Work queued for next marathon
+1. CI closure and exact-SHA verification.
+2. Lumi editor/server integration; do not confuse player-only support with authoring capability.
+3. Mantine migration across Owner, Admin LES, Tutor, Student, Parent/Guardian.
+4. Full H5P authoring-to-learning vertical slice and mocked browser/API coverage.
+5. Security, accessibility, observability and negative role regression.
+6. Full test/build/CI closure and synchronized roadmap/plan/readiness evidence.
+
+Genuine Lumi package compatibility remains an operator acceptance test after approved dashboard access. Do not request package exports before that point.
