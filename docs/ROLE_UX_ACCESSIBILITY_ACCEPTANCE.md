@@ -26,7 +26,8 @@ Status: IN PROGRESS — engineering evidence only; not a release approval.
 | CI #582 | PASS | Tutor LearningWorkspace Mantine controls, H5P iframe teardown regression and full build/test suite |
 | CI #583 | PASS | Tutor empty-class materials state, H5P resume/browser tests, typecheck and production build |
 | CI #584 | PASS | H5P resume/Lumi acceptance documentation, full typecheck, backend/frontend/browser tests and production build |
-| Latest CI-verified code SHA | `0ca5785791fb12d265bc93834afcacd55fa4e4e4` | CI #585 PASS |\n| Latest CI-verified documentation SHA | `72ec32ff152d26a5208dd3fd3ec7dd2b48584c63` | CI #587 PASS |
+| Latest CI-verified code SHA | `0ca5785791fb12d265bc93834afcacd55fa4e4e4` | CI #585 PASS 
+| Latest CI-verified documentation SHA | `ef09f8aab5c7ebbd63de21807b52cfb48256ab0e` | CI #588 PASS |
 | Neon Production | NOT TESTED | No live database transaction/RLS proof |
 | Deployment and operator UAT | NOT RUN | Approval-gated |
 
@@ -192,4 +193,5 @@ Until then, release status remains IN PROGRESS / NOT READY.
 ## CI #587 documentation verification — 2026-12-25
 
 - CI #587 / run 51800775043 passed on exact documentation SHA 72ec32ff152d26a5208dd3fd3ec7dd2b48584c63.
+- CI #588 / run 51801026162 passed on exact documentation SHA ef09f8aab5c7ebbd63de21807b52cfb48256ab0e.
 - Roadmap is version 1.59. Latest application-code acceptance remains CI #585 PASS on 0ca5785791fb12d265bc93834afcacd55fa4e4e4.

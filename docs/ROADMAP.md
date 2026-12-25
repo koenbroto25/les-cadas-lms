@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.59
-- Update dokumentasi: 2026-12-25. CI #563/#565 and subsequent role UX/security batches are recorded in Sections 13.44–13.55. Latest verified full workflow is CI #587 PASS on exact documentation HEAD 72ec32ff152d26a5208dd3fd3ec7dd2b48584c63. Mantine migrations span Admin, Tutor, Student, Guardian and AccountSecurity surfaces; release remains IN PROGRESS / NOT READY.
+- Versi: 1.60
+- Update dokumentasi: 2026-12-25. CI #563/#565 and subsequent role UX/security batches are recorded in Sections 13.44–13.56. Latest verified full workflow is CI #588 PASS on exact documentation HEAD ef09f8aab5c7ebbd63de21807b52cfb48256ab0e. Mantine migrations span Admin, Tutor, Student, Guardian and AccountSecurity surfaces; release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
 
@@ -2553,3 +2553,11 @@ Release remains **IN PROGRESS**.
 - Latest application-code CI remains #585 PASS on SHA 0ca5785791fb12d265bc93834afcacd55fa4e4e4; #586 and #587 verify documentation-only changes after that code baseline.
 - Primary role UX controls are migrated to Mantine and regression-tested. Human accessibility/screen-reader/physical-device review remains open.
 - No Neon Production operation, migration, deployment, hosting/DNS change, or alternate branch/database was performed. Migrations 009/010 remain unapplied; release remains IN PROGRESS / NOT READY.
+
+
+## 13.56 CI #588 — roadmap 1.59 documentation baseline — 2026-12-25
+
+- **CI #588 / run 51801026162 — PASS** on exact SHA ef09f8aab5c7ebbd63de21807b52cfb48256ab0e. Full workflow passed: fixture/archive validation, typecheck, backend contract tests, frontend unit tests, H5P browser playback/xAPI forwarding, and production build.
+- This run verified the roadmap 1.59 and role acceptance runbook update. The next documentation version is 1.60.
+- Latest application-code acceptance remains CI #585 PASS on exact SHA 0ca5785791fb12d265bc93834afcacd55fa4e4e4.
+- Human accessibility, screen-reader, physical-device and operator UAT remain open. No Production DB operation or deployment was performed. Release remains IN PROGRESS / NOT READY.
