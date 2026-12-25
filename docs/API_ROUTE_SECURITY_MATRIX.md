@@ -180,7 +180,7 @@ Exact CI #364 / run 51752796935 PASS on SHA b31cb8b182dc01323b971fc051e3d963fb86
 **Evidence boundary:** these are dynamic Express route and application-flow tests, not PostgreSQL integration tests. They do not prove RLS, PostgreSQL advisory-lock semantics, transaction rollback/isolation, or live cross-workspace data isolation. Those remain open and approval-gated for Production.
 
 
-## P0-P1 execution checkpoint — CI #377 (2026-12-25)
+## Historical P0-P1 execution checkpoint — CI #377 (superseded by CI #421 and #516)
 
 Implementation SHA: `15a96b3c13aa07869b91ce8fd3e602da6da40741` — [CI #377 PASS](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51758592174). Evidence: backend 78/78, frontend unit 6/6, Playwright 31/31, production build 764 modules.
 
