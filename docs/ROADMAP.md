@@ -2,7 +2,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.33
+- Versi: 1.35
 - Update dokumentasi: 2026-12-25. R0 read-only architecture audit completed and recorded in Section 13.24. Latest roadmap commit is followed by this update; exact-SHA CI must be checked after commit. CI #260 SUCCESS on prior SHA `9ec8f5e0a30773fbc63d7216efaf7f9b01e58429` is historical evidence, not validation of this new documentation commit.
 
 ## 0. Aturan pengelolaan
@@ -1815,3 +1815,16 @@ Safety record: no branch/database/environment was created; no Neon Production qu
 
 ### Change log
 - 2026-12-25 — Version 1.34: added parallel Wave 1 marathon lanes A–I, dependency gates, prioritized execution sequence, CI #266 baseline result, genuine Lumi acceptance requirement, and Production safety boundaries.
+
+## 13.27 — Wave 1 implementation checkpoint (2026-12-25)
+
+- Target branch: `main`; current implementation checkpoint SHA: `adf244360298bc53054642a34f30993b7eecd869`.
+- CI #269 / run `51690136735` SUCCESS on baseline SHA `677efc9f2154a29e999bfc82dd07a22fed934247`.
+- CI #270 / run `51690578690` is running on implementation SHA `81cec8971d4891fe61b56b03629e5737e5a8622d`; it does not include the subsequent frontend UI commit.
+- CI #271 for SHA `e8d4ef89227f2147fcafaeee32fafbfef3ed1cfc` was cancelled; do not treat as validation. The latest UI commit still requires exact-SHA CI.
+- Implemented: Tutor-only read endpoint `GET /api/teacher/materials/:materialId/h5p-versions`, restricted by class assignment; returns version metadata without storage keys or package bytes.
+- Added static contract coverage for Tutor role, assignment filter, descending version order and omission of storage internals.
+- Added Tutor workspace UI to request and display package version metadata.
+- Not yet complete: runtime preview, structured validation report/publish gate, player lifecycle hardening, extended xAPI security/idempotency coverage, genuine Lumi acceptance, role architecture and end-to-end integration.
+- No Neon Production operation, migration, grant/RLS change, account provisioning, deployment, DNS change, or alternate branch/database/environment was performed.
+- Wave 1 remains IN PROGRESS. No lane is marked DONE solely from code creation; CI and acceptance evidence remain required.
