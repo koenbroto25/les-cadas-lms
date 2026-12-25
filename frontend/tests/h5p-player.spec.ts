@@ -151,7 +151,7 @@ test('multiple H5P instances isolate xAPI and remove listeners after unmount', a
   // Re-mount a player after navigation and verify exactly one fresh listener is active.
   await page.getByRole('button', { name: 'Materi belajar' }).click();
   const firstCard = page.locator('.class-admin-card').filter({ hasText: 'H5P Pertama' });
-  await firstCard.getByRole('button', { name: 'Sedang dipelajari' }).click();
+  await firstCard.getByRole('button', { name: 'Mulai belajar' }).click();
   await expect(firstCard.locator('.h5p-content input[type="radio"]')).toHaveCount(3);
   const dispatchAnswered = async () => page.evaluate((id) => {
     const dispatcher = (window as Window & { H5P?: { externalDispatcher?: { trigger?: (name: string, event: unknown) => void } } }).H5P?.externalDispatcher;
