@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.58
-- Update dokumentasi: 2026-12-25. CI #563/#565 and subsequent role UX/security batches are recorded in Sections 13.44–13.54. Latest verified full workflow is CI #586 PASS on exact documentation HEAD f14d87b78fc6a66f3f1e26b8bfdbd1f5e69ed756. Mantine migrations span Admin, Tutor, Student, Guardian and AccountSecurity surfaces; release remains IN PROGRESS / NOT READY.
+- Versi: 1.59
+- Update dokumentasi: 2026-12-25. CI #563/#565 and subsequent role UX/security batches are recorded in Sections 13.44–13.55. Latest verified full workflow is CI #587 PASS on exact documentation HEAD 72ec32ff152d26a5208dd3fd3ec7dd2b48584c63. Mantine migrations span Admin, Tutor, Student, Guardian and AccountSecurity surfaces; release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
 
@@ -2544,3 +2544,12 @@ Release remains **IN PROGRESS**.
 - Roadmap version advanced to 1.58. This is a documentation-only verification; no application code changed in this commit.
 - Current verified code baseline includes CI #585 on SHA 0ca5785791fb12d265bc93834afcacd55fa4e4e4. Role UX design-system migrations are accepted by CI, but human accessibility/screen-reader/physical-device checks remain open.
 - No Neon Production query/mutation, migration, deployment, hosting or DNS change was performed. Migrations 009/010 remain unapplied; release remains IN PROGRESS / NOT READY.
+
+
+## 13.55 CI #587 — roadmap 1.58 verification and delivery checkpoint — 2026-12-25
+
+- **CI #587 / run 51800775043 — PASS** on exact SHA 72ec32ff152d26a5208dd3fd3ec7dd2b48584c63. Fixture/archive validation, typecheck, backend contract tests, frontend unit tests, H5P browser playback/xAPI forwarding, and production build all passed.
+- Roadmap advanced to version 1.59 and the top-level delivery index now points to Sections 13.44–13.55.
+- Latest application-code CI remains #585 PASS on SHA 0ca5785791fb12d265bc93834afcacd55fa4e4e4; #586 and #587 verify documentation-only changes after that code baseline.
+- Primary role UX controls are migrated to Mantine and regression-tested. Human accessibility/screen-reader/physical-device review remains open.
+- No Neon Production operation, migration, deployment, hosting/DNS change, or alternate branch/database was performed. Migrations 009/010 remain unapplied; release remains IN PROGRESS / NOT READY.

@@ -26,7 +26,7 @@ Status: IN PROGRESS — engineering evidence only; not a release approval.
 | CI #582 | PASS | Tutor LearningWorkspace Mantine controls, H5P iframe teardown regression and full build/test suite |
 | CI #583 | PASS | Tutor empty-class materials state, H5P resume/browser tests, typecheck and production build |
 | CI #584 | PASS | H5P resume/Lumi acceptance documentation, full typecheck, backend/frontend/browser tests and production build |
-| Latest CI-verified code SHA | `0ca5785791fb12d265bc93834afcacd55fa4e4e4` | CI #585 PASS |
+| Latest CI-verified code SHA | `0ca5785791fb12d265bc93834afcacd55fa4e4e4` | CI #585 PASS |\n| Latest CI-verified documentation SHA | `72ec32ff152d26a5208dd3fd3ec7dd2b48584c63` | CI #587 PASS |
 | Neon Production | NOT TESTED | No live database transaction/RLS proof |
 | Deployment and operator UAT | NOT RUN | Approval-gated |
 
@@ -187,3 +187,9 @@ Until then, release status remains IN PROGRESS / NOT READY.
 - CI #586 / run 51800497780 passed on documentation SHA f14d87b78fc6a66f3f1e26b8bfdbd1f5e69ed756.
 - Latest application-code verification remains CI #585 on SHA 0ca5785791fb12d265bc93834afcacd55fa4e4.
 - Roadmap version 1.58 records CI #586 and consolidates the role UX and H5P acceptance boundary.
+
+
+## CI #587 documentation verification — 2026-12-25
+
+- CI #587 / run 51800775043 passed on exact documentation SHA 72ec32ff152d26a5208dd3fd3ec7dd2b48584c63.
+- Roadmap is version 1.59. Latest application-code acceptance remains CI #585 PASS on 0ca5785791fb12d265bc93834afcacd55fa4e4e4.
