@@ -6,8 +6,8 @@ type Dispatcher = { on: (name: string, callback: (event: unknown) => void) => vo
 type H5PWindow = Window & { H5P?: { externalDispatcher?: Dispatcher } };
 const FIXTURES = new Set(['sd-mathematics', 'smp-english']);
 
-export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvailable = false, onRecorded }: {
-  materialId: string; fixtureKey: string; packageAvailable?: boolean; onRecorded: () => void;
+export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvailable = false, preview = false, onRecorded }: {
+  materialId: string; fixtureKey: string; packageAvailable?: boolean; preview?: boolean; onRecorded: () => void;
 }) {
   const target = useRef<HTMLDivElement>(null);
   const initialization = useRef<{ key: string; promise: Promise<unknown> } | null>(null);
@@ -35,12 +35,13 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
       },
       onError: cause => { if (!disposed) setError(cause.message); },
     });
-    if ((!packageAvailable && !FIXTURES.has(fixtureKey)) || !target.current) {
+    if ((preview && !packageAvailable) || (!packageAvailable && !FIXTURES.has(fixtureKey)) || !target.current) {
       setError('Paket aktivitas belum tersedia atau belum disetujui.'); setStatus('');
       return;
     }
-    const fixturePath = packageAvailable ? '/api/student/materials/' + encodeURIComponent(materialId) + '/h5p-content' : '/h5p-fixtures/' + fixtureKey;
-    const initKey = materialId + ':' + fixtureKey + ':' + String(packageAvailable);
+    const assetRoot = packageAvailable ? (preview ? '/api/teacher/materials/' : '/api/student/materials/') + encodeURIComponent(materialId) + (preview ? '/h5p-preview' : '/h5p-content') : '/h5p-fixtures/' + fixtureKey;
+    const fixturePath = assetRoot;
+    const initKey = materialId + ':' + fixtureKey + ':' + String(packageAvailable) + ':' + String(preview);
     const submitEvent = (statement: unknown) => {
       void eventQueue.enqueue(statement).catch(() => undefined);
     };
@@ -65,6 +66,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
         }
         await playerPromise;
         if (disposed) return;
+        if (preview) { setStatus('Mode pratinjau Tutor — hasil tidak dicatat.'); return; }
         dispatcher = (window as H5PWindow).H5P?.externalDispatcher;
         if (!dispatcher) throw new Error('Runtime tidak menyediakan xAPI event dispatcher.');
         listener = event => {
@@ -90,7 +92,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
       disposed = true;
       if (dispatcher && listener) dispatcher.off?.('xAPI', listener);
     };
-  }, [materialId, fixtureKey, packageAvailable, onRecorded]);
+  }, [materialId, fixtureKey, packageAvailable, preview, onRecorded]);
   return <article className="h5p-activity">
     <div className="h5p-player-status" aria-live="polite">{status}</div>
     {error && <p className="management-alert error" role="alert">{error}</p>}
