@@ -387,15 +387,11 @@ router.post('/guardians/:guardianId/invitations', async (request, response, next
         `INSERT INTO parent_student_links
           (guardian_id, student_id, status, invitation_token_hash, invitation_expires_at, invited_by, consent_verified_by, consent_verified_at)
          VALUES ($1, $2, 'pending', $3, $4, $5, $5, now())
-         ON CONFLICT (guardian_id, student_id) DO UPDATE
-           SET status = 'pending', invitation_token_hash = EXCLUDED.invitation_token_hash,
-               invitation_expires_at = EXCLUDED.invitation_expires_at,
-               accepted_at = NULL, revoked_at = NULL, updated_at = now()
-         WHERE parent_student_links.status <> 'active'
+         ON CONFLICT (guardian_id, student_id) DO NOTHING
          RETURNING id`,
         [guardianId, studentId, tokenHash, expiresAt, actor(request).id],
       );
-      if (!inserted.rowCount) return { status: 'link_already_active' as const };
+      if (!inserted.rowCount) return { status: 'link_already_exists' as const };
       await client.query(
         'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1,$2,$3,$4,$5)',
         [actor(request).id, 'guardian.student_link_invited', 'parent_student_link', inserted.rows[0].id,
@@ -406,7 +402,7 @@ router.post('/guardians/:guardianId/invitations', async (request, response, next
     if (result.status === 'guardian_not_found' || result.status === 'student_not_found') {
       response.status(404).json({ error: result.status }); return;
     }
-    if (result.status === 'link_already_active') { response.status(409).json({ error: result.status }); return; }
+    if (result.status === 'link_already_exists') { response.status(409).json({ error: result.status }); return; }
     response.status(201).json({
       status: 'invited',
       invitationToken: token,
