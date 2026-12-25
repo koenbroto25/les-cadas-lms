@@ -81,10 +81,10 @@ test('Admin creates a Guardian account and issues a consent invitation only afte
   await page.getByRole('button', { name: 'Buat akun' }).click();
   await expect(page.getByRole('status')).toContainText('Akun berhasil dibuat.');
 
-  await page.getByLabel('Akun wali aktif').click();
+  await page.getByRole('textbox', { name: 'Akun wali aktif' }).click();
   await expect(page.getByRole('option', { name: /Wali Baru/ })).toBeVisible();
   await page.getByRole('option', { name: /Wali Baru/ }).click();
-  await page.getByLabel('Akun siswa aktif').click();
+  await page.getByRole('textbox', { name: 'Akun siswa aktif' }).click();
   await expect(page.getByRole('option', { name: /Siswa Terdaftar/ })).toBeVisible();
   await page.getByRole('option', { name: /Siswa Terdaftar/ }).click();
   await page.locator('input[name="guardianConsentConfirmed"]').check();
