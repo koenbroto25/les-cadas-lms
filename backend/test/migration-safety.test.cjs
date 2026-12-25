@@ -175,6 +175,8 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   assert.match(guardianUpdatePolicy, /status IN \('active', 'revoked'\)/i);
   assert.match(sql, /REVOKE ALL ON public\.parent_student_links FROM PUBLIC/i);
   assert.match(sql, /GRANT SELECT, INSERT ON public\.parent_student_links TO les_cadas_runtime/i);
-  assert.match(sql, /GRANT UPDATE \(status, invitation_token_hash, invitation_expires_at,[\s\S]*?updated_at\)\s+ON public\.parent_student_links TO les_cadas_runtime/i);
+  const updateGrant = sql.slice(sql.indexOf('GRANT UPDATE ('), sql.indexOf('ON public.parent_student_links TO les_cadas_runtime'));
+  assert.match(updateGrant, /status, invitation_token_hash, invitation_expires_at,[\s\S]*accepted_at, revoked_at, updated_at/i);
+  assert.doesNotMatch(updateGrant, /invited_by|consent_verified_by|consent_verified_at/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
