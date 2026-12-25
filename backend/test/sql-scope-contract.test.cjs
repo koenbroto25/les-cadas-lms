@@ -50,3 +50,55 @@ test('Tutor result aggregation scopes records to classes assigned to the session
   assert.match(route, /WHERE ct\.class_id = \$1 AND ct\.teacher_id = \$2/);
   assert.match(route, /actor\(request\)\.id/);
 });
+
+
+// Negative-scope contracts: these assert the SQL predicates used by the routes.
+// They are source-level guards, not live PostgreSQL authorization tests.
+test('negative scope contracts exclude unassigned classes, other students, and inactive enrollments', () => {
+  const learning = read('backend/src/learning.ts');
+  const tutorMaterials = learning.slice(
+    learning.indexOf("router.get('/teacher/classes/:classId/materials'"),
+    learning.indexOf("router.post('/teacher/materials'"),
+  );
+  const tutorResults = learning.slice(
+    learning.indexOf("router.get('/teacher/results'"),
+    learning.indexOf("router.get('/student/classes'"),
+  );
+  const studentClasses = learning.slice(
+    learning.indexOf("router.get('/student/classes'"),
+    learning.indexOf("router.post('/student/materials/:materialId/open'"),
+  );
+  const studentOpen = learning.slice(
+    learning.indexOf("router.post('/student/materials/:materialId/open'"),
+    learning.indexOf("router.get('/student/materials'"),
+  );
+  const studentMaterials = learning.slice(
+    learning.indexOf("router.get('/student/materials'"),
+    learning.indexOf("router.get('/student/progress'"),
+  );
+  const studentProgress = learning.slice(
+    learning.indexOf("router.get('/student/progress'"),
+    learning.indexOf('export const learningRouter'),
+  );
+  const xapi = read('backend/src/xapi.ts');
+
+  // A Tutor cannot enumerate another Tutor's class materials or results.
+  assert.match(tutorMaterials, /WHERE cs\.class_id = \$1 AND ct\.teacher_id = \$2/);
+  assert.match(tutorMaterials, /\[classId, actor\(request\)\.id\]/);
+  assert.match(tutorResults, /WHERE ct\.class_id = \$1 AND ct\.teacher_id = \$2/);
+  assert.match(tutorResults, /\[classId, actor\(request\)\.id\]/);
+
+  // A Student cannot enumerate another Student's classes/materials or read their progress.
+  assert.match(studentClasses, /WHERE ce\.student_id = \$1 AND ce\.status = 'active' AND c\.is_active = true/);
+  assert.match(studentMaterials, /WHERE ce\.student_id = \$1 AND ce\.status = 'active' AND c\.is_active = true/);
+  assert.match(studentMaterials, /lm\.publication_status = 'published'/);
+  assert.match(studentMaterials, /sp\.student_id = \$1/);
+  assert.match(studentProgress, /WHERE sp\.student_id = \$1/);
+  assert.match(studentProgress, /\[actor\(request\)\.id\]/);
+
+  // Inactive/suspended enrollments and unpublished materials cannot be opened or recorded.
+  assert.match(studentOpen, /lm\.publication_status = 'published'/);
+  assert.match(studentOpen, /ce\.student_id = \$1 AND ce\.status = 'active'/);
+  assert.match(xapi, /lm\.publication_status = 'published'/);
+  assert.match(xapi, /ce\.student_id = \$2 AND ce\.status = 'active'/);
+});

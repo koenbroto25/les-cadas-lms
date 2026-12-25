@@ -211,3 +211,31 @@ for (const viewport of responsiveViewports) {
     expect(overflow, `page overflows at ${viewport.width}px`).toBe(false);
   });
 }
+
+
+for (const role of ['admin', 'teacher', 'student'] as const) {
+  test(role + ' workspace supports keyboard focus and accessible navigation labels', async ({ page }) => {
+    await mockApi(page, role);
+    const first = role === 'student' ? 'Beranda' : 'Ringkasan';
+    const second = role === 'admin' ? 'Pengguna' : 'Kelas saya';
+    await page.getByRole('button', { name: first, exact: true }).focus();
+    await page.keyboard.press('Tab');
+    const focused = page.locator(':focus');
+    await expect(focused).toHaveAccessibleName(second);
+    await expect(focused).toHaveCSS('outline-style', 'solid');
+
+    if (role === 'admin') {
+      await page.getByRole('button', { name: 'Kelas', exact: true }).click();
+      await expect(page.getByLabel('Cari kelas')).toBeVisible();
+    } else if (role === 'teacher') {
+      await page.getByRole('button', { name: 'Materi', exact: true }).click();
+      await expect(page.getByLabel('Kelas')).toBeVisible();
+      await expect(page.getByLabel('Mata pelajaran')).toBeVisible();
+      await expect(page.getByLabel('Judul')).toBeVisible();
+      await expect(page.getByLabel('Berkas H5P (.h5p)')).toBeVisible();
+    } else {
+      await page.getByRole('button', { name: 'Materi belajar', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Lihat kembali' })).toBeVisible();
+    }
+  });
+}

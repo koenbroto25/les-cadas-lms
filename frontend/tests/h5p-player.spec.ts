@@ -89,3 +89,62 @@ test('recovers from a transient H5P manifest load failure when Tutor/Student ret
   await expect(page.locator('.h5p-content input[type="radio"]')).toHaveCount(3);
   expect(manifestRequests).toBeGreaterThanOrEqual(2);
 });
+
+
+test('multiple H5P instances isolate xAPI and remove listeners after unmount', async ({ page }) => {
+  const firstId = '3a91a9c1-47c8-4f8d-8b90-4b8e7d4b2c11';
+  const secondId = '4b02bac2-58d9-4a9e-9c01-5c9f8e5c3d22';
+  const received: Array<{ statement: Record<string, any> }> = [];
+  const studentUser = { ...student, fullName: 'Multi Player Student' };
+  const classId = 'b1e8e7d2-7c11-4d7f-8c89-17a6b5f4a001';
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { user: studentUser } }));
+  await page.route('**/api/student/classes', route => route.fulfill({ json: { classes: [
+    { id: classId, name: 'Kelas Uji', school_level: 'SD', grade: 5, academic_year: '2026/2027', subjects: [] },
+  ] } }));
+  await page.route('**/api/student/materials', route => route.fulfill({ json: { materials: [
+    { id: firstId, title: 'H5P Pertama', description: 'Instance pertama', content_kind: 'h5p',
+      content_data: { fixtureKey: 'sd-mathematics' }, class_name: 'Kelas Uji', subject_name: 'Uji', completion_status: 'not_started' },
+    { id: secondId, title: 'H5P Kedua', description: 'Instance kedua', content_kind: 'h5p',
+      content_data: { fixtureKey: 'sd-mathematics' }, class_name: 'Kelas Uji', subject_name: 'Uji', completion_status: 'not_started' },
+  ] } }));
+  await page.route('**/api/student/progress', route => route.fulfill({ json: { progress: [] } }));
+  await page.route('**/api/student/materials/*/open', route => route.fulfill({ status: 200, json: { status: 'opened' } }));
+  await page.route('**/api/student/materials/*/xapi', async route => {
+    received.push(route.request().postDataJSON() as { statement: Record<string, any> });
+    await route.fulfill({ status: 200, json: { status: 'recorded' } });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Materi belajar' }).click();
+  const cards = page.locator('.class-admin-card');
+  await cards.nth(0).getByRole('button', { name: 'Mulai belajar' }).click();
+  await cards.nth(1).getByRole('button', { name: 'Mulai belajar' }).click();
+  await expect(page.locator('.h5p-activity')).toHaveCount(2);
+  await expect(cards.nth(0).locator('.h5p-content input[type="radio"]')).toHaveCount(3);
+  await expect(cards.nth(1).locator('.h5p-content input[type="radio"]')).toHaveCount(3);
+
+  for (const [index, expectedId] of [[0, firstId], [1, secondId]] as const) {
+    const activity = cards.nth(index).locator('.h5p-content');
+    await activity.locator('input[type="radio"]').nth(1).check();
+    await activity.getByRole('button', { name: 'Check answer' }).click();
+    await expect.poll(() => received.length).toBe(index + 1);
+    expect(received[index].statement.object.id).toBe('urn:les-cadas:h5p:' + expectedId);
+  }
+
+  await page.getByRole('button', { name: 'Beranda' }).click();
+  await expect(page.locator('.h5p-activity')).toHaveCount(0);
+  const dispatched = await page.evaluate((id) => {
+    const dispatcher = (window as Window & { H5P?: { externalDispatcher?: { trigger?: (name: string, event: unknown) => void } } }).H5P?.externalDispatcher;
+    if (typeof dispatcher?.trigger !== 'function') return false;
+    dispatcher.trigger('xAPI', { data: { statement: {
+      id: crypto.randomUUID(),
+      verb: { id: 'http://adlnet.gov/expapi/verbs/answered' },
+      object: { id: 'urn:les-cadas:h5p:' + id },
+      result: { score: { raw: 1, max: 1 }, completion: true },
+    } } });
+    return true;
+  }, firstId);
+  expect(dispatched).toBe(true);
+  await page.waitForTimeout(100);
+  expect(received).toHaveLength(2);
+});
