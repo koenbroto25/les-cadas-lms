@@ -81,7 +81,25 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
   </main>;
 }
 function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
-  const [active, setActive] = useState(navItems[user.role][0]);
+  const [active, setActive] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get('section');
+    return requested && navItems[user.role].includes(requested) ? requested : navItems[user.role][0];
+  });
+  useEffect(() => {
+    const restore = () => {
+      const requested = new URLSearchParams(window.location.search).get('section');
+      setActive(requested && navItems[user.role].includes(requested) ? requested : navItems[user.role][0]);
+    };
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, [user.role]);
+  function navigateTo(section: string) {
+    const url = new URL(window.location.href);
+    if (section === navItems[user.role][0]) url.searchParams.delete('section');
+    else url.searchParams.set('section', section);
+    window.history.pushState({ section }, '', url);
+    setActive(section);
+  }
   const firstName = user.fullName.trim().split(/\s+/)[0] || 'Pengguna';
   const [cards, setCards] = useState<DashboardCard[]>([]);
   const [metricsLoading, setMetricsLoading] = useState(true);
@@ -148,7 +166,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 
   return <main className="app-shell">
     <aside className="sidebar"><div className="brand-lockup"><BrandLogo className="sidebar-brand-logo" /></div>
-      <div className="side-caption">MENU UTAMA</div><nav aria-label="Navigasi utama">{navItems[user.role].map(item=><Button key={item} fullWidth justify="flex-start" variant={active===item?'light':'subtle'} color={active===item?'cadasNavy':'gray'} className={active===item?'nav-item active':'nav-item'} aria-current={active===item?'page':undefined} onClick={()=>setActive(item)}>{item}</Button>)}</nav>
+      <div className="side-caption">MENU UTAMA</div><nav aria-label="Navigasi utama">{navItems[user.role].map(item=><Button key={item} fullWidth justify="flex-start" variant={active===item?'light':'subtle'} color={active===item?'cadasNavy':'gray'} className={active===item?'nav-item active':'nav-item'} aria-current={active===item?'page':undefined} onClick={()=>navigateTo(item)}>{item}</Button>)}</nav>
       <div className="sidebar-bottom"><div className="side-avatar">{firstName.slice(0,1).toUpperCase()}</div><div className="side-user"><b>{user.fullName}</b><small>{roleLabel[user.role]}</small></div><Button className="logout-button" variant="subtle" color="white" onClick={logout} aria-label="Keluar">Keluar</Button></div>
     </aside>
     <section className="workspace"><header className="topbar"><span>LES CADAS / {active.toUpperCase()}</span><span className="topbar-role">{roleLabel[user.role]}</span></header>

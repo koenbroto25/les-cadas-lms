@@ -24,6 +24,7 @@ export default function LearningWorkspace({role,section}:{role:Role;section:stri
  async function openMaterial(id:string){setBusy(true);setError('');try{await get('/api/student/materials/'+id+'/open',{method:'POST',body:JSON.stringify({})});setOpenedIds(current=>current.includes(id)?current:[...current,id]);refreshStudentData()}catch(x){setError(x instanceof Error?x.message:'Materi belum dapat dibuka')}finally{setBusy(false)}}
  async function create(e:FormEvent<HTMLFormElement>){
   e.preventDefault();setBusy(true);setError('');const form=e.currentTarget;const f=new FormData(form);
+  let createdMaterialId = ''; const createdMaterialTitle = String(f.get('title') ?? 'materi baru');
   try{
     const kind=String(f.get('kind'));
     const packageFile=f.get('h5pFile');
@@ -32,6 +33,7 @@ export default function LearningWorkspace({role,section}:{role:Role;section:stri
       classSubjectId:f.get('classSubjectId'),title:f.get('title'),description:f.get('description'),
       contentKind:kind,contentData:kind==='text'?{body:f.get('body')}:kind==='h5p'?{}:{url:f.get('url')},publicationStatus:'draft'
     })});
+    createdMaterialId = created.material.id;
     if(kind==='h5p'){
       const response=await fetch('/api/teacher/materials/'+created.material.id+'/h5p-package',{
         method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream'},body:packageFile
@@ -43,7 +45,12 @@ export default function LearningWorkspace({role,section}:{role:Role;section:stri
       setUploadReports(current=>({...current,[created.material.id]:report.validation}));
     }
     await loadTeacherMaterials();form.reset();
-  }catch(x){setError(x instanceof Error?x.message:'Gagal menyimpan materi')}finally{setBusy(false)}
+  }catch(x){
+    if(createdMaterialId){
+      await loadTeacherMaterials().catch(()=>undefined);
+      setError(`Draft “${createdMaterialTitle}” sudah tersimpan, tetapi paket belum berhasil diunggah. Draft tetap aman. Gunakan formulir unggah pada kartu draft untuk mencoba kembali. ${x instanceof Error?x.message:''}`);
+    } else setError(x instanceof Error?x.message:'Gagal menyimpan materi');
+  }finally{setBusy(false)}
  }
  async function uploadPackage(id:string,file:File){
   setBusy(true);setError('');

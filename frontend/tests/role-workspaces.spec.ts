@@ -270,3 +270,17 @@ test('Tutor navigation keeps one current page and visible controls expose access
   });
   expect(unnamed, 'visible interactive controls must have an accessible name').toEqual([]);
 });
+
+
+test('Tutor workspace section is deep-linkable and restores browser history', async ({ page }) => {
+  await mockApi(page, 'teacher');
+  await page.getByRole('button', { name: 'Materi', exact: true }).click();
+  await expect(page).toHaveURL(/section=Materi/);
+  await page.reload();
+  const nav = page.getByRole('navigation', { name: 'Navigasi utama' });
+  await expect(nav.getByRole('button', { name: 'Materi', exact: true })).toHaveAttribute('aria-current', 'page');
+  await page.goBack();
+  await expect(nav.getByRole('button', { name: 'Ringkasan', exact: true })).toHaveAttribute('aria-current', 'page');
+  await page.goForward();
+  await expect(nav.getByRole('button', { name: 'Materi', exact: true })).toHaveAttribute('aria-current', 'page');
+});
