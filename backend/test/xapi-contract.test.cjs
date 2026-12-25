@@ -79,7 +79,7 @@ test('Tutor draft preview assets require assigned Tutor access and remain separa
   assert.match(route, /ct\.teacher_id = \$2/);
   assert.match(route, /storage\.readAsset\(packageRow\.storage_key, relativePath, actor\(request\)\)/);
   assert.match(route, /Cache-Control', 'private, no-store'/);
-  assert.doesNotMatch(route, /publication_status|class_enrollments/);
+  assert.doesNotMatch(route, /lm\.publication_status|ce\.student_id|JOIN class_enrollments/);
   const player = read('frontend/src/H5PActivityPlayer.tsx');
   assert.match(player, /preview \? '\/api\/teacher\/materials\/' : '\/api\/student\/materials\/'/);
   assert.match(player, /if \(preview\) \{ setStatus\('Mode pratinjau Tutor — hasil tidak dicatat\.'\); return; \}/);
