@@ -64,3 +64,10 @@ The application `AuthUser` type and Admin UI now recognize `guardian`; the datab
 ## Explicit non-goals
 
 This proposal does not create Owner/Admin accounts, alter Neon Production, run migrations, grant privileges, or deploy the application.
+
+
+## Guardian database mutation boundary — security follow-up
+
+The runtime role has column-scoped SELECT only on `parent_student_links`. It has no direct INSERT, UPDATE, or DELETE privilege and there is no Guardian UPDATE RLS policy. Invitation creation, authenticated acceptance, Guardian revocation, and Admin reissue use narrowly scoped `SECURITY DEFINER` functions with a fixed search path and explicit actor-role checks. Audit columns (`invited_by`, `consent_verified_by`, `consent_verified_at`) are populated inside those functions, never from application-supplied actor IDs.
+
+The prepared migration's contract tests verify the absence of direct runtime DML grants and the scoped function checks. This remains source-level evidence only until migration 010 receives approval and is validated against PostgreSQL privileges/RLS/function ownership. No Production application has occurred.
