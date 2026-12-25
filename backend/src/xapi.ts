@@ -106,8 +106,16 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
           statement.success, statement.completion, statement.eventId, JSON.stringify(statement.payload)],
       );
       if (!inserted.rowCount) {
-        const existing = await client.query('SELECT 1 FROM activity_attempts WHERE event_id = $1', [statement.eventId]);
-        if (existing.rowCount) return { status: 'duplicate' as const };
+        const existing = await client.query(
+          'SELECT student_id FROM activity_attempts WHERE event_id = $1',
+          [statement.eventId],
+        );
+        if (existing.rowCount) {
+          if (existing.rows[0].student_id !== actor(request).id) {
+            return { status: 'event_id_conflict' as const };
+          }
+          return { status: 'duplicate' as const };
+        }
         return { status: 'not_available' as const };
       }
 
@@ -134,6 +142,7 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
     });
 
     if (result.status === 'not_available') { response.status(404).json({ error: 'published_enrolled_h5p_material_not_found' }); return; }
+    if (result.status === 'event_id_conflict') { response.status(409).json({ error: 'xapi_event_id_conflict' }); return; }
     response.status(200).json(result);
   } catch (error) { next(error); }
 });
