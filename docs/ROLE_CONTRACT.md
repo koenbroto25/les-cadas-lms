@@ -1,6 +1,6 @@
 # LES CADAS LMS — Target Role Contract (Proposal)
 
-Status: DESIGN PROPOSAL ONLY — not runtime implementation, not migration approval.  
+Status: PARTIAL IMPLEMENTATION — Owner/Admin LES split remains a design proposal; Guardian role/API/UI and migration 010 proposal exist in source but are not Production-enabled.  
 Date: 2026-12-25. Canonical code branch: `main`.
 
 ## Goals and invariants
@@ -20,10 +20,10 @@ The target model separates platform ownership from day-to-day LES operations. A 
 | `admin` | Admin LES | Map existing Admin accounts to Admin LES; never silently elevate to Owner |
 | `teacher` | Tutor | Preserve identity and assigned-class relationships |
 | `student` | Student | Preserve identity and active enrollment relationships |
+| `guardian` (source role; DB check requires migration 010) | Parent/Guardian | Admin verifies guardian authority, issues a one-time hashed invitation; authenticated guardian acceptance activates a read-only linked-student relationship |
 | No legacy equivalent | Owner | Provision only by a separate operator-controlled process, never bootstrap-first-Admin |
-| No legacy equivalent | Parent/Guardian | New verified relationship and invitation/approval workflow; no email-only inference |
 
-The current application type `AuthUser` and database role constraints remain `admin/teacher/student` until a separately reviewed migration and application rollout are approved. This document does not change runtime authorization.
+The application `AuthUser` type and Admin UI now recognize `guardian`; the database role constraint still requires prepared migration 010 before guardian accounts can be created or authenticated in Production. Owner remains a separate capability proposal and is not implemented. No migration or Production rollout is authorized by this document.
 
 ## Authorization contract
 
@@ -41,11 +41,11 @@ The current application type `AuthUser` and database role constraints remain `ad
 ## Proposed migration sequence (not executed)
 
 - **M0 inventory:** inspect current role constraints, auth functions, RLS policies, bootstrap functions, seed assumptions, API guards, UI navigation and audit events.
-- **M1 additive schema proposal:** define Owner identity/capability separately; define Admin LES role and guardian-link table with verified/active/revoked state, audit metadata, and uniqueness constraints.
+- **M1 additive schema proposal:** define Owner identity/capability separately; guardian-link table with verified/active/revoked state, audit metadata, uniqueness constraints and scoped RLS is drafted in `database/migrations/010_guardian_student_links.sql` (not applied). Admin LES role split remains proposal.
 - **M2 compatibility layer:** translate legacy `admin/teacher/student` sessions to the target authorization contract without granting extra privilege; feature-flag only after tests.
 - **M3 RLS and API rollout:** implement tenant/resource scopes, negative cross-tenant/class/student tests, and session invalidation.
 - **M4 operator transition:** operator creates/validates Owner out of band; existing Admin remains Admin LES. No automatic Owner promotion.
-- **M5 Parent rollout:** invitation/verification, approval, revocation, anti-enumeration, read-only API and UX only after core student journey passes.
+- **M5 Parent rollout:** Guardian invitation/verification, acceptance, revocation, anti-enumeration and read-only API/UI are implemented in source and passed CI #473 (87 backend, 9 frontend unit, 43 browser tests). Production rollout still requires migration 010 approval/application and live PostgreSQL/RLS verification.
 - **M6 cleanup:** remove legacy aliases only after data reconciliation, rollback window and exact-SHA acceptance.
 
 ## Required tests before any migration approval
@@ -58,7 +58,7 @@ The current application type `AuthUser` and database role constraints remain `ad
 - Parent linked to Student A cannot infer or access Student B.
 - Revocation invalidates subsequent requests immediately; sessions/authorization caches cannot preserve stale access.
 - Role changes and guardian link lifecycle create attributable audit records.
-- All tests use synthetic fixtures and DB-free mocks unless a separately approved test environment already exists. Do not connect tests to Production.
+- Guardian source-level route, migration-contract and browser tests use synthetic fixtures/fake pools; they do not prove live PostgreSQL/RLS behavior. All tests use synthetic fixtures and DB-free mocks unless a separately approved test environment already exists. Do not connect tests to Production.
 
 ## Explicit non-goals
 
