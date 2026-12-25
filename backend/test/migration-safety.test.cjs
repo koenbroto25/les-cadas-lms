@@ -151,7 +151,121 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   assert.match(sql, /UNIQUE \(guardian_id, student_id\)/i);
   assert.match(sql, /consent_verified_by uuid NOT NULL/i);
   assert.match(sql, /consent_verified_at timestamptz NOT NULL/i);
-  assert.match(sql, /invitation_token_hash text/i);
+  assert.match(sql, /invitation_token_hash text CHECK \(invitation_token_hash IS NULL OR invitation_token_hash ~ '\^\[a-f0-9\]\{64\}\
+  assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS parent_student_links_invitation_hash_uq/i);
+  assert.match(sql, /ALTER TABLE public\.parent_student_links ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql, /ALTER TABLE public\.parent_student_links FORCE ROW LEVEL SECURITY/i);
+  assert.match(sql, /guardian_id = app_current_user_id\(\)/i);
+  assert.match(sql, /student_progress_guardian_linked_student_read/i);
+  assert.match(sql, /learning_materials_guardian_linked_student_read/i);
+  const guardianMaterialPolicy = sql.slice(
+    sql.indexOf('CREATE POLICY learning_materials_guardian_linked_student_read'),
+    sql.indexOf('CREATE POLICY student_progress_guardian_linked_student_read'),
+  );
+  assert.match(guardianMaterialPolicy, /publication_status = 'published'/i);
+  assert.match(guardianMaterialPolicy, /ce\.status = 'active'/i);
+  assert.match(guardianMaterialPolicy, /psl\.guardian_id = app_current_user_id\(\)/i);
+  assert.match(guardianMaterialPolicy, /psl\.status = 'active'/i);
+  assert.match(sql, /class_enrollments_guardian_linked_student_read/i);
+  const guardianUpdatePolicy = sql.slice(
+    sql.indexOf('CREATE POLICY parent_student_links_guardian_accept'),
+    sql.indexOf('CREATE POLICY app_users_guardian_linked_student_read'),
+  );
+  assert.match(guardianUpdatePolicy, /status IN \('pending', 'active'\)/i);
+  assert.match(guardianUpdatePolicy, /status IN \('active', 'revoked'\)/i);
+  assert.match(sql, /REVOKE ALL ON public\.parent_student_links FROM PUBLIC/i);
+  assert.match(sql, /GRANT SELECT \(id, guardian_id, student_id, status, accepted_at, revoked_at, created_at, updated_at\)\s+ON public\.parent_student_links TO les_cadas_runtime/i);
+  const selectGrant = sql.slice(sql.indexOf('GRANT SELECT ('), sql.indexOf('ON public.parent_student_links TO les_cadas_runtime'));
+  assert.doesNotMatch(selectGrant, /invitation_token_hash|invitation_expires_at|invited_by|consent_verified_by|consent_verified_at/i);
+  assert.match(sql, /GRANT INSERT \(guardian_id, student_id, status, invitation_token_hash,[\s\S]*?consent_verified_at\)\s+ON public\.parent_student_links TO les_cadas_runtime/i);
+  assert.doesNotMatch(sql, /GRANT UPDATE[\s\S]*?ON public\.parent_student_links TO les_cadas_runtime/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.accept_guardian_invitation\(p_token_hash text\)[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
+  assert.match(sql, /p_token_hash ~ '\^\[a-f0-9\]\{64\}\
+  assert.match(sql, /link\.invitation_expires_at > pg_catalog\.now\(\)/i);
+  assert.match(sql, /link\.guardian_id = public\.app_current_user_id\(\)/i);
+  assert.match(sql, /public\.app_current_user_role\(\) = 'guardian'/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.revoke_guardian_student_link\(p_student_id uuid\)[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.accept_guardian_invitation\(text\) FROM PUBLIC/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.revoke_guardian_student_link\(uuid\) FROM PUBLIC/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.accept_guardian_invitation\(text\) TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.revoke_guardian_student_link\(uuid\) TO les_cadas_runtime/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.reissue_guardian_invitation\([\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
+  assert.match(sql, /public\.app_current_user_role\(\) = 'admin'/i);
+  assert.match(sql, /SET status = 'pending'/i);
+  assert.match(sql, /link\.status = 'revoked'/i);
+  assert.match(sql, /link\.status = 'pending' AND link\.invitation_expires_at <= pg_catalog\.now\(\)/i);
+  assert.match(sql, /p_expires_at > pg_catalog\.now\(\)/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.reissue_guardian_invitation\(uuid, uuid, text, timestamptz\) FROM PUBLIC/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.reissue_guardian_invitation\(uuid, uuid, text, timestamptz\) TO les_cadas_runtime/i);
+  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+});
+\)/i);
+  assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS parent_student_links_invitation_hash_uq/i);
+  assert.match(sql, /ALTER TABLE public\.parent_student_links ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql, /ALTER TABLE public\.parent_student_links FORCE ROW LEVEL SECURITY/i);
+  assert.match(sql, /guardian_id = app_current_user_id\(\)/i);
+  assert.match(sql, /student_progress_guardian_linked_student_read/i);
+  assert.match(sql, /learning_materials_guardian_linked_student_read/i);
+  const guardianMaterialPolicy = sql.slice(
+    sql.indexOf('CREATE POLICY learning_materials_guardian_linked_student_read'),
+    sql.indexOf('CREATE POLICY student_progress_guardian_linked_student_read'),
+  );
+  assert.match(guardianMaterialPolicy, /publication_status = 'published'/i);
+  assert.match(guardianMaterialPolicy, /ce\.status = 'active'/i);
+  assert.match(guardianMaterialPolicy, /psl\.guardian_id = app_current_user_id\(\)/i);
+  assert.match(guardianMaterialPolicy, /psl\.status = 'active'/i);
+  assert.match(sql, /class_enrollments_guardian_linked_student_read/i);
+  const guardianUpdatePolicy = sql.slice(
+    sql.indexOf('CREATE POLICY parent_student_links_guardian_accept'),
+    sql.indexOf('CREATE POLICY app_users_guardian_linked_student_read'),
+  );
+  assert.match(guardianUpdatePolicy, /status IN \('pending', 'active'\)/i);
+  assert.match(guardianUpdatePolicy, /status IN \('active', 'revoked'\)/i);
+  assert.match(sql, /REVOKE ALL ON public\.parent_student_links FROM PUBLIC/i);
+  assert.match(sql, /GRANT SELECT \(id, guardian_id, student_id, status, accepted_at, revoked_at, created_at, updated_at\)\s+ON public\.parent_student_links TO les_cadas_runtime/i);
+  const selectGrant = sql.slice(sql.indexOf('GRANT SELECT ('), sql.indexOf('ON public.parent_student_links TO les_cadas_runtime'));
+  assert.doesNotMatch(selectGrant, /invitation_token_hash|invitation_expires_at|invited_by|consent_verified_by|consent_verified_at/i);
+  assert.match(sql, /GRANT INSERT \(guardian_id, student_id, status, invitation_token_hash,[\s\S]*?consent_verified_at\)\s+ON public\.parent_student_links TO les_cadas_runtime/i);
+  assert.doesNotMatch(sql, /GRANT UPDATE[\s\S]*?ON public\.parent_student_links TO les_cadas_runtime/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.accept_guardian_invitation\(p_token_hash text\)[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
+  assert.match(sql, /link\.invitation_token_hash = p_token_hash/i);
+  assert.match(sql, /link\.invitation_expires_at > pg_catalog\.now\(\)/i);
+  assert.match(sql, /link\.guardian_id = public\.app_current_user_id\(\)/i);
+  assert.match(sql, /public\.app_current_user_role\(\) = 'guardian'/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.revoke_guardian_student_link\(p_student_id uuid\)[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.accept_guardian_invitation\(text\) FROM PUBLIC/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.revoke_guardian_student_link\(uuid\) FROM PUBLIC/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.accept_guardian_invitation\(text\) TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.revoke_guardian_student_link\(uuid\) TO les_cadas_runtime/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.reissue_guardian_invitation\([\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
+  assert.match(sql, /public\.app_current_user_role\(\) = 'admin'/i);
+  assert.match(sql, /SET status = 'pending'/i);
+  assert.match(sql, /link\.status = 'revoked'/i);
+  assert.match(sql, /link\.status = 'pending' AND link\.invitation_expires_at <= pg_catalog\.now\(\)/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.reissue_guardian_invitation\(uuid, uuid, text, timestamptz\) FROM PUBLIC/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.reissue_guardian_invitation\(uuid, uuid, text, timestamptz\) TO les_cadas_runtime/i);
+  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+});
+/i);
+  assert.match(sql, /link\.invitation_token_hash = p_token_hash/i);
+  assert.match(sql, /link\.invitation_expires_at > pg_catalog\.now\(\)/i);
+  assert.match(sql, /link\.guardian_id = public\.app_current_user_id\(\)/i);
+  assert.match(sql, /public\.app_current_user_role\(\) = 'guardian'/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.revoke_guardian_student_link\(p_student_id uuid\)[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.accept_guardian_invitation\(text\) FROM PUBLIC/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.revoke_guardian_student_link\(uuid\) FROM PUBLIC/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.accept_guardian_invitation\(text\) TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.revoke_guardian_student_link\(uuid\) TO les_cadas_runtime/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.reissue_guardian_invitation\([\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
+  assert.match(sql, /public\.app_current_user_role\(\) = 'admin'/i);
+  assert.match(sql, /SET status = 'pending'/i);
+  assert.match(sql, /link\.status = 'revoked'/i);
+  assert.match(sql, /link\.status = 'pending' AND link\.invitation_expires_at <= pg_catalog\.now\(\)/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.reissue_guardian_invitation\(uuid, uuid, text, timestamptz\) FROM PUBLIC/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.reissue_guardian_invitation\(uuid, uuid, text, timestamptz\) TO les_cadas_runtime/i);
+  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+});
+\)/i);
   assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS parent_student_links_invitation_hash_uq/i);
   assert.match(sql, /ALTER TABLE public\.parent_student_links ENABLE ROW LEVEL SECURITY/i);
   assert.match(sql, /ALTER TABLE public\.parent_student_links FORCE ROW LEVEL SECURITY/i);
