@@ -144,7 +144,7 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
       );
       if (!inserted.rowCount) {
         const existing = await client.query(
-          'SELECT student_id, material_id, event_payload #- '{context,attemptNumber}' = $2::jsonb AS same_payload FROM activity_attempts WHERE event_id = $1',
+          `SELECT student_id, material_id, event_payload #- '{context,attemptNumber}' = $2::jsonb AS same_payload FROM activity_attempts WHERE event_id = $1`,
           [statement.eventId, JSON.stringify(statement.payload)],
         );
         return { status: classifyExistingEvent(existing.rows[0] ?? null, actor(request).id, materialId) };

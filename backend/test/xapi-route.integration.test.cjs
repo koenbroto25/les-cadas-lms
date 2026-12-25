@@ -96,7 +96,7 @@ class MemoryPool {
             payload, registration, sessionNumber, eventNumber });
           return { rows: [{ id: 'event-' + eventNumber, attempt_number: eventNumber }], rowCount: 1 };
         }
-        if (sql.includes('SELECT student_id, material_id, event_payload = $2::jsonb AS same_payload')) {
+        if (sql.includes("event_payload #- '{context,attemptNumber}' = $2::jsonb AS same_payload")) {
           const row = pool.attempts.get(params[0]);
           const incoming = JSON.parse(params[1]);
           if (!row) return { rows: [], rowCount: 0 };
