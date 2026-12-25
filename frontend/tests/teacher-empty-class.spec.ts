@@ -36,5 +36,6 @@ test('Tutor workspace explains clearly when no class has been assigned', async (
   await expect(page.getByRole('heading', { name: 'Daftar siswa' })).toBeVisible();
   await expect(page.getByText('Belum ada kelas yang ditugaskan')).toBeVisible();
   await expect(page.getByText('Admin perlu menetapkan kelas kepada akun Tutor ini.')).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Pilih kelas' })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('Admin perlu menetapkan kelas');
+  await expect(page.getByRole('combobox', { name: 'Pilih kelas' })).toHaveCount(0);
 });

@@ -62,7 +62,7 @@ export default function TeacherClassInsights({ mode }: { mode: 'students' | 'res
     {error && <Alert color="red" title="Data tidak dapat dimuat" role="alert" mb="md">
       {error} <Button type="button" variant="subtle" size="compact-sm" onClick={() => setRetryKey(value => value + 1)}>Coba lagi</Button>
     </Alert>}
-    <Select
+    {classes.length > 0 && <Select
       label="Pilih kelas"
       aria-label="Pilih kelas"
       data={classes.map(item => ({ value: item.id, label: item.name + ' · ' + item.academic_year }))}
@@ -73,7 +73,7 @@ export default function TeacherClassInsights({ mode }: { mode: 'students' | 'res
       searchable
       nothingFoundMessage="Kelas tidak ditemukan"
       mb="md"
-    />
+    />}
     {loading ? <Text className="management-empty" role="status">Memuat data...</Text>
       : classes.length === 0 ? <div className="empty-state" role="status">
         <div className="empty-icon" aria-hidden="true">✦</div>

@@ -66,7 +66,7 @@ test('Guardian accepts a one-time invitation, reads linked progress, and can rev
   await expect(page.getByText('Belum ada siswa yang ditautkan')).toBeVisible();
   await page.getByLabel('Token undangan dari Admin').fill(invitationToken);
   await page.getByRole('button', { name: 'Setujui tautan siswa' }).click();
-  await expect(page.getByRole('status')).toContainText('Siswa Uji');
+  await expect(page.getByText('Hubungan wali dengan Siswa Uji berhasil dikonfirmasi.')).toBeVisible();
   const childCard = page.getByRole('button', { name: /Siswa Uji/ });
   await expect(childCard).toBeVisible();
   await childCard.click();
