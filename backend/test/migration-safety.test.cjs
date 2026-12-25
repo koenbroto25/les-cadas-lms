@@ -176,15 +176,15 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   );
   assert.match(guardianUpdatePolicy, /status IN \('pending', 'active'\)/i);
   assert.match(guardianUpdatePolicy, /status IN \('active', 'revoked'\)/i);
-  assert.match(sql, /REVOKE ALL ON public\.parent_student_links FROM PUBLIC/i);
+  assert.match(sql, /REVOKE ALL ON TABLE public\.parent_student_links FROM PUBLIC/i);
 
   const selectGrant = sql.slice(
     sql.indexOf('GRANT SELECT ('),
-    sql.indexOf('ON public.parent_student_links TO les_cadas_runtime'),
+    sql.indexOf('ON TABLE public.parent_student_links TO les_cadas_runtime'),
   );
   assert.match(selectGrant, /id, guardian_id, student_id, status, accepted_at, revoked_at, created_at, updated_at/i);
   assert.doesNotMatch(selectGrant, /invitation_token_hash|invitation_expires_at|invited_by|consent_verified_by|consent_verified_at/i);
-  assert.match(sql, /GRANT INSERT \(guardian_id, student_id, status, invitation_token_hash,[\s\S]*?consent_verified_at\)\s+ON public\.parent_student_links TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT INSERT \(guardian_id, student_id, status, invitation_token_hash,[\s\S]*?consent_verified_at\)\s+ON TABLE public\.parent_student_links TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /GRANT UPDATE[\s\S]*?ON public\.parent_student_links TO les_cadas_runtime/i);
 
   const acceptFunction = sql.slice(
