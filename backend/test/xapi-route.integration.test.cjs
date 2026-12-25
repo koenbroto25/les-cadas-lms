@@ -18,6 +18,7 @@ class MemoryPool {
   progress = new Map();
   locks = new Map();
   connectCount = 0;
+  failProgressWrite = false;
 
   reset() {
     this.attempts.clear();
@@ -25,6 +26,7 @@ class MemoryPool {
     this.materialAccessible = true;
     this.role = 'student';
     this.connectCount = 0;
+    this.failProgressWrite = false;
   }
 
   async query(sql) {
@@ -37,10 +39,26 @@ class MemoryPool {
   async connect() {
     this.connectCount += 1;
     let releaseLock;
+    let transactionSnapshot = null;
     const pool = this;
     return {
       query: async (sql, params = []) => {
-        if (/^BEGIN|^COMMIT|^ROLLBACK/.test(sql.trim())) return { rows: [], rowCount: 0 };
+        if (sql.trim() === 'BEGIN') {
+          transactionSnapshot = {
+            attempts: new Map([...pool.attempts].map(([key, value]) => [key, structuredClone(value)])),
+            progress: new Map([...pool.progress].map(([key, value]) => [key, structuredClone(value)])),
+          };
+          return { rows: [], rowCount: 0 };
+        }
+        if (sql.trim() === 'COMMIT') { transactionSnapshot = null; return { rows: [], rowCount: 0 }; }
+        if (sql.trim() === 'ROLLBACK') {
+          if (transactionSnapshot) {
+            pool.attempts = transactionSnapshot.attempts;
+            pool.progress = transactionSnapshot.progress;
+            transactionSnapshot = null;
+          }
+          return { rows: [], rowCount: 0 };
+        }
         if (sql.includes('set_config(')) return { rows: [], rowCount: 1 };
         if (sql.includes('pg_advisory_xact_lock')) {
           const key = params[0];
@@ -79,6 +97,7 @@ class MemoryPool {
           }], rowCount: 1 };
         }
         if (sql.includes('INSERT INTO student_progress')) {
+          if (pool.failProgressWrite) { pool.failProgressWrite = false; throw new Error('synthetic_progress_write_failure'); }
           const [studentId, materialId, completed, score] = params;
           const key = studentId + ':' + materialId;
           const current = pool.progress.get(key);
@@ -198,4 +217,21 @@ test('concurrent distinct events serialize attempt numbering and update progress
   assert.equal(progress.attempts_count, 8);
   assert.equal(progress.best_score, 80);
   assert.equal(progress.completion_status, 'completed');
+});
+
+
+test('attempt and progress writes roll back atomically when progress persistence fails', async () => {
+  memoryPool.reset();
+  memoryPool.failProgressWrite = true;
+  const event = statement(90, 3, 4, true);
+  const failed = await sendEvent(event);
+  assert.equal(failed.status, 500);
+  assert.equal(memoryPool.attempts.size, 0, 'attempt insert must roll back with failed progress write');
+  assert.equal(memoryPool.progress.size, 0, 'failed progress write must not leave a projection row');
+
+  const retried = await sendEvent(event);
+  assert.equal(retried.status, 200);
+  assert.deepEqual(retried.body, { status: 'recorded', attemptNumber: 1 });
+  assert.equal(memoryPool.attempts.size, 1);
+  assert.equal(memoryPool.progress.get(STUDENT_ID + ':' + MATERIAL_ID).attempts_count, 1);
 });

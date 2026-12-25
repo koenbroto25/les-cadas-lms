@@ -239,3 +239,34 @@ for (const role of ['admin', 'teacher', 'student'] as const) {
     }
   });
 }
+
+
+test('Tutor navigation keeps one current page and visible controls expose accessible names', async ({ page }) => {
+  await mockApi(page, 'teacher');
+  const nav = page.getByRole('navigation', { name: 'Navigasi utama' });
+  const labels = ['Ringkasan', 'Kelas saya', 'Daftar siswa', 'Materi', 'Hasil belajar', 'Keamanan akun'];
+  for (const label of labels) {
+    const item = nav.getByRole('button', { name: label, exact: true });
+    await item.click();
+    await expect(item).toHaveAttribute('aria-current', 'page');
+    await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+  }
+  const unnamed = await page.evaluate(() => {
+    const visible = (element: Element) => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return style.visibility !== 'hidden' && style.display !== 'none' && rect.width > 0 && rect.height > 0;
+    };
+    return [...document.querySelectorAll('button, a, input:not([type="hidden"]), select, textarea, [role="button"]')]
+      .filter(visible)
+      .filter(element => {
+        const explicit = element.getAttribute('aria-label') || element.getAttribute('aria-labelledby');
+        const text = (element.textContent || '').trim();
+        const title = element.getAttribute('title');
+        const labelled = element.id ? document.querySelector('label[for="' + CSS.escape(element.id) + '"]') : element.closest('label');
+        return !explicit && !text && !title && !labelled;
+      })
+      .map(element => element.tagName.toLowerCase() + (element.id ? '#' + element.id : ''));
+  });
+  expect(unnamed, 'visible interactive controls must have an accessible name').toEqual([]);
+});
