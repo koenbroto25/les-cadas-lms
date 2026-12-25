@@ -55,6 +55,20 @@ test('route registration and role guards keep Admin, Tutor, and Student APIs sep
   assert.match(xapi, /router\.use\(requireAuth, studentOnly\)/);
 });
 
+test('Tutor package version history is scoped to assigned classes and omits storage internals', () => {
+  const learning = read('backend/src/learning.ts');
+  const route = learning.slice(
+    learning.indexOf("router.get('/teacher/materials/:materialId/h5p-versions'"),
+    learning.indexOf("router.get('/student/materials/:materialId/h5p-content/*'"),
+  );
+  assert.match(route, /requireRole\('teacher'\)/);
+  assert.match(route, /JOIN class_teachers ct ON ct\.class_id = cs\.class_id/);
+  assert.match(route, /ct\.teacher_id = \$2/);
+  assert.match(route, /ORDER BY hpv\.version_number DESC/);
+  assert.match(route, /hpv\.package_sha256/);
+  assert.doesNotMatch(route, /storage_key|package_archive|asset_bytes/);
+});
+
 test('CI and repository scripts cannot provision an alternate database', () => {
   const workflow = read('.github/workflows/ci.yml');
   assert.doesNotMatch(workflow, /services:\s*\n\s+postgres:/i);
