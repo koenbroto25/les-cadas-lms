@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.54
-- Update dokumentasi: 2026-12-25. P0-P1 implementation checkpoint is CI #377 PASS; Guardian security checkpoint CI #516 PASS. Guardian migration/test repair reached CI #545 PASS on exact SHA 684f2dbef857762a9e6a33a4bcd7e7e7e253d2d3. W1 preview and validation hardening are committed through e92b564a182dc8f721b1dd0c82544dd17428838; CI #554 is pending on that exact SHA. See Sections 13.38–13.39. Release remains IN PROGRESS.
+- Versi: 1.55
+- Update dokumentasi: 2026-12-25. P0-P1 implementation checkpoint is CI #377 PASS; Guardian security checkpoint CI #516 PASS. Guardian migration/test repair reached CI #545 PASS on exact SHA 684f2dbef857762a9e6a33a4bcd7e7e7e253d2d3. W1 preview and validation hardening are verified by CI #558 PASS on exact code SHA c17192e996ed48fa4ae69b1254af0f53825056e2. See Sections 13.38–13.40. Release remains IN PROGRESS.
 
 ## 0. Aturan pengelolaan
 
@@ -2387,5 +2387,31 @@ No Neon Production query, migration, schema/data/grant/RLS mutation, deployment,
 - W1 is not declared complete. Remaining work includes full UI/Mantine acceptance, comprehensive H5P lifecycle matrix, exact-SHA full CI, live PostgreSQL/RLS tests, genuine Lumi interoperability, physical-device UAT and operator UAT.
 - Migration 010 remains unapplied. No Neon Production query/schema/data/grant/RLS change, no deployment, no hosting change, and no DNS change was performed.
 - Genuine Lumi exports remain an internal post-dashboard acceptance gate; do not ask the operator for exports before the dashboard is accessible.
+
+Release remains **IN PROGRESS**.
+
+
+## 13.40 W0/W1 exact-SHA integration verification — 2026-12-25
+
+### Exact-SHA CI evidence
+- **CI #545 / run 51778803227 — PASS** on SHA `684f2dbef857762a9e6a33a4bcd7e7e7e253d2d3`: W0 Guardian migration/test recovery passed all workflow stages.
+- **CI #558 / run 51779380988 — PASS** on exact W1 code SHA `c17192e996ed48fa4ae69b1254af0f53825056e2`: 88 backend tests passed, 9 frontend unit tests passed, 43 Playwright browser tests passed, typecheck passed, H5P fixture/archive validation passed, and production build passed.
+- CI #554 and #557 are historical failures on earlier SHAs. #554 exposed an outdated preview contract assertion that rejected the new draft-only rule; #557 exposed a second stale assertion in the xAPI contract suite. Both assertions were aligned with the intended draft-only Tutor preview contract before CI #558. Do not use those earlier failures as evidence against the final verified SHA.
+- CI #558 verifies synthetic fixtures and mocked APIs. It does not prove genuine Lumi exports, live PostgreSQL/RLS, or Production behavior.
+
+### W1 implementation checkpoint
+- [x] W1-A package validation failures now expose a bounded machine-readable validation code, with no raw process diagnostics or filesystem paths; Tutor UI displays the safe code with a user-facing message.
+- [x] W1-B Tutor preview is restricted to assigned draft H5P materials, marked private/no-store, and hidden after publication. Route and Tutor-to-Student browser regression coverage passed in CI #558.
+- [x] W1-F synthetic Tutor draft/upload/preview/publish → Student playback/xAPI → Tutor results journey remains covered by Playwright; latest suite passed 43 browser tests.
+- [~] W1-C storage integrity: report-only scanner, review-only retention planner and checksum recovery contracts exist and have mock coverage; no Production scan, restore drill, or destructive cleanup has been performed.
+- [~] W1-D xAPI/progress: fake-Pool contracts cover replay, payload conflict, concurrency, rollback and monotonic progress; live PostgreSQL transaction behavior remains unverified.
+- [~] W1-E role workspaces/accessibility: automated axe/keyboard/responsive checks exist; full Mantine migration and human assistive-technology review remain open.
+
+### Remaining finalization gates
+- [!] Live PostgreSQL/RLS, role/grant and transaction-isolation verification: approval-gated; no alternate database may be created.
+- [!] Genuine Lumi package interoperability: internal pending acceptance only after Tutor dashboard is accessible through an explicitly approved deployment. Do not ask for exports before then.
+- [!] Physical-device UAT, screen-reader review and operator UAT remain outstanding.
+- [!] Neon Production migration 010 remains unapplied. No Production query/schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed.
+- [~] W1 is substantially hardened in source and CI, but the remaining items above mean the product is not release-ready and W1 is not fully closed.
 
 Release remains **IN PROGRESS**.
