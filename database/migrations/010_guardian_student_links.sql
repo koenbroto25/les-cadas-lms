@@ -76,8 +76,6 @@ WITH CHECK (
 );
 
 -- Relationship mutations are restricted to the SECURITY DEFINER lifecycle functions below.
-
--- Relationship mutations are restricted to the SECURITY DEFINER lifecycle functions below.
 CREATE POLICY app_users_guardian_linked_student_read
 ON public.app_users FOR SELECT
 USING (
