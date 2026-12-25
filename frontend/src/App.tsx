@@ -58,7 +58,7 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
       <BrandLogo className="login-brand-logo" />
       <p className="eyebrow">LES CADAS · BALIKPAPAN</p>
       <h1>Bukan sekadar belajar.<br/><em>Belajar menjadi lebih cerdas.</em></h1>
-      <p>Ruang belajar untuk siswa, tutor, dan pengelola LES CADAS.</p>
+      <p>Ruang belajar untuk siswa, tutor, wali siswa, dan pengelola LES CADAS.</p>
       <div className="login-orbit" aria-hidden="true">✳</div>
     </section>
     <section className="login-panel">
