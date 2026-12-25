@@ -23,6 +23,22 @@ function record(value: unknown): Record<string, unknown> | null {
 }
 
 /** Validate only the xAPI fields supported by this LMS. Actor identity is deliberately ignored. */
+type ExistingEvent = { student_id: string; material_id: string; same_payload: boolean };
+export type EventReplayStatus = 'duplicate' | 'event_id_conflict' | 'not_available';
+
+/** An event ID is idempotent only for the same actor, material and normalized payload. */
+export function classifyExistingEvent(
+  existing: ExistingEvent | null,
+  actorId: string,
+  materialId: string,
+): EventReplayStatus {
+  if (!existing) return 'not_available';
+  if (existing.student_id !== actorId || existing.material_id !== materialId || !existing.same_payload) {
+    return 'event_id_conflict';
+  }
+  return 'duplicate';
+}
+
 export function normalizeAnsweredStatement(input: unknown): NormalizedAnswered | null {
   const statement = record(input);
   if (!statement || typeof statement.id !== 'string' || !UUID.test(statement.id)) return null;
@@ -107,16 +123,10 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
       );
       if (!inserted.rowCount) {
         const existing = await client.query(
-          'SELECT student_id FROM activity_attempts WHERE event_id = $1',
-          [statement.eventId],
+          'SELECT student_id, material_id, event_payload = $2::jsonb AS same_payload FROM activity_attempts WHERE event_id = $1',
+          [statement.eventId, JSON.stringify(statement.payload)],
         );
-        if (existing.rowCount) {
-          if (existing.rows[0].student_id !== actor(request).id) {
-            return { status: 'event_id_conflict' as const };
-          }
-          return { status: 'duplicate' as const };
-        }
-        return { status: 'not_available' as const };
+        return { status: classifyExistingEvent(existing.rows[0] ?? null, actor(request).id, materialId) };
       }
 
       await client.query(
