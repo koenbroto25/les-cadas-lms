@@ -204,12 +204,12 @@ test('Student progress and Tutor results expose consistent attempt, score, and c
     learning.indexOf("router.get('/teacher/results'"),
     learning.indexOf("router.get('/student/classes'"),
   );
-  assert.match(progressRoute, /student_progress/);
-  assert.match(progressRoute, /sp\\.student_id\\s*=\\s*\\$1/);
-  assert.match(studentMaterials, /LEFT JOIN student_progress sp/);
-  assert.match(studentMaterials, /sp\\.best_score, sp\\.attempts_count/);
-  assert.match(tutorResults, /activity_attempts aa/);
-  assert.match(tutorResults, /count\\(aa\\.id\\)::int AS attempts_count/);
-  assert.match(tutorResults, /aa\\.score_raw::numeric \\/ aa\\.score_max \\* 100/);
-  assert.match(tutorResults, /bool_or\\(aa\\.completion_status = 'completed'\\)/);
+  assert.ok(progressRoute.includes('student_progress'));
+  assert.ok(progressRoute.includes('WHERE sp.student_id = $1'));
+  assert.ok(studentMaterials.includes('LEFT JOIN student_progress sp'));
+  assert.ok(studentMaterials.includes('sp.best_score, sp.attempts_count'));
+  assert.ok(tutorResults.includes('activity_attempts aa'));
+  assert.ok(tutorResults.includes('count(aa.id)::int AS attempts_count'));
+  assert.ok(tutorResults.includes('aa.score_raw::numeric / aa.score_max * 100'));
+  assert.ok(tutorResults.includes("bool_or(aa.completion_status = 'completed')"));
 });
