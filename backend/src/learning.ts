@@ -204,7 +204,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
       );
       return { versionNumber, sha256: uploaded.sha256 };
     });
-    response.status(201).json({ status: 'stored', version: saved.versionNumber, sha256: saved.sha256, validation: { status: 'valid', mainLibrary: prepared?.metadata.mainLibrary ?? null, libraryCount: prepared?.metadata.libraryCount ?? null, fileCount: prepared?.metadata.fileCount ?? null, uncompressedBytes: prepared?.metadata.uncompressedBytes ?? null } });
+    response.status(201).json({ status: 'valid', uploadStatus: 'stored', version: saved.versionNumber, sha256: saved.sha256, validation: { mainLibrary: saved.metadata.mainLibrary, libraryCount: saved.metadata.libraryCount, fileCount: saved.metadata.fileCount, uncompressedBytes: saved.metadata.uncompressedBytes } });
   } catch (error) {
     if (storedRef.current?.created && packageStorage) await packageStorage.remove(storedRef.current.storageKey).catch(() => undefined);
     if (error instanceof Error && error.message === 'h5p_material_not_found') { response.status(404).json({ error: 'material_not_found' }); return; }
