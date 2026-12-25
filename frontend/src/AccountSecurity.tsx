@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Alert, Button } from '@mantine/core';
 import PasswordInput from './PasswordInput';
 
 export default function AccountSecurity() {
@@ -44,15 +45,15 @@ export default function AccountSecurity() {
   return <section className="management">
     <div className="section-heading"><div><p className="eyebrow">KEAMANAN AKUN</p><h2>Ubah password</h2></div></div>
     <p className="management-empty">Gunakan password baru minimal 12 karakter. Sesi pada perangkat lain akan dicabut; sesi ini tetap aktif.</p>
-    {error && <p className="management-alert error" role="alert">{error}</p>}
-    {success && <p className="management-alert success" role="status">{success}</p>}
+    {error && <Alert color="red" title="Permintaan belum berhasil" role="alert" mb="md">{error}</Alert>}
+    {success && <Alert color="green" title="Berhasil" role="status" mb="md">{success}</Alert>}
     <form className="management-form" onSubmit={changePassword}>
       <div className="form-grid">
         <div className="password-field"><label htmlFor="current-password">Password saat ini</label><PasswordInput id="current-password" name="currentPassword" autoComplete="current-password" required maxLength={256}/></div>
         <div className="password-field"><label htmlFor="new-password">Password baru</label><PasswordInput id="new-password" name="newPassword" autoComplete="new-password" required minLength={12} maxLength={256}/></div>
         <div className="password-field"><label htmlFor="confirm-new-password">Konfirmasi password baru</label><PasswordInput id="confirm-new-password" name="confirmPassword" autoComplete="new-password" required minLength={12} maxLength={256}/></div>
       </div>
-      <button className="primary-button compact" disabled={busy}>{busy ? 'Memperbarui...' : 'Perbarui password'}</button>
+      <Button type="submit" className="primary-button compact" loading={busy}>Perbarui password</Button>
     </form>
   </section>;
 }
