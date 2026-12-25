@@ -147,6 +147,7 @@ test('Tutor authors, uploads, previews and publishes H5P; Student completes it; 
 
   await page.getByRole('button', { name: 'Publikasikan' }).click();
   await expect(page.locator('.class-admin-heading').getByText('published')).toBeVisible();
+  await expect(recoveryCard.getByRole('button', { name: 'Pratinjau H5P' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Keluar' }).click();
   await page.getByLabel('Email').fill(student.email);
