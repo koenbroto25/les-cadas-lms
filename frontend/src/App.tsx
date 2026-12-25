@@ -7,23 +7,26 @@ type TeacherClassRow = { student_count: number; material_count: number };
 type StudentClassRow = { published_material_count: number };
 type StudentMaterialRow = { id: string };
 type StudentProgressRow = { completion_status: string; attempts_count: number };
+type GuardianChildRow = { student_id: string; full_name: string; class_count: number; material_count: number; completed_count: number };
 import AdminManagement from './AdminManagement';
 import LearningWorkspace from './LearningWorkspace';
 import AdminSubjects from './AdminSubjects';
 import TeacherClassInsights from './TeacherClassInsights';
 import AccountSecurity from './AccountSecurity';
 import AdminPortal from './AdminPortal';
+import GuardianWorkspace from './GuardianWorkspace';
 import { Anchor, Button, Paper, PasswordInput as MantinePasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 import BrandLogo from './BrandLogo';
 
-type User = { id: string; email: string; fullName: string; role: 'admin' | 'teacher' | 'student' };
+type User = { id: string; email: string; fullName: string; role: 'admin' | 'teacher' | 'student' | 'guardian' };
 type AuthState = 'loading' | 'signed_out' | 'signed_in';
 
-const roleLabel: Record<User['role'], string> = { admin: 'Administrator', teacher: 'Tutor', student: 'Siswa' };
+const roleLabel: Record<User['role'], string> = { admin: 'Administrator', teacher: 'Tutor', student: 'Siswa', guardian: 'Wali Siswa' };
 const navItems: Record<User['role'], string[]> = {
   admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran', 'Keamanan akun'],
   teacher: ['Ringkasan', 'Kelas saya', 'Daftar siswa', 'Materi', 'Hasil belajar', 'Keamanan akun'],
   student: ['Beranda', 'Kelas saya', 'Materi belajar', 'Progres', 'Keamanan akun'],
+  guardian: ['Ringkasan', 'Anak saya', 'Keamanan akun'],
 };
 
 function Login({ onLogin }: { onLogin: (user: User) => void }) {
@@ -136,7 +139,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
             { label: 'Siswa aktif', value: String(data.classes.reduce((sum, item) => sum + item.student_count, 0)), note: 'Total siswa pada kelas' },
             { label: 'Materi', value: String(data.classes.reduce((sum, item) => sum + item.material_count, 0)), note: 'Materi pada kelas' },
           ];
-        } else {
+        } else if (user.role === 'student') {
           const [classData, materialData, progressData] = await Promise.all([
             read<{ classes: StudentClassRow[] }>('/api/student/classes'),
             read<{ materials: StudentMaterialRow[] }>('/api/student/materials'),
@@ -146,6 +149,14 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
             { label: 'Kelas saya', value: String(classData.classes.length), note: 'Kelas aktif yang diikuti' },
             { label: 'Materi belajar', value: String(materialData.materials.length), note: 'Materi yang tersedia' },
             { label: 'Materi selesai', value: String(progressData.progress.filter(item => item.completion_status === 'completed').length), note: 'Progres belajar tercatat' },
+          ];
+        }
+        } else {
+          const data = await read<{ children: GuardianChildRow[] }>('/api/guardian/children');
+          next = [
+            { label: 'Anak terhubung', value: String(data.children.length), note: 'Tautan wali yang telah disetujui' },
+            { label: 'Kelas aktif', value: String(data.children.reduce((sum, child) => sum + child.class_count, 0)), note: 'Total kelas seluruh anak' },
+            { label: 'Materi selesai', value: String(data.children.reduce((sum, child) => sum + child.completed_count, 0)), note: 'Progres selesai tercatat' },
           ];
         }
         if (active) setCards(next);
@@ -170,14 +181,16 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       <div className="sidebar-bottom"><div className="side-avatar">{firstName.slice(0,1).toUpperCase()}</div><div className="side-user"><b>{user.fullName}</b><small>{roleLabel[user.role]}</small></div><Button className="logout-button" variant="subtle" color="white" onClick={logout} aria-label="Keluar">Keluar</Button></div>
     </aside>
     <section className="workspace"><header className="topbar"><span>LES CADAS / {active.toUpperCase()}</span><span className="topbar-role">{roleLabel[user.role]}</span></header>
-      <section className="welcome"><div><p className="eyebrow">RUANG BELAJAR LES CADAS</p><h1>{user.role==='student'?'Halo,':'Selamat datang,'}<br/><em>{firstName}.</em></h1><p>{user.role==='admin'?'Kelola kelas, tutor, siswa, dan materi pembelajaran dari satu tempat.':user.role==='teacher'?'Pantau kelas dan siapkan pengalaman belajar terbaik untuk siswa.':'Semua kegiatan belajarmu akan tersusun rapi di sini.'}</p></div><div className="welcome-symbol" aria-hidden="true">✳</div></section>
+      <section className="welcome"><div><p className="eyebrow">RUANG BELAJAR LES CADAS</p><h1>{user.role==='student'?'Halo,':'Selamat datang,'}<br/><em>{firstName}.</em></h1><p>{user.role==='admin'?'Kelola kelas, tutor, siswa, dan materi pembelajaran dari satu tempat.':user.role==='teacher'?'Pantau kelas dan siapkan pengalaman belajar terbaik untuk siswa.':user.role==='guardian'?'Pantau kelas dan perkembangan belajar anak melalui tautan wali yang telah disetujui.':'Semua kegiatan belajarmu akan tersusun rapi di sini.'}</p></div><div className="welcome-symbol" aria-hidden="true">✳</div></section>
       {active === 'Keamanan akun' ? (
         <AccountSecurity />
       ) : user.role === 'admin' && active === 'Mata pelajaran' ? (
         <AdminSubjects />
       ) : user.role === 'teacher' && (active === 'Daftar siswa' || active === 'Hasil belajar') ? (
         <TeacherClassInsights mode={active === 'Daftar siswa' ? 'students' : 'results'} />
-      ) : user.role !== 'admin' && active !== navItems[user.role][0] ? (
+      ) : user.role === 'guardian' && active === 'Anak saya' ? (
+        <GuardianWorkspace />
+      ) : user.role !== 'admin' && user.role !== 'guardian' && active !== navItems[user.role][0] ? (
         <LearningWorkspace role={user.role} section={active} />
       ) : user.role === 'admin' && (active === 'Pengguna' || active === 'Kelas') ? (
         <AdminManagement section={active === 'Pengguna' ? 'users' : 'classes'} />
@@ -186,7 +199,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       <div className="section-heading"><div><p className="eyebrow">RINGKASAN</p><h2>{active==='Ringkasan'||active==='Beranda'?'Aktivitas hari ini':active}</h2></div><span className="data-note">Ringkasan data aktual</span></div>
       {metricsError && <p className="management-alert error" role="alert">{metricsError} <button className="text-button" onClick={()=>setMetricsRetry(value=>value+1)}>Coba lagi</button></p>}
       <div className="stat-grid">{cards.map(card=><Paper component="article" withBorder radius="md" shadow="xs" className="stat-card" key={card.label}><span>{card.label}</span><strong aria-live="polite">{metricsLoading ? '…' : card.value}</strong><small>{card.note}</small></Paper>)}</div>
-      <Paper component="section" withBorder radius="md" className="empty-state"><div className="empty-icon" aria-hidden="true">✦</div><div><b>{user.role==='admin'?'Mulai siapkan ruang belajar':user.role==='teacher'?'Kelas yang ditugaskan akan muncul di sini':'Perjalanan belajarmu dimulai di sini'}</b><p>{user.role==='admin'?'Tambahkan akun tutor dan siswa, lalu susun kelas serta mata pelajaran.':user.role==='teacher'?'Setelah Admin menetapkan kelas, daftar siswa dan materi akan tampil di sini.':'Setelah Admin mendaftarkan akun dan kelasmu, materi pembelajaran akan muncul di halaman ini.'}</p></div></Paper>
+      <Paper component="section" withBorder radius="md" className="empty-state"><div className="empty-icon" aria-hidden="true">✦</div><div><b>{user.role==='admin'?'Mulai siapkan ruang belajar':user.role==='teacher'?'Kelas yang ditugaskan akan muncul di sini':user.role==='guardian'?'Tautkan siswa melalui undangan Admin':'Perjalanan belajarmu dimulai di sini'}</b><p>{user.role==='admin'?'Tambahkan akun tutor dan siswa, lalu susun kelas serta mata pelajaran.':user.role==='teacher'?'Setelah Admin menetapkan kelas, daftar siswa dan materi akan tampil di sini.':user.role==='guardian'?'Setelah undangan diterima, ringkasan kelas dan progres belajar anak akan muncul di menu Anak saya.':'Setelah Admin mendaftarkan akun dan kelasmu, materi pembelajaran akan muncul di halaman ini.}</p></div></Paper>
 
         </>
       )}
