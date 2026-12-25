@@ -101,7 +101,7 @@ test('Tutor draft preview assets require assigned Tutor access and remain separa
   assert.match(route, /Cache-Control', 'private, no-store'/);
   assert.doesNotMatch(route, /lm\.publication_status|ce\.student_id|JOIN class_enrollments/);
   const player = read('frontend/src/H5PActivityPlayer.tsx');
-  assert.match(player, /preview\s*\?\s*'\\/api\\/teacher\\/materials\\/'\s*:\s*'\\/api\\/student\\/materials\\/'/);
+  assert.match(player, /preview\s*\?\s*'\/api\/teacher\/materials\/'\s*:\s*'\/api\/student\/materials\/'/);
   assert.match(player, /if\s*\(preview\)\s*\{\s*setStatus\('Mode pratinjau Tutor — hasil tidak dicatat\.'\);\s*return;\s*\}/);
 });
 
