@@ -93,3 +93,109 @@ export function verifyH5PRecovery(snapshot: H5PStorageSnapshot, storageKey: stri
   }
   return { status: reasons.length ? 'failed' as const : 'verified' as const, reasons };
 }
+
+
+/**
+ * Report-only Neon scanner. The caller MUST open an explicit BEGIN READ ONLY
+ * transaction and pass its client. This function never begins, commits, rolls
+ * back, or mutates the caller's transaction.
+ */
+export async function scanH5PStorageReadOnly(client: import('pg').PoolClient, pageSize = 50) {
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 250) {
+    throw new Error('invalid_h5p_scan_page_size');
+  }
+
+  // This guard is deliberately the first statement. No table query is issued
+  // unless PostgreSQL confirms the current transaction is read-only.
+  const mode = await client.query('SHOW transaction_read_only');
+  const readOnly = String(mode.rows[0]?.transaction_read_only ?? '').toLowerCase();
+  if (readOnly !== 'on' && readOnly !== 'true') {
+    throw new Error('h5p_storage_scan_requires_read_only_transaction');
+  }
+
+  const snapshot: H5PStorageSnapshot = {
+    blobs: [],
+    assets: [],
+    activeStorageKeys: [],
+    versionStorageKeys: [],
+  };
+  let offset = 0;
+
+  for (;;) {
+    const page = await client.query(
+      `SELECT b.storage_key, b.package_sha256, b.package_archive, b.archive_bytes, b.created_at,
+         EXISTS (SELECT 1 FROM public.h5p_packages p WHERE p.storage_key = b.storage_key) AS active_reference,
+         EXISTS (SELECT 1 FROM public.h5p_package_versions v WHERE v.storage_key = b.storage_key) AS version_reference
+       FROM public.h5p_package_blobs b
+       ORDER BY b.storage_key
+       LIMIT $1 OFFSET $2`,
+      [pageSize, offset],
+    );
+    if (page.rows.length === 0) break;
+
+    const keys: string[] = [];
+    for (const row of page.rows) {
+      const storageKey = String(row.storage_key);
+      keys.push(storageKey);
+      snapshot.blobs.push({
+        storageKey,
+        packageSha256: String(row.package_sha256),
+        archiveBytes: row.package_archive as Uint8Array,
+        archiveLength: Number(row.archive_bytes),
+        createdAt: new Date(row.created_at).toISOString(),
+      });
+      if (row.active_reference === true) snapshot.activeStorageKeys.push(storageKey);
+      if (row.version_reference === true) snapshot.versionStorageKeys.push(storageKey);
+    }
+
+    const assets = await client.query(
+      `SELECT storage_key, asset_path, asset_sha256, asset_bytes
+       FROM public.h5p_package_assets
+       WHERE storage_key = ANY($1::text[])
+       ORDER BY storage_key, asset_path`,
+      [keys],
+    );
+    for (const row of assets.rows) {
+      snapshot.assets.push({
+        storageKey: String(row.storage_key),
+        assetPath: String(row.asset_path),
+        assetSha256: String(row.asset_sha256),
+        assetBytes: row.asset_bytes as Uint8Array,
+      });
+    }
+
+    offset += page.rows.length;
+    if (page.rows.length < pageSize) break;
+  }
+
+  // Legacy metadata can predate NOT VALID foreign keys; report dangling references.
+  const missing = await client.query(
+    `SELECT storage_key FROM public.h5p_packages p
+       WHERE NOT EXISTS (SELECT 1 FROM public.h5p_package_blobs b WHERE b.storage_key = p.storage_key)
+     UNION
+     SELECT storage_key FROM public.h5p_package_versions v
+       WHERE NOT EXISTS (SELECT 1 FROM public.h5p_package_blobs b WHERE b.storage_key = v.storage_key)`,
+  );
+  const orphanAssets = await client.query(
+    `SELECT a.storage_key, a.asset_path, a.asset_sha256, a.asset_bytes
+       FROM public.h5p_package_assets a
+       LEFT JOIN public.h5p_package_blobs b ON b.storage_key = a.storage_key
+       WHERE b.storage_key IS NULL
+       ORDER BY a.storage_key, a.asset_path`,
+  );
+  for (const row of orphanAssets.rows) {
+    snapshot.assets.push({
+      storageKey: String(row.storage_key),
+      assetPath: String(row.asset_path),
+      assetSha256: String(row.asset_sha256),
+      assetBytes: row.asset_bytes as Uint8Array,
+    });
+  }
+
+  const report = buildH5PStorageReport(snapshot);
+  report.missingReferencedBlobs = [...new Set([
+    ...report.missingReferencedBlobs,
+    ...missing.rows.map(row => String(row.storage_key)),
+  ])].sort();
+  return { ...report, scanMode: 'read_only' as const };
+}
