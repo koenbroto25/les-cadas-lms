@@ -54,7 +54,7 @@ erDiagram
 
 - Neon credentials remain backend-only; never put `DATABASE_URL` in frontend variables or source control.
 - Migrations 006, 009, and 010 are approval-gated; no Production schema/data/grant/RLS mutation or migration execution without explicit approval.
-- Guardian reads are limited to active verified links and published learning materials for the linked student. Guardian progress is read-only; guardians can revoke their own relationship. Admin verifies identity/authority, records the verification actor/time, and issues a one-time token that the authenticated guardian must accept.
+- Guardian reads are limited to active verified links and published learning materials for the linked student. Guardian progress is read-only; guardians can revoke their own relationship. Admin verifies identity/authority, records the verification actor/time, and issues a one-time token that the authenticated guardian must accept. Token hashes and expiry are constrained; runtime SELECT cannot read token/consent metadata, runtime has no direct UPDATE grant, and accept/revoke/reissue transitions use narrowly scoped SECURITY DEFINER functions.
 - Package assets are served only through authenticated same-origin routes with Tutor assignment or Student publication/enrollment checks.
 - RLS and transaction-scoped identity context are separate enforcement layers; CI mocks/static tests do not certify live Production policies.
 - This document is a source-level model, not a claim that every listed migration is applied in Production.
