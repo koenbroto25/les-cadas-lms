@@ -159,6 +159,13 @@ USING (
   )
 );
 
+-- app_users previously had table-wide SELECT available to the runtime role.
+-- Guardian RLS alone is not enough: column grants must independently prevent
+-- password_hash access even for rows visible through the Guardian policy.
+REVOKE SELECT ON TABLE public.app_users FROM les_cadas_runtime;
+GRANT SELECT (id, email, full_name, role, is_active, created_at, updated_at)
+  ON TABLE public.app_users TO les_cadas_runtime;
+
 -- Do not expose invitation hashes, expiry, or consent-verification metadata to runtime SELECTs.
 REVOKE ALL ON TABLE public.parent_student_links FROM PUBLIC;
 REVOKE ALL ON TABLE public.parent_student_links FROM les_cadas_runtime;
