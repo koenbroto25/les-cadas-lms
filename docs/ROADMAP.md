@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.37
+- Versi: 1.38
 - Update dokumentasi: 2026-12-25. R0 read-only architecture audit completed and recorded in Section 13.24. Latest roadmap commit is followed by this update; exact-SHA CI must be checked after commit. CI #260 SUCCESS on prior SHA `9ec8f5e0a30773fbc63d7216efaf7f9b01e58429` is historical evidence, not validation of this new documentation commit.
 
 ## 0. Aturan pengelolaan
@@ -1887,3 +1887,14 @@ Safety record: no branch/database/environment was created; no Neon Production qu
 - Lanes B, C, D and E may proceed in parallel only after contracts and shared component boundaries are agreed; avoid concurrent edits to the same files. Lane A gates every merge/closeout. Lane F consumes the integrated result.
 - Work directly on GitHub `main` only. Do not create branches or alternate environments. No Neon Production mutation, deployment, DNS changes, or bootstrap Owner account provisioning without explicit approval.
 - Exit criteria: authoring editor visibly usable in Tutor workspace; all role workspaces use coherent Mantine UX; real package create/edit/import/export paths covered by deterministic tests; Student playback and xAPI remain isolated; all required CI jobs PASS on exact HEAD; docs and acceptance matrix agree. Genuine Lumi interoperability is explicitly marked pending until operator can test it after access is granted.
+
+
+## Wave 1 verification update — 2026-12-25 (CI #302)
+
+- Verified main HEAD: `ebc902844ede019dcf54165107b909a832af8701`; GitHub Actions CI #302 / run `51702009622` is **SUCCESS** on this exact SHA.
+- CI stages all passed: H5P fixture/archive safety, dependency install, workspace typecheck, backend build + 43 pure contract tests, frontend unit tests, H5P browser playback + mocked xAPI forwarding, and production build.
+- The recent H5P upload contract regression is closed: API returns `validation.status: 'valid'`; metadata is sourced from the persisted upload result; the stale test assertion now checks `uploaded.metadata`.
+- Current code includes Tutor H5P upload, structured validation summary, draft preview, read-only version history, publish gate, Student published/enrolled playback, and xAPI/mock browser coverage. CI evidence is synthetic/fixture-backed, not genuine Lumi interoperability or Production DB evidence.
+- **Wave 1 is NOT 100% complete.** Remaining acceptance work: (1) integrate and verify a genuine Lumi authoring workflow or document the agreed Lumi Desktop import/export boundary; no Lumi authoring/editor package is currently integrated, (2) genuine Lumi package compatibility matrix after the dashboard is accessible, (3) reconcile Owner/Admin LES/Tutor/Student/Parent requirements with legacy admin/teacher/student roles, (4) complete security review of all route families and runtime/storage retention/failure handling, (5) verify actual Production schema/storage configuration only under the existing read-only/approval rules, and (6) product UAT on an accessible approved deployment.
+- Do not claim real Lumi compatibility from synthetic `H5P.LesCadasQuiz` fixtures. Do not request Lumi exports before the dashboard is accessible. Do not deploy, mutate Neon Production, apply migrations, provision accounts, or change DNS without explicit operator approval.
+- Next execution priority: close code-only role/security/runtime gaps with DB-free tests; keep role migration as a proposal until explicit approval; then update this document set and wait for CI on the exact resulting SHA. Genuine Lumi interoperability and deployed product UAT remain acceptance gates, not silently waived items.
