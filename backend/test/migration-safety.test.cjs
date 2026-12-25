@@ -170,13 +170,10 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   assert.match(materialPolicy, /psl\.status = 'active'/i);
   assert.match(sql, /class_enrollments_guardian_linked_student_read/i);
 
-  const guardianUpdatePolicy = sql.slice(
-    sql.indexOf('CREATE POLICY parent_student_links_guardian_accept'),
-    sql.indexOf('CREATE POLICY app_users_guardian_linked_student_read'),
-  );
-  assert.match(guardianUpdatePolicy, /status IN \('pending', 'active'\)/i);
-  assert.match(guardianUpdatePolicy, /status IN \('active', 'revoked'\)/i);
-  assert.match(sql, /REVOKE ALL ON TABLE public\.parent_student_links FROM PUBLIC/i);
+  assert.doesNotMatch(sql, /CREATE POLICY parent_student_links_guardian_accept/i,
+    'guardian must not update relationship rows directly; lifecycle functions are the only mutation path');
+  assert.doesNotMatch(sql, /GRANT (?:INSERT|UPDATE|DELETE)(?: \\([^)]*\\))?\\s+ON TABLE public\\.parent_student_links TO les_cadas_runtime/i,
+    'runtime must not directly mutate guardian relationships');
 
   const selectGrant = sql.slice(
     sql.indexOf('GRANT SELECT ('),
@@ -205,6 +202,19 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   assert.match(revokeFunction, /SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
   assert.match(revokeFunction, /public\.app_current_user_role\(\) = 'guardian'/i);
   assert.match(revokeFunction, /public\.app_current_user_id\(\)/i);
+
+  const createFunction = sql.slice(
+    sql.indexOf('CREATE OR REPLACE FUNCTION public.create_guardian_invitation'),
+    sql.indexOf('REVOKE ALL ON FUNCTION public.create_guardian_invitation'),
+  );
+  assert.match(createFunction, /SECURITY DEFINER[\\s\\S]*?SET search_path = pg_catalog, public/i);
+  assert.match(createFunction, /public\\.app_current_user_role\\(\\) IS DISTINCT FROM 'admin'/i);
+  assert.match(createFunction, /public\\.app_current_user_id\\(\\)/i);
+  assert.match(createFunction, /invited_by, consent_verified_by, consent_verified_at/i);
+  assert.match(createFunction, /ON CONFLICT \\(guardian_id, student_id\\) DO NOTHING/i);
+  assert.match(createFunction, /reissue_guardian_invitation/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\\.create_guardian_invitation\\(uuid, uuid, text, timestamptz\\) FROM PUBLIC/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\\.create_guardian_invitation\\(uuid, uuid, text, timestamptz\\) TO les_cadas_runtime/i);
 
   const reissueFunction = sql.slice(
     sql.indexOf('CREATE OR REPLACE FUNCTION public.reissue_guardian_invitation'),
