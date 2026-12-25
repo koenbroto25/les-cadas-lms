@@ -84,7 +84,10 @@ export default function GuardianWorkspace() {
       setSuccess('Hubungan wali dengan ' + result.child.studentName + ' berhasil dikonfirmasi.');
       await loadChildren();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Undangan belum dapat diterima.');
+      const message = cause instanceof Error ? cause.message : '';
+      setError(message === 'invitation_invalid_expired_or_already_used'
+        ? 'Token tidak valid, sudah digunakan, atau telah kedaluwarsa.'
+        : 'Undangan belum dapat diterima.');
     } finally { setBusy(false); }
   }
 
