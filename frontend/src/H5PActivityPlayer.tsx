@@ -41,7 +41,6 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
     }
     const assetRoot = packageAvailable ? (preview ? '/api/teacher/materials/' : '/api/student/materials/') + encodeURIComponent(materialId) + (preview ? '/h5p-preview' : '/h5p-content') : '/h5p-fixtures/' + fixtureKey;
     const fixturePath = assetRoot;
-    const initKey = materialId + ':' + fixtureKey + ':' + String(packageAvailable) + ':' + String(preview);
     const submitEvent = (statement: unknown) => {
       void eventQueue.enqueue(statement).catch(() => undefined);
     };
