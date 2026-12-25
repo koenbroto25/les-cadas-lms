@@ -102,7 +102,7 @@ test('Tutor draft preview assets require assigned Tutor access and remain separa
   assert.doesNotMatch(route, /lm\.publication_status|ce\.student_id|JOIN class_enrollments/);
   const player = read('frontend/src/H5PActivityPlayer.tsx');
   assert.ok(player.includes("preview?'/api/teacher/materials/':'/api/student/materials/'"), 'Tutor preview and Student playback must use separate asset roots');
-  assert.match(player, /if\s*\(preview\)\s*\{\s*setStatus\('Mode pratinjau Tutor — hasil tidak dicatat\.'\);\s*return;\s*\}/);
+  assert.ok(player.includes("if(preview){setStatus('Mode pratinjau Tutor — hasil tidak dicatat.');return}"), 'Tutor preview must show a no-recording status and return before xAPI listener registration');
 });
 
 
