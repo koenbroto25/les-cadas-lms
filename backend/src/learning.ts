@@ -202,7 +202,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
         [actor(request).id, 'h5p.package_uploaded', 'learning_material', materialId,
           JSON.stringify({ versionNumber, packageSha256: uploaded.sha256, packageBytes: total })],
       );
-      return { versionNumber, sha256: uploaded.sha256 };
+      return { versionNumber, sha256: uploaded.sha256, metadata };
     });
     response.status(201).json({ status: 'valid', uploadStatus: 'stored', version: saved.versionNumber, sha256: saved.sha256, validation: { mainLibrary: saved.metadata.mainLibrary, libraryCount: saved.metadata.libraryCount, fileCount: saved.metadata.fileCount, uncompressedBytes: saved.metadata.uncompressedBytes } });
   } catch (error) {
