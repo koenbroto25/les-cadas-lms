@@ -53,12 +53,12 @@ QUIZ_JS = r"""(function (H5P) {
     });
     this.$container.append($submit).append($feedback);
   }
+  LesCadasQuiz.prototype = Object.create(H5P.EventDispatcher.prototype);
+  LesCadasQuiz.prototype.constructor = LesCadasQuiz;
   LesCadasQuiz.prototype.getCurrentState = function () {
     var selected = this.$container.find('input[type=radio]:checked').val();
     return selected === undefined ? {} : { selectedAnswer: Number(selected) };
   };
-  LesCadasQuiz.prototype = Object.create(H5P.EventDispatcher.prototype);
-  LesCadasQuiz.prototype.constructor = LesCadasQuiz;
   LesCadasQuiz.prototype.attach = function ($container) { $container.addClass('h5p-les-cadas-quiz').append(this.$container); };
   H5P.LesCadasQuiz = LesCadasQuiz;
 })(H5P);
