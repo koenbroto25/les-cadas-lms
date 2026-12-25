@@ -35,7 +35,7 @@ test('stores validated H5P packages atomically with checksum and safe extracted 
 });
 
 test('rejects malformed H5P archives before persisting content', async () => {
-  await assert.rejects(storage.save(materialId, Buffer.from('not a zip archive')), /h5p_package_invalid/);
+  await assert.rejects(storage.save(materialId, Buffer.from('not a zip archive')), /h5p_package_invalid:archive_invalid/);
 });
 
 test.after(() => fs.rmSync(temporary, { recursive: true, force: true }));
@@ -58,4 +58,7 @@ test('Neon H5P blobs, assets, package versions, active pointer and audit share o
   assert.ok(persist < version && version < active && active < material && material < audit,
     'archive/assets, version, active package, material pointer and audit must run in one transaction');
   assert.match(learningSource, /h5p_material_not_found/);
+  assert.match(learningSource, /validation:\s*\{\s*status: 'invalid',\s*code\s*\}/);
+  assert.match(storageSource, /JSON\.parse\(finalLine\)/);
+  assert.match(storageSource, /h5p_package_invalid:' \+ code/);
 });
