@@ -68,11 +68,12 @@ router.get('/children/:studentId', async (request, response, next) => {
         [studentId],
       );
       const progress = await client.query(
-        `SELECT material_id, title, completion_status, best_score, attempts_count,
-          last_accessed_at, completed_at
-         FROM student_progress
-         WHERE student_id = $1
-         ORDER BY last_accessed_at DESC NULLS LAST, title`,
+        `SELECT sp.material_id, lm.title, sp.completion_status, sp.best_score, sp.attempts_count,
+          sp.last_accessed_at, sp.completed_at
+         FROM student_progress sp
+         JOIN learning_materials lm ON lm.id = sp.material_id
+         WHERE sp.student_id = $1
+         ORDER BY sp.last_accessed_at DESC NULLS LAST, lm.title`,
         [studentId],
       );
       return { child: linked.rows[0], classes: classes.rows, progress: progress.rows };
