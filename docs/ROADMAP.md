@@ -2426,3 +2426,12 @@ Release remains **IN PROGRESS**.
 - W1 source-level items A/B/F are implemented and CI-verified. W1-C/D have report/mock/fake-Pool coverage only; they are not evidence of a Production storage scan, backup/restore, or live PostgreSQL transaction/RLS behavior. W1-E automated checks pass, while a full component-system migration and human accessibility review are not claimed complete.
 - **Release remains IN PROGRESS.** Remaining acceptance gates are live PostgreSQL/RLS/grant/transaction verification, Production storage and backup/restore acceptance, human screen-reader and physical-device UAT, genuine Lumi interoperability after the Tutor dashboard is accessible, operator UAT, and explicit release sign-off.
 - No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting change or DNS change was performed. Migration 009 and migration 010 remain unapplied. No alternate branch or database was used. Genuine Lumi exports are not requested before the dashboard is accessible.
+
+
+## 13.42 CI #560 exact-HEAD verification — 2026-12-25
+
+- **CI #560 / run 51780312695 — PASS** on exact branch `main` HEAD `648901d0d2c2ac7e592c4de4a016754310a5eea8`.
+- The complete workflow job “Static, browser, typecheck and build verification” succeeded. Every step passed: H5P fixture/archive validation, workspace dependency installation, Playwright Chromium installation, all-workspace typecheck, backend typecheck and pure contract tests, frontend unit tests, H5P browser playback/xAPI forwarding with mocked APIs, and production build.
+- Evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51780312695.
+- This closes the pending CI #560 checkpoint for the documentation HEAD. It does not expand the scope of the evidence: mocked API/browser tests and static contracts are not live PostgreSQL/RLS, Production storage/backup, genuine Lumi interoperability, device UAT, or operator sign-off.
+- Release remains **IN PROGRESS**. No Neon Production query/migration/schema/data/grant/RLS operation, deployment, hosting or DNS change was performed. Migrations 009 and 010 remain unapplied; no alternate branch or database was used.
