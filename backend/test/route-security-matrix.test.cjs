@@ -74,7 +74,7 @@ test('Admin, Tutor, Student and xAPI route inventories remain visible to the aud
     ['backend/src/catalog.ts', 4],
     ['backend/src/teacher.ts', 1],
     ['backend/src/learning.ts', 13],
-    ['backend/src/xapi.ts', 1],
+    ['backend/src/xapi.ts', 3],
     ['backend/src/auth.ts', 8],
   ];
   for (const [file, expected] of inventory) {
