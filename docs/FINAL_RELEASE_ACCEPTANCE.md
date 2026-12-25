@@ -276,3 +276,13 @@ No Neon Production query, migration, schema/data/grant/RLS mutation, deployment,
 - Physical device and real operator UAT require an approved deployment; no deployment has occurred.
 
 **Release status remains IN PROGRESS.** No Neon Production operation, deployment, hosting, or DNS change was performed.
+
+
+## Guardian transition least-privilege hardening — pending CI #489 (2026-12-25)
+
+- Runtime no longer has direct UPDATE privilege on `parent_student_links`.
+- Guardian acceptance/revocation use narrow SECURITY DEFINER functions, with fixed search path, Guardian actor/role checks, and token-hash/expiry checks for acceptance. PUBLIC execute is revoked; runtime receives only EXECUTE.
+- Admin duplicate invitation pairs return 409; no implicit overwrite or token reissue.
+- Automated contracts assert the function boundaries, lack of direct UPDATE grants, and duplicate-invitation behavior.
+
+**Status:** source changes are committed to `main`; CI #489 is pending. CI #473 remains the last fully green Guardian baseline, not proof of this additional hardening. Migration 010 remains unapplied to Neon Production.
