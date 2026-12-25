@@ -37,6 +37,7 @@ export default function GuardianWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [revoking, setRevoking] = useState(false);
 
   const loadChildren = useCallback(async () => {
     setLoading(true); setError('');
@@ -60,6 +61,18 @@ export default function GuardianWorkspace() {
       .catch(cause => { if (alive) setError(cause instanceof Error ? cause.message : 'Detail belajar belum dapat dimuat.'); });
     return () => { alive = false; };
   }, [selectedId]);
+
+  async function revokeLink() {
+    if (!selectedId || !window.confirm('Hentikan akses wali ke progres siswa ini?')) return;
+    setRevoking(true); setError(''); setSuccess('');
+    try {
+      await api('/api/guardian/children/' + encodeURIComponent(selectedId), { method: 'DELETE' });
+      setDetail(null);
+      setSuccess('Tautan wali telah dihentikan. Akses progres anak ini tidak lagi tersedia.');
+      await loadChildren();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Tautan belum dapat dihentikan.'); }
+    finally { setRevoking(false); }
+  }
 
   async function acceptInvitation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setSuccess('');
@@ -106,7 +119,7 @@ export default function GuardianWorkspace() {
         </button>)}
       </div>}
     {detail && <section className="guardian-child-detail" aria-live="polite">
-      <div className="section-heading"><div><p className="eyebrow">RINGKASAN SISWA</p><h2>{detail.child.full_name}</h2></div></div>
+      <div className="section-heading"><div><p className="eyebrow">RINGKASAN SISWA</p><h2>{detail.child.full_name}</h2></div><button type="button" className="text-button" disabled={revoking} onClick={() => void revokeLink()}>{revoking ? 'Menghentikan...' : 'Hentikan tautan'}</button></div>
       <div className="stat-grid">
         <article className="stat-card"><span>Kelas aktif</span><strong>{detail.classes.length}</strong><small>Kelas yang diikuti</small></article>
         <article className="stat-card"><span>Materi selesai</span><strong>{detail.progress.filter(item => item.completion_status === 'completed').length}</strong><small>Dari progres yang tercatat</small></article>
