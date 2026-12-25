@@ -253,7 +253,7 @@ router.get('/teacher/materials/:materialId/h5p-preview/*', requireRole('teacher'
       const result = await client.query(
         'SELECT hp.storage_key FROM h5p_packages hp JOIN learning_materials lm ON lm.id=hp.material_id ' +
         'JOIN class_subjects cs ON cs.id=lm.class_subject_id JOIN class_teachers ct ON ct.class_id=cs.class_id ' +
-        'WHERE lm.id=$1 AND ct.teacher_id=$2',
+        'WHERE lm.id=$1 AND ct.teacher_id=$2 AND lm.publication_status=\'draft\' AND lm.content_kind=\'h5p\'',
         [materialId, actor(request).id],
       );
       return result.rows[0] ?? null;
