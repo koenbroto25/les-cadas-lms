@@ -190,7 +190,9 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.revoke_guardian_student_link\(uuid\) TO les_cadas_runtime/i);
   assert.match(sql, /CREATE OR REPLACE FUNCTION public\.reissue_guardian_invitation\([\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
   assert.match(sql, /public\.app_current_user_role\(\) = 'admin'/i);
-  assert.match(sql, /link\.status = 'revoked'[\s\S]*?link\.status = 'pending'/i);
+  assert.match(sql, /SET status = 'pending'/i);
+  assert.match(sql, /link\.status = 'revoked'/i);
+  assert.match(sql, /link\.status = 'pending' AND link\.invitation_expires_at <= pg_catalog\.now\(\)/i);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.reissue_guardian_invitation\(uuid, uuid, text, timestamptz\) FROM PUBLIC/i);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.reissue_guardian_invitation\(uuid, uuid, text, timestamptz\) TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
