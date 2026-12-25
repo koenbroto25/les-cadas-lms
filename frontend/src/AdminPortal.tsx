@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Alert, Button, TextInput } from '@mantine/core';
 import PasswordInput from './PasswordInput';
 import BrandLogo from './BrandLogo';
 
@@ -122,32 +123,30 @@ export default function AdminPortal() {
         <p className="eyebrow">ADMIN ACCESS</p>
         <h2>{title}</h2>
         <p className="muted">{mode === 'login' ? 'Gunakan akun Administrator LES CADAS.' : mode === 'register' ? 'Registrasi hanya dibuka untuk bootstrap Admin pertama dengan token khusus.' : mode === 'forgot' ? 'Masukkan email Admin. Jika terdaftar, tautan reset akan dikirim.' : 'Tautan reset hanya berlaku sekali dan memiliki batas waktu.'}</p>
-        {error && <p className="form-error" role="alert">{error}</p>}
-        {notice && <p className="management-alert success" role="status">{notice}</p>}
+        {error && <Alert color="red" title="Permintaan belum berhasil" role="alert" mb="md">{error}</Alert>}
+        {notice && <Alert color="green" title="Informasi" role="status" mb="md">{notice}</Alert>}
         <form onSubmit={submit}>
           {mode === 'register' && <>
-            <label htmlFor="admin-full-name">Nama lengkap</label>
-            <input id="admin-full-name" name="fullName" autoComplete="name" required minLength={2} maxLength={160} placeholder="Nama Administrator"/>
+            <TextInput id="admin-full-name" name="fullName" label="Nama lengkap" autoComplete="name" required minLength={2} maxLength={160} placeholder="Nama Administrator"/>
             <label htmlFor="bootstrap-token">Token bootstrap</label>
             <PasswordInput id="bootstrap-token" name="bootstrapToken" autoComplete="off" required minLength={32} maxLength={256} placeholder="Token khusus dari pengelola"/>
           </>}
           {mode !== 'reset' && <>
-            <label htmlFor="admin-email">Email</label>
-            <input id="admin-email" name="email" type="email" autoComplete="username" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)} placeholder="admin@email.com"/>
+            <TextInput id="admin-email" name="email" label="Email" type="email" autoComplete="username" required maxLength={254} value={email} onChange={e=>setEmail(e.currentTarget.value)} placeholder="admin@email.com"/>
           </>}
           {(mode === 'login' || mode === 'register' || mode === 'reset') && <>
             <label htmlFor="admin-password">{mode === 'login' ? 'Password' : 'Password baru'}</label>
             <PasswordInput id="admin-password" name="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required minLength={mode === 'login' ? 1 : 12} maxLength={256} placeholder={mode === 'login' ? 'Masukkan password' : 'Minimal 12 karakter'}/>
           </>}
           {mode === 'forgot' && <input type="hidden" name="purpose" value="admin-password-reset"/>}
-          <button className="primary-button" disabled={busy}>{busy ? 'Memproses...' : mode === 'login' ? 'Masuk sebagai Admin' : mode === 'register' ? 'Buat akun Admin' : mode === 'forgot' ? 'Kirim tautan reset' : 'Simpan password baru'}</button>
+          <Button type="submit" className="primary-button" loading={busy}>{mode === 'login' ? 'Masuk sebagai Admin' : mode === 'register' ? 'Buat akun Admin' : mode === 'forgot' ? 'Kirim tautan reset' : 'Simpan password baru'}</Button>
         </form>
         <div className="admin-auth-links">
           {mode === 'login' && <>
-            <button type="button" className="text-button" onClick={()=>{setError('');setNotice('');setMode('forgot');}}>Lupa password?</button>
-            {hasAdmin === false && <button type="button" className="text-button" onClick={()=>setMode('register')}>Registrasi Admin pertama</button>}
+            <Button type="button" variant="subtle" className="text-button" onClick={()=>{setError('');setNotice('');setMode('forgot');}}>Lupa password?</Button>
+            {hasAdmin === false && <Button type="button" variant="subtle" className="text-button" onClick={()=>setMode('register')}>Registrasi Admin pertama</Button>}
           </>}
-          {mode !== 'login' && <button type="button" className="text-button" onClick={()=>{setError('');setNotice('');setMode('login');}}>Kembali ke login Admin</button>}
+          {mode !== 'login' && <Button type="button" variant="subtle" className="text-button" onClick={()=>{setError('');setNotice('');setMode('login');}}>Kembali ke login Admin</Button>}
         </div>
         <p className="login-footnote">Akses ini hanya untuk role Administrator. Tutor dan siswa menggunakan halaman masuk utama.</p>
       </div>
