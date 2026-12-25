@@ -55,8 +55,6 @@ USING (
   AND public.app_current_user_role() = 'guardian'
 );
 
-rdian'
-);
 
 -- FORCE ROW LEVEL SECURITY also applies inside SECURITY DEFINER lifecycle functions
 -- when their owner is subject to RLS. Permit only the guardian's own transition rows;
