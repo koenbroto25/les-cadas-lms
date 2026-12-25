@@ -141,7 +141,7 @@ class MemoryPool {
         if (sql.includes('SELECT lm.id FROM learning_materials lm')) {
           return { rows: pool.materialAccessible ? [{ id: params[0] }] : [], rowCount: pool.materialAccessible ? 1 : 0 };
         }
-        if (sql.includes('SELECT data_type, previous_state, sub_content_id FROM h5p_content_user_data')) {
+        if (sql.includes('FROM h5p_content_user_data') && sql.includes('SELECT data_type, previous_state, sub_content_id')) {
           const prefix = params[0] + ':' + params[1] + ':';
           const rows = [...pool.userStates.entries()]
             .filter(([key]) => key.startsWith(prefix))
