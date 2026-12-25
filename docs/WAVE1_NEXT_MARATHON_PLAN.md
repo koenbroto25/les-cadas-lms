@@ -1,3 +1,20 @@
+# 🚨🚨🚨 BLOCKER DEPENDENCY — READ THIS BEFORE ASKING THE OPERATOR FOR LUMI EXPORTS 🚨🚨🚨
+
+> **THE LMS DASHBOARD / TUTOR UX IS NOT YET FINISHED AND IS NOT ACCESSIBLE TO THE OPERATOR. THEREFORE THE OPERATOR CANNOT PROVIDE GENUINE LUMI DESKTOP EXPORTS THROUGH THIS PRODUCT WORKFLOW. DO NOT ASK FOR .h5p EXPORTS NOW. DO NOT ASK AGAIN WHILE THE DASHBOARD IS STILL UNFINISHED OR INACCESSIBLE.**
+>
+> **Correct sequence (mandatory):**
+> 1. Finish the LMS product and its usable Dashboard/Tutor UX, including the H5P authoring/upload/preview workflow.
+> 2. Complete the required CI, security and product acceptance work.
+> 3. Obtain explicit operator approval before any deployment; do not deploy autonomously.
+> 4. Make the approved dashboard accessible to the operator.
+> 5. Only then can the operator create/export genuine Lumi Desktop packages and provide them for interoperability acceptance.
+>
+> Until step 5, genuine Lumi interoperability is an **INTERNAL PENDING ACCEPTANCE GATE**, not an operator action, not a current external blocker, and not a reason to stop implementation. Continue all work that can be completed with code, deterministic synthetic fixtures, static contracts and mocked tests. Keep fixture evidence clearly labeled; do not claim real Lumi compatibility before genuine packages can be tested.
+>
+> **This instruction supersedes any earlier wording in this roadmap/plan/log that requests Lumi exports as a current prerequisite. Never repeat that request before the dashboard is accessible.**
+
+---
+
 # WAVE 1 — Next Parallel Marathon Plan
 
 Date: 2026-12-25
@@ -75,8 +92,10 @@ Tutor creates draft → uploads .h5p → receives structured validation → prev
 - Keep H5P runtime assets isolated from Mantine styling and global DOM lifecycle.
 
 ## 6. Required operator input
-- Genuine Lumi Desktop .h5p exports for at least three representative content types (quiz, non-quiz, media/library-dependent), or explicit permission to mark real interoperability blocked.
-- Confirmation before any Production migration/schema/configuration or deployment action.
+- **NONE for Lumi packages at this stage.** The dashboard/Tutor UX is not finished and the operator cannot access the product workflow to generate/export packages.
+- Finish product UX and acceptance first. Deployment only after explicit operator approval. Once accessible, the operator may supply genuine Lumi exports for final interoperability acceptance.
+- Explicit specific approval remains required before Production migration/schema/configuration or deployment actions.
+
 
 ## 7. Completion definition
 Wave 1 is complete only when the vertical slice works end-to-end with genuine package evidence, Tutor/Student authorization tests pass, xAPI persistence/progress invariants pass in an approved test context, UX acceptance passes, and CI is green on the exact final main SHA. Any Production-only checks remain separately labeled until explicitly authorized.
