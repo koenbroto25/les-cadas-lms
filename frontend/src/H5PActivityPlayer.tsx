@@ -12,8 +12,9 @@ const ANSWERED = 'http://adlnet.gov/expapi/verbs/answered';
 
 type ContentUserData = {
   dataType: 'state';
-  previousState: string;
+  previousState?: string;
   subContentId: string;
+  reset?: true;
 };
 
 type H5PIntegrationWindow = Window & {
@@ -22,13 +23,45 @@ type H5PIntegrationWindow = Window & {
   };
 };
 
-function isContentUserData(value: unknown): value is ContentUserData[] {
-  return Array.isArray(value) && value.length <= 25 && value.every(item =>
-    item !== null && typeof item === 'object'
-    && (item as ContentUserData).dataType === 'state'
-    && typeof (item as ContentUserData).previousState === 'string'
-    && typeof (item as ContentUserData).subContentId === 'string',
-  );
+function normalizeContentUserData(value: unknown): ContentUserData[] | null {
+  if (!Array.isArray(value) || value.length > 25) return null;
+  const normalized: ContentUserData[] = [];
+  const seen = new Set<string>();
+  const append = (subContentId: unknown, state: unknown, reset = false): boolean => {
+    const id = subContentId === undefined ? '*' : subContentId;
+    if (typeof id !== 'string' || id.length < 1 || id.length > 128 || seen.has(id)) return false;
+    if (reset) {
+      normalized.push({ dataType: 'state', subContentId: id, reset: true });
+      seen.add(id);
+      return true;
+    }
+    if (typeof state !== 'string' || new TextEncoder().encode(state).byteLength < 1
+      || new TextEncoder().encode(state).byteLength > 48 * 1024) return false;
+    try { JSON.parse(state); } catch { return false; }
+    normalized.push({ dataType: 'state', previousState: state, subContentId: id });
+    seen.add(id);
+    return true;
+  };
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+    const record = item as Record<string, unknown>;
+    if (record.dataType === 'state') {
+      if (!append(record.subContentId, record.previousState, record.reset === true)) return null;
+      continue;
+    }
+    // h5p-standalone exposes its internal H5PIntegration state as [{ subContentId: { state } }].
+    const entries = Object.entries(record);
+    if (!entries.length) return null;
+    for (const [subContentId, stateValue] of entries) {
+      if (stateValue === 'RESET') {
+        if (!append(subContentId, undefined, true)) return null;
+        continue;
+      }
+      if (!stateValue || typeof stateValue !== 'object' || Array.isArray(stateValue)
+        || !append(subContentId, (stateValue as Record<string, unknown>).state)) return null;
+    }
+  }
+  return normalized;
 }
 
 export default function H5PActivityPlayer({
@@ -115,8 +148,9 @@ export default function H5PActivityPlayer({
           });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(data.error ?? 'Status aktivitas sebelumnya gagal dimuat.');
-          if (!isContentUserData(data.contentUserData)) throw new Error('Format status aktivitas tidak valid.');
-          contentUserData = data.contentUserData;
+          const normalized = normalizeContentUserData(data.contentUserData);
+          if (!normalized) throw new Error('Format status aktivitas tidak valid.');
+          contentUserData = normalized;
         }
         lastPersistedState = JSON.stringify(contentUserData);
         await new H5P(mount, {
@@ -145,8 +179,9 @@ export default function H5PActivityPlayer({
       if (preview || disposed) return;
       const integration = (window as H5PIntegrationWindow).H5PIntegration;
       const current = integration?.contents?.['cid-' + materialId]?.contentUserData;
-      if (!isContentUserData(current) || current.length === 0) return;
-      const serialized = JSON.stringify(current);
+      const contentUserData = normalizeContentUserData(current);
+      if (!contentUserData) return;
+      const serialized = JSON.stringify(contentUserData);
       if (serialized === lastPersistedState || serialized === queuedState) return;
       queuedState = serialized;
       stateWrite = stateWrite.then(async () => {
@@ -154,7 +189,7 @@ export default function H5PActivityPlayer({
           method: 'PUT',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contentUserData: current }),
+          body: JSON.stringify({ contentUserData }),
           keepalive: keepalive || undefined,
         });
         const data = await response.json().catch(() => ({}));
