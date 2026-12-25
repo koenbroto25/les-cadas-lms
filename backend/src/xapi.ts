@@ -178,24 +178,54 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
   } catch (error) { next(error); }
 });
 
-const MAX_H5P_STATE_BYTES = 256 * 1024;
-type H5PContentUserData = { dataType: 'state'; previousState: string; subContentId: string };
+const MAX_H5P_STATE_BYTES = 48 * 1024;
+type H5PContentUserData = {
+  dataType: 'state';
+  previousState?: string;
+  subContentId: string;
+  reset?: true;
+};
 
 export function normalizeH5PContentUserData(input: unknown): H5PContentUserData[] | null {
   if (!Array.isArray(input) || input.length > 25) return null;
   const normalized: H5PContentUserData[] = [];
   const seen = new Set<string>();
+  const append = (subContentId: unknown, state: unknown, reset = false): boolean => {
+    const id = subContentId === undefined ? '*' : subContentId;
+    if (typeof id !== 'string' || id.length < 1 || id.length > 128 || seen.has(id)) return false;
+    if (reset) {
+      normalized.push({ dataType: 'state', subContentId: id, reset: true });
+      seen.add(id);
+      return true;
+    }
+    if (typeof state !== 'string' || Buffer.byteLength(state, 'utf8') < 1
+      || Buffer.byteLength(state, 'utf8') > MAX_H5P_STATE_BYTES) return false;
+    try { JSON.parse(state); } catch { return false; }
+    normalized.push({ dataType: 'state', previousState: state, subContentId: id });
+    seen.add(id);
+    return true;
+  };
+
   for (const item of input) {
     const value = record(item);
-    if (value?.dataType !== 'state' || typeof value.previousState !== 'string') return null;
-    const subContentId = value.subContentId === undefined ? '*' : value.subContentId;
-    if (typeof subContentId !== 'string' || subContentId.length < 1 || subContentId.length > 128) return null;
-    if (Buffer.byteLength(value.previousState, 'utf8') < 1 || Buffer.byteLength(value.previousState, 'utf8') > MAX_H5P_STATE_BYTES) return null;
-    try { JSON.parse(value.previousState); } catch { return null; }
-    const key = subContentId;
-    if (seen.has(key)) return null;
-    seen.add(key);
-    normalized.push({ dataType: 'state', previousState: value.previousState, subContentId });
+    if (!value) return null;
+    // Public H5PStandalone option shape.
+    if (value.dataType === 'state') {
+      if (!append(value.subContentId, value.previousState, value.reset === true)) return null;
+      continue;
+    }
+    // H5PIntegration.contents[cid].contentUserData runtime shape:
+    // [{ "*": { state: JSON_STRING } }] or [{ "*": "RESET" }].
+    const entries = Object.entries(value);
+    if (!entries.length) return null;
+    for (const [subContentId, stateValue] of entries) {
+      if (stateValue === 'RESET') {
+        if (!append(subContentId, undefined, true)) return null;
+        continue;
+      }
+      const stateRecord = record(stateValue);
+      if (!stateRecord || !append(subContentId, stateRecord.state)) return null;
+    }
   }
   return normalized;
 }
@@ -246,7 +276,20 @@ router.put('/materials/:materialId/h5p-state', async (request, response, next) =
     if (!contentUserData) { response.status(400).json({ error: 'invalid_h5p_content_user_data' }); return; }
     const saved = await withUserContext(actor(request), async client => {
       if (!await findAccessibleStudentH5P(client, materialId, actor(request).id)) return null;
+      if (contentUserData.length === 0) {
+        await client.query(
+          'DELETE FROM h5p_content_user_data WHERE student_id = $1 AND material_id = $2',
+          [actor(request).id, materialId],
+        );
+      }
       for (const state of contentUserData) {
+        if (state.reset) {
+          await client.query(
+            'DELETE FROM h5p_content_user_data WHERE student_id = $1 AND material_id = $2 AND data_type = $3 AND sub_content_id = $4',
+            [actor(request).id, materialId, state.dataType, state.subContentId],
+          );
+          continue;
+        }
         await client.query(
           `INSERT INTO h5p_content_user_data
             (student_id, material_id, data_type, sub_content_id, previous_state, updated_at)
