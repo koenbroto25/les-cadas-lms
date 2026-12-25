@@ -31,6 +31,7 @@ for (const fixture of [
         content_data: { fixtureKey: fixture.key }, class_name: 'Kelas Uji', subject_name: 'Uji', completion_status: 'not_started' },
     ] } }));
     await page.route('**/api/student/progress', route => route.fulfill({ json: { progress: [] } }));
+    await page.route('**/api/student/materials/*/open', route => route.fulfill({ status: 200, json: { status: 'opened' } }));
     await page.route('**/api/student/materials/*/xapi', async route => {
       const body = route.request().postDataJSON() as { statement: Record<string, any> };
       received.push(body);
