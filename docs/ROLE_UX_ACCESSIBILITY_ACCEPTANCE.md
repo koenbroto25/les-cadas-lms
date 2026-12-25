@@ -24,7 +24,8 @@ Status: IN PROGRESS — engineering evidence only; not a release approval.
 | CI #576 | PASS | Admin search race regression; typecheck, backend/frontend tests, H5P browser and production build |
 | CI #579 | PASS | AdminManagement/AdminPortal/Guardian Mantine controls; full typecheck, backend/frontend tests, H5P browser and production build |
 | CI #582 | PASS | Tutor LearningWorkspace Mantine controls, H5P iframe teardown regression and full build/test suite |
-| Latest CI-verified code SHA | `3bb104d36d64e687275cf9d997eec8dd0856f870` | CI #582 PASS |
+| CI #583 | PASS | Tutor empty-class materials state, H5P resume/browser tests, typecheck and production build |
+| Latest CI-verified code SHA | `c2759526a1a7826d84e801562121fe4d6b913897` | CI #583 PASS |
 | Neon Production | NOT TESTED | No live database transaction/RLS proof |
 | Deployment and operator UAT | NOT RUN | Approval-gated |
 
@@ -163,3 +164,10 @@ Until then, release status remains IN PROGRESS / NOT READY.
 - The pinned h5p-standalone 3.8.2 player is mounted in embedType iframe. Teardown removes the iframe browsing context and parent message/pagehide/timer listeners; no unsupported destroy() call is used.
 - Playwright test "multiple H5P instances isolate xAPI and remove listeners after unmount" covers independent player instances, unmount/navigation, rejection of stale frame messages, and clean remount.
 - Genuine Lumi Desktop export compatibility is not a pre-dashboard blocker. It becomes a post-dashboard acceptance artifact only after Tutor dashboard access is available following explicit deployment approval. Current state: POST_DASHBOARD_ACCEPTANCE_PENDING.
+
+
+## H5P resume acceptance boundary — 2026-12-25
+
+- Fixture-level exact-state resume is implemented. H5PActivityPlayer loads contentUserData from the student state endpoint, converts it to H5P core's cache shape, and restores it in the iframe player. It persists changes on a five-second cadence and pagehide.
+- Playwright test "restores the last saved H5P interaction state after a full page reload" passed in CI #583 with mocked API and repository fixture.
+- This is not live PostgreSQL/RLS or production durability evidence. Migration 009 remains unapplied; live DB tests and backup/restore remain approval-gated.

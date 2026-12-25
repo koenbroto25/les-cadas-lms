@@ -2509,3 +2509,11 @@ Release remains **IN PROGRESS**.
 - Next: hide the Tutor class selector when no class is assigned and assert the empty state in the materials section. CI #583 must verify this.
 - Genuine Lumi export is a post-dashboard acceptance gate. Do not request an export or treat it as an operator blocker before the Tutor dashboard is accessible after explicit deployment approval.
 - No Neon Production operation, deployment, hosting/DNS change, or alternate branch/database was performed. Migrations 009/010 remain unapplied. Release remains IN PROGRESS / NOT READY.
+
+
+## 13.50 CI #583 — Tutor empty-class UX and H5P resume documentation — 2026-12-25
+
+- **CI #583 / run 51799669454 — PASS** on exact SHA c2759526a1a7826d84e801562121fe4d6b913897. All stages passed, including the new Tutor no-class materials state browser assertion, H5P playback/xAPI tests, workspace typecheck, backend/frontend suites, and production build.
+- LearningWorkspace now hides the class selector when no class is assigned; the Tutor materials section presents the no-class explanation instead of an empty dropdown.
+- Corrected H5P compatibility documentation: fixture-level exact-state resume is implemented and covered by a reload test. It loads/saves contentUserData through the player. This does not certify every third-party/Lumi library's state semantics or live PostgreSQL RLS durability.
+- Migrations 009/010 remain unapplied. Production database/RLS, storage recovery, genuine Lumi export acceptance, manual accessibility and physical-device UAT remain open. Genuine Lumi export is post-dashboard only. No deployment or Production DB operation was performed; release remains IN PROGRESS / NOT READY.

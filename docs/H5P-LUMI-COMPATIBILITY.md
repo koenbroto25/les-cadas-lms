@@ -60,7 +60,8 @@ Implementation SHA: `15a96b3c13aa07869b91ce8fd3e602da6da40741` — [CI #377 PASS
 
 ### Remaining gates — not falsely marked complete
 
-- **H5P exact-state resume:** not implemented. “Lanjutkan” currently reopens the activity, not the exact question/interaction state. Durable `contentUserData` requires a user-state persistence contract/schema and explicit approval before any Production schema change. No migration was applied.
+- **H5P exact-state resume:** implemented at the application/player layer. On mount, the player loads the learner's saved contentUserData, normalizes the API/core representation, and passes the H5P core cache shape into the iframe player. State is persisted on the five-second cadence and pagehide. Playwright test "restores the last saved H5P interaction state after a full page reload" verifies the saved selected answer is restored with a mocked API and the repository fixture.
+- **Evidence boundary:** this proves fixture-level resume behavior, not every third-party/Lumi library's state semantics or live PostgreSQL RLS durability. Migration 009 is prepared but remains unapplied; live DB/RLS, recovery, and genuine Lumi export acceptance remain approval-gated.
 - **Live PostgreSQL/RLS verification:** remains open. Do not use an alternate/local/staging database and do not touch Neon Production without explicit approval.
 - Full axe-core scan, screen-reader review, physical-device UAT, live operator UAT, genuine Lumi export interoperability, approved deployment, storage/backup acceptance remain open.
 - Product/release status remains **IN PROGRESS**, not 100% complete.
