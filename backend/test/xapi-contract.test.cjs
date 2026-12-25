@@ -116,7 +116,22 @@ test('H5P upload returns a structured validation report and Tutor UI blocks unva
   assert.match(workspace, /Publikasi dikunci sampai unggahan \.h5p berhasil/);
   assert.match(workspace, /Unggah atau ganti paket H5P/);
   assert.match(workspace, /async function uploadPackage/);
-  assert.match(workspace, /\/api\/teacher\/materials\/\'+id\+\'\/h5p-package/);
+  assert.match(workspace, /teacher\/materials\/'\+id\+'\/h5p-package/);
+});
+
+test('H5P package uploads are draft-only, including the locked transaction recheck', () => {
+  const learning = read('backend/src/learning.ts');
+  const workspace = read('frontend/src/LearningWorkspace.tsx');
+  const route = learning.slice(
+    learning.indexOf("router.put('/teacher/materials/:materialId/h5p-package'"),
+    learning.indexOf("router.get('/teacher/materials/:materialId/h5p-versions'"),
+  );
+  assert.match(route, /SELECT lm\.id, lm\.publication_status/);
+  assert.match(route, /assigned !== 'draft'/);
+  assert.match(route, /current\.rows\[0\]\.publication_status !== 'draft'/);
+  assert.match(route, /h5p_upload_requires_draft/);
+  assert.match(workspace, /m\.content_kind==='h5p'&&m\.publication_status==='draft'&&<form className="management-form h5p-package-upload"/);
+  assert.match(workspace, /Paket yang sudah terbit atau diarsipkan tidak dapat diganti langsung/);
 });
 
 test('CI and repository scripts cannot provision an alternate database', () => {

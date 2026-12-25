@@ -116,13 +116,14 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
     if (length > MAX_H5P_PACKAGE_BYTES) { response.status(413).json({ error: 'h5p_archive_too_large' }); return; }
     const assigned = await withUserContext(actor(request), async client => {
       const result = await client.query(
-        'SELECT lm.id FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
+        'SELECT lm.id, lm.publication_status FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
         'JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ct.teacher_id=$2',
         [materialId, actor(request).id],
       );
-      return (result.rowCount ?? 0) > 0;
+      return result.rows[0]?.publication_status ?? null;
     });
     if (!assigned) { response.status(404).json({ error: 'material_not_found' }); return; }
+    if (assigned !== 'draft') { response.status(409).json({ error: 'h5p_upload_requires_draft' }); return; }
     const chunks: Buffer[] = [];
     let total = 0;
     for await (const part of request) {
@@ -144,6 +145,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
         [materialId, actor(request).id],
       );
       if (!current.rowCount) throw new Error('h5p_material_not_found');
+      if (current.rows[0].publication_status !== 'draft') throw new Error('h5p_upload_requires_draft');
 
       // Neon adapter writes into this exact transaction. The local filesystem adapter is
       // retained for development only and is compensated in catch if the DB transaction fails.
@@ -208,6 +210,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
   } catch (error) {
     if (storedRef.current?.created && packageStorage) await packageStorage.remove(storedRef.current.storageKey).catch(() => undefined);
     if (error instanceof Error && error.message === 'h5p_material_not_found') { response.status(404).json({ error: 'material_not_found' }); return; }
+    if (error instanceof Error && error.message === 'h5p_upload_requires_draft') { response.status(409).json({ error: 'h5p_upload_requires_draft' }); return; }
     if (error instanceof Error && error.message.startsWith('h5p_package_invalid:')) { response.status(422).json({ error: 'h5p_package_invalid' }); return; }
     next(error);
   }
