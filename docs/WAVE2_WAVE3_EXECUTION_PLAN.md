@@ -127,3 +127,34 @@ CI success is a regression gate, not a substitute for these product acceptance c
 | F — product | Audit Tutor draft/upload/preview/publish and Student resume/progress | Full synthetic Tutor-to-Student journey passes |
 
 Parallel work is limited to independent inspection and test design; changes sharing files or depending on the H5P lifecycle fix must be integrated sequentially on `main`. No alternate branches, Neon Production mutations, deployment, hosting or DNS work.
+
+
+## Execution checkpoint — CI #341–#346 and storage scanner — 2026-12-25
+
+### Exact-SHA results
+- CI #341 failed because `H5PActivityPlayer.tsx` imported `isXapiEventForMaterial` but the `.d.mts` module declaration omitted that export.
+- Commit `99f9c794d66f0d8831b5e48512fda7b9d1b7c471`; CI #342 PASS.
+- Commit `49904c7b25140baa4ee5218b0c1d18b5e7a68991`; CI #343 PASS with read-only scanner implementation.
+- CI #344 exposed a mock-client matcher defect in the new scanner test. The mock returned blob-page data for the missing-reference UNION query.
+- Commit `793162ec5eadde8186185b8670ccbb238784bef2`; CI #345 PASS after narrowing mock matching.
+- Commit `89f9322d4d719dde6bda34953e4146cb9e11423d`; CI #346 PASS after strengthening the no-mutation SQL assertion.
+
+### Scanner contract
+- First statement: `SHOW transaction_read_only`.
+- Reject unless the current transaction reports `on`; no storage-table query runs on rejection.
+- Caller owns the explicit read-only transaction. Scanner does not open, commit, rollback, write, delete or clean up storage.
+- Mock coverage validates non-read-only rejection, paged read path, page-size bounds and absence of mutation statements.
+- Production scanner has not been run. Production read-only preflight requires separate explicit approval.
+
+### Workstream status
+| Lane | Current status | Exit evidence still required |
+|---|---|---|
+| A — API security | PARTIAL | Shared role guard and denial tests are implemented in the latest batch; exact-SHA CI pending. Cross-class/enrollment remain static contracts until an approved test database exists. |
+| B — H5P lifecycle | PARTIAL | Add multi-instance, prop-change and exact listener teardown/cleanup browser coverage. |
+| C — storage integrity | CODE PARTIAL / MOCK CI PASS | Scanner is report-only and read-only guarded; Production run, actual retention policy, backup/restore remain unverified. |
+| D — xAPI/progress | PARTIAL | Monotonicity and replay source contracts expanded; persisted concurrency and Student/Tutor read consistency need DB-backed tests. |
+| E — workspaces/accessibility | PARTIAL | Complete Admin/Tutor/Student workspace UX plus keyboard/focus/labels/contrast/responsive checks. |
+| F — Tutor/Student journey | PARTIAL | One synthetic shared-flow test from Tutor draft/upload/preview/publish through Student open/resume/completion and Tutor result refresh. |
+| Lumi UAT | BLOCKED | Wait until Tutor dashboard is actually accessible; only then perform genuine Lumi export/import compatibility UAT. |
+
+Do not declare the product release-ready. No Neon Production query or mutation, deployment, hosting/DNS change, account bootstrap or migration was performed.

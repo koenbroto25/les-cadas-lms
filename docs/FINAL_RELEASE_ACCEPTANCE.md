@@ -77,3 +77,24 @@ CI #331: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51737227750
 
 **Release remains IN PROGRESS.** The exact-SHA CI baseline is green, but this does not certify genuine Lumi interoperability, Neon Production behavior, approved deployment, or human UAT. Operator-only gates remain approval-gated.
 
+
+
+## CI reconciliation — 2026-12-25 (CI #341–#346)
+
+| Gate | Status | Evidence / limit |
+|---|---|---|
+| xAPI module declaration | PASS | CI #342 on `99f9c794d66f0d8831b5e48512fda7b9d1b7c471`; all stages passed after adding the missing `.d.mts` export declaration. |
+| Read-only H5P scanner implementation | PASS — code CI | CI #343 on `49904c7b25140baa4ee5218b0c1d18b5e7a68991`; scanner implementation typecheck and regression suite passed. |
+| Scanner mock boundary tests | PASS | CI #345 on `793162ec5eadde8186185b8670ccbb238784bef2`; CI #346 on `89f9322d4d719dde6bda34953e4146cb9e11423d`; non-read-only rejection, mock read path and SQL mutation-token checks passed. |
+| Neon Production storage scan | NOT RUN | No explicit approval to inspect Production; no Production query was made. |
+| API role denial unit tests | IMPLEMENTED — CI PENDING | Shared role authorization helper and role-denial tests are in the latest code batch; do not mark verified until its exact-SHA CI is terminal. |
+| Cross-class / enrollment negative behavior | PARTIAL | Source-level SQL-scope contracts only; no live DB-backed negative tests. |
+| xAPI progress monotonicity | PARTIAL | Source contract assertions cover attempt idempotency, monotonic completion/best score, advisory locking and read-model fields; no Production integration claim. |
+| H5P teardown / multi-instance | PARTIAL | Retry, remount and dispatcher isolation covered; full multi-instance and listener teardown remain open. |
+| Admin/Tutor/Student accessibility | PARTIAL | Existing role workspace browser tests are synthetic; full keyboard, screen-reader, contrast and responsive acceptance remain. |
+| Full Tutor-to-Student journey | PARTIAL | Separate synthetic role journeys exist; end-to-end shared author/publish/student completion is not yet certified. |
+| Genuine Lumi UAT | BLOCKED ON DASHBOARD ACCESS | No genuine Lumi export/UAT yet. Wait until Tutor dashboard is accessible. |
+
+CI links: [#342](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51742802941), [#343](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51743009473), [#344](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51743026003), [#345](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51743294337), [#346](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51743306581).
+
+**Release remains IN PROGRESS.** Scanner CI does not equal Production scan. Mocked role/progress tests do not equal live authorization or database integration. No deployment, Neon Production mutation, migration, grant or RLS change was performed.

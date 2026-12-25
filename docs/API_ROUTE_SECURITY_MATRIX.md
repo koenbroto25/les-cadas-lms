@@ -86,3 +86,30 @@ The current source inventory contains 37 API route declarations across the six r
 - Static contract test: `backend/test/route-security-matrix.test.cjs`.
 - Existing tests: `backend/test/xapi-validation.test.cjs`, `backend/test/xapi-contract.test.cjs`, `backend/test/security.test.cjs`.
 - CI #310 on `2e81fa1556097761d8f799a6cadbd7475fd775a6` exposed an incorrect expected count (14 instead of 13) in two inventory assertions. The correction passed all workflow stages in CI #311 on exact SHA `adffaf5db9bd2ab689016796fdc59a0b200c1e7d`.
+
+
+## Additional authorization and scanner evidence — 2026-12-25
+
+### CI and code changes
+- CI #342 PASS on `99f9c794d66f0d8831b5e48512fda7b9d1b7c471`: fixed missing TypeScript declaration for the H5P event classifier.
+- CI #343 PASS on `49904c7b25140baa4ee5218b0c1d18b5e7a68991`: read-only H5P scanner implementation typechecks.
+- CI #344 failed because the scanner test mock matched two similar SQL fragments incorrectly; CI #345 PASS on `793162ec5eadde8186185b8670ccbb238784bef2` after correction.
+- CI #346 PASS on `89f9322d4d719dde6bda34953e4146cb9e11423d`; all CI stages passed.
+
+### Authorization test classification
+- The latest code batch centralizes role decisions in `backend/src/authorization.ts` and adds unit tests for unauthenticated 401, wrong-role 403, route-specific error codes and allowed roles.
+- The same helper is used by Admin, Catalog, Tutor, Learning and xAPI middleware.
+- Cross-class, inactive-enrollment, unpublished-material and cross-student query scope remains covered by source-level SQL contracts. These tests do not execute real authenticated route requests against PostgreSQL.
+- The role-helper code batch is awaiting its own exact-SHA CI. Do not count it as a terminal PASS until that run completes.
+
+### H5P scanner boundary
+- Scanner checks `SHOW transaction_read_only` as its first statement and refuses to continue unless the current transaction is read-only.
+- It requires the caller to provide a client already in an explicit `BEGIN READ ONLY` transaction.
+- Mock tests passed in CI #345/#346. This does not prove Production schema, RLS, grants or actual data integrity.
+- No Neon Production query, migration, grant, RLS change or cleanup was performed.
+
+### Open security work
+1. Dynamic cross-class and enrollment negative tests still need an approved isolated test database or a route harness with injected mock clients.
+2. Review every Admin mutation for transaction context, audit trail and least privilege.
+3. Reconcile legacy roles (`admin/teacher/student`) with the target role model without migration until explicit approval.
+4. Keep Production verification and all mutations approval-gated.

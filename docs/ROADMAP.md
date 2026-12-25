@@ -2053,3 +2053,35 @@ Version 1.42 — records CI #327 failure and the next H5P lifecycle remediation 
 
 Version 1.43 — replaces the stale pending-CI statement with exact-SHA evidence; does not claim full product completion.
 
+
+
+## 13.32 — CI #341–#346 reconciliation and read-only storage scanner — 2026-12-25
+
+### Exact-SHA CI evidence
+| CI | Exact SHA | Result | Reconciliation |
+|---|---|---|---|
+| #341 / run 51741321567 | `b6a430ba3c8f039f3670bcfacaa64844f5df01a5` | FAILURE | Frontend typecheck could not find the declaration for `isXapiEventForMaterial`. |
+| #342 / run 51742802941 | `99f9c794d66f0d8831b5e48512fda7b9d1b7c471` | PASS | Added the missing `.d.mts` export declaration. All CI stages passed. |
+| #343 / run 51743009473 | `49904c7b25140baa4ee5218b0c1d18b5e7a68991` | PASS | Read-only H5P storage scanner implementation typechecked and all CI stages passed. |
+| #344 / run 51743026003 | `1d3c3c27dadaddeea52afcfebbf7cfeefa54a282` | FAILURE | One mock test matched the blob-page query when the scanner was querying missing metadata references. |
+| #345 / run 51743294337 | `793162ec5eadde8186185b8670ccbb238784bef2` | PASS | Mock query routing corrected; scanner tests and all CI stages passed. |
+| #346 / run 51743306581 | `89f9322d4d719dde6bda34953e4146cb9e11423d` | PASS | Corrected the test's SQL mutation-token assertion; all CI stages passed. |
+
+Links: [#341](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51741321567) · [#342](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51742802941) · [#343](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51743009473) · [#344](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51743026003) · [#345](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51743294337) · [#346](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51743306581)
+
+### Storage scanner disposition
+- `scanH5PStorageReadOnly(client, pageSize)` checks `SHOW transaction_read_only` before issuing any table query and refuses unless PostgreSQL reports `on`.
+- Caller must supply a client already inside an explicit `BEGIN READ ONLY` transaction. The scanner does not begin/commit/rollback transactions and has no write/delete path.
+- Mock tests cover rejection of non-read-only mode, bounded page reads, no mutation SQL tokens, and page-size validation.
+- This is a code/CI result only. The scanner has **not** been executed against Neon Production. No Production query, migration, write, grant or RLS change was performed.
+
+### Remaining acceptance state
+- API security negative role tests and event/progress semantic assertions have been expanded in source; exact-SHA CI for the latest role/progress batch is still pending.
+- Cross-class and enrollment checks remain source-query contracts, not live database-backed negative tests.
+- H5P teardown, multi-instance and listener-cleanup matrix remains partial.
+- Admin/Tutor/Student role workspaces and accessibility remain partial; existing role browser tests are synthetic.
+- The full single-session Tutor-to-Student journey is not yet certified.
+- Genuine Lumi UAT remains pending until the Tutor dashboard is accessible to the operator. Do not request genuine exports before that gate.
+- Release remains **IN PROGRESS**. No deployment or Production mutation is authorized by this checkpoint.
+
+Version 1.44 — reconciles CI #341–#346 and records the report-only read-only scanner without claiming Production verification.
