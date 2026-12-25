@@ -48,6 +48,19 @@ class GuardianMemoryPool {
             status: 'pending', tokenHash: params[2], expiresAt: params[3], invitedBy: params[4] };
           return { rows: [{ id: pool.link.id }], rowCount: 1 };
         }
+        if (sql.includes('reissue_guardian_invitation')) {
+          const [guardianId, studentId, tokenHash, expiresAt] = params;
+          if (!pool.link || pool.link.guardianId !== guardianId || pool.link.studentId !== studentId
+            || !(pool.link.status === 'revoked'
+              || (pool.link.status === 'pending' && new Date(pool.link.expiresAt) <= new Date()))) {
+            return { rows: [], rowCount: 0 };
+          }
+          pool.link.status = 'pending';
+          pool.link.tokenHash = tokenHash;
+          pool.link.expiresAt = expiresAt;
+          pool.link.invitedBy = ADMIN_ID;
+          return { rows: [{ link_id: pool.link.id }], rowCount: 1 };
+        }
         if (sql.includes('revoke_guardian_student_link')) {
           const [studentId] = params;
           if (!pool.link || pool.link.guardianId !== GUARDIAN_ID || pool.link.studentId !== studentId
