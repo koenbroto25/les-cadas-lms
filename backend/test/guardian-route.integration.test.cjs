@@ -177,6 +177,11 @@ test('guardian invitation requires authenticated guardian acceptance and exposes
   const replay = await post('/api/guardian/invitations/accept', { token: created.body.invitationToken }, 'guardian');
   assert.equal(replay.status, 404);
 
+  const activeDuplicate = await post('/api/admin/guardians/' + GUARDIAN_ID + '/invitations', {
+    studentId: STUDENT_ID, guardianConsentConfirmed: true,
+  });
+  assert.equal(activeDuplicate.status, 409, 'an active guardian relationship cannot be silently reissued');
+
   const children = await get('/api/guardian/children');
   assert.equal(children.status, 200);
   assert.equal(children.body.children.length, 1);
