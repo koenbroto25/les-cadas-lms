@@ -2275,3 +2275,30 @@ Implementation commits on `main`:
 - Genuine Lumi package UAT, physical-device UAT, live operator UAT and deployment remain deferred until the dashboard is accessible and explicit deployment approval is obtained.
 
 No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed. Release remains IN PROGRESS.
+
+
+## Guardian workspace implementation checkpoint — code proposal, CI pending (2026-12-25)
+
+Implementation is confined to repository branch `main`; no alternate branch, database, deployment, or DNS work was performed.
+
+### Delivered in source
+- Added runtime `guardian` role support in authentication and Admin user management. Admin can create a Guardian account after the role migration is approved/applied.
+- Added Admin-issued, seven-day, single-use invitation tokens. Only SHA-256 hashes are stored. Admin must explicitly confirm that guardian identity and authority were verified; the guardian must sign in and accept the token.
+- Added consent verification actor/timestamp, invitation expiry, accepted/revoked timestamps, and audit events.
+- Added a Guardian workspace with linked-child summary, class list, progress and score read-only views.
+- Added guardian-initiated link revocation. Revoked links no longer satisfy the linked-child read queries.
+- Added Guardian API role guards and Admin invitation workflow.
+- Added prepared migration `010_guardian_student_links.sql` with guardian role constraint, relationship table, FORCE RLS, linked-child policies, and narrow column-level runtime update grants.
+- Added backend fake-Pool route tests, migration safety/least-privilege contracts, route-security inventory checks, and a Playwright Guardian journey.
+
+### Consent and privacy boundaries
+- Admin verifies the adult's identity/authority outside the app before issuing an invitation; this verification is recorded with the Admin actor and timestamp.
+- Guardian must authenticate and accept the one-time token. The token expires after seven days and is cleared after acceptance.
+- Guardian API returns child name, active class metadata, and progress only; it does not return student email, password hash, learning content, or mutation controls for scores/materials.
+- Guardian can revoke their own link. No Admin bulk revoke or automated email delivery is included in this code wave; the one-time token is presented to Admin for secure out-of-band delivery.
+- Migration 010 is a repository proposal only. It has not been applied to Neon Production. Without migration approval/application, guardian login/account creation cannot be used in Production.
+
+### Verification status
+- CI for the Guardian implementation is being reconciled on the exact latest SHA. Do not mark the journey PASS until backend route tests, migration contracts, browser journey, typecheck, and build all pass on the same commit.
+- Fake-Pool tests are not live PostgreSQL/RLS proof. Production RLS/grant/transaction validation remains approval-gated.
+- Release remains **IN PROGRESS**. No deployment, Neon Production query/migration/grant/RLS/data change, hosting, or DNS change was performed.
