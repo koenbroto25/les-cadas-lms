@@ -55,5 +55,17 @@ body{background:#f7f8fc;color:#172b70}
 .cadas-login-card .mantine-Button-root{background:var(--cadas-navy)}
 .cadas-login-card .mantine-Button-root:hover{background:var(--cadas-navy-deep)}
 .mantine-TextInput-input:focus,.mantine-PasswordInput-input:focus{border-color:var(--cadas-navy)}
+/* WCAG 2.1 AA: ensure muted interface copy remains readable on light surfaces. */
+.topbar,
+.eyebrow,
+.welcome>div>p:last-child,
+.data-note,
+.stat-card span,
+.stat-card small,
+.empty-state p,
+footer {
+  color: #526057;
+}
+
 .brand-lockup{min-height:76px;align-items:center}
 @media(max-width:760px){.login-brand-logo{width:min(280px,78%);margin-bottom:20px}.sidebar-brand-logo{width:150px;max-height:60px}}
