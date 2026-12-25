@@ -18,8 +18,8 @@ Status: IN PROGRESS — engineering evidence only; not a release approval.
 | Evidence | Result | Scope |
 |---|---|---|
 | CI #563 | PASS | Teacher route fake-Pool integration contracts; typecheck, frontend/backend tests, H5P mocked browser playback, build |
-| CI #565 | PASS | Tutor no-assigned-class Playwright journey; typecheck, frontend/backend tests, H5P mocked browser playback, build |
-| Latest code SHA | `3738590321942785ca16bea403055ce8594e64f7` | `main` |
+| CI #565 | PASS | Tutor no-assigned-class Playwright journey; typecheck, frontend/backend tests, H5P mocked browser playback, build |\n| CI #568 | PASS | Guardian privacy stale-detail fix and Mantine controls |\n| CI #572 | PASS | Guardian/Tutor browser regression fixes; full typecheck, backend/frontend tests, H5P browser and production build |
+| Latest code SHA | `ed96a697e0e4f7f922a429c2a1527c56303e949f` | `main` |
 | Neon Production | NOT TESTED | No live database transaction/RLS proof |
 | Deployment and operator UAT | NOT RUN | Approval-gated |
 
@@ -126,3 +126,12 @@ Release may be considered only when all are true:
 7. Operator explicitly approves deployment and release.
 
 Until then, release status remains IN PROGRESS / NOT READY.
+
+
+## Latest source-level migration review — 2026-12-25
+
+- Migration 009 remains an additive per-student H5P resume-state table with a student-self, active-enrollment, published-H5P RLS predicate and 48 KiB state bound.
+- Migration 010 now includes a Guardian-only UPDATE policy needed by the SECURITY DEFINER accept/revoke functions under FORCE RLS. The policy permits only own-link transition states (`active`/`revoked`) with invitation hash/expiry cleared. Direct runtime relationship mutation remains revoked.
+- Static tests assert the policy and lifecycle function guards. This is not live PostgreSQL evidence.
+- **Unresolved preflight:** confirm column-level grants for Guardian reads from `app_users`; row-level policy alone does not prove that email/password-related columns are not exposed. Also verify function owner, FORCE RLS behavior, migration transaction atomicity, invitation concurrency, and rollback on the authorized Production branch before applying.
+- No Neon Production query or mutation was performed. Migrations 009 and 010 remain unapplied.

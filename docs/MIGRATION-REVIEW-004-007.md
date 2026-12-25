@@ -100,3 +100,30 @@ ORDER BY tablename, policyname;
 ## 7. Approval status
 
 No migration has been applied. This package is a technical review, not an approval. Applying 004/005/006/007 requires explicit user authorization for the named migration set on the exact Neon Production target above.
+
+
+## 8. Migration 009 and 010 — supplemental source review (2026-12-25)
+
+### Migration 009 — H5P learner state
+
+- Creates a separate state table keyed by student, material, data type, and sub-content ID; state payload is bounded to 48 KiB.
+- RLS is enabled and forced. Both USING and WITH CHECK require the current Student identity, role `student`, an H5P material that is published, and an active enrollment in its class.
+- Runtime receives CRUD on this state table, while PUBLIC receives no privileges.
+- Source-level review did not identify an obvious cross-student path. Live RLS behavior, size/encoding behavior, retention, and deletion semantics still require approved PostgreSQL tests.
+
+### Migration 010 — Guardian relationships
+
+- Adds the Guardian role, consent-audited Guardian/Student links, hashed one-time invitation tokens, seven-day expiry enforcement, and read-only linked-student visibility.
+- Runtime SELECT on `parent_student_links` is column-limited and excludes invitation hash, expiry, inviter, and consent-verification metadata.
+- The SECURITY DEFINER accept/revoke functions update rows while the table uses FORCE RLS. To support their execution when the function owner is subject to RLS, a Guardian-scoped UPDATE policy was added. It allows only the authenticated Guardian's own link and only terminal lifecycle transitions (`active` or `revoked`) with invitation fields cleared. Runtime direct UPDATE remains revoked; function execution remains the mutation API.
+- Static contract tests now assert this policy. They do not prove the actual function owner or effective privileges in PostgreSQL.
+
+### Required pre-application gates
+
+1. Verify SECURITY DEFINER owner and effective privileges under FORCE RLS for all four lifecycle functions.
+2. Verify column-level grants on `app_users`; row-level Guardian scope alone is insufficient to prove safe column exposure.
+3. Execute transaction rollback and concurrent invitation/reissue tests on an explicitly approved database context.
+4. Confirm migration transaction atomicity and tested rollback/recovery plan.
+5. Keep 009 and 010 unapplied until all gates and explicit operator approval are satisfied.
+
+**No Production query, grant, schema, RLS, migration, or data operation was performed for this supplemental review.**

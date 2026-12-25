@@ -2462,3 +2462,15 @@ Release remains **IN PROGRESS**.
 - No Neon Production query, migration, schema/data/grant/RLS mutation, backup/restore operation, deployment, hosting change or DNS change was performed. Migrations 009 and 010 remain unapplied. No alternate branch or database was used. Genuine Lumi exports remain a post-dashboard acceptance gate and must not be requested before the dashboard is accessible.
 - **Release remains IN PROGRESS / NOT READY.**
 
+
+
+## 13.45 CI #572 and Guardian RLS lifecycle correction — 2026-12-25
+
+- **CI #572 / run 51793694957 — PASS** on exact code SHA `ed96a697e0e4f7f922a429c2a1527c56303e949f`. All workflow stages passed: H5P fixture/archive validation, dependency installation, Playwright Chromium, workspace typecheck, backend typecheck/pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI forwarding, and production build.
+- CI #571 exposed two browser assertion/UX defects: Guardian success assertion selected an ambiguous `role=status`; Tutor empty-class screen rendered a nonfunctional empty class selector. Both were corrected and covered by the succeeding exact-HEAD CI.
+- A further static review of migration 010 found that FORCE RLS requires a Guardian-scoped UPDATE policy for the SECURITY DEFINER accept/revoke lifecycle functions when the function owner is subject to RLS. Added `parent_student_links_guardian_lifecycle_update`, narrowly permitting only the current Guardian's own transition to `active` or `revoked` with invitation fields cleared. Runtime direct UPDATE remains revoked; lifecycle functions remain the only exposed mutation path.
+- Updated migration static contract tests to require this policy and its restrictions. This is source-level evidence only; it does not prove function-owner behavior, RLS execution, or transaction behavior on PostgreSQL.
+- **Next CI must verify the migration-policy correction** on its exact SHA. No CI PASS is claimed for the migration correction until that run completes.
+- Migration 009/010 remain unapplied. Before any approved application, verify function ownership and FORCE RLS behavior, guardian-safe column privileges on `app_users`, migration transaction atomicity, invitation concurrency, and rollback/recovery.
+- AdminManagement and LearningWorkspace still contain native controls; the complete Mantine migration remains open. Human keyboard/screen-reader/physical-device review remains open.
+- No Neon Production operation, deployment, hosting change, DNS change, or alternate branch/database was performed. Release remains **IN PROGRESS / NOT READY**.
