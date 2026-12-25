@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { normalizeAnsweredStatement } = require('../dist/xapi.js');
+const { normalizeAnsweredStatement, classifyExistingEvent } = require('../dist/xapi.js');
 
 const base = {
   id: 'd5e8e37e-7ef1-4c32-94e4-3ed6a3f86b40',
@@ -37,4 +37,13 @@ test('rejects invalid, negative, unbounded, or inconsistent scores', () => {
 test('requires completion boolean and boolean success when supplied', () => {
   assert.equal(normalizeAnsweredStatement({ ...base, result: { ...base.result, completion: 'yes' } }), null);
   assert.equal(normalizeAnsweredStatement({ ...base, result: { ...base.result, success: 'yes' } }), null);
+});
+
+test('classifies event replay only when actor, material, and normalized payload all match', () => {
+  const existing = { student_id: 'student-a', material_id: 'material-a', same_payload: true };
+  assert.equal(classifyExistingEvent(existing, 'student-a', 'material-a'), 'duplicate');
+  assert.equal(classifyExistingEvent(existing, 'student-b', 'material-a'), 'event_id_conflict');
+  assert.equal(classifyExistingEvent(existing, 'student-a', 'material-b'), 'event_id_conflict');
+  assert.equal(classifyExistingEvent({ ...existing, same_payload: false }, 'student-a', 'material-a'), 'event_id_conflict');
+  assert.equal(classifyExistingEvent(null, 'student-a', 'material-a'), 'not_available');
 });
