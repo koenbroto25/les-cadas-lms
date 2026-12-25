@@ -16,6 +16,7 @@ class MemoryPool {
   materialAccessible = true;
   attempts = new Map();
   progress = new Map();
+  userStates = new Map();
   locks = new Map();
   connectCount = 0;
   failProgressWrite = false;
@@ -23,6 +24,7 @@ class MemoryPool {
   reset() {
     this.attempts.clear();
     this.progress.clear();
+    this.userStates.clear();
     this.materialAccessible = true;
     this.role = 'student';
     this.connectCount = 0;
@@ -134,6 +136,22 @@ class MemoryPool {
           const current = pool.progress.get(params[0] + ':' + MATERIAL_ID);
           return { rows: current ? [current] : [], rowCount: current ? 1 : 0 };
         }
+        if (sql.includes('SELECT lm.id FROM learning_materials lm')) {
+          return { rows: pool.materialAccessible ? [{ id: params[0] }] : [], rowCount: pool.materialAccessible ? 1 : 0 };
+        }
+        if (sql.includes('FROM h5p_content_user_data')) {
+          const prefix = params[0] + ':' + params[1] + ':';
+          const rows = [...pool.userStates.entries()]
+            .filter(([key]) => key.startsWith(prefix))
+            .map(([, value]) => value);
+          return { rows, rowCount: rows.length };
+        }
+        if (sql.includes('INSERT INTO h5p_content_user_data')) {
+          const [studentId, materialId, dataType, subContentId, previousState] = params;
+          const key = [studentId, materialId, dataType, subContentId].join(':');
+          pool.userStates.set(key, { data_type: dataType, previous_state: previousState, sub_content_id: subContentId });
+          return { rows: [], rowCount: 1 };
+        }
         throw new Error('Unhandled client query: ' + sql);
       },
       release: () => { if (releaseLock) releaseLock(); },
@@ -157,6 +175,13 @@ function statement(eventNumber, raw, max, completion = true, registration = even
 function sendEvent(value, cookie = COOKIE) {
   let call = supertest(app).post('/api/student/materials/' + MATERIAL_ID + '/xapi')
     .set('Origin', ORIGIN).send({ statement: value });
+  if (cookie) call = call.set('Cookie', cookie);
+  return call;
+}
+
+function sendState(method, body, cookie = COOKIE) {
+  let call = supertest(app)[method]('/api/student/materials/' + MATERIAL_ID + '/h5p-state');
+  if (method !== 'get') call = call.set('Origin', ORIGIN).send(body);
   if (cookie) call = call.set('Cookie', cookie);
   return call;
 }
@@ -267,4 +292,46 @@ test('multiple answered events from one H5P player session count as one logical 
   assert.equal(nextAttempt.body.attemptNumber, 2);
   assert.equal(nextAttempt.body.eventNumber, 4);
   assert.equal(memoryPool.progress.get(STUDENT_ID + ':' + MATERIAL_ID).attempts_count, 2);
+});
+
+
+test('H5P content state is persisted and restored independently of xAPI attempts', async () => {
+  memoryPool.reset();
+  const initial = await sendState('get');
+  assert.equal(initial.status, 200);
+  assert.deepEqual(initial.body, { contentUserData: [] });
+
+  const contentUserData = [{ dataType: 'state', previousState: JSON.stringify({ selectedAnswer: 2 }), subContentId: '*' }];
+  const saved = await sendState('put', { contentUserData });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.body, { status: 'saved', saved: 1 });
+  assert.equal(memoryPool.userStates.size, 1);
+  assert.equal(memoryPool.attempts.size, 0, 'saving resume state must not create an xAPI attempt');
+
+  const restored = await sendState('get');
+  assert.equal(restored.status, 200);
+  assert.deepEqual(restored.body.contentUserData, contentUserData);
+
+  const invalid = await sendState('put', { contentUserData: [{ dataType: 'state', previousState: '{broken', subContentId: '*' }] });
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.body.error, 'invalid_h5p_content_user_data');
+  assert.deepEqual((await sendState('get')).body.contentUserData, contentUserData);
+});
+
+test('H5P content state route rejects other roles and inaccessible enrollment', async () => {
+  memoryPool.reset();
+  memoryPool.role = 'teacher';
+  const wrongRole = await sendState('get');
+  assert.equal(wrongRole.status, 403);
+  assert.equal(wrongRole.body.error, 'student_required');
+  assert.equal(memoryPool.connectCount, 0);
+
+  memoryPool.role = 'student';
+  memoryPool.materialAccessible = false;
+  const missing = await sendState('get');
+  assert.equal(missing.status, 404);
+  assert.equal(missing.body.error, 'published_enrolled_h5p_material_not_found');
+  const deniedWrite = await sendState('put', { contentUserData: [{ dataType: 'state', previousState: '{}', subContentId: '*' }] });
+  assert.equal(deniedWrite.status, 404);
+  assert.equal(memoryPool.userStates.size, 0);
 });
