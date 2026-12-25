@@ -2303,3 +2303,16 @@ Implementation is confined to repository branch `main`; no alternate branch, dat
 - Guardian is included in axe-core WCAG 2.1 A/AA, keyboard-navigation, and mobile/tablet/desktop overflow checks. Two contrast issues were corrected before CI #473 passed.
 - Fake-Pool tests are not live PostgreSQL/RLS proof. Production RLS/grant/transaction validation remains approval-gated.
 - Release remains **IN PROGRESS**. No deployment, Neon Production query/migration/grant/RLS/data change, hosting, or DNS change was performed.
+
+
+## Guardian transition hardening — pending CI #489 (2026-12-25)
+
+A final least-privilege review found that direct runtime UPDATE rights on guardian-link rows would let a Guardian attempt status transitions without proving possession of the invitation token. The implementation was tightened before Production enablement:
+
+- Runtime keeps SELECT and INSERT only on `parent_student_links`; no direct UPDATE grant remains.
+- Acceptance and revocation are routed through two narrow `SECURITY DEFINER` SQL functions with a fixed `search_path`, explicit Guardian identity/role checks, token-hash and expiry validation for acceptance, and the table's FORCE RLS policies still active.
+- PUBLIC execution is revoked; only `les_cadas_runtime` receives EXECUTE on those two functions.
+- Admin invitations use INSERT ... ON CONFLICT DO NOTHING. Duplicate guardian/student pairs return HTTP 409; the API does not silently replace an active, pending, or revoked relationship.
+- Added migration contract checks for function scope, PUBLIC revocation and absence of table UPDATE grants; added a duplicate-invitation route test.
+
+This hardening is code/schema proposal only. It has not been applied to Neon Production. CI #489 is the current exact-HEAD verification gate; do not treat the older #473 pass as evidence for these new SQL transition functions until #489 passes.
