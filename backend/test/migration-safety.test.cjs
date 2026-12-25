@@ -179,6 +179,8 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   assert.match(sql, /CREATE OR REPLACE FUNCTION public\.accept_guardian_invitation\(p_token_hash text\)[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
   assert.match(sql, /link\.invitation_token_hash = p_token_hash/i);
   assert.match(sql, /link\.invitation_expires_at > pg_catalog\.now\(\)/i);
+  assert.match(sql, /link\.guardian_id = public\.app_current_user_id\(\)/i);
+  assert.match(sql, /public\.app_current_user_role\(\) = 'guardian'/i);
   assert.match(sql, /CREATE OR REPLACE FUNCTION public\.revoke_guardian_student_link\(p_student_id uuid\)[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.accept_guardian_invitation\(text\) FROM PUBLIC/i);
   assert.match(sql, /REVOKE ALL ON FUNCTION public\.revoke_guardian_student_link\(uuid\) FROM PUBLIC/i);
