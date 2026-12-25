@@ -289,3 +289,13 @@ No Neon Production query, migration, schema/data/grant/RLS mutation, deployment,
 - Migration contracts and route tests cover least-privilege grants, token secrecy, duplicate/active conflicts, acceptance replay, revocation, reissue after revocation, expired-token rejection and reissue after expiry.
 
 **Still not accepted:** migration 010 is not applied to Neon Production; live PostgreSQL/RLS/function-owner validation remains unverified. No deployment, Production database mutation, hosting, or DNS change was performed. Release remains **IN PROGRESS**.
+
+
+## Guardian least-privilege follow-up — source checkpoint
+
+- Removed the Guardian direct-UPDATE policy from migration 010. Guardians cannot mutate relationship rows through ordinary SQL; acceptance and revocation are exclusively through scoped functions.
+- Removed direct runtime INSERT privileges as well. Admin invite creation now calls `create_guardian_invitation`, which stamps the Admin actor into consent/invitation audit fields, verifies active Guardian and Student identities, validates a SHA-256 token digest and a maximum seven-day expiry, and permits reissue only through the existing revoked/expired-only function.
+- The application no longer issues direct INSERT statements against `parent_student_links`.
+- Migration contract coverage now asserts that no runtime DML privilege or Guardian UPDATE policy exists and checks the Admin-only SECURITY DEFINER creation function.
+- This is source hardening, **not live database proof**. Migration 010 remains unapplied; PostgreSQL grants, policy interaction with the existing policies, function owner/BYPASSRLS posture and live denial cases must still be validated after explicit Production approval.
+- No Neon Production access/change, deployment, hosting or DNS operation was performed.
