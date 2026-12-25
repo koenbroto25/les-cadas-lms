@@ -9,6 +9,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
  materialId: string; fixtureKey: string; packageAvailable?: boolean; preview?: boolean; onRecorded: () => void;
 }) {
  const target = useRef<HTMLDivElement>(null), onRecordedRef = useRef(onRecorded);
+ const initializationRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
  const [status,setStatus]=useState('Memuat aktivitas...'),[error,setError]=useState('');
  useEffect(()=>{onRecordedRef.current=onRecorded},[onRecorded]);
  useEffect(()=>{
@@ -25,24 +26,32 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
   });
   if((preview&&!packageAvailable)||(!packageAvailable&&!FIXTURES.has(fixtureKey))||!mount){setError('Paket aktivitas belum tersedia atau belum disetujui.');setStatus('');return}
   const assetRoot=packageAvailable?(preview?'/api/teacher/materials/':'/api/student/materials/')+encodeURIComponent(materialId)+(preview?'/h5p-preview':'/h5p-content'):'/h5p-fixtures/'+fixtureKey;
-  void(async()=>{
-   try{
+  const initializationKey=JSON.stringify([materialId,fixtureKey,packageAvailable,preview,assetRoot]);
+  let initialization=initializationRef.current;
+  if(!initialization||initialization.key!==initializationKey){
+   const promise=(async()=>{
     mount.replaceChildren();
     await new H5P(mount,{id:materialId,h5pJsonPath:assetRoot,librariesPath:assetRoot+'/libraries',contentJsonPath:assetRoot+'/content',embedType:'div',frameJs:'/h5p-player/frame.bundle.js',frameCss:'/h5p-player/styles/h5p.css',frame:true,icon:false,reportingIsEnabled:true,xAPIObjectIRI:'urn:les-cadas:h5p:'+materialId});
-    if(disposed)return;
-    if(preview){setStatus('Mode pratinjau Tutor — hasil tidak dicatat.');return}
-    dispatcher=(window as H5PWindow).H5P?.externalDispatcher;
-    if(!dispatcher)throw new Error('Runtime tidak menyediakan xAPI event dispatcher.');
-    listener=event=>{
-     const envelope=event as {data?:{statement?:unknown};statement?:unknown}, raw=envelope?.data?.statement??envelope?.statement;
-     if(!raw||typeof raw!=='object')return;
-     const statement=raw as Record<string,unknown>,verb=statement.verb as {id?:string}|undefined;
-     if(verb?.id!==ANSWERED)return;
-     void queue.enqueue({...statement,id:typeof statement.id==='string'?statement.id:crypto.randomUUID()}).catch(()=>undefined);
-    };
-    dispatcher.on('xAPI',listener);setStatus('Pilih jawaban dan kirim untuk menyimpan hasil.');
-   }catch(cause){if(!disposed){setStatus('');setError(cause instanceof Error?cause.message:'Player H5P tidak dapat dimuat.')}}
-  })();
+   })();
+   initialization={key:initializationKey,promise};
+   initializationRef.current=initialization;
+  }
+  void initialization.promise.then(()=>{
+   if(disposed)return;
+   if(preview){setStatus('Mode pratinjau Tutor — hasil tidak dicatat.');return}
+   dispatcher=(window as H5PWindow).H5P?.externalDispatcher;
+   if(!dispatcher)throw new Error('Runtime tidak menyediakan xAPI event dispatcher.');
+   listener=event=>{
+    const envelope=event as {data?:{statement?:unknown};statement?:unknown}, raw=envelope?.data?.statement??envelope?.statement;
+    if(!raw||typeof raw!=='object')return;
+    const statement=raw as Record<string,unknown>,verb=statement.verb as {id?:string}|undefined;
+    if(verb?.id!==ANSWERED)return;
+    void queue.enqueue({...statement,id:typeof statement.id==='string'?statement.id:crypto.randomUUID()}).catch(()=>undefined);
+   };
+   dispatcher.on('xAPI',listener);setStatus('Pilih jawaban dan kirim untuk menyimpan hasil.');
+  }).catch(cause=>{
+   if(!disposed){setStatus('');setError(cause instanceof Error?cause.message:'Player H5P tidak dapat dimuat.')}
+  });
   return ()=>{
    disposed=true;
    if(dispatcher&&listener){if(dispatcher.off)dispatcher.off('xAPI',listener);else dispatcher.removeListener?.('xAPI',listener)}
