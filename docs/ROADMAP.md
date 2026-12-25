@@ -2238,7 +2238,7 @@ Implementation SHA: `15a96b3c13aa07869b91ce8fd3e602da6da40741` — [CI #377 PASS
 
 - **H5P exact-state resume:** implemented in source and covered by fixture-backed browser reload tests. Migration `009_h5p_content_user_data.sql` is prepared but unapplied; durable Production persistence and live PostgreSQL/RLS verification remain approval-gated.
 - **Live PostgreSQL/RLS verification:** remains open. Do not use an alternate/local/staging database and do not touch Neon Production without explicit approval.
-- Full axe-core scan, screen-reader review, physical-device UAT, live operator UAT, genuine Lumi export interoperability, approved deployment, storage/backup acceptance remain open.
+- Automated axe-core WCAG 2.1 A/AA scans pass for Admin, Tutor, Student and Guardian in CI #473/#516. Manual screen-reader review and accessibility of arbitrary imported H5P content remain open, as do physical-device UAT, live operator UAT, genuine Lumi export interoperability, approved deployment, and storage/backup acceptance.
 - Product/release status remains **IN PROGRESS**, not 100% complete.
 
 No deployment, Neon Production query/migration/grant/RLS/data operation, hosting/DNS change or Owner/Admin bootstrap was performed. Genuine Lumi exports remain a later acceptance gate; do not request them before the Tutor dashboard is accessible.
@@ -2271,7 +2271,7 @@ Implementation commits on `main`:
 ### Still open / approval gated
 - H5P `contentUserData` capture/restore and reload resume are implemented and fixture-tested. Migration 009 remains unapplied to Neon Production; live persistence and RLS acceptance require explicit approval.
 - Live PostgreSQL transaction/RLS/cross-workspace negative tests remain unverified. Do not use another database or touch Neon Production without explicit approval.
-- axe-core results must pass on the exact current SHA; remediation may be required if violations are found. Human screen-reader review and H5P-content accessibility review remain open.
+- Automated axe-core scans passed in CI #473 and were retained in the security-hardened CI #516 suite. Human screen-reader review and H5P-content accessibility review remain open.
 - Genuine Lumi package UAT, physical-device UAT, live operator UAT and deployment remain deferred until the dashboard is accessible and explicit deployment approval is obtained.
 
 No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed. Release remains IN PROGRESS.
