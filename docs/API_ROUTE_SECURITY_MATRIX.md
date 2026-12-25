@@ -25,7 +25,7 @@ The current source inventory contains 44 API route declarations across seven rou
 | `/api/auth` | GET /me | requireAuth | Current session actor |
 | `/api/auth` | POST /logout | Public; token is optional | Deletes only supplied session token |
 | `/api/admin` | GET /users | requireAuth + admin | Admin-scoped list; query/RLS review remains |
-| `/api/admin` | POST /users | requireAuth + admin | Creates Tutor/Student only; Admin creation blocked |
+| `/api/admin` | POST /users | requireAuth + admin | Creates Tutor/Student/Guardian; Admin creation blocked |
 | `/api/admin` | PATCH /users/:userId | requireAuth + admin | User ID validated; RLS and self-deactivation safeguards |
 | `/api/admin` | GET /classes | requireAuth + admin | Admin class list; query/RLS review remains |
 | `/api/admin` | POST /classes | requireAuth + admin | Admin-only create |
@@ -77,6 +77,7 @@ The current source inventory contains 44 API route declarations across seven rou
 - Tutor router installs `requireAuth` and `teacherOnly` before route declarations.
 - Learning router installs `requireAuth` globally and each route declares a Tutor or Student role guard.
 - xAPI router installs `requireAuth` and `studentOnly` before route declarations.
+- Guardian router installs `requireAuth` and `guardianOnly` before route declarations; all four routes are read-only except explicit invitation acceptance and link revocation.
 - Mutation routes are additionally covered by the application same-origin mutation guard.
 - Login, bootstrap, and password recovery endpoints have rate-limit middleware at application mount.
 
