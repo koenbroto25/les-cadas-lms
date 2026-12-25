@@ -95,8 +95,8 @@ test('Neon durable H5P storage schema is append-only and RLS protected', () => {
   assert.match(sql, /asset_bytes bytea NOT NULL/i);
   assert.match(sql, /ALTER TABLE public\.h5p_package_blobs ENABLE ROW LEVEL SECURITY/i);
   assert.match(sql, /ALTER TABLE public\.h5p_package_assets ENABLE ROW LEVEL SECURITY/i);
-  assert.match(sql, /GRANT SELECT, INSERT ON public\.parent_student_links TO les_cadas_runtime/i);
-  assert.match(sql, /GRANT SELECT, INSERT ON public\.parent_student_links TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT SELECT, INSERT ON public\.h5p_package_blobs TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT SELECT, INSERT ON public\.h5p_package_assets TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
 
