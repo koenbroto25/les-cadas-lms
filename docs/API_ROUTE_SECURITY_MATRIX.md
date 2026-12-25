@@ -12,6 +12,8 @@ Legacy runtime roles remain `admin`, `teacher`, and `student`. Target roles Owne
 
 ## Route inventory
 
+The current source inventory contains 38 API route declarations across the six route modules: Auth 8, Admin 10, Catalog 4, Tutor 1, Learning 13, and xAPI 1.
+
 | Mounted prefix | Method + path | Declared gate | Data-scope review |
 |---|---|---|---|
 | `/api/auth` | POST /login | Public; credentials verified by auth lookup | Token/session function contract |
@@ -83,4 +85,4 @@ Legacy runtime roles remain `admin`, `teacher`, and `student`. Target roles Owne
 
 - Static contract test: `backend/test/route-security-matrix.test.cjs`.
 - Existing tests: `backend/test/xapi-validation.test.cjs`, `backend/test/xapi-contract.test.cjs`, `backend/test/security.test.cjs`.
-- Current CI baseline before this addition: #309 PASS on commit `07e2664c34c3113fd716e645cfe0b5e4f7df26a3`.
+- CI #310 on `2e81fa1556097761d8f799a6cadbd7475fd775a6` exposed an incorrect expected count (14 instead of 13) in two inventory assertions; the route declarations themselves and other 48 backend tests passed. This count correction is being validated by the next exact-SHA CI run.

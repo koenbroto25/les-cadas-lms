@@ -29,7 +29,7 @@ test('all protected API routers install authentication and role guards before ro
 test('every learning route has an explicit legacy role guard in addition to router authentication', () => {
   const source = read('backend/src/learning.ts');
   const routes = source.split(/(?=router\.(?:get|post|put|patch|delete)\()/).filter(part => /^router\.(?:get|post|put|patch|delete)\(/.test(part));
-  assert.equal(routes.length, 14, 'update the route matrix when learning routes change');
+  assert.equal(routes.length, 13, 'update the route matrix when learning routes change');
   for (const route of routes) {
     assert.match(route.split('\n', 1)[0], /requireRole\('(teacher|student)'\)/, route.split('\n', 1)[0]);
   }
@@ -73,7 +73,7 @@ test('Admin, Tutor, Student and xAPI route inventories remain visible to the aud
     ['backend/src/admin.ts', 10],
     ['backend/src/catalog.ts', 4],
     ['backend/src/teacher.ts', 1],
-    ['backend/src/learning.ts', 14],
+    ['backend/src/learning.ts', 13],
     ['backend/src/xapi.ts', 1],
     ['backend/src/auth.ts', 8],
   ];
