@@ -147,9 +147,52 @@ USING (
 
 REVOKE ALL ON public.parent_student_links FROM PUBLIC;
 GRANT SELECT, INSERT ON public.parent_student_links TO les_cadas_runtime;
-GRANT UPDATE (status, invitation_token_hash, invitation_expires_at,
-  accepted_at, revoked_at, updated_at)
-ON public.parent_student_links TO les_cadas_runtime;
+
+-- State transitions are performed through narrow SECURITY DEFINER functions.
+-- FORCE RLS remains active inside these functions and evaluates the transaction-local
+-- guardian identity set by withUserContext().
+CREATE OR REPLACE FUNCTION public.accept_guardian_invitation(p_token_hash text)
+RETURNS TABLE(student_id uuid)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+  UPDATE public.parent_student_links AS link
+  SET status = 'active',
+      invitation_token_hash = NULL,
+      invitation_expires_at = NULL,
+      accepted_at = pg_catalog.now(),
+      updated_at = pg_catalog.now()
+  WHERE link.guardian_id = public.app_current_user_id()
+    AND public.app_current_user_role() = 'guardian'
+    AND link.status = 'pending'
+    AND link.invitation_token_hash = p_token_hash
+    AND link.invitation_expires_at > pg_catalog.now()
+  RETURNING link.student_id;
+$function$;
+REVOKE ALL ON FUNCTION public.accept_guardian_invitation(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.accept_guardian_invitation(text) TO les_cadas_runtime;
+
+CREATE OR REPLACE FUNCTION public.revoke_guardian_student_link(p_student_id uuid)
+RETURNS TABLE(link_id uuid)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+  UPDATE public.parent_student_links AS link
+  SET status = 'revoked',
+      invitation_token_hash = NULL,
+      invitation_expires_at = NULL,
+      revoked_at = pg_catalog.now(),
+      updated_at = pg_catalog.now()
+  WHERE link.guardian_id = public.app_current_user_id()
+    AND public.app_current_user_role() = 'guardian'
+    AND link.student_id = p_student_id
+    AND link.status IN ('pending', 'active')
+  RETURNING link.id;
+$function$;
+REVOKE ALL ON FUNCTION public.revoke_guardian_student_link(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.revoke_guardian_student_link(uuid) TO les_cadas_runtime;
 
 INSERT INTO public.schema_migrations (version, description)
 VALUES ('010_guardian_student_links', 'Guardian accounts, invitation consent, and read-only linked-student access')
