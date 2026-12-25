@@ -1,6 +1,10 @@
 import { createServer as createHttpServer } from 'node:http';
 import { createServer as createViteServer } from 'vite';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+
+// Match the normal frontend dev command: publish the bundled player and test fixtures first.
+execFileSync(process.execPath, ['scripts/prepare-h5p-player.mjs'], { stdio: 'inherit' });
 
 const apiServer = createHttpServer((request, response) => {
   const pathname = new URL(request.url ?? '/', 'http://127.0.0.1').pathname;
