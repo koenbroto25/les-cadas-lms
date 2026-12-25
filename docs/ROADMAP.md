@@ -805,7 +805,7 @@ No branch or temporary Neon environment may be created for any item in this plan
 
 ### 12.13 Wave 2 Finalization Marathon — 23 Desember 2026
 
-**Historical status at the original snapshot.** Current H5P fixture browser and xAPI acceptance passed in CI #121; real Lumi export compatibility remains external.
+**Historical status at the original snapshot.** Current H5P fixture browser and xAPI acceptance passed in CI #121; genuine Lumi export after dashboard access compatibility remains external.
 
 - Baseline sesi: branch main, exact HEAD af0442c4717520feaac20a163098dca40e41be76, CI #48 PASS.
 - Commit 20749118094b6a2d3d786da77607d0518ac85684: memperbaiki Tutor roster agar memakai class_enrollments.enrolled_at; menambah endpoint xAPI answered ingestion yang mengabaikan actor dari browser, memvalidasi event dan score, memakai server-session identity, transaksi withSystemUserContext, advisory lock, unique event ID, dan upsert progress. CI #49 PASS.
@@ -1103,7 +1103,7 @@ Parallelize only where file/API/schema ownership does not overlap. A failing CI 
 - Migration 005 adds RLS-protected package version records and scoped update/insert policies. Teacher upload is class-assignment scoped; Student asset delivery is limited to published materials and active enrollment.
 - Publishing H5P content without a validated package is rejected. Previous package versions are retained after replacement.
 - Automated integration covers upload, replacement/versioning, checksum, authorized asset fetch and cross-student denial.
-- External/remaining: durable storage volume configuration for the chosen host, object-storage adapter/provider selection, retention cleanup, Python runtime provisioning, and real Lumi export certification.
+- External/remaining: durable storage volume configuration for the chosen host, object-storage adapter/provider selection, retention cleanup, Python runtime provisioning, and genuine Lumi export after dashboard access certification.
 
 
 ## W5 / W6 implementation — 2026-12-24
@@ -1459,7 +1459,7 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 - CI #213 — SUCCESS on exact SHA `6bede1c71698356376c8c0e49eb79f6630702661`; all steps passed, including backend typecheck/contracts, frontend unit tests, H5P browser playback/xAPI forwarding with mocked API, and production build.
 - Vercel Production deployment `dpl_G5Ghwruby8SV2ocor2k6FpMimv3c` — READY on the same exact SHA. SSO protection remains disabled and the Production-only encrypted `DATABASE_URL` remains configured with `les_cadas_runtime`.
 - Two intermediate Vercel builds failed on a TypeScript control-flow issue in the cleanup reference; the mutable typed reference fix is included in the verified SHA above. The earlier cancelled CI runs were superseded by newer main commits, not counted as passes.
-- No new Neon migration or Production data write was made. Atomicity is code- and CI-contract-verified; no live H5P upload or database rollback exercise has been performed because no real Lumi export/account workflow was available for safe verification.
+- No new Neon migration or Production data write was made. Atomicity is code- and CI-contract-verified; no live H5P upload or database rollback exercise has been performed because no genuine Lumi export after dashboard access/account workflow was available for safe verification.
 
 **Remaining closeout gates (still open):**
 1. Verify public `/api/health` and `/api/ready` from a real browser/network path; readiness must report Neon connected.
@@ -1642,7 +1642,7 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 | R5C | Parent data access | Read-only child progress APIs, strict linked-student filtering, safe aggregation. | Tests for unlinked student denial, revoked links, multiple links and data leakage. |
 | R6 | Integration and design-system completion | Apply Mantine consistently to role shells and shared components; avoid adding advanced OSS engines until basic LMS is proven. | UI regression, responsive and accessibility checks. |
 | R7 | Quality and security marathon | Run static checks, typecheck, unit/contract tests, browser tests, route-role matrix, permission matrix and exact-SHA CI. | All required checks pass on one exact main SHA; failures fixed and rerun. |
-| R8 | Operator acceptance and release | Owner bootstrap by operator, live role UAT, real Lumi export, approved storage/runtime/hosting and operational checks. | Explicit owner acceptance and recorded external evidence; deployment remains separately approval-gated. |
+| R8 | Operator acceptance and release | Owner bootstrap by operator, live role UAT, genuine Lumi export after dashboard access, approved storage/runtime/hosting and operational checks. | Explicit owner acceptance and recorded external evidence; deployment remains separately approval-gated. |
 
 **Parallel execution rules**
 - R0 is a prerequisite. After R0, R1A/R1B/R1C can proceed in parallel against one agreed contract.
@@ -1712,7 +1712,7 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 | E4 | Student/Parent journeys | Student learning continuity and Parent/Guardian verified linked-student progress view. | Enrollment isolation and guardian relationship/revocation tests. Parent is sequenced after core learning engine is proven. |
 | E5 | Mantine workspace completion | Migrate shared navigation, forms, tables, dialogs, status states, responsive role shells and H5P wrapper components. | Visual, keyboard, screen-size and role regression pass. |
 | E6 | Quality marathon | Exact-SHA CI, static analysis, unit/contract/browser tests, genuine Lumi fixture tests, route/role security matrix, dependency/license review. | All checks green on one exact `main` SHA; rerun after every fix. |
-| E7 | Operator acceptance | Operator-supplied genuine Lumi files, authorized role UAT, read-only Production preflight, separately approved migration/configuration/deployment. | Recorded acceptance and approvals. No automatic bootstrap/deploy. |
+| E7 | Operator acceptance | Genuine Lumi files after dashboard access is available, authorized role UAT, read-only Production preflight, separately approved migration/configuration/deployment. | Recorded acceptance and approvals. No automatic bootstrap/deploy. |
 
 #### R0.5 Parallel execution model
 - E0 is the gate. After the audit, E1A/E1B/E1C/E1E can proceed in parallel against one H5P package and xAPI contract; E1D proceeds as a design/reconciliation workstream only until storage is selected and approved.
@@ -1811,7 +1811,7 @@ Safety record: no branch/database/environment was created; no Neon Production qu
 1. W1-A contracts and access boundaries: lanes A, B, D (read-only schema inspection), F, H (design only), I.
 2. W1-B vertical slice: Tutor preview, structured validation, package panel, read-only version history.
 3. W1-C runtime/results: player lifecycle and accessibility; xAPI security/idempotency; Student resume/progress.
-4. W1-D real Lumi acceptance using operator-supplied packages; no fixture-based certification.
+4. W1-D internal Lumi acceptance preparation now; execute real-package interoperability only after the approved dashboard is accessible. No operator package request before that milestone.
 5. W1-E full regression; wait for CI, fix failures and rerun on the new exact SHA; update roadmap/log/checklist.
 
 ### Priority
