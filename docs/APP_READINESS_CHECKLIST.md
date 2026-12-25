@@ -354,3 +354,13 @@ This entry supersedes older CI snapshots above for the current code state.
 - See `docs/WAVE2_WAVE3_EXECUTION_PLAN.md` for workstream order and acceptance criteria.
 
 No Production schema/data/grant/RLS change, migration execution, first Owner/Admin provisioning, deployment or DNS action is authorized by these status updates.
+
+
+## Exact-SHA checkpoint — 2026-12-25 (CI #311)
+
+- CI #310 failed on two incorrect expected route counts; this was corrected to 13 Learning routes and 37 total route declarations.
+- CI #311 SUCCESS on exact SHA `adffaf5db9bd2ab689016796fdc59a0b200c1e7d`; all stages passed including typecheck, backend/frontend tests, H5P browser playback/xAPI mock and production build.
+- New commit `50a4867df2ee21f3fb88361faa2861f7903262e8` adds role contract proposal, H5P storage reconciliation, source-level SQL scope assertions and route matrix correction. CI on this new SHA is pending; do not label it validated yet.
+- Batch A route inventory is corrected. Query scope assertions are source-level only; dynamic cross-user negative authorization tests remain unverified.
+- Wave 1/2/3 remain IN PROGRESS. H5P lifecycle teardown/remount, storage retention/orphan recovery, live migration/RLS, full Mantine dashboard migration, genuine Lumi package acceptance and deployment/UAT remain open.
+- No Neon Production access/mutation, migration, bootstrap, deployment, hosting or DNS action occurred.

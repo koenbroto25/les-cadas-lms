@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.38
+- Versi: 1.40
 - Update dokumentasi: 2026-12-25. R0 read-only architecture audit completed and recorded in Section 13.24. Latest roadmap commit is followed by this update; exact-SHA CI must be checked after commit. CI #260 SUCCESS on prior SHA `9ec8f5e0a30773fbc63d7216efaf7f9b01e58429` is historical evidence, not validation of this new documentation commit.
 
 ## 0. Aturan pengelolaan
@@ -1930,3 +1930,42 @@ Wave 1 therefore remains **IN PROGRESS**, not falsely closed by CI #308.
 
 ### Change log
 - 2026-12-25 — Version 1.39: records exact CI #308 success and latest draft-only H5P upload guard; corrects Wave 1 status and opens Wave 2/3 execution with explicit approval boundaries.
+
+
+## 13.28 — Security matrix correction, route scope contracts and Wave 2/3 execution checkpoint (2026-12-25)
+
+### Exact-SHA CI disposition
+- CI #310 failed on `2e81fa1556097761d8f799a6cadbd7475fd775a6` because two new static inventory assertions expected 14 Learning routes while the source contains 13. Typecheck passed; 48/50 backend tests passed; the two failures were count-only. Frontend/browser/build stages were skipped after the backend failure.
+- Corrected both expected counts to 13 and corrected the inventory total to **37** route declarations (Auth 8, Admin 10, Catalog 4, Tutor 1, Learning 13, xAPI 1).
+- CI #311 / run `51725346085`: **SUCCESS** on exact SHA `adffaf5db9bd2ab689016796fdc59a0b200c1e7d`. Fixture validation, dependency install, Chromium, all-workspace typecheck, backend tests, frontend tests, H5P browser playback/xAPI forwarding with mocked API, and production build all passed.
+- Commit `50a4867df2ee21f3fb88361faa2861f7903262e8` adds target role contract proposal, H5P storage reconciliation/preflight, role contract tests, SQL scope contract tests, and the corrected route matrix. Its exact-SHA CI result is pending at the time of this update.
+
+### Batch A — status
+- Route inventory and middleware ordering tests: PASS on CI #311.
+- SQL scope source-contract tests now cover Tutor assigned-class/material/roster/results scoping, Student active-enrollment/published-material/own-progress scoping, and xAPI cross-student event-ID conflict behavior.
+- These are source-level contract assertions, not live DB negative tests. No database-backed negative test or Production RLS claim is made.
+- Remaining: independently review every Admin mutation and each query's transaction context; add DB-backed wrong-role/unassigned-class/inactive-enrollment/cross-student tests only if a permitted isolated CI DB is explicitly available. Production DB remains prohibited.
+
+### Batch B — status
+- H5P storage adapter and Migration 006 source-to-schema mapping documented in `docs/H5P_STORAGE_RECONCILIATION.md`.
+- Retention/recovery rules proposed: immutable versions, active pointer integrity, reference-aware retention, report-only orphan detection, checksum-verified recovery.
+- Not implemented/proven: retention worker, orphan scan, BYTEA backup/restore exercise on the current storage schema, live RLS/grant reconciliation, migration 006 Production application.
+- H5P player lifecycle review identified remaining work: deterministic teardown/remount, duplicate listener protection, multiple instances and failed asset recovery. Existing CI browser test proves fixture playback/xAPI forwarding only, not the full lifecycle matrix.
+- Operational readiness: current health/readiness endpoints and generic error handling exist; redaction, backup restore, operational runbook and production readiness remain open.
+
+### Batch C — status
+- `docs/ROLE_CONTRACT.md` defines Owner/Admin LES/Tutor/Student/Parent boundaries and a migration proposal. Existing runtime remains legacy `admin/teacher/student`.
+- DB-free contract tests prevent accidental Owner/Parent route exposure and legacy Admin elevation.
+- Mantine dependencies/provider/theme are present and Login is partially Mantine-based. Dashboard, Admin/Tutor/Student workspaces and H5P runtime CSS isolation are **not** certified as fully migrated. No broad UI rewrite is claimed.
+
+### Batch D — status
+- Existing Tutor draft authoring, H5P upload validation, draft preview, version history, publish gate and Student published/enrolled playback/progress paths remain present.
+- Draft-only upload guard and locked transaction recheck are covered by CI #308/#311 regression.
+- Remaining: complete authoring validation and recovery states, lifecycle-safe player behavior, richer Student resume/progress UX, accessibility, and genuine Lumi package interoperability after dashboard access.
+
+### Batch E and closeout
+- CI #311 exact-SHA regression passed. Commit `50a4867df2ee21f3fb88361faa2861f7903262e8` requires its own exact-SHA CI before accepting the latest documents/tests.
+- Wave 1 remains IN PROGRESS; Wave 2 IN PROGRESS; Wave 3 IN PROGRESS. No wave is declared 100% complete.
+- No Neon Production query/write/migration/grant/RLS change, first Owner/Admin provisioning, deployment, hosting, or DNS action was performed.
+
+- 2026-12-25 — Version 1.40: corrects CI #310 route count failure, records CI #311 PASS, adds SQL scope and role contract tests, and records remaining Wave 1–3 gaps without false completion.

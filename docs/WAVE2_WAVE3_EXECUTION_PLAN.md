@@ -3,7 +3,7 @@
 Date: 2026-12-25  
 Repository: `koenbroto25/les-cadas-lms`  
 Branch: `main` only  
-Baseline: `b50b3215b836ec6bf3e9a9e29e0b25d1c512b747` — CI #308 PASS
+Baseline at opening: `b50b3215b836ec6bf3e9a9e29e0b25d1c512b747` — CI #308 PASS; latest confirmed code baseline: `adffaf5db9bd2ab689016796fdc59a0b200c1e7d` — CI #311 PASS
 
 ## Purpose and truthful status
 
@@ -87,3 +87,11 @@ Wave 2 and Wave 3 are opened as parallel engineering workstreams, not declared c
 - Runtime roles remain legacy `admin/teacher/student`; Migration 008 bootstrap creates Admin, not Owner.
 - H5P player uses `h5p-standalone 3.8.2`; current browser acceptance uses synthetic LES CADAS fixtures and mocked xAPI API.
 - No Production migration/query/write, secret access, bootstrap, deployment or DNS operation performed in this checkpoint.
+
+
+## Execution checkpoint — 2026-12-25
+
+- CI #310 failure corrected; CI #311 PASS on exact SHA `adffaf5db9bd2ab689016796fdc59a0b200c1e7d`.
+- Added route SQL scope source-contract tests, target role contract and H5P storage reconciliation proposal in commit `50a4867df2ee21f3fb88361faa2861f7903262e8`; exact-SHA CI pending.
+- Remaining implementation: H5P player teardown/remount and multi-instance browser tests; package orphan/retention tooling and checksum recovery tests; operational redaction/runbook; Admin/Tutor/Student Mantine migration; Student resume/accessibility; end-to-end product acceptance.
+- Parent and Owner runtime roles remain unimplemented; only design proposal is recorded. No migration or Production action authorized.

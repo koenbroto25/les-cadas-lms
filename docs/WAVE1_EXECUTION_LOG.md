@@ -212,3 +212,13 @@ CI #308 closes the latest code regression only. Wave 1 remains IN PROGRESS becau
 - Detailed execution plan: `docs/WAVE2_WAVE3_EXECUTION_PLAN.md`.
 
 No Neon Production changes, deployment, DNS, secret access, bootstrap account creation, or alternate branch/database/environment.
+
+
+## Route security and Wave 2/3 execution — 2026-12-25
+
+- CI #310 failed only on two incorrect static route count expectations (14 expected, 13 actual); 48/50 backend tests passed. Typecheck passed; later workflow stages were skipped.
+- Corrected the count and inventory total (37 routes). CI #311 PASS on exact SHA `adffaf5db9bd2ab689016796fdc59a0b200c1e7d`; all workflow stages passed.
+- Commit `50a4867df2ee21f3fb88361faa2861f7903262e8` adds `docs/ROLE_CONTRACT.md`, `docs/H5P_STORAGE_RECONCILIATION.md`, and DB-free role/SQL scope contract tests. Exact-SHA CI is pending.
+- Route scope assertions are source-level contracts only. They do not prove live RLS or replace database-backed negative tests.
+- Storage retention worker, orphan scan, restore exercise for current Neon BYTEA schema, H5P player lifecycle teardown/remount, full Mantine dashboard migration and human acceptance remain open.
+- Target roles are design-only; runtime roles remain `admin/teacher/student`. No migration, Production access/mutation, bootstrap, deployment, or DNS action occurred.

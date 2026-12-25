@@ -234,3 +234,13 @@
 - Production-shaped HTTP smoke: PASS for health, readiness and served frontend.
 - Local database bootstrap and synthetic role workflow: PASS.
 - The tested SHA is the exact branch HEAD at the time of the run. No deployment or Neon production mutation was performed.
+
+
+## Current implementation status — 2026-12-25 (after CI #311)
+
+- CI #310: FAILURE on `2e81fa1556097761d8f799a6cadbd7475fd775a6`; two static route-count assertions expected 14 Learning routes instead of 13. Typecheck passed, 48/50 backend tests passed, and downstream frontend/browser/build steps were skipped.
+- CI #311: SUCCESS on exact SHA `adffaf5db9bd2ab689016796fdc59a0b200c1e7d`. Fixture validation, typecheck, backend, frontend, H5P browser playback/xAPI mocked forwarding and production build passed.
+- New commit `50a4867df2ee21f3fb88361faa2861f7903262e8` adds source-level SQL scope tests, target role contract and H5P storage reconciliation documentation. Its exact-SHA CI is pending.
+- The new SQL scope tests are static source contracts, not database-backed negative authorization tests. No Neon Production behavior is certified.
+- Runtime roles remain legacy `admin/teacher/student`; Owner and Parent/Guardian are proposal-only. Full Mantine workspace migration, H5P runtime teardown/remount lifecycle, storage retention/orphan recovery and operational restore proof remain incomplete.
+- Synthetic fixture playback is not genuine Lumi interoperability. Production storage migration, live RLS/grants, manual UAT, first Admin/Owner provisioning, and deployment remain separate approval gates.
