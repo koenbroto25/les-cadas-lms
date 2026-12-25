@@ -30,6 +30,7 @@ export default function AdminManagement({ section }: { section: Section }) {
   const [students, setStudents] = useState<AdminUser[]>([]);
   const [guardians, setGuardians] = useState<AdminUser[]>([]);
   const [invitationToken, setInvitationToken] = useState('');
+  const [accountOptionsRetry, setAccountOptionsRetry] = useState(0);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -61,7 +62,7 @@ export default function AdminManagement({ section }: { section: Section }) {
       if (current) { setGuardians(guardianData.users); setStudents(studentData.users); }
     }).catch(cause => { if (current) setError(cause instanceof Error ? cause.message : 'Gagal memuat akun wali dan siswa.'); });
     return () => { current = false; };
-  }, [section]);
+  }, [section, accountOptionsRetry]);
 
   useEffect(() => {
     if (section !== 'classes') return;
@@ -84,7 +85,7 @@ export default function AdminManagement({ section }: { section: Section }) {
       await api('/api/admin/users', { method: 'POST', body: JSON.stringify({
         fullName: form.get('fullName'), email: form.get('email'), password: form.get('password'), role: form.get('role'),
       }) });
-      event.currentTarget.reset(); setSuccess('Akun berhasil dibuat.'); await load();
+      event.currentTarget.reset(); setSuccess('Akun berhasil dibuat.'); await load(); setAccountOptionsRetry(value => value + 1);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal membuat akun.'); }
     finally { setBusy(false); }
   }
