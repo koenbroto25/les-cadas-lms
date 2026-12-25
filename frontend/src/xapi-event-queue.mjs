@@ -37,6 +37,53 @@ export function createXapiEventQueue({ send, onSuccess = () => {}, onError = () 
   return { enqueue };
 }
 
+const fallbackRegistrations = new Map();
+const registrationKey = materialId => 'les-cadas:h5p:registration:' + encodeURIComponent(materialId);
+
+/**
+ * Reuse one logical attempt across route unmounts and page reloads in the same tab.
+ * A completed attempt is explicitly cleared only after its xAPI event is persisted.
+ */
+export function getOrCreateXapiRegistration(storage, materialId, createId = () => crypto.randomUUID()) {
+  if (!materialId) throw new TypeError('materialId is required');
+  const key = registrationKey(materialId);
+  try {
+    const existing = storage?.getItem(key);
+    if (existing) return existing;
+  } catch {
+    // Storage can be disabled; the in-memory fallback still covers component remounts.
+  }
+  const existing = fallbackRegistrations.get(key);
+  if (existing) return existing;
+  const registration = createId();
+  fallbackRegistrations.set(key, registration);
+  try {
+    storage?.setItem(key, registration);
+  } catch {
+    // Keep the registration in memory when session storage is unavailable.
+  }
+  return registration;
+}
+
+export function completeXapiRegistration(storage, materialId, registration) {
+  if (!materialId || !registration) return false;
+  const key = registrationKey(materialId);
+  let current = fallbackRegistrations.get(key);
+  try {
+    current = storage?.getItem(key) ?? current;
+  } catch {
+    // Fall back to the in-memory value.
+  }
+  if (current !== registration) return false;
+  fallbackRegistrations.delete(key);
+  try {
+    storage?.removeItem(key);
+  } catch {
+    // The next page reload may reuse this ID if storage removal is blocked.
+  }
+  return true;
+}
+
 /** Shared H5P dispatchers broadcast events globally; each player must accept only its own material. */
 export function isXapiEventForMaterial(statement, materialId) {
   if (!statement || typeof statement !== 'object' || !materialId) return false;
