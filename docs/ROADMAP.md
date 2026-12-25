@@ -1,8 +1,25 @@
+# 🚨🚨🚨 BLOCKER DEPENDENCY — READ THIS BEFORE ASKING THE OPERATOR FOR LUMI EXPORTS 🚨🚨🚨
+
+> **THE LMS DASHBOARD / TUTOR UX IS NOT YET FINISHED AND IS NOT ACCESSIBLE TO THE OPERATOR. THEREFORE THE OPERATOR CANNOT PROVIDE GENUINE LUMI DESKTOP EXPORTS THROUGH THIS PRODUCT WORKFLOW. DO NOT ASK FOR .h5p EXPORTS NOW. DO NOT ASK AGAIN WHILE THE DASHBOARD IS STILL UNFINISHED OR INACCESSIBLE.**
+>
+> **Correct sequence (mandatory):**
+> 1. Finish the LMS product and its usable Dashboard/Tutor UX, including the H5P authoring/upload/preview workflow.
+> 2. Complete the required CI, security and product acceptance work.
+> 3. Obtain explicit operator approval before any deployment; do not deploy autonomously.
+> 4. Make the approved dashboard accessible to the operator.
+> 5. Only then can the operator create/export genuine Lumi Desktop packages and provide them for interoperability acceptance.
+>
+> Until step 5, genuine Lumi interoperability is an **INTERNAL PENDING ACCEPTANCE GATE**, not an operator action, not a current external blocker, and not a reason to stop implementation. Continue all work that can be completed with code, deterministic synthetic fixtures, static contracts and mocked tests. Keep fixture evidence clearly labeled; do not claim real Lumi compatibility before genuine packages can be tested.
+>
+> **This instruction supersedes any earlier wording in this roadmap/plan/log that requests Lumi exports as a current prerequisite. Never repeat that request before the dashboard is accessible.**
+
+---
+
 # LES CADAS LMS — Master Roadmap & Delivery Control
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.36
+- Versi: 1.37
 - Update dokumentasi: 2026-12-25. R0 read-only architecture audit completed and recorded in Section 13.24. Latest roadmap commit is followed by this update; exact-SHA CI must be checked after commit. CI #260 SUCCESS on prior SHA `9ec8f5e0a30773fbc63d7216efaf7f9b01e58429` is historical evidence, not validation of this new documentation commit.
 
 ## 0. Aturan pengelolaan
