@@ -2005,3 +2005,28 @@ Wave 1 therefore remains **IN PROGRESS**, not falsely closed by CI #308.
 7. Commit final code/docs together, wait for exact-SHA CI to reach terminal PASS, and reconcile this roadmap with the actual results.
 
 Version 1.41 — records CI #317 PASS and the current finalization workstream status; does not mark unfinished work complete.
+
+
+## 13.30 — CI #327 regression and H5P initialization remediation — 2026-12-25
+
+### Exact-SHA CI result
+- CI #327 / run 51736862618 failed on exact SHA `dc3d1368248c78f78b0d359a5ccd13e58c4e971f`.
+- Fixture validation, dependency installation, Chromium installation, all-workspace typecheck, backend pure contract tests, and frontend unit tests: PASS.
+- H5P browser playback/xAPI job: FAIL. Both SD Mathematics and SMP English tests expected 3 radio inputs but observed 6 in the same `.h5p-content` scope. Production build was skipped by workflow dependency.
+- The previous missing `/api/student/materials/:id/open` mock was fixed; the CI now reaches actual fixture playback and exposes a subsequent player lifecycle defect.
+- Log evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51736862618
+
+### Remediation in progress
+- Commit `545a2e45c91abbe49d5111b99cdd2a4c914e740b` changes `H5PActivityPlayer` to reuse the same pending initialization promise for an identical mount/configuration across React StrictMode effect replay, avoiding overlapping H5P constructors targeting the same DOM node.
+- The browser test's expected count remains 3; it has not been weakened to accept duplicate controls.
+- Exact-SHA CI for the remediation commit is not yet verified. No PASS claim is made until browser tests and production build complete successfully.
+
+### Updated next execution order
+1. Verify CI for `545a2e45c91abbe49d5111b99cdd2a4c914e740b`; inspect logs if any test remains red and iterate on the underlying lifecycle defect.
+2. Once browser playback passes, verify production build and record exact-SHA run evidence.
+3. Continue independent API/Admin authorization audit and dynamic negative tests.
+4. Complete H5P teardown/remount, multi-instance and listener lifecycle coverage.
+5. Complete package integrity/recovery, xAPI replay/order/progress, Mantine role workspaces, Tutor/Student journey and accessibility tracks.
+6. Reconcile roadmap and release acceptance documents after each exact-SHA terminal CI result.
+
+Version 1.42 — records CI #327 failure and the next H5P lifecycle remediation commit; release remains IN PROGRESS.
