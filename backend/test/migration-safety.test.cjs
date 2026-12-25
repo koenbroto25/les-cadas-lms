@@ -142,3 +142,24 @@ test('H5P learner-state migration is additive, student-scoped and RLS protected'
   assert.match(sql, /GRANT SELECT, INSERT, UPDATE, DELETE ON public\.h5p_content_user_data TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
+
+
+test('guardian migration is additive, consent-audited, read-only scoped, and RLS protected', () => {
+  const sql = fs.readFileSync(path.join(base, '010_guardian_student_links.sql'), 'utf8');
+  assert.match(sql, /CHECK \(role IN \('admin', 'teacher', 'student', 'guardian'\)\)/i);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.parent_student_links/i);
+  assert.match(sql, /UNIQUE \(guardian_id, student_id\)/i);
+  assert.match(sql, /consent_verified_by uuid NOT NULL/i);
+  assert.match(sql, /consent_verified_at timestamptz NOT NULL/i);
+  assert.match(sql, /invitation_token_hash text/i);
+  assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS parent_student_links_invitation_hash_uq/i);
+  assert.match(sql, /ALTER TABLE public\.parent_student_links ENABLE ROW LEVEL SECURITY/i);
+  assert.match(sql, /ALTER TABLE public\.parent_student_links FORCE ROW LEVEL SECURITY/i);
+  assert.match(sql, /guardian_id = app_current_user_id\(\)/i);
+  assert.match(sql, /student_progress_guardian_linked_student_read/i);
+  assert.match(sql, /class_enrollments_guardian_linked_student_read/i);
+  assert.match(sql, /status IN \('active', 'revoked'\)/i);
+  assert.match(sql, /REVOKE ALL ON public\.parent_student_links FROM PUBLIC/i);
+  assert.match(sql, /GRANT SELECT, INSERT, UPDATE ON public\.parent_student_links TO les_cadas_runtime/i);
+  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+});
