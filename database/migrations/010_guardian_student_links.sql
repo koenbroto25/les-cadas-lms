@@ -196,8 +196,50 @@ AS $function$
     AND link.status IN ('pending', 'active')
   RETURNING link.id;
 $function$;
+
 REVOKE ALL ON FUNCTION public.revoke_guardian_student_link(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.revoke_guardian_student_link(uuid) TO les_cadas_runtime;
+
+CREATE OR REPLACE FUNCTION public.reissue_guardian_invitation(
+  p_guardian_id uuid,
+  p_student_id uuid,
+  p_token_hash text,
+  p_expires_at timestamptz
+)
+RETURNS TABLE(link_id uuid)
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+  UPDATE public.parent_student_links AS link
+  SET status = 'pending',
+      invitation_token_hash = p_token_hash,
+      invitation_expires_at = p_expires_at,
+      invited_by = public.app_current_user_id(),
+      consent_verified_by = public.app_current_user_id(),
+      consent_verified_at = pg_catalog.now(),
+      accepted_at = NULL,
+      revoked_at = NULL,
+      updated_at = pg_catalog.now()
+  WHERE public.app_current_user_role() = 'admin'
+    AND link.guardian_id = p_guardian_id
+    AND link.student_id = p_student_id
+    AND (
+      link.status = 'revoked'
+      OR (link.status = 'pending' AND link.invitation_expires_at <= pg_catalog.now())
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.app_users AS guardian
+      WHERE guardian.id = p_guardian_id AND guardian.role = 'guardian' AND guardian.is_active = true
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.app_users AS student
+      WHERE student.id = p_student_id AND student.role = 'student' AND student.is_active = true
+    )
+  RETURNING link.id;
+$function$;
+REVOKE ALL ON FUNCTION public.reissue_guardian_invitation(uuid, uuid, text, timestamptz) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.reissue_guardian_invitation(uuid, uuid, text, timestamptz) TO les_cadas_runtime;
 
 INSERT INTO public.schema_migrations (version, description)
 VALUES ('010_guardian_student_links', 'Guardian accounts, invitation consent, and read-only linked-student access')
