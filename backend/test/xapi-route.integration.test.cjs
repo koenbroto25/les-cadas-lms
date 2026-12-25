@@ -137,6 +137,7 @@ test('dynamic route guards reject missing sessions and cross-role requests befor
   const wrongRole = await sendEvent(statement(2, 1, 1));
   assert.equal(wrongRole.status, 403);
   assert.equal(wrongRole.body.error, 'student_required');
+  memoryPool.role = 'student';
   const tutorRouteWrongRole = await supertest(app).get('/api/teacher/classes').set('Cookie', COOKIE);
   assert.equal(tutorRouteWrongRole.status, 403);
   assert.equal(memoryPool.connectCount, 0, 'role denials must not open transaction clients');
