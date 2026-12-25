@@ -39,6 +39,8 @@ for (const fixture of [
 
     await page.goto('/');
     await page.getByRole('button', { name: 'Materi belajar' }).click();
+    await expect(page.getByRole('button', { name: 'Mulai belajar' })).toBeVisible();
+    await page.getByRole('button', { name: 'Mulai belajar' }).click();
     for (const asset of ['/h5p-fixtures/' + fixture.key + '/h5p.json', '/h5p-fixtures/' + fixture.key + '/content/content.json', '/h5p-fixtures/' + fixture.key + '/libraries/H5P.LesCadasQuiz-1.0/library.json', '/h5p-player/frame.bundle.js']) {
       const assetResult = await page.evaluate(async url => { const response = await fetch(url); return { status: response.status, type: response.headers.get('content-type'), prefix: (await response.text()).slice(0, 60) }; }, asset);
       console.log('STATIC_ASSET', asset, JSON.stringify(assetResult));
