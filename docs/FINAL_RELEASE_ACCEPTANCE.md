@@ -193,3 +193,27 @@ Implementation SHA: `15a96b3c13aa07869b91ce8fd3e602da6da40741` — [CI #377 PASS
 - Product/release status remains **IN PROGRESS**, not 100% complete.
 
 No deployment, Neon Production query/migration/grant/RLS/data operation, hosting/DNS change or Owner/Admin bootstrap was performed. Genuine Lumi exports remain a later acceptance gate; do not request them before the Tutor dashboard is accessible.
+
+
+## P0/P1 follow-up — attempt continuity and automated accessibility (2026-12-25)
+
+Latest implementation checkpoint on `main`: `b26ea4b1a604926dbda03ff424f41847eb881691`.
+
+| Gate | Status | Evidence / limitation |
+|---|---|---|
+| Logical attempt continuity across remount/reload | IMPLEMENTED — CI pending | Session-scoped registration persists across same-tab reload and route remount; new registration begins only after a completion-marked event is saved. |
+| Retry retains logical registration | IMPLEMENTED — code path | Registration is not cleared on failed xAPI persistence; same statement queue retry identity remains unchanged. |
+| Attempt helper unit tests | ADDED — CI pending | Covers reload/remount reuse, completion rotation, and per-material isolation. |
+| Full page reload browser regression | ADDED — CI pending | First answer is persisted as incomplete, page reloads, next answer must reuse the same registration. |
+| axe-core WCAG 2.1 A/AA scans | ADDED — CI pending | Three role workspace scans for Admin, Tutor and Student. Any reported violation must be reviewed and fixed; a test added is not a passing audit. |
+| Session storage disabled | PARTIAL | In-memory fallback handles component remounts only; full reload continuity cannot be guaranteed when browser storage is blocked. |
+| Exact H5P question/answer resume | NOT IMPLEMENTED | Requires durable H5P user-state persistence and an approved schema contract. |
+| Live PostgreSQL transaction/RLS | NOT VERIFIED | Fake Pool tests are not a substitute for live PostgreSQL/RLS tests. No Production access/change authorized. |
+
+CI links:
+- Earlier implementation run #379: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51759582721
+- Combined attempt/accessibility run #386: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51759693139
+
+Do not mark these new tests PASS until CI reaches a terminal successful conclusion for the exact relevant SHA. The accessibility suite may identify violations that require remediation.
+
+**Release remains IN PROGRESS.** No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed. Genuine Lumi exports remain deferred until the Tutor dashboard is accessible.
