@@ -180,6 +180,15 @@ test('guardian invitation requires authenticated guardian acceptance and exposes
   const afterRevoke = await get('/api/guardian/children');
   assert.deepEqual(afterRevoke.body.children, []);
 
+  const reissued = await post('/api/admin/guardians/' + GUARDIAN_ID + '/invitations', {
+    studentId: STUDENT_ID, guardianConsentConfirmed: true,
+  });
+  assert.equal(reissued.status, 201, 'a revoked relationship may be re-invited after renewed verification');
+  memory.link.expiresAt = new Date(Date.now() - 1000).toISOString();
+  const expired = await post('/api/guardian/invitations/accept', { token: reissued.body.invitationToken }, 'guardian');
+  assert.equal(expired.status, 404);
+  assert.equal(memory.link.status, 'pending', 'expired token must not activate a guardian link');
+
   const otherChild = await get('/api/guardian/children/' + OTHER_STUDENT_ID);
   assert.equal(otherChild.status, 404);
   assert.equal(otherChild.body.error, 'linked_student_not_found');
