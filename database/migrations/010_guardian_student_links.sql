@@ -16,6 +16,8 @@ CREATE TABLE IF NOT EXISTS public.parent_student_links (
   invitation_token_hash text,
   invitation_expires_at timestamptz,
   invited_by uuid NOT NULL REFERENCES public.app_users(id) ON DELETE RESTRICT,
+  consent_verified_by uuid NOT NULL REFERENCES public.app_users(id) ON DELETE RESTRICT,
+  consent_verified_at timestamptz NOT NULL DEFAULT now(),
   accepted_at timestamptz,
   revoked_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -28,6 +30,8 @@ CREATE TABLE IF NOT EXISTS public.parent_student_links (
   )
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS parent_student_links_invitation_hash_uq
+  ON public.parent_student_links (invitation_token_hash) WHERE invitation_token_hash IS NOT NULL;
 CREATE INDEX IF NOT EXISTS parent_student_links_guardian_status_idx
   ON public.parent_student_links (guardian_id, status, created_at DESC);
 CREATE INDEX IF NOT EXISTS parent_student_links_student_status_idx
