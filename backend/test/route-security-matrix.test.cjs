@@ -111,13 +111,13 @@ test('teacher and student data queries are constrained to assigned classes and a
 
 test('every Admin mutation runs in actor context and writes an audit event', () => {
   const source = read('backend/src/admin.ts');
-  const routes = source.split(/(?=router\\.(?:get|post|put|patch|delete)\\()/)
-    .filter(part => /^router\\.(?:get|post|put|patch|delete)\\(/.test(part));
-  const mutations = routes.filter(route => /^router\\.(?:post|put|patch|delete)\\(/.test(route));
+  const routes = source.split(/(?=router\.(?:get|post|put|patch|delete)\()/)
+    .filter(part => /^router\.(?:get|post|put|patch|delete)\(/.test(part));
+  const mutations = routes.filter(route => /^router\.(?:post|put|patch|delete)\(/.test(route));
   assert.equal(mutations.length, 8, 'update Admin mutation audit coverage when routes change');
   for (const route of mutations) {
-    const routeName = route.split('\\n', 1)[0];
-    assert.match(route, /withUserContext\\(actor\\(request\\)/, routeName + ' must use actor-scoped transaction context');
+    const routeName = route.split('\n', 1)[0];
+    assert.match(route, /withUserContext\(actor\(request\)/, routeName + ' must use actor-scoped transaction context');
     assert.match(route, /INSERT INTO audit_events/, routeName + ' must persist an audit event');
   }
 });
