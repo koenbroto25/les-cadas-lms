@@ -4,7 +4,7 @@ Database: PostgreSQL on Neon project `LES-CADAS-LMS`; only the existing Producti
 
 ## Entities and relationships
 
-- `app_users`: single identity table; current migrations/runtime use legacy roles `admin`, `teacher`, and `student`. Product role target Owner/Admin LES/Tutor/Student/Parent is a separate unimplemented role-architecture decision.
+- `app_users`: single identity table; runtime source roles are `admin`, `teacher`, `student`, and `guardian`. Owner/Admin LES split remains a separate role-architecture decision. Guardian role is not Production-enabled until migration 010 is explicitly approved and applied.
 - `subjects`: configurable subject catalogue (SD, SMP, TKA).
 - `classes`: school level, grade and academic year.
 - `class_teachers`: many-to-many teacher assignment to classes.
@@ -17,6 +17,7 @@ Database: PostgreSQL on Neon project `LES-CADAS-LMS`; only the existing Producti
 - `h5p_package_assets`: extracted runtime asset bytes (`bytea`), MIME type and SHA-256, keyed by storage key and normalized relative path; introduced by prepared migration 006.
 - `activity_attempts`: event/attempt records with unique event ID.
 - `student_progress`: material-level progress projection.
+- `parent_student_links`: verified guardian-to-student relationship with pending/active/revoked lifecycle, one-time invitation hash/expiry, consent-verification actor/time, acceptance and revocation timestamps; proposed by migration 010 and not yet applied to Production.
 - `audit_events`: actor/action/entity audit history.
 - `schema_migrations`: applied migration registry.
 
@@ -44,13 +45,16 @@ erDiagram
   LEARNING_MATERIALS ||--o{ ACTIVITY_ATTEMPTS : records
   APP_USERS ||--o{ ACTIVITY_ATTEMPTS : attempts
   APP_USERS ||--o{ STUDENT_PROGRESS : owns
+  APP_USERS ||--o{ PARENT_STUDENT_LINKS : guardian
+  APP_USERS ||--o{ PARENT_STUDENT_LINKS : linked_student
   LEARNING_MATERIALS ||--o{ STUDENT_PROGRESS : summarizes
 ```
 
 ## Security and migration notes
 
 - Neon credentials remain backend-only; never put `DATABASE_URL` in frontend variables or source control.
-- Migration 006 is approval-gated; no Production schema/data/grant/RLS mutation or migration execution without explicit approval.
+- Migrations 006, 009, and 010 are approval-gated; no Production schema/data/grant/RLS mutation or migration execution without explicit approval.
+- Guardian reads are limited to active verified links and published learning materials for the linked student. Guardian progress is read-only; guardians can revoke their own relationship. Admin verifies identity/authority, records the verification actor/time, and issues a one-time token that the authenticated guardian must accept.
 - Package assets are served only through authenticated same-origin routes with Tutor assignment or Student publication/enrollment checks.
 - RLS and transaction-scoped identity context are separate enforcement layers; CI mocks/static tests do not certify live Production policies.
 - This document is a source-level model, not a claim that every listed migration is applied in Production.
