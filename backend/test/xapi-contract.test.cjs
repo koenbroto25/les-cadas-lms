@@ -182,28 +182,34 @@ test('new xAPI events increment attempts once and progress remains monotonic', (
   const duplicateBranch = source.indexOf('if (!inserted.rowCount)');
   assert.ok(insertAttempt >= 0 && progressWrite > insertAttempt);
   assert.ok(duplicateBranch > insertAttempt && duplicateBranch < progressWrite);
-  assert.match(source, /ON CONFLICT \\(event_id\\) DO NOTHING/);
-  assert.match(source, /attempts_count = student_progress\.attempts_count \+ 1/);
-  assert.match(source, /GREATEST\\(student_progress\.best_score, EXCLUDED\.best_score\\)/);
-  assert.match(source, /student_progress\.completion_status = 'completed' OR EXCLUDED\.completion_status = 'completed'/);
-  assert.match(source, /COALESCE\\(student_progress\.completed_at, now\\(\\)\\)/);
+  assert.ok(source.includes('ON CONFLICT (event_id) DO NOTHING'));
+  assert.match(source, /attempts_count = student_progress\\.attempts_count \\+ 1/);
+  assert.ok(source.includes('GREATEST(student_progress.best_score, EXCLUDED.best_score)'));
+  assert.match(source, /student_progress\\.completion_status = 'completed' OR EXCLUDED\\.completion_status = 'completed'/);
+  assert.ok(source.includes('COALESCE(student_progress.completed_at, now())'));
   assert.match(source, /pg_advisory_xact_lock/);
 });
 
-test('read-model progress fields are derived from the same Student progress projection', () => {
+test('Student progress and Tutor results expose consistent attempt, score, and completion semantics', () => {
   const learning = read('backend/src/learning.ts');
   const progressRoute = learning.slice(
     learning.indexOf("router.get('/student/progress'"),
+    learning.indexOf('export const learningRouter'),
+  );
+  const studentMaterials = learning.slice(
     learning.indexOf("router.get('/student/materials'"),
+    learning.indexOf("router.get('/student/progress'"),
   );
   const tutorResults = learning.slice(
     learning.indexOf("router.get('/teacher/results'"),
-    learning.indexOf("export const learningRouter"),
+    learning.indexOf("router.get('/student/classes'"),
   );
   assert.match(progressRoute, /student_progress/);
-  assert.match(progressRoute, /student_id\s*=\s*\$1/);
-  assert.match(tutorResults, /student_progress/);
-  assert.match(tutorResults, /attempts_count/);
-  assert.match(tutorResults, /best_score/);
-  assert.match(tutorResults, /completion_status/);
+  assert.match(progressRoute, /sp\\.student_id\\s*=\\s*\\$1/);
+  assert.match(studentMaterials, /LEFT JOIN student_progress sp/);
+  assert.match(studentMaterials, /sp\\.best_score, sp\\.attempts_count/);
+  assert.match(tutorResults, /activity_attempts aa/);
+  assert.match(tutorResults, /count\\(aa\\.id\\)::int AS attempts_count/);
+  assert.match(tutorResults, /aa\\.score_raw::numeric \\/ aa\\.score_max \\* 100/);
+  assert.match(tutorResults, /bool_or\\(aa\\.completion_status = 'completed'\\)/);
 });
