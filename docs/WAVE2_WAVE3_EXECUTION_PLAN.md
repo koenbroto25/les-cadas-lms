@@ -95,6 +95,27 @@ The application is not declared 100% complete. Genuine Lumi compatibility, live 
 - Immediate owner lane: B (H5P runtime lifecycle) blocks release regression; complete the exact-SHA CI loop before expanding feature scope.
 - Do not call the fix complete until both fixture tests, all remaining browser tests, and production build pass on the same exact SHA.
 
+## CI reconciliation — 2026-12-25
+
+- CI #328 / run 51737171969: SUCCESS on exact code SHA `545a2e45c91abbe49d5111b99cdd2a4c914e740b`. All workflow steps passed, including H5P browser/xAPI and production build. Playwright: 21 passed.
+- CI #331 / run 51737227750: SUCCESS on exact documentation SHA `df8d2fb6f172d5db73f9eb5d3a90be77cd4c06e0`. All workflow steps passed.
+- The StrictMode duplicate-initialization regression is fixed for the current fixture browser path. The broader lifecycle matrix (teardown/remount, multi-instance, failed load and listener cleanup) remains an open acceptance item.
+- CI #328: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51737171969
+- CI #331: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51737227750
+
+### Current workstream state
+| Lane | Status | Next concrete exit evidence |
+|---|---|---|
+| A — API/Admin security | PARTIAL | Route-by-route SQL/middleware review and executable wrong-role/class/enrollment/cross-student tests |
+| B — H5P lifecycle | PARTIAL | Multi-instance, true unmount/remount, prop change, failure recovery and listener cleanup tests |
+| C — package integrity/recovery | PARTIAL | Report-only orphan scan, reference-aware retention planner and checksum recovery tests |
+| D — xAPI/progress | PARTIAL | Replay identity, same-ID conflict, event ordering, retry and monotonic progress tests |
+| E — Mantine workspaces | PARTIAL | Admin/Tutor/Student responsive, keyboard and accessibility regression |
+| F — Tutor/Student journey | PARTIAL | Complete synthetic author/upload/preview/publish/resume/progress journey |
+
+CI success is a regression gate, not a substitute for these product acceptance criteria. All Production and deployment boundaries remain unchanged.
+
+
 ### Marathon execution sequence (parallel analysis, serialized integration)
 | Lane | Parallel work now | Integration gate |
 |---|---|---|
