@@ -91,13 +91,8 @@ router.post('/invitations/accept', async (request, response, next) => {
     }
     const accepted = await withUserContext(actor(request), async client => {
       const result = await client.query(
-        `UPDATE parent_student_links
-         SET status = 'active', invitation_token_hash = NULL, invitation_expires_at = NULL,
-             accepted_at = now(), updated_at = now()
-         WHERE guardian_id = $1 AND status = 'pending'
-           AND invitation_token_hash = $2 AND invitation_expires_at > now()
-         RETURNING student_id`,
-        [actor(request).id, hashSessionToken(token)],
+        'SELECT student_id FROM public.accept_guardian_invitation($1)',
+        [hashSessionToken(token)],
       );
       if (!result.rowCount) return null;
       await client.query(
@@ -120,17 +115,13 @@ router.delete('/children/:studentId', async (request, response, next) => {
     if (!UUID.test(studentId)) { response.status(400).json({ error: 'invalid_student_id' }); return; }
     const revoked = await withUserContext(actor(request), async client => {
       const result = await client.query(
-        `UPDATE parent_student_links
-         SET status = 'revoked', invitation_token_hash = NULL, invitation_expires_at = NULL,
-             revoked_at = now(), updated_at = now()
-         WHERE guardian_id = $1 AND student_id = $2 AND status IN ('pending', 'active')
-         RETURNING id`,
-        [actor(request).id, studentId],
+        'SELECT link_id FROM public.revoke_guardian_student_link($1)',
+        [studentId],
       );
       if (!result.rowCount) return false;
       await client.query(
         'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1,$2,$3,$4,$5)',
-        [actor(request).id, 'guardian.student_link_revoked', 'parent_student_link', result.rows[0].id,
+        [actor(request).id, 'guardian.student_link_revoked', 'parent_student_link', result.rows[0].link_id,
           JSON.stringify({ studentId })],
       );
       return true;
