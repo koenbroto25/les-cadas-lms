@@ -85,3 +85,24 @@ CI #317 / run 51726800561 passed on exact SHA 802a8244da287e3c4b1c81e52fde528eac
 | Integration exact-SHA CI | BASELINE PASS; final implementation CI pending |
 
 The application is not declared 100% complete. Genuine Lumi compatibility, live Production behavior, approved deployment and human acceptance remain separate gates.
+
+
+## Execution checkpoint — CI #327 and lifecycle fix (2026-12-25)
+
+- CI #327 (run 51736862618) on `dc3d1368248c78f78b0d359a5ccd13e58c4e971f`: fixture validation, install, Chromium, typecheck, backend tests and frontend unit tests passed; browser H5P playback failed for both fixtures because 6 radio inputs were rendered where 3 were expected; production build was skipped.
+- Root-cause direction: React StrictMode replays effects in development. The player started overlapping asynchronous H5P constructors against one mount during effect replay. The test correctly retains the expected count of 3.
+- Remediation commit: `545a2e45c91abbe49d5111b99cdd2a4c914e740b` memoizes the in-flight initialization promise by mount configuration so effect replay shares one H5P initialization. Exact-SHA CI is pending verification.
+- Immediate owner lane: B (H5P runtime lifecycle) blocks release regression; complete the exact-SHA CI loop before expanding feature scope.
+- Do not call the fix complete until both fixture tests, all remaining browser tests, and production build pass on the same exact SHA.
+
+### Marathon execution sequence (parallel analysis, serialized integration)
+| Lane | Parallel work now | Integration gate |
+|---|---|---|
+| B — H5P runtime | Review StrictMode/remount/multi-instance/failed-load cases and pinned runtime teardown support | Browser lifecycle tests green; no duplicate DOM or xAPI listeners |
+| A — API security | Route/middleware inventory and Admin SQL review; classify static vs executable evidence | Negative role/class/enrollment tests pass |
+| C — storage | Design report-only orphan scan, retention candidate planner, checksum recovery | Synthetic dry-run and recovery tests pass; no destructive deletion |
+| D — xAPI | Review retry identity, duplicate/conflict, event order and progress semantics | Replay cannot inflate attempts or regress progress |
+| E — UI | Audit Admin/Tutor/Student Mantine migration and accessibility gaps | Role journeys and responsive/a11y checks pass |
+| F — product | Audit Tutor draft/upload/preview/publish and Student resume/progress | Full synthetic Tutor-to-Student journey passes |
+
+Parallel work is limited to independent inspection and test design; changes sharing files or depending on the H5P lifecycle fix must be integrated sequentially on `main`. No alternate branches, Neon Production mutations, deployment, hosting or DNS work.
