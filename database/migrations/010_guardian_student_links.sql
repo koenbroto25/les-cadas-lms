@@ -187,64 +187,6 @@ $function$;
 REVOKE ALL ON FUNCTION public.revoke_guardian_student_link(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.revoke_guardian_student_link(uuid) TO les_cadas_runtime;
 
-CREATE OR REPLACE FUNCTION public.create_guardian_invitation(
-  p_guardian_id uuid,
-  p_student_id uuid,
-  p_token_hash text,
-  p_expires_at timestamptz
-)
-RETURNS TABLE(link_id uuid, created boolean)
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = pg_catalog, public
-AS $function$
-DECLARE
-  new_link_id uuid;
-BEGIN
-  IF public.app_current_user_role() IS DISTINCT FROM 'admin'
-     OR public.app_current_user_id() IS NULL
-     OR p_guardian_id = p_student_id
-     OR p_token_hash IS NULL OR p_token_hash !~ '^[a-f0-9]{64}$'
-     OR p_expires_at IS NULL OR p_expires_at <= pg_catalog.now()
-     OR p_expires_at > pg_catalog.now() + interval '7 days' THEN
-    RETURN;
-  END IF;
-
-  IF NOT EXISTS (
-    SELECT 1 FROM public.app_users
-    WHERE id = p_guardian_id AND role = 'guardian' AND is_active = true
-  ) OR NOT EXISTS (
-    SELECT 1 FROM public.app_users
-    WHERE id = p_student_id AND role = 'student' AND is_active = true
-  ) THEN
-    RETURN;
-  END IF;
-
-  INSERT INTO public.parent_student_links (
-    guardian_id, student_id, status, invitation_token_hash, invitation_expires_at,
-    invited_by, consent_verified_by, consent_verified_at
-  ) VALUES (
-    p_guardian_id, p_student_id, 'pending', p_token_hash, p_expires_at,
-    public.app_current_user_id(), public.app_current_user_id(), pg_catalog.now()
-  )
-  ON CONFLICT (guardian_id, student_id) DO NOTHING
-  RETURNING id INTO new_link_id;
-
-  IF new_link_id IS NOT NULL THEN
-    RETURN QUERY SELECT new_link_id, true;
-    RETURN;
-  END IF;
-
-  RETURN QUERY
-  SELECT r.link_id, false
-  FROM public.reissue_guardian_invitation(
-    p_guardian_id, p_student_id, p_token_hash, p_expires_at
-  ) AS r;
-END;
-$function$;
-REVOKE ALL ON FUNCTION public.create_guardian_invitation(uuid, uuid, text, timestamptz) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.create_guardian_invitation(uuid, uuid, text, timestamptz) TO les_cadas_runtime;
-
 CREATE OR REPLACE FUNCTION public.reissue_guardian_invitation(
   p_guardian_id uuid,
   p_student_id uuid,
@@ -289,6 +231,65 @@ AS $function$
 $function$;
 REVOKE ALL ON FUNCTION public.reissue_guardian_invitation(uuid, uuid, text, timestamptz) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.reissue_guardian_invitation(uuid, uuid, text, timestamptz) TO les_cadas_runtime;
+
+CREATE OR REPLACE FUNCTION public.create_guardian_invitation(
+  p_guardian_id uuid,
+  p_student_id uuid,
+  p_token_hash text,
+  p_expires_at timestamptz
+)
+RETURNS TABLE(link_id uuid, created boolean)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+DECLARE
+  new_link_id uuid;
+BEGIN
+  IF public.app_current_user_role() IS DISTINCT FROM 'admin'
+     OR public.app_current_user_id() IS NULL
+     OR p_guardian_id IS NULL OR p_student_id IS NULL
+     OR p_guardian_id = p_student_id
+     OR p_token_hash IS NULL OR p_token_hash !~ '^[a-f0-9]{64}$'
+     OR p_expires_at IS NULL OR p_expires_at <= pg_catalog.now()
+     OR p_expires_at > pg_catalog.now() + interval '7 days' THEN
+    RETURN;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.app_users
+    WHERE id = p_guardian_id AND role = 'guardian' AND is_active = true
+  ) OR NOT EXISTS (
+    SELECT 1 FROM public.app_users
+    WHERE id = p_student_id AND role = 'student' AND is_active = true
+  ) THEN
+    RETURN;
+  END IF;
+
+  INSERT INTO public.parent_student_links (
+    guardian_id, student_id, status, invitation_token_hash, invitation_expires_at,
+    invited_by, consent_verified_by, consent_verified_at
+  ) VALUES (
+    p_guardian_id, p_student_id, 'pending', p_token_hash, p_expires_at,
+    public.app_current_user_id(), public.app_current_user_id(), pg_catalog.now()
+  )
+  ON CONFLICT (guardian_id, student_id) DO NOTHING
+  RETURNING id INTO new_link_id;
+
+  IF new_link_id IS NOT NULL THEN
+    RETURN QUERY SELECT new_link_id, true;
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  SELECT r.link_id, false
+  FROM public.reissue_guardian_invitation(
+    p_guardian_id, p_student_id, p_token_hash, p_expires_at
+  ) AS r;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.create_guardian_invitation(uuid, uuid, text, timestamptz) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_guardian_invitation(uuid, uuid, text, timestamptz) TO les_cadas_runtime;
 
 INSERT INTO public.schema_migrations (version, description)
 VALUES ('010_guardian_student_links', 'Guardian accounts, invitation consent, and read-only linked-student access')
