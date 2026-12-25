@@ -25,7 +25,8 @@ Status: IN PROGRESS — engineering evidence only; not a release approval.
 | CI #579 | PASS | AdminManagement/AdminPortal/Guardian Mantine controls; full typecheck, backend/frontend tests, H5P browser and production build |
 | CI #582 | PASS | Tutor LearningWorkspace Mantine controls, H5P iframe teardown regression and full build/test suite |
 | CI #583 | PASS | Tutor empty-class materials state, H5P resume/browser tests, typecheck and production build |
-| Latest CI-verified code SHA | `c2759526a1a7826d84e801562121fe4d6b913897` | CI #583 PASS |
+| CI #584 | PASS | H5P resume/Lumi acceptance documentation, full typecheck, backend/frontend/browser tests and production build |
+| Latest CI-verified code SHA | `c6aa7ec4a757d80d6191f79ed28f34fdda3b4e35` | CI #584 PASS |
 | Neon Production | NOT TESTED | No live database transaction/RLS proof |
 | Deployment and operator UAT | NOT RUN | Approval-gated |
 

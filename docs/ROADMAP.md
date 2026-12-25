@@ -2517,3 +2517,13 @@ Release remains **IN PROGRESS**.
 - LearningWorkspace now hides the class selector when no class is assigned; the Tutor materials section presents the no-class explanation instead of an empty dropdown.
 - Corrected H5P compatibility documentation: fixture-level exact-state resume is implemented and covered by a reload test. It loads/saves contentUserData through the player. This does not certify every third-party/Lumi library's state semantics or live PostgreSQL RLS durability.
 - Migrations 009/010 remain unapplied. Production database/RLS, storage recovery, genuine Lumi export acceptance, manual accessibility and physical-device UAT remain open. Genuine Lumi export is post-dashboard only. No deployment or Production DB operation was performed; release remains IN PROGRESS / NOT READY.
+
+
+## 13.51 CI #584 — H5P resume and post-dashboard Lumi documentation — 2026-12-25
+
+- **CI #584 / run 51799939517 — PASS** on exact SHA c6aa7ec4a757d80d6191f79ed28f34fdda3b4e35. The complete workflow passed, including typecheck, backend/frontend tests, H5P browser playback/xAPI, and production build.
+- H5P compatibility documentation now accurately records fixture-level exact-state resume: the player loads contentUserData, restores H5P core state in the iframe, and persists on interval/pagehide. The Playwright reload-resume test passed in CI #584.
+- This does not certify all Lumi/third-party library state semantics or live PostgreSQL/RLS durability. Migration 009 remains unapplied.
+- Genuine Lumi export is explicitly post-dashboard acceptance only; it must not be requested before the Tutor dashboard is accessible following an explicitly approved deployment.
+- A small AccountSecurity UX batch migrates feedback alerts and submit action to Mantine while retaining the existing password visibility control. CI #585 must verify this batch.
+- No Neon Production operation, deployment, hosting/DNS change, or alternate branch/database was performed. Release remains IN PROGRESS / NOT READY.
