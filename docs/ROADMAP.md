@@ -2606,3 +2606,66 @@ Release remains **IN PROGRESS**.
 - Open release gates remain: (1) confirm the permitted backup/restore acceptance method and obtain evidence for the actual configured Neon-backed H5P storage, (2) human keyboard/screen-reader/zoom and physical-device review, (3) live Owner/Admin/Tutor/Student/Guardian UAT in an owner-accessible review environment, (4) genuine Lumi export interoperability after the dashboard is accessible, and (5) explicit deployment and Production migration approval.
 - No deployment, Neon Production mutation, credential read, account creation, hosting/DNS change, or request for Lumi export was made in this closeout.
 - Product release status remains **IN PROGRESS / NOT READY**. Automated CI passing is not equivalent to operational acceptance.
+
+
+## 13.61 UX audit seluruh dashboard dan halaman — 2026-12-25
+
+**Cakupan audit:** source review terhadap `frontend/src/App.tsx`, `AdminPortal.tsx`, `AdminManagement.tsx`, `AdminSubjects.tsx`, `LearningWorkspace.tsx`, `TeacherClassInsights.tsx`, `GuardianWorkspace.tsx`, `AccountSecurity.tsx`, `H5PActivityPlayer.tsx`, `main.tsx`, `theme.ts`, `styles.css`, serta Playwright role-workspace/admin/guardian/H5P journeys. Ini adalah audit kode dan test automation, bukan klaim visual UAT pada perangkat nyata.
+
+### Ringkasan temuan
+
+| Prioritas | Area | Temuan | Dampak |
+|---|---|---|---|
+| P0 | Role model / Owner | Frontend hanya mengenal `admin`, `teacher`, `student`, `guardian`. Tidak ada role Owner, route/workspace Owner, atau pemisahan Owner full-control dari Admin operasional. | Model role produk belum sesuai target; Owner tidak dapat menggunakan dashboard khusus dan hak konfigurasi tidak terpisah secara UX. |
+| P1 | Navigasi mobile semua role | Pada breakpoint <=760px, `.sidebar-bottom` disembunyikan bersama identitas pengguna; tombol Keluar ikut hilang. | Pengguna mobile tidak memiliki kontrol logout yang terlihat di navigasi. |
+| P1 | Design system | MantineProvider/theme telah dipasang, tetapi banyak halaman masih menggabungkan Mantine dengan CSS custom, HTML form/control native, dan pola komponen berbeda. | Hierarki visual, ukuran kontrol, spacing, feedback, dan perilaku interaksi belum konsisten. |
+| P1 | Tutor Content Studio | Form pembuatan materi menampilkan field teks, URL, dan file H5P sekaligus tanpa mengondisikan field menurut jenis konten. | Form panjang dan membingungkan; risiko mengisi field yang tidak relevan. |
+| P1 | Student Learning Workspace | Alur kelas, materi, progres, mulai/lanjutkan/ulang, dan H5P berada dalam satu komponen/workspace berbasis section. Belum ada bukti audit visual dan usability nyata lintas perangkat. | Pengalaman belajar belum terbukti sederhana dan mudah dipahami siswa SD/SMP; status progres dan tindakan utama perlu hierarki yang lebih jelas. |
+| P1 | Dashboard landing | Ringkasan role menggunakan KPI dan empty-state generik; tidak ada dashboard Owner, dan dashboard Tutor/Student belum menjadi halaman aktivitas yang kaya konteks ketika data tersedia. | Dashboard belum cukup mengarahkan tindakan harian utama setiap role. |
+| P2 | Admin management | Pengguna, kelas, undangan wali, reset password, assignment, dan enrollment berada pada layar pengelolaan padat dengan banyak inline actions. Tabel menggunakan horizontal scroll pada layar sempit. | Beban kognitif tinggi dan tindakan administratif sulit dipindai; perlu pemisahan tugas, filter/status yang lebih jelas, serta pola detail/edit yang konsisten. |
+| P2 | Admin subjects | Katalog, tambah mata pelajaran, tautkan kelas, dan edit/status ditampilkan dalam satu halaman; belum ada bukti konfirmasi/undo terpadu untuk tindakan perubahan. | Alur katalog dan assignment kurang terpisah; feedback tindakan perlu konsisten. |
+| P2 | Parent/Guardian | Alur token undangan, daftar anak, detail progres, dan pencabutan tautan tersedia. Namun belum ada dashboard Parent terpisah dari Guardian dan ringkasan multi-anak masih minimal. | Penamaan role dan orientasi wali perlu konsisten; informasi perkembangan perlu lebih mudah dibandingkan antar-anak tanpa melampaui akses terverifikasi. |
+| P2 | H5P lifecycle | Tutor sudah dapat membuat draft, upload/validasi, melihat versi, preview, publish, archive; Student dapat membuka player dan menyimpan state/xAPI. Namun pengalaman proses upload/error/retry, validasi kompatibilitas paket, status publish, dan feedback siswa masih perlu usability review khusus. | Mesin inti sudah terintegrasi pada alur kode, tetapi UX operasional dan kompatibilitas Lumi asli belum dinyatakan lulus. |
+| P2 | Aksesibilitas | Ada label/landmark/focus-visible, contrast override, axe scan dan keyboard tests untuk role yang tersedia. Belum ada Owner coverage, screen-reader manual review, zoom/reflow 200–400%, reduced-motion audit, atau perangkat fisik. | Automated checks adalah baseline, bukan bukti aksesibilitas menyeluruh. |
+
+### Inventaris halaman dan status kode
+
+- **Login umum:** tersedia di `/`; login Admin khusus di `/admin` dengan bootstrap pertama, lupa password, dan reset token. Perlu penyatuan bahasa, navigasi bantuan, serta state error/loading antar-entrypoint.
+- **Admin LES:** Ringkasan, Pengguna, Kelas, Mata pelajaran, Keamanan akun. CRUD dasar, pencarian/paginasi pengguna, assignment tutor/siswa, status enrollment, undangan Guardian, dan reset password tersedia di source. Owner dashboard/configuration tidak tersedia.
+- **Tutor:** Ringkasan, Kelas saya, Daftar siswa, Materi, Hasil belajar, Keamanan akun. Class insights, roster/results, materi draft/edit/archive/reorder, H5P upload/preview/version/publish tersedia di source.
+- **Student:** Beranda, Kelas saya, Materi belajar, Progres, Keamanan akun. Materi terbit, text/link/video/H5P, status progres, replay/continue, H5P state dan xAPI tersedia pada alur source.
+- **Parent/Guardian:** Ringkasan, Anak saya, Keamanan akun. Accept invitation token, pilih anak terhubung, lihat kelas/progres, dan revoke link tersedia. Role backend/frontend saat ini bernama `guardian`, bukan `parent`.
+- **Owner:** belum ada role atau workspace khusus dalam frontend. Jangan menyamakan Owner dengan Admin LES.
+
+### Kekuatan yang sudah terverifikasi di source/test
+
+- MantineProvider dan theme CADAS telah dipasang; logo CADAS asli digunakan.
+- Navigasi role memakai `aria-label`, status aktif `aria-current`, dan ada focus-visible styling.
+- Automated Playwright coverage mencakup responsive page overflow untuk Admin/Tutor/Student/Guardian, keyboard navigation, accessible names, active navigation, deep-link/history, kontras teks navigasi, dan axe WCAG 2.1 A/AA untuk role yang tersedia.
+- Test journeys mencakup Admin management, Guardian invitation/progress/revoke, serta Tutor upload/preview/publish H5P → Student playback/progress → Tutor results.
+- Test journey menggunakan API mocks dan fixture package; tidak membuktikan visual UAT, integrasi Production, atau genuine Lumi package compatibility.
+
+### Rencana perbaikan UX berurutan
+
+1. **UX-0 — Role and information architecture:** definisikan Owner terpisah dari Admin LES; petakan permission-aware navigation dan dashboard Owner/Admin/Tutor/Student/Parent(Guardian). Sinkronkan istilah Parent/Guardian di UI, API contract, dan roadmap tanpa mengubah authorization hanya di frontend.
+2. **UX-1 — App shell and mobile:** pulihkan kontrol logout/profil pada mobile; bangun navigasi mobile yang jelas (bukan hanya strip horizontal), konsistenkan header, breadcrumbs/page title, active state, dan back/deep-link behavior.
+3. **UX-2 — CADAS Mantine design system:** tetapkan token warna/typography/spacing/radius/elevation, ukuran kontrol, form layout, table, modal/drawer, status badge, alert, skeleton, empty/error/success state; migrasikan CSS/native controls secara bertahap ke komponen Mantine konsisten.
+4. **UX-3 — Dashboard per role:** tampilkan tindakan utama dan ringkasan kontekstual; Owner untuk governance/configuration/audit; Admin untuk operasional; Tutor untuk kelas, materi, tugas, hasil; Student untuk lanjut belajar dan progres; Parent untuk ringkasan anak terverifikasi.
+5. **UX-4 — Tutor Studio + H5P:** tampilkan field dinamis sesuai jenis materi; wizard/panel langkah draft → upload → validasi → preview → publish; jelaskan batas validasi, versi aktif, kegagalan/retry, dan status paket secara konsisten.
+6. **UX-5 — Student Learning:** prioritaskan CTA belajar/lanjutkan, kelompokkan materi per kelas/mapel, sederhanakan progres dan status, sediakan replay yang jelas, dan tangani loading/error/empty/player failure tanpa kehilangan konteks.
+7. **UX-6 — Admin and Parent workflows:** kurangi kepadatan halaman dengan filter dan detail/edit surface yang terstruktur; buat konfirmasi untuk tindakan berdampak; perjelas status undangan, consent, token, dan pencabutan tautan.
+8. **UX-7 — Accessibility and validation:** perluas automated tests ke semua role/halaman, lalu jalankan manual keyboard, screen reader, zoom/reflow, reduced motion, contrast, touch target, serta pengujian perangkat nyata.
+
+### Acceptance gate UX
+
+- [ ] Owner workspace dan permission-aware navigation tersedia; tidak menggunakan Admin sebagai alias Owner.
+- [ ] Semua halaman role memiliki alur utama, page title, navigasi aktif, loading/empty/error/success state, dan kontrol akun yang dapat dijangkau di mobile.
+- [ ] Tidak ada kontrol/field yang tidak relevan ditampilkan untuk jenis konten yang dipilih.
+- [ ] Tutor → H5P upload/validation/version/preview/publish dan Student → playback/state/progress/replay lulus browser journey.
+- [ ] Parent/Guardian hanya melihat siswa terhubung/terverifikasi; consent/revoke state jelas.
+- [ ] Responsive 320px, 375px, 768px, 1024px, dan desktop; tidak ada page-level overflow yang tidak disengaja.
+- [ ] Automated axe WCAG 2.1 A/AA dan keyboard checks lulus pada seluruh halaman/role yang tersedia; manual accessibility review terdokumentasi.
+- [ ] Visual review dan usability UAT oleh operator dilakukan setelah review environment dapat diakses dan disetujui.
+- [ ] Semua perubahan UX diuji pada exact SHA CI; tidak ada deployment atau Production DB mutation tanpa persetujuan eksplisit.
+
+**Status audit:** source-level audit selesai; implementasi perbaikan UX belum dinyatakan selesai. **Product UX = IN PROGRESS / NOT READY.** Temuan P0/P1 di atas menjadi urutan prioritas berikutnya.
