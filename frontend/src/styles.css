@@ -84,3 +84,9 @@ footer {
 .guardian-class-list li{display:flex;justify-content:space-between;gap:12px;padding:13px 15px;background:#fff;border:1px solid #e5e9e0;border-radius:9px;font-size:11px}
 .guardian-class-list li span{color:#718076;text-align:right}
 @media(max-width:520px){.guardian-class-list li{display:grid}.guardian-class-list li span{text-align:left}}
+
+/* Guardian helper copy must meet WCAG AA against both the workspace and form surfaces. */
+.guardian-workspace .management-empty,
+.guardian-workspace form > small {
+  color: #526057;
+}
