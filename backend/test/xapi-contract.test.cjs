@@ -28,7 +28,7 @@ test('xAPI route is student-only and event IDs are idempotent', () => {
   assert.match(source, /pg_advisory_xact_lock/);
   assert.match(source, /SELECT student_id, material_id, event_payload = \$2::jsonb AS same_payload FROM activity_attempts WHERE event_id = \$1/);
   assert.match(source, /classifyExistingEvent/);
-  assert.match(source, /existing\.rows\[0\]\.student_id !== actor\(request\)\.id/);
+  assert.match(source, /classifyExistingEvent\(existing\.rows\[0\] \?\? null, actor\(request\)\.id, materialId\)/);
   assert.match(source, /status: 'event_id_conflict'/);
   assert.match(source, /response\.status\(409\).*xapi_event_id_conflict/);
   assert.match(schema, /event_id text UNIQUE/);

@@ -37,7 +37,8 @@ test('Student progress writes and xAPI ingestion require active enrollment and p
   assert.match(openRoute, /ce\.student_id = \$1 AND ce\.status = 'active'/);
   assert.match(xapi, /lm\.publication_status = 'published'/);
   assert.match(xapi, /ce\.student_id = \$2 AND ce\.status = 'active'/);
-  assert.match(xapi, /existing\.rows\[0\]\.student_id !== actor\(request\)\.id/);
+  assert.match(xapi, /SELECT student_id, material_id, event_payload = \$2::jsonb AS same_payload FROM activity_attempts WHERE event_id = \$1/);
+  assert.match(xapi, /classifyExistingEvent\(existing\.rows\[0\] \?\? null, actor\(request\)\.id, materialId\)/);
 });
 
 test('Tutor result aggregation scopes records to classes assigned to the session Tutor', () => {
