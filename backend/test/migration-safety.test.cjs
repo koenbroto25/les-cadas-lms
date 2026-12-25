@@ -193,7 +193,7 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   assert.match(acceptFunction, /SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
   assert.match(acceptFunction, /public\.app_current_user_role\(\) = 'guardian'/i);
   assert.match(acceptFunction, /public\.app_current_user_id\(\)/i);
-  assert.match(acceptFunction, /p_token_hash ~ '\^\[a-f0-9\]\{64\}\
+  assert.match(acceptFunction, /p_token_hash ~ '\^\[a-f0-9\]\{64\}\$'/i);
   assert.match(acceptFunction, /link\.invitation_token_hash = p_token_hash/i);
   assert.match(acceptFunction, /link\.invitation_expires_at > pg_catalog\.now\(\)/i);
 
@@ -209,14 +209,14 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
     sql.indexOf('CREATE OR REPLACE FUNCTION public.create_guardian_invitation'),
     sql.indexOf('REVOKE ALL ON FUNCTION public.create_guardian_invitation'),
   );
-  assert.match(createFunction, /SECURITY DEFINER[\\s\\S]*?SET search_path = pg_catalog, public/i);
-  assert.match(createFunction, /public\\.app_current_user_role\\(\\) IS DISTINCT FROM 'admin'/i);
-  assert.match(createFunction, /public\\.app_current_user_id\\(\\)/i);
+  assert.match(createFunction, /SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
+  assert.match(createFunction, /public\.app_current_user_role\(\) IS DISTINCT FROM 'admin'/i);
+  assert.match(createFunction, /public\.app_current_user_id\(\)/i);
   assert.match(createFunction, /invited_by, consent_verified_by, consent_verified_at/i);
   assert.match(createFunction, /ON CONFLICT \\(guardian_id, student_id\\) DO NOTHING/i);
   assert.match(createFunction, /reissue_guardian_invitation/i);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\\.create_guardian_invitation\\(uuid, uuid, text, timestamptz\\) FROM PUBLIC/i);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\\.create_guardian_invitation\\(uuid, uuid, text, timestamptz\\) TO les_cadas_runtime/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.create_guardian_invitation\(uuid, uuid, text, timestamptz\) FROM PUBLIC/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.create_guardian_invitation\(uuid, uuid, text, timestamptz\) TO les_cadas_runtime/i);
 
   const reissueFunction = sql.slice(
     sql.indexOf('CREATE OR REPLACE FUNCTION public.reissue_guardian_invitation'),
@@ -240,44 +240,3 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
 /i);
   assert.match(acceptFunction, /link\.invitation_token_hash = p_token_hash/i);
   assert.match(acceptFunction, /link\.invitation_expires_at > pg_catalog\.now\(\)/i);
-
-  const revokeFunction = sql.slice(
-    sql.indexOf('CREATE OR REPLACE FUNCTION public.revoke_guardian_student_link'),
-    sql.indexOf('REVOKE ALL ON FUNCTION public.revoke_guardian_student_link'),
-  );
-  assert.match(revokeFunction, /SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
-  assert.match(revokeFunction, /public\.app_current_user_role\(\) = 'guardian'/i);
-  assert.match(revokeFunction, /public\.app_current_user_id\(\)/i);
-
-  const createFunction = sql.slice(
-    sql.indexOf('CREATE OR REPLACE FUNCTION public.create_guardian_invitation'),
-    sql.indexOf('REVOKE ALL ON FUNCTION public.create_guardian_invitation'),
-  );
-  assert.match(createFunction, /SECURITY DEFINER[\\s\\S]*?SET search_path = pg_catalog, public/i);
-  assert.match(createFunction, /public\\.app_current_user_role\\(\\) IS DISTINCT FROM 'admin'/i);
-  assert.match(createFunction, /public\\.app_current_user_id\\(\\)/i);
-  assert.match(createFunction, /invited_by, consent_verified_by, consent_verified_at/i);
-  assert.match(createFunction, /ON CONFLICT \\(guardian_id, student_id\\) DO NOTHING/i);
-  assert.match(createFunction, /reissue_guardian_invitation/i);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\\.create_guardian_invitation\\(uuid, uuid, text, timestamptz\\) FROM PUBLIC/i);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\\.create_guardian_invitation\\(uuid, uuid, text, timestamptz\\) TO les_cadas_runtime/i);
-
-  const reissueFunction = sql.slice(
-    sql.indexOf('CREATE OR REPLACE FUNCTION public.reissue_guardian_invitation'),
-    sql.indexOf('REVOKE ALL ON FUNCTION public.reissue_guardian_invitation'),
-  );
-  assert.match(reissueFunction, /SECURITY DEFINER[\s\S]*?SET search_path = pg_catalog, public/i);
-  assert.match(reissueFunction, /public\.app_current_user_role\(\) = 'admin'/i);
-  assert.match(reissueFunction, /link\.status = 'revoked'/i);
-  assert.match(reissueFunction, /link\.status = 'pending' AND link\.invitation_expires_at <= pg_catalog\.now\(\)/i);
-  assert.match(reissueFunction, /p_expires_at > pg_catalog\.now\(\)/i);
-  assert.match(reissueFunction, /consent_verified_by = public\.app_current_user_id\(\)/i);
-
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.accept_guardian_invitation\(text\) FROM PUBLIC/i);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.revoke_guardian_student_link\(uuid\) FROM PUBLIC/i);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.reissue_guardian_invitation\(uuid, uuid, text, timestamptz\) FROM PUBLIC/i);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.accept_guardian_invitation\(text\) TO les_cadas_runtime/i);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.revoke_guardian_student_link\(uuid\) TO les_cadas_runtime/i);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.reissue_guardian_invitation\(uuid, uuid, text, timestamptz\) TO les_cadas_runtime/i);
-  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
-});
