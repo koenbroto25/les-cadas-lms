@@ -31,7 +31,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
   if(!initialization||initialization.key!==initializationKey){
    const promise=(async()=>{
     mount.replaceChildren();
-    await new H5P(mount,{id:materialId,h5pJsonPath:assetRoot,librariesPath:assetRoot+'/libraries',contentJsonPath:assetRoot+'/content',embedType:'iframe',frameJs:'/h5p-player/frame.bundle.js',frameCss:'/h5p-player/styles/h5p.css',customJs:['/h5p-player/xapi-parent-bridge.js'],frame:true,icon:false,reportingIsEnabled:true,xAPIObjectIRI:'urn:les-cadas:h5p:'+materialId});
+    await new H5P(mount,{id:materialId,h5pJsonPath:assetRoot,librariesPath:assetRoot+'/libraries',contentJsonPath:assetRoot+'/content',embedType:'iframe',frameJs:'/h5p-player/frame.bundle.js',frameCss:'/h5p-player/styles/h5p.css',customJs:['/xapi-parent-bridge.js'],frame:true,icon:false,reportingIsEnabled:true,xAPIObjectIRI:'urn:les-cadas:h5p:'+materialId});
    })();
    initialization={key:initializationKey,promise};
    initializationRef.current=initialization;
