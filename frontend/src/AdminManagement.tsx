@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import PasswordInput from './PasswordInput';
 
 type Section = 'users' | 'classes';
-type AdminUser = { id: string; email: string; full_name: string; role: 'admin' | 'teacher' | 'student'; is_active: boolean; created_at: string };
+type AdminUser = { id: string; email: string; full_name: string; role: 'admin' | 'teacher' | 'student' | 'guardian'; is_active: boolean; created_at: string };
 type PageInfo = { page: number; pageSize: number; total: number; totalPages: number };
 type AdminClass = { id: string; name: string; school_level: 'SD' | 'SMP'; grade: number; academic_year: string; description: string | null; is_active: boolean; student_count: number; teachers: { id: string; fullName: string }[]; students: { id: string; fullName: string; status: 'active' | 'suspended' | 'completed' }[] };
 
@@ -28,6 +28,8 @@ export default function AdminManagement({ section }: { section: Section }) {
   const [studentSearch, setStudentSearch] = useState('');
   const [tutors, setTutors] = useState<AdminUser[]>([]);
   const [students, setStudents] = useState<AdminUser[]>([]);
+  const [guardians, setGuardians] = useState<AdminUser[]>([]);
+  const [invitationToken, setInvitationToken] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -46,6 +48,20 @@ export default function AdminManagement({ section }: { section: Section }) {
   }, [section, page, search]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    if (section !== 'users') return;
+    let current = true;
+    const guardianQuery = new URLSearchParams({ page: '1', pageSize: '100', role: 'guardian', isActive: 'true' });
+    const studentQuery = new URLSearchParams({ page: '1', pageSize: '100', role: 'student', isActive: 'true' });
+    Promise.all([
+      api<{ users: AdminUser[] }>('/api/admin/users?' + guardianQuery.toString()),
+      api<{ users: AdminUser[] }>('/api/admin/users?' + studentQuery.toString()),
+    ]).then(([guardianData, studentData]) => {
+      if (current) { setGuardians(guardianData.users); setStudents(studentData.users); }
+    }).catch(cause => { if (current) setError(cause instanceof Error ? cause.message : 'Gagal memuat akun wali dan siswa.'); });
+    return () => { current = false; };
+  }, [section]);
 
   useEffect(() => {
     if (section !== 'classes') return;
@@ -70,6 +86,21 @@ export default function AdminManagement({ section }: { section: Section }) {
       }) });
       event.currentTarget.reset(); setSuccess('Akun berhasil dibuat.'); await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Gagal membuat akun.'); }
+    finally { setBusy(false); }
+  }
+
+  async function createGuardianInvitation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(''); setSuccess(''); setInvitationToken('');
+    const form = new FormData(event.currentTarget);
+    try {
+      const result = await api<{ invitationToken: string; expiresAt: string }>('/api/admin/guardians/' + String(form.get('guardianId')) + '/invitations', {
+        method: 'POST',
+        body: JSON.stringify({ studentId: form.get('studentId'), guardianConsentConfirmed: form.get('guardianConsentConfirmed') === 'on' }),
+      });
+      setInvitationToken(result.invitationToken);
+      setSuccess('Undangan dibuat. Token hanya ditampilkan pada sesi ini; salin dan kirim melalui kanal aman.');
+      event.currentTarget.reset();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Undangan belum dapat dibuat.'); }
     finally { setBusy(false); }
   }
 
@@ -162,17 +193,29 @@ export default function AdminManagement({ section }: { section: Section }) {
     <form className="management-form" onSubmit={event=>{event.preventDefault();setPage(1);void load();}}><label>Cari {section === 'users' ? 'pengguna' : 'kelas'}<input value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}} placeholder={section === 'users' ? 'Nama atau email' : 'Nama kelas atau tahun ajaran'} maxLength={120}/></label></form>
     {section === 'users' ? <>
       <form className="management-form" onSubmit={createUser}>
-        <h3>Tambah akun tutor / siswa</h3>
+        <h3>Tambah akun Tutor, Siswa, atau Wali</h3>
         <div className="form-grid">
           <label>Nama lengkap<input name="fullName" required minLength={2} maxLength={160}/></label>
           <label>Email<input name="email" type="email" required maxLength={254}/></label>
           <div className="password-field"><label htmlFor="new-user-password">Password awal</label><PasswordInput id="new-user-password" name="password" required minLength={12} maxLength={256} autoComplete="new-password"/></div>
-          <label>Peran<select name="role" defaultValue="teacher"><option value="teacher">Tutor</option><option value="student">Siswa</option></select></label>
+          <label>Peran<select name="role" defaultValue="teacher"><option value="teacher">Tutor</option><option value="student">Siswa</option><option value="guardian">Wali siswa</option></select></label>
         </div>
         <button className="primary-button compact" disabled={busy}>{busy ? 'Memproses...' : 'Buat akun'}</button>
       </form>
+      <form className="management-form" onSubmit={createGuardianInvitation}>
+        <h3>Undang wali untuk menautkan siswa</h3>
+        <p className="management-empty">Verifikasi identitas dan kewenangan wali terlebih dahulu. Wali juga harus masuk ke akunnya dan menerima token secara eksplisit.</p>
+        <div className="form-grid">
+          <label>Akun wali aktif<select name="guardianId" required defaultValue=""><option value="" disabled>Pilih wali</option>{guardians.map(item => <option key={item.id} value={item.id}>{item.full_name} · {item.email}</option>)}</select></label>
+          <label>Akun siswa aktif<select name="studentId" required defaultValue=""><option value="" disabled>Pilih siswa</option>{students.map(item => <option key={item.id} value={item.id}>{item.full_name} · {item.email}</option>)}</select></label>
+          <label className="wide guardian-consent-check"><input type="checkbox" name="guardianConsentConfirmed" required/> Saya telah memverifikasi identitas dan kewenangan wali serta memperoleh persetujuan awal untuk mengirim undangan.</label>
+        </div>
+        <button className="primary-button compact" disabled={busy || guardians.length === 0 || students.length === 0}>{busy ? 'Membuat undangan...' : 'Buat token undangan'}</button>
+        {invitationToken && <div className="guardian-invitation-token" role="status"><b>Token undangan — tampil sekali</b><code>{invitationToken}</code><button type="button" className="text-button" onClick={() => void navigator.clipboard?.writeText(invitationToken)}>Salin token</button><small>Token berlaku tujuh hari. Berikan hanya kepada wali yang telah diverifikasi.</small></div>}
+        {guardians.length === 0 && <p className="management-empty">Buat akun dengan peran Wali siswa terlebih dahulu.</p>}
+      </form>
       <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-        {loading ? <tr><td colSpan={5}>Memuat data...</td></tr> : users.map(user=><tr key={user.id}><td>{user.full_name}</td><td>{user.email}</td><td>{user.role === 'teacher' ? 'Tutor' : user.role === 'student' ? 'Siswa' : 'Admin'}</td><td><span className={user.is_active ? 'status-active' : 'status-inactive'}>{user.is_active ? 'Aktif' : 'Nonaktif'}</span></td><td>{user.role !== 'admin' && <><button className="text-button" disabled={busy} onClick={()=>void updateUser(user)}>{user.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button><form onSubmit={event=>void resetPassword(event,user)}><PasswordInput aria-label={`Password baru untuk ${user.full_name}`} name="password" minLength={12} maxLength={256} autoComplete="new-password" placeholder="Password baru" required/><button className="text-button" disabled={busy}>Reset password</button></form></>}</td></tr>)}
+        {loading ? <tr><td colSpan={5}>Memuat data...</td></tr> : users.map(user=><tr key={user.id}><td>{user.full_name}</td><td>{user.email}</td><td>{user.role === 'teacher' ? 'Tutor' : user.role === 'student' ? 'Siswa' : user.role === 'guardian' ? 'Wali siswa' : 'Admin'}</td><td><span className={user.is_active ? 'status-active' : 'status-inactive'}>{user.is_active ? 'Aktif' : 'Nonaktif'}</span></td><td>{user.role !== 'admin' && <><button className="text-button" disabled={busy} onClick={()=>void updateUser(user)}>{user.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button><form onSubmit={event=>void resetPassword(event,user)}><PasswordInput aria-label={`Password baru untuk ${user.full_name}`} name="password" minLength={12} maxLength={256} autoComplete="new-password" placeholder="Password baru" required/><button className="text-button" disabled={busy}>Reset password</button></form></>}</td></tr>)}
         {!loading && users.length === 0 && <tr><td colSpan={5}>Belum ada akun. Tambahkan tutor atau siswa pertama.</td></tr>}
       </tbody></table></div>
       <div className="list-pagination"><span>{pageInfo.total} pengguna · halaman {pageInfo.page} dari {pageInfo.totalPages}</span><button className="text-button" disabled={loading||page<=1} onClick={()=>setPage(value=>Math.max(1,value-1))}>Sebelumnya</button><button className="text-button" disabled={loading||page>=pageInfo.totalPages} onClick={()=>setPage(value=>value+1)}>Berikutnya</button></div>
