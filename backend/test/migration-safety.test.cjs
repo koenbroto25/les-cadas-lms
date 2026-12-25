@@ -181,8 +181,10 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   );
   assert.match(selectGrant, /id, guardian_id, student_id, status, accepted_at, revoked_at, created_at, updated_at/i);
   assert.doesNotMatch(selectGrant, /invitation_token_hash|invitation_expires_at|invited_by|consent_verified_by|consent_verified_at/i);
-  assert.match(sql, /GRANT INSERT \(guardian_id, student_id, status, invitation_token_hash,[\s\S]*?consent_verified_at\)\s+ON TABLE public\.parent_student_links TO les_cadas_runtime/i);
-  assert.doesNotMatch(sql, /GRANT UPDATE[\s\S]*?ON public\.parent_student_links TO les_cadas_runtime/i);
+  assert.doesNotMatch(sql, /GRANT INSERT[\s\S]*?ON TABLE public\.parent_student_links TO les_cadas_runtime/i,
+    'creation must use the scoped Admin function, not direct runtime INSERT');
+  assert.doesNotMatch(sql, /GRANT UPDATE[\s\S]*?ON (?:TABLE )?public\.parent_student_links TO les_cadas_runtime/i,
+    'lifecycle changes must use scoped functions, not direct runtime UPDATE');
 
   const acceptFunction = sql.slice(
     sql.indexOf('CREATE OR REPLACE FUNCTION public.accept_guardian_invitation'),
