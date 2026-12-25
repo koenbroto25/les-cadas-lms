@@ -93,8 +93,9 @@ test('Tutor H5P preview is restricted to assigned draft packages', () => {
   );
   assert.match(preview, /requireRole\('teacher'\)/);
   assert.match(preview, /ct\.teacher_id=\$2/);
-  assert.match(preview, /lm\.publication_status='draft'/);
-  assert.match(preview, /lm\.content_kind='h5p'/);
+  const normalizedPreview = preview.replace(/\\'/g, "'");
+  assert.match(normalizedPreview, /lm\.publication_status='draft'/);
+  assert.match(normalizedPreview, /lm\.content_kind='h5p'/);
   assert.match(preview, /Cache-Control', 'private, no-store'/);
 });
 
