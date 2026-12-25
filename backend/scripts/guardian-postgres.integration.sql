@@ -33,7 +33,12 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Guardian lifecycle functions must be SECURITY DEFINER owned by migration owner';
   END IF;
-  IF has_function_privilege('public','public.accept_guardian_invitation(text)','EXECUTE') THEN
+  IF EXISTS (
+    SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f',p.proowner))) a
+    WHERE n.nspname='public' AND p.proname='accept_guardian_invitation'
+      AND a.grantee=0 AND a.privilege_type='EXECUTE'
+  ) THEN
     RAISE EXCEPTION 'PUBLIC must not execute Guardian lifecycle functions';
   END IF;
 END $$;
