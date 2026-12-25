@@ -237,6 +237,3 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.reissue_guardian_invitation\(uuid, uuid, text, timestamptz\) TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
-/i);
-  assert.match(acceptFunction, /link\.invitation_token_hash = p_token_hash/i);
-  assert.match(acceptFunction, /link\.invitation_expires_at > pg_catalog\.now\(\)/i);
