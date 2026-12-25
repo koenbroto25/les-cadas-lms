@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createXapiEventQueue } from '../src/xapi-event-queue.mjs';
+import { completeXapiRegistration, createXapiEventQueue, getOrCreateXapiRegistration } from '../src/xapi-event-queue.mjs';
 
 const ok = data => ({ ok: true, status: 200, data });
 const fail = status => ({ ok: false, status, error: 'failure' });
@@ -72,4 +72,56 @@ test('continues processing later events after a prior event exhausts transient r
   const result = await queue.enqueue({ id: 'event-after-failure' });
   assert.deepEqual(result, { status: 'recorded' });
   assert.deepEqual(calls, ['event-fails', 'event-fails', 'event-after-failure']);
+});
+
+test('keeps one logical attempt registration across player remount and page reload', () => {
+  const values = new Map();
+  const sessionStorage = {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  };
+  let generated = 0;
+  const createId = () => 'registration-' + (++generated);
+  const firstMount = getOrCreateXapiRegistration(sessionStorage, 'material-a', createId);
+  const remount = getOrCreateXapiRegistration(sessionStorage, 'material-a', createId);
+  // A fresh module/storage consumer models a page reload in the same browser tab.
+  const afterReload = getOrCreateXapiRegistration(sessionStorage, 'material-a', createId);
+  assert.equal(firstMount, 'registration-1');
+  assert.equal(remount, firstMount);
+  assert.equal(afterReload, firstMount);
+  assert.equal(generated, 1);
+});
+
+test('starts a new logical attempt only after completion was persisted', () => {
+  const values = new Map();
+  const sessionStorage = {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  };
+  let generated = 0;
+  const createId = () => 'registration-' + (++generated);
+  const first = getOrCreateXapiRegistration(sessionStorage, 'material-b', createId);
+  assert.equal(completeXapiRegistration(sessionStorage, 'material-b', 'another-registration'), false);
+  assert.equal(getOrCreateXapiRegistration(sessionStorage, 'material-b', createId), first);
+  assert.equal(completeXapiRegistration(sessionStorage, 'material-b', first), true);
+  const nextAttempt = getOrCreateXapiRegistration(sessionStorage, 'material-b', createId);
+  assert.equal(nextAttempt, 'registration-2');
+  assert.notEqual(nextAttempt, first);
+});
+
+test('does not share registrations between different materials', () => {
+  const values = new Map();
+  const sessionStorage = {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  };
+  let generated = 0;
+  const createId = () => 'registration-' + (++generated);
+  assert.notEqual(
+    getOrCreateXapiRegistration(sessionStorage, 'material-one', createId),
+    getOrCreateXapiRegistration(sessionStorage, 'material-two', createId),
+  );
 });
