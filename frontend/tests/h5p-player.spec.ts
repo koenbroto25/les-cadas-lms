@@ -199,11 +199,12 @@ test('keeps the same logical attempt when a student reloads an unfinished activi
   });
 
   const answerOnce = async () => {
+    const previousCount = received.length;
     const activity = page.frameLocator('iframe.h5p-iframe').locator('.h5p-content');
     await expect(activity.locator('input[type="radio"]')).toHaveCount(3);
     await activity.locator('input[type="radio"]').nth(1).check();
     await activity.getByRole('button', { name: 'Check answer' }).click();
-    await expect.poll(() => received.length).toBe(eventCount);
+    await expect.poll(() => received.length).toBe(previousCount + 1);
   };
 
   await page.goto('/');
