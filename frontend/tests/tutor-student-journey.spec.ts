@@ -123,9 +123,11 @@ test('Tutor authors, uploads, previews and publishes H5P; Student completes it; 
   await page.getByLabel('Password').fill('Journey-Test-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   await page.getByRole('button', { name: 'Materi', exact: true }).click();
-  await page.getByLabel('Mata pelajaran').selectOption(subjectId);
+  await page.getByRole('textbox', { name: 'Mata pelajaran' }).click();
+  await page.getByRole('option', { name: 'Matematika' }).click();
   await page.getByLabel('Judul').fill('H5P Perkalian Kelas 5');
-  await page.getByLabel('Jenis').selectOption('h5p');
+  await page.getByRole('textbox', { name: 'Jenis' }).click();
+  await page.getByRole('option', { name: 'Paket H5P' }).click();
   await page.getByLabel('Berkas H5P (.h5p)').setInputFiles({
     name: 'sd-mathematics.h5p', mimeType: 'application/zip', buffer: Buffer.from('synthetic-h5p-upload'),
   });
