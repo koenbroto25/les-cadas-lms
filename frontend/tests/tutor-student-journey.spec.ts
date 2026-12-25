@@ -133,7 +133,7 @@ test('Tutor authors, uploads, previews and publishes H5P; Student completes it; 
   await page.getByRole('button', { name: 'Pratinjau H5P' }).click();
   const tutorPreview = page.frameLocator('iframe.h5p-iframe').locator('.h5p-content');
   await expect(tutorPreview.locator('input[type="radio"]')).toHaveCount(3);
-  await expect(page.getByText('Mode pratinjau Tutor — hasil tidak dicatat.')).toBeVisible();
+  await expect(page.getByText('Mode pratinjau Tutor — hasil dan status siswa tidak dicatat.')).toBeVisible();
   expect(receivedXapi).toBe(0);
 
   await page.getByRole('button', { name: 'Publikasikan' }).click();
