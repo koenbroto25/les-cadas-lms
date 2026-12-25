@@ -391,11 +391,19 @@ router.post('/guardians/:guardianId/invitations', async (request, response, next
          RETURNING id`,
         [guardianId, studentId, tokenHash, expiresAt, actor(request).id],
       );
-      if (!inserted.rowCount) return { status: 'link_already_exists' as const };
+      let linkId = inserted.rows[0]?.id;
+      if (!linkId) {
+        const reissued = await client.query(
+          'SELECT link_id FROM public.reissue_guardian_invitation($1, $2, $3, $4)',
+          [guardianId, studentId, tokenHash, expiresAt],
+        );
+        if (!reissued.rowCount) return { status: 'link_already_exists' as const };
+        linkId = reissued.rows[0].link_id;
+      }
       await client.query(
         'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1,$2,$3,$4,$5)',
-        [actor(request).id, 'guardian.student_link_invited', 'parent_student_link', inserted.rows[0].id,
-          JSON.stringify({ guardianId, studentId, expiresAt: expiresAt.toISOString() })],
+        [actor(request).id, 'guardian.student_link_invited', 'parent_student_link', linkId,
+          JSON.stringify({ guardianId, studentId, expiresAt: expiresAt.toISOString(), reissued: !inserted.rowCount })],
       );
       return { status: 'invited' as const };
     });
