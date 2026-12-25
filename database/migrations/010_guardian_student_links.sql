@@ -55,6 +55,28 @@ USING (
   AND public.app_current_user_role() = 'guardian'
 );
 
+rdian'
+);
+
+-- FORCE ROW LEVEL SECURITY also applies inside SECURITY DEFINER lifecycle functions
+-- when their owner is subject to RLS. Permit only the guardian's own transition rows;
+-- les_cadas_runtime has no direct UPDATE privilege on this table.
+CREATE POLICY parent_student_links_guardian_lifecycle_update
+ON public.parent_student_links FOR UPDATE
+USING (
+  guardian_id = public.app_current_user_id()
+  AND public.app_current_user_role() = 'guardian'
+)
+WITH CHECK (
+  guardian_id = public.app_current_user_id()
+  AND public.app_current_user_role() = 'guardian'
+  AND status IN ('active', 'revoked')
+  AND invitation_token_hash IS NULL
+  AND invitation_expires_at IS NULL
+);
+
+-- Relationship mutations are restricted to the SECURITY DEFINER lifecycle functions below.
+
 -- Relationship mutations are restricted to the SECURITY DEFINER lifecycle functions below.
 CREATE POLICY app_users_guardian_linked_student_read
 ON public.app_users FOR SELECT
