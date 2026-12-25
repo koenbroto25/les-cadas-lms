@@ -85,6 +85,19 @@ test('Admin, Tutor, Student, Guardian and xAPI route inventories remain visible 
   }
 });
 
+test('Tutor H5P preview is restricted to assigned draft packages', () => {
+  const source = read('backend/src/learning.ts');
+  const preview = source.slice(
+    source.indexOf("router.get('/teacher/materials/:materialId/h5p-preview/*'"),
+    source.indexOf("router.get('/student/materials/:materialId/h5p-content/*'"),
+  );
+  assert.match(preview, /requireRole\('teacher'\)/);
+  assert.match(preview, /ct\.teacher_id=\$2/);
+  assert.match(preview, /lm\.publication_status='draft'/);
+  assert.match(preview, /lm\.content_kind='h5p'/);
+  assert.match(preview, /Cache-Control', 'private, no-store'/);
+});
+
 test('teacher and student data queries are constrained to assigned classes and active published enrollments', () => {
   const learning = read('backend/src/learning.ts');
   const teacher = read('backend/src/teacher.ts');
