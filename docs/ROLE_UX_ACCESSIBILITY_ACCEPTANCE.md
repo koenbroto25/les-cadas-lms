@@ -1,0 +1,128 @@
+# LES CADAS LMS — Role UX, Accessibility & Release Acceptance Runbook
+
+Date: 2026-12-25
+Repository: koenbroto25/les-cadas-lms
+Branch: main
+Status: IN PROGRESS — engineering evidence only; not a release approval.
+
+## Operating constraints
+
+- Work only on GitHub `main`; do not create branches or use PRs as a development path.
+- Use only Neon Production default branch `main`. This runbook does not authorize database access, migrations, schema/data/grant/RLS changes, or provisioning.
+- Do not deploy, change hosting, or change DNS without explicit operator approval.
+- Do not request genuine Lumi Desktop exports until the dashboard and Tutor workflow are accessible after an approved deployment. Synthetic fixtures remain clearly labeled as fixtures.
+- A CI result applies only to the exact commit SHA tested.
+
+## Current verified baseline
+
+| Evidence | Result | Scope |
+|---|---|---|
+| CI #563 | PASS | Teacher route fake-Pool integration contracts; typecheck, frontend/backend tests, H5P mocked browser playback, build |
+| CI #565 | PASS | Tutor no-assigned-class Playwright journey; typecheck, frontend/backend tests, H5P mocked browser playback, build |
+| Latest code SHA | `3738590321942785ca16bea403055ce8594e64f7` | `main` |
+| Neon Production | NOT TESTED | No live database transaction/RLS proof |
+| Deployment and operator UAT | NOT RUN | Approval-gated |
+
+## Workstream acceptance matrix
+
+| Workstream | Automated evidence required | Manual/real-world evidence required | Current status |
+|---|---|---|---|
+| Admin UX | Admin role navigation, CRUD validation, empty/error/loading states, keyboard and axe checks | Admin completes user/class/subject workflows with realistic seeded data | PARTIAL |
+| Tutor UX | Assigned-class boundary, no-class state, materials authoring, upload/preview/publish, results and error recovery | Tutor completes class and material workflow | PARTIAL; no-class and route contracts verified |
+| Student UX | Class/material isolation, H5P launch, progress, replay/resume and failure states | Student completes a full lesson and sees consistent progress | PARTIAL; fixture path only |
+| Guardian UX | Linked-child isolation, invitation accept/revoke, read-only enforcement, empty/error states | Guardian confirms linked child and progress view | PARTIAL |
+| Mantine consistency | Component inventory, shared theme/provider, keyboard/focus behavior, responsive regression | Visual review at desktop/tablet/mobile breakpoints | PARTIAL; migration incomplete |
+| Backend authorization | Positive and negative role matrix, assigned-class filtering, object ownership and forbidden-role cases | Production-equivalent environment audit after approval | PARTIAL; fake-Pool contracts are not live DB proof |
+| Backend transactions | Atomicity, rollback, duplicate/idempotency, concurrent request and failure injection tests | Live PostgreSQL transaction/RLS verification after approval | PARTIAL |
+| H5P lifecycle | Upload validation, immutable package/version, preview authorization, publish visibility, player events, xAPI replay/conflict, progress projection, replay and reconciliation tests | Genuine Lumi interoperability after dashboard access; real storage restore drill after approval | PARTIAL; synthetic fixtures/mocks |
+| Accessibility | axe scans for each role, keyboard-only journeys, focus order, labels, landmarks, dialogs and error announcements | Screen-reader review and human keyboard review recorded below | AUTOMATED BASELINE; MANUAL PENDING |
+| Release readiness | Exact-SHA CI, migration static review, backup/recovery plan, rollback and acceptance evidence | Approved backup/restore drill, operator UAT, explicit release signoff | NOT READY |
+
+## Manual accessibility review protocol
+
+Record each item as PASS / FAIL / NOT TESTED with browser, viewport, tester, date and evidence link.
+
+### Shared checks
+- [ ] Complete every primary workflow using keyboard only; no keyboard trap.
+- [ ] Visible focus indicator is present and not obscured.
+- [ ] Tab order follows the visual and task order.
+- [ ] Every input has a persistent accessible name; placeholder is not the only label.
+- [ ] Errors are announced and associated with the relevant field.
+- [ ] Loading and success updates are announced without unexpectedly moving focus.
+- [ ] Dialogs have an accessible name, contain focus while open, close predictably, and restore focus to the opener.
+- [ ] Tables have meaningful headers and relationships.
+- [ ] Text zoom/reflow to 200% does not hide actions or require two-dimensional scrolling for ordinary content.
+- [ ] Contrast and non-color status cues are checked.
+- [ ] Reduced-motion preference is respected.
+
+### Role journeys
+- [ ] Admin: sign in, navigate users/classes/subjects, search/filter, open and submit a form, handle validation error, return to list.
+- [ ] Tutor: select assigned class, inspect students/results, create draft material, upload fixture, preview, publish, recover from rejected upload.
+- [ ] Student: open class/material, operate H5P using keyboard, submit, inspect progress, replay, navigate away and return.
+- [ ] Guardian: accept invitation, switch linked child, inspect read-only progress, revoke link, handle no-linked-child state.
+
+### Screen-reader review
+- [ ] NVDA + Firefox or Chrome: login, navigation landmarks, headings, forms, status/error messages, tables and dialogs.
+- [ ] VoiceOver + Safari where available: repeat critical login, navigation, form and H5P player journeys.
+- [ ] Record any unsupported H5P player controls as a compatibility finding; do not silently waive them.
+
+## Backend role and transaction matrix
+
+For each endpoint, test allowed role, denied role, missing session, malformed identifiers, cross-owner object IDs, unassigned class IDs, inactive membership and database failure. Assert both HTTP result and that forbidden requests do not execute a data query or transaction.
+
+Transaction scenarios:
+- [ ] Failure before first write leaves no partial record.
+- [ ] Failure between related writes rolls back all writes.
+- [ ] Duplicate event/idempotency key returns stable outcome without double-counting.
+- [ ] Same event ID with changed payload is rejected as conflict.
+- [ ] Concurrent duplicate submissions preserve one logical result.
+- [ ] Progress projection is monotonic where required; replay does not reduce completion or best score.
+- [ ] Connection/query failure returns bounded public error and does not leak SQL, paths, credentials or stack traces.
+
+Use fake-Pool tests for deterministic contract coverage. Label them as such. Live PostgreSQL transaction and RLS tests remain an approval-gated acceptance task; do not connect to or mutate Production to make CI green.
+
+## H5P lifecycle matrix
+
+- [ ] Upload rejects invalid archive, traversal paths, symlinks, oversized archive/assets and malformed metadata.
+- [ ] Package checksum and immutable version metadata are persisted atomically with references.
+- [ ] Failed persistence removes staged/unreferenced artifacts or leaves a reportable orphan.
+- [ ] Draft preview is restricted to its author/authorized Tutor and assigned class.
+- [ ] Unpublished content is not visible to Student.
+- [ ] Publish transition is authorized and records an auditable state change.
+- [ ] Student playback loads only published/authorized content.
+- [ ] xAPI event validates actor, registration, activity and attempt context.
+- [ ] Duplicate replay is idempotent; conflicting duplicate payload is rejected.
+- [ ] Progress and completion projection is stable under retry, ordering and concurrent delivery.
+- [ ] Replay creates/uses the intended attempt semantics without corrupting prior results.
+- [ ] Recovery scanner is read-only; retention planner is report-only; recovery verification checks archive and required asset checksums.
+- [ ] H5P player teardown uses only documented library APIs; do not assume an undocumented destroy method.
+- [ ] Synthetic fixture pass is not genuine Lumi interoperability evidence.
+
+## Migration review and backup/recovery checklist
+
+Before any future Production migration, with separate explicit approval:
+- [ ] Inventory every unapplied migration and dependency/order.
+- [ ] Review DDL, data transforms, grants, RLS policies, SECURITY DEFINER functions, search_path and ownership.
+- [ ] Verify idempotency and safe failure behavior; document irreversible operations.
+- [ ] Verify migration checksum against the reviewed commit.
+- [ ] Confirm a current, restorable backup and documented retention window.
+- [ ] Prepare a rollback/forward-repair procedure and objective stop conditions.
+- [ ] Define post-migration read-only verification queries and expected row/policy counts.
+- [ ] Obtain explicit approval for the exact migration set and target Production branch.
+- [ ] Execute restore drill only in an approved non-production recovery environment; do not create a Neon branch under current project constraints.
+- [ ] Record operator, timestamp, exact SHA, migration IDs, backup reference, result and signoff.
+
+No migration, backup, restore or Production database operation is authorized by this checklist.
+
+## Release signoff gates
+
+Release may be considered only when all are true:
+1. Four role journeys pass automated regression and human UAT.
+2. Mantine migration and responsive/accessibility review are complete.
+3. Backend role, class-scope, transaction and failure tests pass; Production RLS behavior is separately verified after approval.
+4. H5P synthetic lifecycle suite passes and genuine Lumi interoperability passes after the dashboard is accessible.
+5. Migration review, backup/recovery evidence and rollback procedure are approved.
+6. Exact current `main` SHA has completed CI PASS.
+7. Operator explicitly approves deployment and release.
+
+Until then, release status remains IN PROGRESS / NOT READY.
