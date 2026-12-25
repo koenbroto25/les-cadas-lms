@@ -165,7 +165,9 @@ test('multiple H5P instances isolate xAPI and remove listeners after unmount', a
     } } });
     return true;
   }, firstId);
-  expect(await dispatchAnswered()).toBe(true);
+  const remountedActivity = firstCard.locator('.h5p-content');
+  await remountedActivity.locator('input[type="radio"]').nth(1).check();
+  await remountedActivity.getByRole('button', { name: 'Check answer' }).click();
   await expect.poll(() => received.length).toBe(3);
   await page.getByRole('button', { name: 'Beranda' }).click();
   await expect(page.locator('.h5p-activity')).toHaveCount(0);
