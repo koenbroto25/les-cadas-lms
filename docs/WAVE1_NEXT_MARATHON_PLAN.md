@@ -61,7 +61,7 @@ Tutor creates draft → uploads .h5p → receives structured validation → prev
 - Confirm no client-supplied actor, score or completion value is trusted beyond server validation and existing contract.
 
 ### Sprint W1-D — Lumi compatibility and acceptance
-- Import operator-supplied genuine Lumi exports.
+- Prepare the automated import/compatibility test harness using fixtures and static contracts now. Defer genuine Lumi export testing until the approved dashboard is accessible to the operator; do not request exports before then.
 - Test each package type in real browser with non-mocked package assets and API path where an approved isolated test harness exists.
 - Record unsupported content types explicitly; do not claim universal H5P/Lumi compatibility.
 
