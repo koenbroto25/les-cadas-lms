@@ -49,6 +49,7 @@ class MemoryPool {
           transactionSnapshot = {
             attempts: new Map([...pool.attempts].map(([key, value]) => [key, structuredClone(value)])),
             progress: new Map([...pool.progress].map(([key, value]) => [key, structuredClone(value)])),
+            userStates: new Map([...pool.userStates].map(([key, value]) => [key, structuredClone(value)])),
           };
           return { rows: [], rowCount: 0 };
         }
@@ -57,6 +58,7 @@ class MemoryPool {
           if (transactionSnapshot) {
             pool.attempts = transactionSnapshot.attempts;
             pool.progress = transactionSnapshot.progress;
+            pool.userStates = transactionSnapshot.userStates;
             transactionSnapshot = null;
           }
           return { rows: [], rowCount: 0 };
@@ -150,6 +152,16 @@ class MemoryPool {
           const [studentId, materialId, dataType, subContentId, previousState] = params;
           const key = [studentId, materialId, dataType, subContentId].join(':');
           pool.userStates.set(key, { data_type: dataType, previous_state: previousState, sub_content_id: subContentId });
+          return { rows: [], rowCount: 1 };
+        }
+        if (sql.includes('DELETE FROM h5p_content_user_data')) {
+          const [studentId, materialId, dataType, subContentId] = params;
+          const prefix = studentId + ':' + materialId + ':';
+          for (const key of [...pool.userStates.keys()]) {
+            if (!key.startsWith(prefix)) continue;
+            if (dataType && !key.startsWith(prefix + dataType + ':' + subContentId)) continue;
+            pool.userStates.delete(key);
+          }
           return { rows: [], rowCount: 1 };
         }
         throw new Error('Unhandled client query: ' + sql);
@@ -316,6 +328,14 @@ test('H5P content state is persisted and restored independently of xAPI attempts
   assert.equal(invalid.status, 400);
   assert.equal(invalid.body.error, 'invalid_h5p_content_user_data');
   assert.deepEqual((await sendState('get')).body.contentUserData, contentUserData);
+
+  const reset = await sendState('put', { contentUserData: [{ dataType: 'state', subContentId: '*', reset: true }] });
+  assert.equal(reset.status, 200);
+  assert.equal(memoryPool.userStates.size, 0);
+  await sendState('put', { contentUserData });
+  const cleared = await sendState('put', { contentUserData: [] });
+  assert.equal(cleared.status, 200);
+  assert.equal(memoryPool.userStates.size, 0);
 });
 
 test('H5P content state route rejects other roles and inaccessible enrollment', async () => {
