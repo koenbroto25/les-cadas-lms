@@ -63,7 +63,7 @@ test('Tutor package version history is scoped to assigned classes and omits stor
   );
   assert.match(route, /requireRole\('teacher'\)/);
   assert.match(route, /JOIN class_teachers ct ON ct\.class_id = cs\.class_id/);
-  assert.match(route, /ct\.teacher_id = \$2/);
+  assert.match(route, /ct\.teacher_id\s*=\s*\$2/);
   assert.match(route, /ORDER BY hpv\.version_number DESC/);
   assert.match(route, /hpv\.package_sha256/);
   assert.doesNotMatch(route, /storage_key|package_archive|asset_bytes/);
