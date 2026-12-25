@@ -184,8 +184,8 @@ test('new xAPI events increment attempts once and progress remains monotonic', (
   assert.ok(duplicateBranch > insertAttempt && duplicateBranch < progressWrite);
   assert.ok(source.includes('ON CONFLICT (event_id) DO NOTHING'));
   assert.ok(source.includes('attempts_count = student_progress.attempts_count + EXCLUDED.attempts_count'));
-  assert.match(source, /COALESCE\(NULLIF\(event_payload #>> '\{context,registration\}', ''\), event_id::text\)/);
-  assert.match(source, /next_attempt_number/);
+  assert.match(source, /count\(DISTINCT COALESCE\(NULLIF\(event_payload #>> '\{context,registration\}', ''\), event_id::text\)\) \+ 1 AS next_attempt_number/);
+  assert.match(source, /context: \{ registration: statement\.registration, attemptNumber \}/);
   assert.ok(source.includes('GREATEST(student_progress.best_score, EXCLUDED.best_score)'));
   assert.ok(source.includes("student_progress.completion_status = 'completed' OR EXCLUDED.completion_status = 'completed'"));
   assert.ok(source.includes('COALESCE(student_progress.completed_at, now())'));

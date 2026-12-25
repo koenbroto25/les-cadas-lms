@@ -74,14 +74,13 @@ class MemoryPool {
           };
           return { rows: [], rowCount: 1 };
         }
-        if (sql.includes('WITH logical_sessions AS')) {
+        if (sql.includes('count(DISTINCT COALESCE(NULLIF(event_payload')) {
           const [materialId, studentId, registration] = params;
           const rows = [...pool.attempts.values()].filter(row => row.studentId === studentId && row.materialId === materialId);
-          const registrations = [...new Set(rows.map(row => row.registration))];
-          const firstSeen = new Map(registrations.map(id => [id, Math.min(...rows.filter(row => row.registration === id).map(row => row.eventNumber))]));
-          const currentFirst = firstSeen.get(registration);
-          const sessionAttempt = currentFirst === undefined ? null : [...firstSeen.values()].filter(value => value <= currentFirst).length;
-          return { rows: [{ session_attempt_number: sessionAttempt, next_attempt_number: registrations.length + 1,
+          const sessionRows = rows.filter(row => row.registration === registration);
+          const registrations = new Set(rows.map(row => row.registration));
+          return { rows: [{ session_attempt_number: sessionRows.length ? sessionRows[0].sessionNumber : null,
+            next_attempt_number: registrations.size + 1,
             next_event_number: rows.reduce((max, row) => Math.max(max, row.eventNumber), 0) + 1 }], rowCount: 1 };
         }
         if (sql.includes('INSERT INTO activity_attempts')) {
@@ -92,7 +91,7 @@ class MemoryPool {
           const payload = JSON.parse(payloadText);
           const registration = payload.context.registration;
           const prior = [...pool.attempts.values()].find(row => row.key === key && row.registration === registration);
-          const sessionNumber = prior ? prior.sessionNumber : new Set([...pool.attempts.values()].filter(row => row.key === key).map(row => row.registration)).size + 1;
+          const sessionNumber = Number(payload.context.attemptNumber) || (prior ? prior.sessionNumber : new Set([...pool.attempts.values()].filter(row => row.key === key).map(row => row.registration)).size + 1);
           pool.attempts.set(eventId, { key, studentId, materialId, scoreRaw, scoreMax, success, completion,
             payload, registration, sessionNumber, eventNumber });
           return { rows: [{ id: 'event-' + eventNumber, attempt_number: eventNumber }], rowCount: 1 };
@@ -101,10 +100,12 @@ class MemoryPool {
           const row = pool.attempts.get(params[0]);
           const incoming = JSON.parse(params[1]);
           if (!row) return { rows: [], rowCount: 0 };
+          const storedPayload = structuredClone(row.payload);
+          if (storedPayload.context) delete storedPayload.context.attemptNumber;
           return { rows: [{
             student_id: row.studentId,
             material_id: row.materialId,
-            same_payload: JSON.stringify(row.payload) === JSON.stringify(incoming),
+            same_payload: JSON.stringify(storedPayload) === JSON.stringify(incoming),
           }], rowCount: 1 };
         }
         if (sql.includes('INSERT INTO student_progress')) {

@@ -110,23 +110,20 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
       );
       // One browser player registration is one logical attempt; each xAPI answer stays auditable.
       const session = await client.query(
-        `WITH logical_sessions AS (
-           SELECT COALESCE(NULLIF(event_payload #>> '{context,registration}', ''), event_id::text) AS registration,
-                  min(created_at) AS first_seen
-           FROM activity_attempts
-           WHERE material_id = $1 AND student_id = $2
-           GROUP BY 1
-         ), current_session AS (
-           SELECT first_seen FROM logical_sessions WHERE registration = $3
-         )
-         SELECT
-           (SELECT count(*) FROM logical_sessions s CROSS JOIN current_session c WHERE s.first_seen <= c.first_seen) AS session_attempt_number,
-           (SELECT count(*) + 1 FROM logical_sessions) AS next_attempt_number,
-           (SELECT COALESCE(max(attempt_number), 0) + 1 FROM activity_attempts WHERE material_id = $1 AND student_id = $2) AS next_event_number`,
+        `SELECT
+           max((event_payload #>> '{context,attemptNumber}')::int)
+             FILTER (WHERE event_payload #>> '{context,registration}' = $3) AS session_attempt_number,
+           count(DISTINCT COALESCE(NULLIF(event_payload #>> '{context,registration}', ''), event_id::text)) + 1 AS next_attempt_number,
+           COALESCE(max(attempt_number), 0) + 1 AS next_event_number
+         FROM activity_attempts WHERE material_id = $1 AND student_id = $2`,
         [materialId, actor(request).id, statement.registration],
       );
       const isNewAttempt = session.rows[0].session_attempt_number === null;
       const attemptNumber = isNewAttempt ? session.rows[0].next_attempt_number : session.rows[0].session_attempt_number;
+      const persistedPayload = {
+        ...statement.payload,
+        context: { registration: statement.registration, attemptNumber },
+      };
       const inserted = await client.query(
         `INSERT INTO activity_attempts
           (material_id, student_id, attempt_number, score_raw, score_max, completion_status,
@@ -143,11 +140,11 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
          ON CONFLICT (event_id) DO NOTHING
          RETURNING id, attempt_number`,
         [materialId, actor(request).id, statement.scoreRaw, statement.scoreMax,
-          statement.success, statement.completion, statement.eventId, JSON.stringify(statement.payload), session.rows[0].next_event_number],
+          statement.success, statement.completion, statement.eventId, JSON.stringify(persistedPayload), session.rows[0].next_event_number],
       );
       if (!inserted.rowCount) {
         const existing = await client.query(
-          'SELECT student_id, material_id, event_payload = $2::jsonb AS same_payload FROM activity_attempts WHERE event_id = $1',
+          'SELECT student_id, material_id, event_payload #- '{context,attemptNumber}' = $2::jsonb AS same_payload FROM activity_attempts WHERE event_id = $1',
           [statement.eventId, JSON.stringify(statement.payload)],
         );
         return { status: classifyExistingEvent(existing.rows[0] ?? null, actor(request).id, materialId) };
