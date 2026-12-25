@@ -45,6 +45,7 @@ class MemoryPool {
     const pool = this;
     return {
       query: async (sql, params = []) => {
+        if (sql.trim() === 'SET LOCAL ROLE les_cadas_runtime') return { rows: [], rowCount: 0 };
         if (sql.trim() === 'BEGIN') {
           transactionSnapshot = {
             attempts: new Map([...pool.attempts].map(([key, value]) => [key, structuredClone(value)])),
