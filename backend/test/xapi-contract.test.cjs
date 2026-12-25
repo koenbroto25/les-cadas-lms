@@ -114,6 +114,9 @@ test('H5P upload returns a structured validation report and Tutor UI blocks unva
   assert.match(workspace, /report\.status!=='valid'\|\|!report\.validation/);
   assert.match(workspace, /m\.content_kind==='h5p'&&m\.content_data\.packageAvailable!==true/);
   assert.match(workspace, /Publikasi dikunci sampai unggahan \.h5p berhasil/);
+  assert.match(workspace, /Unggah atau ganti paket H5P/);
+  assert.match(workspace, /async function uploadPackage/);
+  assert.match(workspace, /\/api\/teacher\/materials\/\'+id\+\'\/h5p-package/);
 });
 
 test('CI and repository scripts cannot provision an alternate database', () => {
