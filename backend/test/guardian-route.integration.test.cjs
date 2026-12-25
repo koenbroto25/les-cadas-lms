@@ -43,7 +43,7 @@ class GuardianMemoryPool {
           return { rows, rowCount: rows.length };
         }
         if (sql.includes('INSERT INTO parent_student_links')) {
-          if (pool.link?.status === 'active') return { rows: [], rowCount: 0 };
+          if (pool.link) return { rows: [], rowCount: 0 };
           pool.link = { id: '50000000-0000-4000-8000-000000000005', guardianId: params[0], studentId: params[1],
             status: 'pending', tokenHash: params[2], expiresAt: params[3], invitedBy: params[4] };
           return { rows: [{ id: pool.link.id }], rowCount: 1 };
@@ -143,6 +143,12 @@ test('guardian invitation requires authenticated guardian acceptance and exposes
   assert.ok(created.body.expiresAt);
   assert.equal(memory.link.status, 'pending');
   assert.equal(memory.link.tokenHash, hashSessionToken(created.body.invitationToken));
+
+  const duplicate = await post('/api/admin/guardians/' + GUARDIAN_ID + '/invitations', {
+    studentId: STUDENT_ID, guardianConsentConfirmed: true,
+  });
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.body.error, 'link_already_exists');
 
   const beforeAccept = await get('/api/guardian/children');
   assert.equal(beforeAccept.status, 200);
