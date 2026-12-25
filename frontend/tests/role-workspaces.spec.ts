@@ -94,6 +94,45 @@ async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student' | 'guar
   await expect(page.locator('.stat-card').first().locator('strong')).not.toHaveText('—');
 }
 
+
+test('Admin search keeps the newest result when earlier requests finish late', async ({ page }) => {
+  await mockApi(page, 'admin');
+  let slowStarted!: () => void;
+  const slowStartedPromise = new Promise<void>(resolve => { slowStarted = resolve; });
+  await page.route('**/api/admin/users*', async route => {
+    const url = new URL(route.request().url());
+    const role = url.searchParams.get('role');
+    if (role === 'guardian' || role === 'student') {
+      return json(route, { users: [], pagination: { page: 1, pageSize: 100, total: 0, totalPages: 1 } });
+    }
+    const search = url.searchParams.get('search') ?? '';
+    if (search === 'Lambat') {
+      slowStarted();
+      await new Promise(resolve => setTimeout(resolve, 500));
+      return json(route, { users: [
+        { id: 'slow-user', email: 'slow@example.invalid', full_name: 'Hasil Lambat', role: 'student', is_active: true },
+      ], pagination: { page: 1, pageSize: 50, total: 1, totalPages: 1 } });
+    }
+    if (search === 'Cepat') {
+      return json(route, { users: [
+        { id: 'fast-user', email: 'fast@example.invalid', full_name: 'Hasil Cepat', role: 'student', is_active: true },
+      ], pagination: { page: 1, pageSize: 50, total: 1, totalPages: 1 } });
+    }
+    return json(route, { users: [], pagination: { page: 1, pageSize: 50, total: 0, totalPages: 1 } });
+  });
+
+  await page.getByRole('button', { name: 'Pengguna' }).click();
+  const search = page.getByLabel('Cari pengguna');
+  await search.fill('Lambat');
+  await slowStartedPromise;
+  await search.fill('Cepat');
+  await expect(page.getByText('Hasil Cepat', { exact: true })).toBeVisible();
+  await expect(page.getByText('Hasil Lambat', { exact: true })).toHaveCount(0);
+  await page.waitForTimeout(600);
+  await expect(page.getByText('Hasil Cepat', { exact: true })).toBeVisible();
+  await expect(page.getByText('Hasil Lambat', { exact: true })).toHaveCount(0);
+});
+
 test('Admin workspace exposes user, class and subject management screens', async ({ page }) => {
   await mockApi(page, 'admin');
   await expect(page.locator('.stat-card').nth(0).locator('strong')).toHaveText('1');

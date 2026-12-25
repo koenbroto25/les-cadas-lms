@@ -127,3 +127,10 @@ No migration has been applied. This package is a technical review, not an approv
 5. Keep 009 and 010 unapplied until all gates and explicit operator approval are satisfied.
 
 **No Production query, grant, schema, RLS, migration, or data operation was performed for this supplemental review.**
+
+
+## 9. CI evidence for Guardian lifecycle policy — 2026-12-25
+
+- CI #575 / run 51797198761 passed on SHA `7941d322fd536a3c67ec30d057aac15356b02214`.
+- Backend static migration contract confirms the Guardian UPDATE policy is limited to own-link transitions and invitation fields are cleared; runtime direct relationship UPDATE remains revoked.
+- This is not a live PostgreSQL/RLS execution test. The required Production pre-application gates in Section 8 remain open.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import PasswordInput from './PasswordInput';
 
 type Section = 'users' | 'classes';
@@ -31,21 +31,27 @@ export default function AdminManagement({ section }: { section: Section }) {
   const [guardians, setGuardians] = useState<AdminUser[]>([]);
   const [invitationToken, setInvitationToken] = useState('');
   const [accountOptionsRetry, setAccountOptionsRetry] = useState(0);
+  const loadRequestId = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++loadRequestId.current;
     setLoading(true); setError('');
     const query = new URLSearchParams({ page: String(page), pageSize: '50', search });
     try {
       if (section === 'users') {
         const data = await api<{ users: AdminUser[]; pagination: PageInfo }>('/api/admin/users?' + query.toString());
+        if (requestId !== loadRequestId.current) return;
         setUsers(data.users); setPageInfo(data.pagination);
       } else {
         const classData = await api<{ classes: AdminClass[]; pagination: PageInfo }>('/api/admin/classes?' + query.toString());
+        if (requestId !== loadRequestId.current) return;
         setClasses(classData.classes); setPageInfo(classData.pagination);
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Gagal memuat data.');
-    } finally { setLoading(false); }
+      if (requestId === loadRequestId.current) setError(cause instanceof Error ? cause.message : 'Gagal memuat data.');
+    } finally {
+      if (requestId === loadRequestId.current) setLoading(false);
+    }
   }, [section, page, search]);
 
   useEffect(() => { void load(); }, [load]);

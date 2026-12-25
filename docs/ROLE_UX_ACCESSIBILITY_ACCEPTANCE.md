@@ -18,9 +18,10 @@ Status: IN PROGRESS — engineering evidence only; not a release approval.
 | Evidence | Result | Scope |
 |---|---|---|
 | CI #563 | PASS | Teacher route fake-Pool integration contracts; typecheck, frontend/backend tests, H5P mocked browser playback, build |
-| CI #565 | PASS | Tutor no-assigned-class Playwright journey; typecheck, frontend/backend tests, H5P mocked browser playback, build |\n| CI #568 | PASS | Guardian privacy stale-detail fix and Mantine controls |\n| CI #572 | PASS | Guardian/Tutor browser regression fixes; full typecheck, backend/frontend tests, H5P browser and production build |
-| Latest CI-verified code SHA | `ed96a697e0e4f7f922a429c2a1527c56303e949f` | CI #572 PASS |
-| Current source HEAD | `a82bbf32e0eff8b9c93790d44b79bbe8ef9f4842` | CI #574 failed; policy test assertion is being corrected |
+| CI #565 | PASS | Tutor no-assigned-class Playwright journey; typecheck, frontend/backend tests, H5P mocked browser playback, build |
+| CI #568 | PASS | Guardian privacy stale-detail fix and Mantine controls |\n| CI #572 | PASS | Guardian/Tutor browser regression fixes; full typecheck, backend/frontend tests, H5P browser and production build |
+| CI #575 | PASS | Guardian FORCE RLS lifecycle policy contract, backend/frontend tests, H5P browser and production build |
+| Latest CI-verified code SHA | `7941d322fd536a3c67ec30d057aac15356b02214` | CI #575 PASS |
 | Neon Production | NOT TESTED | No live database transaction/RLS proof |
 | Deployment and operator UAT | NOT RUN | Approval-gated |
 

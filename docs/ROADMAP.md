@@ -2474,3 +2474,12 @@ Release remains **IN PROGRESS**.
 - Migration 009/010 remain unapplied. Before any approved application, verify function ownership and FORCE RLS behavior, guardian-safe column privileges on `app_users`, migration transaction atomicity, invitation concurrency, and rollback/recovery.
 - AdminManagement and LearningWorkspace still contain native controls; the complete Mantine migration remains open. Human keyboard/screen-reader/physical-device review remains open.
 - No Neon Production operation, deployment, hosting change, DNS change, or alternate branch/database was performed. Release remains **IN PROGRESS / NOT READY**.
+
+
+## 13.46 CI #575 — Guardian RLS policy contract and Admin search race hardening — 2026-12-25
+
+- **CI #575 / run 51797198761 — PASS** on exact SHA `7941d322fd536a3c67ec30d057aac15356b02214`. The complete workflow passed, including migration static contracts, backend tests, frontend unit tests, H5P browser playback/xAPI forwarding with mocked API, typecheck, and production build.
+- The Guardian migration static contract now verifies the narrow UPDATE policy required by accept/revoke SECURITY DEFINER functions under FORCE RLS. Runtime direct UPDATE remains revoked. This remains static evidence; live PostgreSQL behavior and function ownership are not verified.
+- **Next code-only priority:** prevent stale AdminManagement search responses from overwriting newer results, and cover the out-of-order response case with a deterministic Playwright regression test.
+- Remaining product work: full Mantine migration for AdminManagement/AdminPortal/LearningWorkspace, additional failure/rollback tests, human accessibility review, approved live DB/RLS and storage recovery checks, genuine Lumi acceptance after dashboard access, operator UAT and explicit deployment approval.
+- No Neon Production operation, deployment, hosting/DNS change, or alternate branch/database was performed. Migrations 009 and 010 remain unapplied. Release remains **IN PROGRESS / NOT READY**.
