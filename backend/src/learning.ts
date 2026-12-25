@@ -237,6 +237,40 @@ router.get('/teacher/materials/:materialId/h5p-versions', requireRole('teacher')
   } catch (error) { next(error); }
 });
 
+router.get('/teacher/materials/:materialId/h5p-preview/*', requireRole('teacher'), async (request, response, next) => {
+  try {
+    const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
+    const wildcard = request.params[0] ?? '';
+    const relativePath = Array.isArray(wildcard) ? wildcard[0] : wildcard;
+    if (!UUID.test(materialId) || !relativePath) { response.status(400).json({ error: 'invalid_h5p_asset_path' }); return; }
+    const storage = getH5PPackageStorage();
+    if (!storage) { response.status(503).json({ error: 'h5p_storage_not_configured' }); return; }
+    const packageRow = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        'SELECT hp.storage_key FROM h5p_packages hp JOIN learning_materials lm ON lm.id=hp.material_id ' +
+        'JOIN class_subjects cs ON cs.id=lm.class_subject_id JOIN class_teachers ct ON ct.class_id=cs.class_id ' +
+        'WHERE lm.id=$1 AND ct.teacher_id=$2',
+        [materialId, actor(request).id],
+      );
+      return result.rows[0] ?? null;
+    });
+    if (!packageRow) { response.status(404).json({ error: 'assigned_h5p_package_not_found' }); return; }
+    let asset;
+    try { asset = await storage.readAsset(packageRow.storage_key, relativePath, actor(request)); }
+    catch (error) {
+      if (error instanceof Error && error.message === 'invalid_h5p_storage_path') {
+        response.status(400).json({ error: 'invalid_h5p_asset_path' }); return;
+      }
+      throw error;
+    }
+    if (!asset) { response.status(404).json({ error: 'h5p_asset_not_found' }); return; }
+    response.setHeader('Content-Type', asset.contentType);
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.status(200).send(asset.bytes);
+  } catch (error) { next(error); }
+});
+
 router.get('/student/materials/:materialId/h5p-content/*', requireRole('student'), async (request, response, next) => {
   try {
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
