@@ -21,7 +21,8 @@ Status: IN PROGRESS — engineering evidence only; not a release approval.
 | CI #565 | PASS | Tutor no-assigned-class Playwright journey; typecheck, frontend/backend tests, H5P mocked browser playback, build |
 | CI #568 | PASS | Guardian privacy stale-detail fix and Mantine controls |\n| CI #572 | PASS | Guardian/Tutor browser regression fixes; full typecheck, backend/frontend tests, H5P browser and production build |
 | CI #575 | PASS | Guardian FORCE RLS lifecycle policy contract, backend/frontend tests, H5P browser and production build |
-| Latest CI-verified code SHA | `7941d322fd536a3c67ec30d057aac15356b02214` | CI #575 PASS |
+| CI #576 | PASS | Admin search race regression; typecheck, backend/frontend tests, H5P browser and production build |
+| Latest CI-verified code SHA | `45acc0513655d5a53baf6b03e696b51cd14d617e` | CI #576 PASS |
 | Neon Production | NOT TESTED | No live database transaction/RLS proof |
 | Deployment and operator UAT | NOT RUN | Approval-gated |
 
@@ -137,3 +138,10 @@ Until then, release status remains IN PROGRESS / NOT READY.
 - Static tests assert the policy and lifecycle function guards. This is not live PostgreSQL evidence.
 - **Unresolved preflight:** confirm column-level grants for Guardian reads from `app_users`; row-level policy alone does not prove that email/password-related columns are not exposed. Also verify function owner, FORCE RLS behavior, migration transaction atomicity, invitation concurrency, and rollback on the authorized Production branch before applying.
 - No Neon Production query or mutation was performed. Migrations 009 and 010 remain unapplied.
+
+
+## Admin management design-system status — 2026-12-25
+
+- AdminManagement forms, selects, checkbox, alerts, action buttons, pagination controls, and user table have been migrated to Mantine in the current source batch.
+- Existing Playwright tests were updated to interact with accessible Mantine options. CI #577 is the acceptance run for this batch; do not claim completion until it passes on the exact commit.
+- AdminPortal and LearningWorkspace still need the same design-system review/migration. Manual keyboard, screen-reader, and real-device acceptance remains outstanding.

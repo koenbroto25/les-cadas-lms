@@ -2483,3 +2483,11 @@ Release remains **IN PROGRESS**.
 - **Next code-only priority:** prevent stale AdminManagement search responses from overwriting newer results, and cover the out-of-order response case with a deterministic Playwright regression test.
 - Remaining product work: full Mantine migration for AdminManagement/AdminPortal/LearningWorkspace, additional failure/rollback tests, human accessibility review, approved live DB/RLS and storage recovery checks, genuine Lumi acceptance after dashboard access, operator UAT and explicit deployment approval.
 - No Neon Production operation, deployment, hosting/DNS change, or alternate branch/database was performed. Migrations 009 and 010 remain unapplied. Release remains **IN PROGRESS / NOT READY**.
+
+
+## 13.47 CI #576 and AdminManagement Mantine migration — 2026-12-25
+
+- **CI #576 / run 51797548379 — PASS** on exact SHA `45acc0513655d5a53baf6b03e696b51cd14d617e`. Full workflow passed, including the AdminManagement out-of-order search regression test, all typechecks, backend/frontend tests, H5P browser playback/xAPI forwarding, and production build.
+- AdminManagement now has a request-generation guard so a slower earlier search cannot overwrite a newer result or clear its loading/error state. The Playwright test forces a delayed earlier response and confirms the latest search remains visible.
+- A new code batch migrates AdminManagement forms, selection controls, alerts, action buttons, and user table to Mantine; associated browser tests now interact with accessible Mantine options. **CI #577 must verify this batch before it is treated as accepted.**
+- Remaining role UX work: AdminPortal and LearningWorkspace Mantine migration, plus manual accessibility and role UAT. No Production DB access or deployment was performed. Migrations 009 and 010 remain unapplied. Release remains **IN PROGRESS / NOT READY**.
