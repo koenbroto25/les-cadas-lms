@@ -2595,3 +2595,14 @@ Release remains **IN PROGRESS**.
 - Open issue inventory and pull request inventory are both empty at this checkpoint.
 - Migration 010 remains unapplied. Static source tests do not replace PostgreSQL parsing/execution, SECURITY DEFINER owner verification, FORCE RLS behavior, or approved transaction/concurrency testing. The `app_users` Guardian column-privilege review remains open.
 - No Neon Production query/mutation, schema/grant/RLS/migration operation, deployment, hosting/DNS change, or alternate branch/database was performed. Release remains **IN PROGRESS / NOT READY**.
+
+## 13.60 Current closeout reconciliation — 2026-12-25
+
+- Current canonical GitHub ref is `main` at `8735e7bb6fd1d170013734a1f8078955da368fc5`.
+- **CI #612 / run 51807568921 — PASS** on that exact SHA. The preceding application/security implementation **CI #611 / run 51807149779 — PASS** on `9d88d6eadec1ec13a43143ab5259b20dd2e4f2c0`.
+- Guardian transaction role-switch and migration 010 column-level privilege changes are code/CI accepted. This does not apply migration 009 or 010 to Neon Production and does not authorize any Production operation.
+- The current CI workflow provisions a PostgreSQL 17 service inside the GitHub Actions job and runs migrations 001–010 there. This is not a Neon branch or persistent Neon database. However, README's Database and test safety section currently prohibits ephemeral databases in absolute terms. **Policy conflict:** do not expand or repeat database-backed CI work until the owner-approved interpretation is made consistent across README, roadmap, and workflow. Historical CI #611/#612 evidence remains accurately recorded; do not describe it as a Neon Production test.
+- Source/docs audit found the application readiness checklist still contains stale authority and status statements (for example, it cites CI #121 as the current baseline and describes Mantine migration as incomplete). The current roadmap and exact-SHA CI evidence supersede those historical statements; checklist reconciliation remains a documentation task.
+- Open release gates remain: (1) confirm the permitted backup/restore acceptance method and obtain evidence for the actual configured Neon-backed H5P storage, (2) human keyboard/screen-reader/zoom and physical-device review, (3) live Owner/Admin/Tutor/Student/Guardian UAT in an owner-accessible review environment, (4) genuine Lumi export interoperability after the dashboard is accessible, and (5) explicit deployment and Production migration approval.
+- No deployment, Neon Production mutation, credential read, account creation, hosting/DNS change, or request for Lumi export was made in this closeout.
+- Product release status remains **IN PROGRESS / NOT READY**. Automated CI passing is not equivalent to operational acceptance.
