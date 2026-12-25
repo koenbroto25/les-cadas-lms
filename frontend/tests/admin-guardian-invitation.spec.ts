@@ -74,7 +74,7 @@ test('Admin creates a Guardian account and issues a consent invitation only afte
   await page.getByRole('button', { name: 'Pengguna' }).click();
 
   await page.getByLabel('Nama lengkap').fill('Wali Baru');
-  await page.getByLabel('Email').nth(1).fill(guardian.email);
+  await page.getByLabel('Email').fill(guardian.email);
   await page.getByLabel('Password awal').fill('Guardian-Initial-Password-2026!');
   await page.getByLabel('Peran').selectOption('guardian');
   await page.getByRole('button', { name: 'Buat akun' }).click();
