@@ -11,6 +11,7 @@ import { catalogRouter } from './catalog';
 import { teacherRouter } from './teacher';
 import { sameOriginMutationGuard } from './origin-guard';
 import { xapiRouter } from './xapi';
+import { guardianRouter } from './guardian';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -44,6 +45,7 @@ app.use('/api/admin', adminRouter);
 app.use('/api/admin', catalogRouter);
 app.use('/api/teacher', teacherRouter);
 app.use('/api/student', xapiRouter);
+app.use('/api/guardian', guardianRouter);
 app.use('/api', learningRouter);
 
 // Vercel serves frontend/dist as static output; its serverless function handles API routes only.
