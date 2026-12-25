@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Alert, Button, Checkbox, NumberInput, Select, Table, TextInput, Textarea } from '@mantine/core';
 import PasswordInput from './PasswordInput';
 
 type Section = 'users' | 'classes';
@@ -203,65 +204,81 @@ export default function AdminManagement({ section }: { section: Section }) {
 
   return <section className="management">
     <div className="section-heading"><div><p className="eyebrow">ADMINISTRASI</p><h2>{section === 'users' ? 'Pengelolaan pengguna' : 'Pengelolaan kelas'}</h2></div><span className="data-note">Terhubung ke API</span></div>
-    {error && <p className="management-alert error" role="alert">{error} <button type="button" className="text-button" onClick={()=>void load()}>Coba lagi</button></p>}
-    {success && <p className="management-alert success" role="status">{success}</p>}
-    <form className="management-form" onSubmit={event=>{event.preventDefault();setPage(1);void load();}}><label>Cari {section === 'users' ? 'pengguna' : 'kelas'}<input value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}} placeholder={section === 'users' ? 'Nama atau email' : 'Nama kelas atau tahun ajaran'} maxLength={120}/></label></form>
+    {error && <Alert color="red" title="Permintaan belum berhasil" role="alert" mb="md">{error} <Button type="button" variant="subtle" size="compact-sm" onClick={() => void load()}>Coba lagi</Button></Alert>}
+    {success && <Alert color="green" title="Berhasil" role="status" mb="md">{success}</Alert>}
+    <form className="management-form" onSubmit={event=>{event.preventDefault();setPage(1);void load();}}>
+      <TextInput label={`Cari ${section === 'users' ? 'pengguna' : 'kelas'}`} value={search} onChange={event=>{setSearch(event.currentTarget.value);setPage(1);}}
+        placeholder={section === 'users' ? 'Nama atau email' : 'Nama kelas atau tahun ajaran'} maxLength={120}/>
+    </form>
     {section === 'users' ? <>
       <form className="management-form" onSubmit={createUser}>
         <h3>Tambah akun Tutor, Siswa, atau Wali</h3>
         <div className="form-grid">
-          <label>Nama lengkap<input name="fullName" required minLength={2} maxLength={160}/></label>
-          <label>Email<input name="email" type="email" required maxLength={254}/></label>
+          <TextInput label="Nama lengkap" name="fullName" required minLength={2} maxLength={160}/>
+          <TextInput label="Email" name="email" type="email" required maxLength={254}/>
           <div className="password-field"><label htmlFor="new-user-password">Password awal</label><PasswordInput id="new-user-password" name="password" required minLength={12} maxLength={256} autoComplete="new-password"/></div>
-          <label>Peran<select name="role" defaultValue="teacher"><option value="teacher">Tutor</option><option value="student">Siswa</option><option value="guardian">Wali siswa</option></select></label>
+          <Select label="Peran" name="role" defaultValue="teacher" allowDeselect={false} data={[{ value: 'teacher', label: 'Tutor' }, { value: 'student', label: 'Siswa' }, { value: 'guardian', label: 'Wali siswa' }]}/>
         </div>
-        <button className="primary-button compact" disabled={busy}>{busy ? 'Memproses...' : 'Buat akun'}</button>
+        <Button type="submit" className="primary-button compact" loading={busy}>Buat akun</Button>
       </form>
       <form className="management-form" onSubmit={createGuardianInvitation}>
         <h3>Undang wali untuk menautkan siswa</h3>
         <p className="management-empty">Verifikasi identitas dan kewenangan wali terlebih dahulu. Wali juga harus masuk ke akunnya dan menerima token secara eksplisit.</p>
         <div className="form-grid">
-          <label>Akun wali aktif<select name="guardianId" required defaultValue=""><option value="" disabled>Pilih wali</option>{guardians.map(item => <option key={item.id} value={item.id}>{item.full_name} · {item.email}</option>)}</select></label>
-          <label>Akun siswa aktif<select name="studentId" required defaultValue=""><option value="" disabled>Pilih siswa</option>{students.map(item => <option key={item.id} value={item.id}>{item.full_name} · {item.email}</option>)}</select></label>
-          <label className="wide guardian-consent-check"><input type="checkbox" name="guardianConsentConfirmed" required/> Saya telah memverifikasi identitas dan kewenangan wali serta memperoleh persetujuan awal untuk mengirim undangan.</label>
+          <Select label="Akun wali aktif" name="guardianId" required placeholder="Pilih wali" searchable nothingFoundMessage="Wali tidak ditemukan" data={guardians.map(item => ({ value: item.id, label: item.full_name + ' · ' + item.email }))}/>
+          <Select label="Akun siswa aktif" name="studentId" required placeholder="Pilih siswa" searchable nothingFoundMessage="Siswa tidak ditemukan" data={students.map(item => ({ value: item.id, label: item.full_name + ' · ' + item.email }))}/>
+          <Checkbox className="wide guardian-consent-check" name="guardianConsentConfirmed" required label="Saya telah memverifikasi identitas dan kewenangan wali serta memperoleh persetujuan awal untuk mengirim undangan."/>
         </div>
-        <button className="primary-button compact" disabled={busy || guardians.length === 0 || students.length === 0}>{busy ? 'Membuat undangan...' : 'Buat token undangan'}</button>
-        {invitationToken && <div className="guardian-invitation-token" role="status"><b>Token undangan — tampil sekali</b><code>{invitationToken}</code><button type="button" className="text-button" onClick={() => void navigator.clipboard?.writeText(invitationToken)}>Salin token</button><small>Token berlaku tujuh hari. Berikan hanya kepada wali yang telah diverifikasi.</small></div>}
+        <Button type="submit" className="primary-button compact" loading={busy} disabled={guardians.length === 0 || students.length === 0}>Buat token undangan</Button>
+        {invitationToken && <div className="guardian-invitation-token" role="status"><b>Token undangan — tampil sekali</b><code>{invitationToken}</code><Button type="button" variant="subtle" size="compact-sm" onClick={() => void navigator.clipboard?.writeText(invitationToken)}>Salin token</Button><small>Token berlaku tujuh hari. Berikan hanya kepada wali yang telah diverifikasi.</small></div>}
         {guardians.length === 0 && <p className="management-empty">Buat akun dengan peran Wali siswa terlebih dahulu.</p>}
       </form>
-      <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-        {loading ? <tr><td colSpan={5}>Memuat data...</td></tr> : users.map(user=><tr key={user.id}><td>{user.full_name}</td><td>{user.email}</td><td>{user.role === 'teacher' ? 'Tutor' : user.role === 'student' ? 'Siswa' : user.role === 'guardian' ? 'Wali siswa' : 'Admin'}</td><td><span className={user.is_active ? 'status-active' : 'status-inactive'}>{user.is_active ? 'Aktif' : 'Nonaktif'}</span></td><td>{user.role !== 'admin' && <><button className="text-button" disabled={busy} onClick={()=>void updateUser(user)}>{user.is_active ? 'Nonaktifkan' : 'Aktifkan'}</button><form onSubmit={event=>void resetPassword(event,user)}><PasswordInput aria-label={`Password baru untuk ${user.full_name}`} name="password" minLength={12} maxLength={256} autoComplete="new-password" placeholder="Password baru" required/><button className="text-button" disabled={busy}>Reset password</button></form></>}</td></tr>)}
-        {!loading && users.length === 0 && <tr><td colSpan={5}>Belum ada akun. Tambahkan tutor atau siswa pertama.</td></tr>}
-      </tbody></table></div>
-      <div className="list-pagination"><span>{pageInfo.total} pengguna · halaman {pageInfo.page} dari {pageInfo.totalPages}</span><button className="text-button" disabled={loading||page<=1} onClick={()=>setPage(value=>Math.max(1,value-1))}>Sebelumnya</button><button className="text-button" disabled={loading||page>=pageInfo.totalPages} onClick={()=>setPage(value=>value+1)}>Berikutnya</button></div>
+      <div className="management-table-wrap">
+        <Table.ScrollContainer minWidth={880}>
+          <Table striped highlightOnHover aria-label="Daftar pengguna">
+            <Table.Thead><Table.Tr><Table.Th scope="col">Nama</Table.Th><Table.Th scope="col">Email</Table.Th><Table.Th scope="col">Peran</Table.Th><Table.Th scope="col">Status</Table.Th><Table.Th scope="col">Aksi</Table.Th></Table.Tr></Table.Thead>
+            <Table.Tbody>
+              {loading ? <Table.Tr><Table.Td colSpan={5}>Memuat data...</Table.Td></Table.Tr> : users.map(user=><Table.Tr key={user.id}>
+                <Table.Td>{user.full_name}</Table.Td><Table.Td>{user.email}</Table.Td>
+                <Table.Td>{user.role === 'teacher' ? 'Tutor' : user.role === 'student' ? 'Siswa' : user.role === 'guardian' ? 'Wali siswa' : 'Admin'}</Table.Td>
+                <Table.Td><span className={user.is_active ? 'status-active' : 'status-inactive'}>{user.is_active ? 'Aktif' : 'Nonaktif'}</span></Table.Td>
+                <Table.Td>{user.role !== 'admin' && <><Button type="button" variant="subtle" size="compact-sm" disabled={busy} onClick={()=>void updateUser(user)}>{user.is_active ? 'Nonaktifkan' : 'Aktifkan'}</Button>
+                  <form onSubmit={event=>void resetPassword(event,user)}><PasswordInput aria-label={`Password baru untuk ${user.full_name}`} name="password" minLength={12} maxLength={256} autoComplete="new-password" placeholder="Password baru" required/><Button type="submit" variant="subtle" size="compact-sm" loading={busy}>Reset password</Button></form></>}</Table.Td>
+              </Table.Tr>)}
+              {!loading && users.length === 0 && <Table.Tr><Table.Td colSpan={5}>Belum ada akun. Tambahkan tutor atau siswa pertama.</Table.Td></Table.Tr>}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+      </div>
+      <div className="list-pagination"><span>{pageInfo.total} pengguna · halaman {pageInfo.page} dari {pageInfo.totalPages}</span><Button type="button" variant="subtle" size="compact-sm" disabled={loading||page<=1} onClick={()=>setPage(value=>Math.max(1,value-1))}>Sebelumnya</Button><Button type="button" variant="subtle" size="compact-sm" disabled={loading||page>=pageInfo.totalPages} onClick={()=>setPage(value=>value+1)}>Berikutnya</Button></div>
     </> : <>
       <form className="management-form" onSubmit={createClass}>
         <h3>Buat kelas baru</h3>
         <div className="form-grid">
-          <label>Nama kelas<input name="name" required minLength={2} maxLength={120} placeholder="Contoh: Matematika SD 5A"/></label>
-          <label>Jenjang<select name="schoolLevel" defaultValue="SD"><option value="SD">SD</option><option value="SMP">SMP</option></select></label>
-          <label>Kelas/tingkat<input name="grade" type="number" min={1} max={9} required defaultValue={5}/></label>
-          <label>Tahun ajaran<input name="academicYear" required pattern="\d{4}/\d{4}" placeholder="2026/2027"/></label>
-          <label className="wide">Keterangan<input name="description" maxLength={1000}/></label>
+          <TextInput label="Nama kelas" name="name" required minLength={2} maxLength={120} placeholder="Contoh: Matematika SD 5A"/>
+          <Select label="Jenjang" name="schoolLevel" defaultValue="SD" allowDeselect={false} data={['SD', 'SMP']}/>
+          <NumberInput label="Kelas/tingkat" name="grade" min={1} max={9} required defaultValue={5} allowDecimal={false}/>
+          <TextInput label="Tahun ajaran" name="academicYear" required pattern="\d{4}/\d{4}" placeholder="2026/2027"/>
+          <Textarea className="wide" label="Keterangan" name="description" maxLength={1000}/>
         </div>
-        <button className="primary-button compact" disabled={busy}>{busy ? 'Memproses...' : 'Buat kelas'}</button>
+        <Button type="submit" className="primary-button compact" loading={busy}>Buat kelas</Button>
       </form>
-      <div className="form-grid assignment-search"><label>Cari tutor aktif<input value={tutorSearch} onChange={event=>setTutorSearch(event.target.value)} maxLength={120} placeholder="Nama atau email tutor"/></label><label>Cari siswa aktif<input value={studentSearch} onChange={event=>setStudentSearch(event.target.value)} maxLength={120} placeholder="Nama atau email siswa"/></label></div>
+      <div className="form-grid assignment-search"><TextInput label="Cari tutor aktif" value={tutorSearch} onChange={event=>setTutorSearch(event.currentTarget.value)} maxLength={120} placeholder="Nama atau email tutor"/><TextInput label="Cari siswa aktif" value={studentSearch} onChange={event=>setStudentSearch(event.currentTarget.value)} maxLength={120} placeholder="Nama atau email siswa"/></div>
       <div className="class-list">
         {loading ? <p>Memuat kelas...</p> : classes.map(item=><article className="class-admin-card" key={item.id}>
           <div className="class-admin-heading"><div><b>{item.name}</b><small>{item.school_level} · Kelas {item.grade} · {item.academic_year} · {item.is_active ? 'Aktif' : 'Nonaktif'}</small></div><span>{item.student_count} siswa</span></div>
-          {editingClassId===item.id ? <form className="management-form" onSubmit={event=>void updateClass(event,item)}><label>Nama kelas<input name="name" defaultValue={item.name} required minLength={2} maxLength={120}/></label><label>Keterangan<input name="description" defaultValue={item.description??''} maxLength={1000}/></label><button className="primary-button compact" disabled={busy}>Simpan perubahan</button><button type="button" className="text-button" onClick={()=>setEditingClassId('')}>Batal</button></form> : <button className="text-button" disabled={busy} onClick={()=>setEditingClassId(item.id)}>Edit metadata</button>}
-          <button className="text-button" disabled={busy} onClick={()=>void toggleClass(item)}>{item.is_active ? 'Nonaktifkan kelas' : 'Aktifkan kelas'}</button>
-          <div className="class-teachers">{item.teachers.length ? item.teachers.map(teacher=><span className="class-member" key={teacher.id}><span>{teacher.fullName}</span><button className="text-button" aria-label={`Lepas tutor ${teacher.fullName}`} disabled={busy} onClick={()=>void removeTeacher(item.id,teacher.id)}>Lepas</button></span>) : 'Belum ada tutor ditetapkan'}</div>
-          {item.students.length > 0 && <div className="class-enrollments"><b>Pendaftaran siswa</b>{item.students.map(student=><label key={student.id}>{student.fullName}<select aria-label={`Status siswa ${student.fullName} di ${item.name}`} value={student.status} disabled={busy} onChange={event=>void updateEnrollment(item.id,student.id,event.target.value as 'active'|'suspended'|'completed')}><option value="active">Aktif</option><option value="suspended">Ditangguhkan</option><option value="completed">Selesai</option></select></label>)}</div>}
+          {editingClassId===item.id ? <form className="management-form" onSubmit={event=>void updateClass(event,item)}><TextInput label="Nama kelas" name="name" defaultValue={item.name} required minLength={2} maxLength={120}/><TextInput label="Keterangan" name="description" defaultValue={item.description??''} maxLength={1000}/><Button type="submit" className="primary-button compact" loading={busy}>Simpan perubahan</Button><Button type="button" variant="subtle" size="compact-sm" onClick={()=>setEditingClassId('')}>Batal</Button></form> : <Button type="button" variant="subtle" size="compact-sm" disabled={busy} onClick={()=>setEditingClassId(item.id)}>Edit metadata</Button>}
+          <Button type="button" variant="subtle" size="compact-sm" disabled={busy} onClick={()=>void toggleClass(item)}>{item.is_active ? 'Nonaktifkan kelas' : 'Aktifkan kelas'}</Button>
+          <div className="class-teachers">{item.teachers.length ? item.teachers.map(teacher=><span className="class-member" key={teacher.id}><span>{teacher.fullName}</span><Button type="button" variant="subtle" size="compact-sm" aria-label={`Lepas tutor ${teacher.fullName}`} disabled={busy} onClick={()=>void removeTeacher(item.id,teacher.id)}>Lepas</Button></span>) : 'Belum ada tutor ditetapkan'}</div>
+          {item.students.length > 0 && <div className="class-enrollments"><b>Pendaftaran siswa</b>{item.students.map(student=><div className="class-enrollment-row" key={student.id}><span>{student.fullName}</span><Select aria-label={`Status siswa ${student.fullName} di ${item.name}`} value={student.status} disabled={busy} onChange={value=>value && void updateEnrollment(item.id,student.id,value as 'active'|'suspended'|'completed')} data={[{value:'active',label:'Aktif'},{value:'suspended',label:'Ditangguhkan'},{value:'completed',label:'Selesai'}]}/></div>)}</div>}
           <div className="class-actions">
-            <form onSubmit={event=>void addMember(event,item.id,'teachers')}><select name="teacherId" required defaultValue=""><option value="" disabled>Pilih tutor</option>{tutors.map(tutor=><option key={tutor.id} value={tutor.id}>{tutor.full_name}</option>)}</select><button disabled={busy || tutors.length===0}>Tetapkan tutor</button></form>
-            <form onSubmit={event=>void addMember(event,item.id,'students')}><select name="studentId" required defaultValue=""><option value="" disabled>Pilih siswa</option>{students.map(student=><option key={student.id} value={student.id}>{student.full_name}</option>)}</select><button disabled={busy || students.length===0}>Daftarkan siswa</button></form>
+            <form onSubmit={event=>void addMember(event,item.id,'teachers')}><Select name="teacherId" required placeholder="Pilih tutor" searchable data={tutors.map(tutor=>({value:tutor.id,label:tutor.full_name}))}/><Button type="submit" loading={busy} disabled={tutors.length===0}>Tetapkan tutor</Button></form>
+            <form onSubmit={event=>void addMember(event,item.id,'students')}><Select name="studentId" required placeholder="Pilih siswa" searchable data={students.map(student=>({value:student.id,label:student.full_name}))}/><Button type="submit" loading={busy} disabled={students.length===0}>Daftarkan siswa</Button></form>
           </div>
         </article>)}
         {!loading && classes.length===0 && <p className="management-empty">Belum ada kelas. Buat kelas pertama untuk memulai.</p>}
       </div>
-      <div className="list-pagination"><span>{pageInfo.total} kelas · halaman {pageInfo.page} dari {pageInfo.totalPages}</span><button className="text-button" disabled={loading||page<=1} onClick={()=>setPage(value=>Math.max(1,value-1))}>Sebelumnya</button><button className="text-button" disabled={loading||page>=pageInfo.totalPages} onClick={()=>setPage(value=>value+1)}>Berikutnya</button></div>
+      <div className="list-pagination"><span>{pageInfo.total} kelas · halaman {pageInfo.page} dari {pageInfo.totalPages}</span><Button type="button" variant="subtle" size="compact-sm" disabled={loading||page<=1} onClick={()=>setPage(value=>Math.max(1,value-1))}>Sebelumnya</Button><Button type="button" variant="subtle" size="compact-sm" disabled={loading||page>=pageInfo.totalPages} onClick={()=>setPage(value=>value+1)}>Berikutnya</Button></div>
     </>}
   </section>;
 }

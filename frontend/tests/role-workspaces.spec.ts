@@ -149,7 +149,8 @@ test('Admin workspace exposes user, class and subject management screens', async
   await page.getByRole('button', { name: 'Lepas tutor Tutor CI' }).click();
   await expect(page.getByText('Belum ada tutor ditetapkan')).toBeVisible();
   const enrollmentStatus = page.getByLabel('Status siswa Siswa CI di Kelas CI');
-  await enrollmentStatus.selectOption('suspended');
+  await enrollmentStatus.click();
+  await page.getByRole('option', { name: 'Ditangguhkan' }).click();
   await expect(enrollmentStatus).toHaveValue('suspended');
   await page.getByRole('button', { name: 'Edit metadata' }).click();
   await page.locator('.class-admin-card').getByLabel('Nama kelas').fill('Kelas CI Diperbarui');

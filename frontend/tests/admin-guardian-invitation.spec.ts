@@ -76,14 +76,17 @@ test('Admin creates a Guardian account and issues a consent invitation only afte
   await page.getByLabel('Nama lengkap').fill('Wali Baru');
   await page.getByLabel('Email').fill(guardian.email);
   await page.getByLabel('Password awal').fill('Guardian-Initial-Password-2026!');
-  await page.getByLabel('Peran').selectOption('guardian');
+  await page.getByLabel('Peran').click();
+  await page.getByRole('option', { name: 'Wali siswa' }).click();
   await page.getByRole('button', { name: 'Buat akun' }).click();
   await expect(page.getByRole('status')).toContainText('Akun berhasil dibuat.');
 
-  await expect(page.getByLabel('Akun wali aktif')).toContainText('Wali Baru');
-  await expect(page.getByLabel('Akun siswa aktif')).toContainText('Siswa Terdaftar');
-  await page.getByLabel('Akun wali aktif').selectOption(guardianId);
-  await page.getByLabel('Akun siswa aktif').selectOption(studentId);
+  await page.getByLabel('Akun wali aktif').click();
+  await expect(page.getByRole('option', { name: /Wali Baru/ })).toBeVisible();
+  await page.getByRole('option', { name: /Wali Baru/ }).click();
+  await page.getByLabel('Akun siswa aktif').click();
+  await expect(page.getByRole('option', { name: /Siswa Terdaftar/ })).toBeVisible();
+  await page.getByRole('option', { name: /Siswa Terdaftar/ }).click();
   await page.locator('input[name="guardianConsentConfirmed"]').check();
   await page.getByRole('button', { name: 'Buat token undangan' }).click();
 
