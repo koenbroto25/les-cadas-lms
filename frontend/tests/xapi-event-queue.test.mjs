@@ -61,3 +61,15 @@ test('isolates global H5P dispatcher events to the matching material instance', 
   assert.equal(isXapiEventForMaterial({ object: { id: 'urn:other' } }, 'material-a'), false);
   assert.equal(isXapiEventForMaterial(null, 'material-a'), false);
 });
+
+test('continues processing later events after a prior event exhausts transient retries', async () => {
+  const calls = [];
+  const queue = createXapiEventQueue({ maxAttempts: 2, send: async statement => {
+    calls.push(statement.id);
+    return statement.id === 'event-fails' ? fail(503) : ok({ status: 'recorded' });
+  }});
+  await assert.rejects(queue.enqueue({ id: 'event-fails' }), /failure/);
+  const result = await queue.enqueue({ id: 'event-after-failure' });
+  assert.deepEqual(result, { status: 'recorded' });
+  assert.deepEqual(calls, ['event-fails', 'event-fails', 'event-after-failure']);
+});
