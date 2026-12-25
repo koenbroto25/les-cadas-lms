@@ -79,3 +79,36 @@ A workstream can be marked DONE only with code evidence and its relevant tests. 
 
 ### CI interpretation
 CI #266 passing does not close W1.1–W1.6. It does not prove genuine Lumi package compatibility, Production schema alignment, Neon persistence, live role/RLS enforcement, or operator UAT.
+
+## Implementation checkpoint — 2026-12-25
+
+### Commits
+- `81cec8971d4891fe61b56b03629e5737e5a8622d` — `feat(h5p): expose tutor-scoped package version history`.
+- `e8d4ef89227f2147fcafaeee32fafbfef3ed1cfc` — `test(h5p): cover tutor-scoped package version history`.
+- `adf244360298bc53054642a34f30993b7eecd869` — `feat(h5p): show tutor package version history`.
+- Roadmap checkpoint commit: `8799cec69c6313a57f51f739313029884840f84a`.
+
+### Implemented in this checkpoint
+1. Added `GET /api/teacher/materials/:materialId/h5p-versions`.
+2. Endpoint requires legacy Tutor role `teacher`, validates UUID, and filters rows by `class_teachers.teacher_id`.
+3. Response omits storage keys and binary package/archive data.
+4. Added a source-contract test asserting Tutor guard, assigned-class predicate, descending version order, checksum presence, and absence of storage internals.
+5. Added a Tutor workspace disclosure to load and display version metadata.
+
+### CI evidence
+- CI #269 / run `51690136735`: SUCCESS on `677efc9f2154a29e999bfc82dd07a22fed934247` (baseline only).
+- CI #270 / run `51690578690`: IN PROGRESS on `81cec8971d4891fe61b56b03629e5737e5a8622d` when this log was prepared; includes backend endpoint but not later frontend UI.
+- CI #271 / run `51690595748`: CANCELLED on `e8d4ef89227f2147fcafaeee32fafbfef3ed1cfc`.
+- Exact-SHA CI for latest frontend and documentation commits is still required. No pass claim for latest HEAD.
+
+### Remaining Wave 1 work
+- Tutor draft preview route and preview-only player mode.
+- Structured package validation DTO/report and publication gate.
+- H5P player lifecycle, keyboard/focus, resize and failure-state hardening.
+- xAPI cross-student replay, duplicate/retry and progress invariant tests.
+- Genuine Lumi Desktop exports for representative quiz, non-quiz and media/library-dependent content.
+- Owner/Admin LES/Tutor/Student/Parent permission matrix and migration proposal; no Production migration.
+- Integrated regression and exact latest-main-SHA CI.
+
+### Safety / acceptance
+No Neon Production mutation, migration, grants/RLS change, Owner bootstrap, deployment, DNS operation, alternate branch, alternate database, or alternate environment. Synthetic fixtures remain synthetic and do not certify Lumi interoperability. Wave 1 remains IN PROGRESS.
