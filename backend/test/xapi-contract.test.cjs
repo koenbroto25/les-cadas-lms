@@ -69,6 +69,22 @@ test('Tutor package version history is scoped to assigned classes and omits stor
   assert.doesNotMatch(route, /storage_key|package_archive|asset_bytes/);
 });
 
+test('Tutor draft preview assets require assigned Tutor access and remain separate from Student assets', () => {
+  const learning = read('backend/src/learning.ts');
+  const route = learning.slice(
+    learning.indexOf("router.get('/teacher/materials/:materialId/h5p-preview/*'"),
+    learning.indexOf("router.get('/student/materials/:materialId/h5p-content/*'"),
+  );
+  assert.match(route, /requireRole\('teacher'\)/);
+  assert.match(route, /ct\.teacher_id = \$2/);
+  assert.match(route, /storage\.readAsset\(packageRow\.storage_key, relativePath, actor\(request\)\)/);
+  assert.match(route, /Cache-Control', 'private, no-store'/);
+  assert.doesNotMatch(route, /publication_status|class_enrollments/);
+  const player = read('frontend/src/H5PActivityPlayer.tsx');
+  assert.match(player, /preview \? '\/api\/teacher\/materials\/' : '\/api\/student\/materials\/'/);
+  assert.match(player, /if \(preview\) \{ setStatus\('Mode pratinjau Tutor — hasil tidak dicatat\.'\); return; \}/);
+});
+
 test('CI and repository scripts cannot provision an alternate database', () => {
   const workflow = read('.github/workflows/ci.yml');
   assert.doesNotMatch(workflow, /services:\s*\n\s+postgres:/i);
