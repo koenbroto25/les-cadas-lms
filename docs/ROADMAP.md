@@ -2030,3 +2030,26 @@ Version 1.41 — records CI #317 PASS and the current finalization workstream st
 6. Reconcile roadmap and release acceptance documents after each exact-SHA terminal CI result.
 
 Version 1.42 — records CI #327 failure and the next H5P lifecycle remediation commit; release remains IN PROGRESS.
+
+## 13.31 — H5P lifecycle regression fixed; exact-SHA CI #328 and #331 PASS — 2026-12-25
+
+### Verified outcomes
+- H5P fix commit: `545a2e45c91abbe49d5111b99cdd2a4c914e740b`.
+- CI #328 / run 51737171969 completed SUCCESS on that exact code SHA. Fixture validation, dependencies, Chromium, all-workspace typecheck, backend contract tests, frontend unit tests, H5P browser/xAPI and production build all passed.
+- Browser suite: 21 passed. Production build: 764 modules transformed; build completed successfully.
+- Documentation checkpoint commit: `df8d2fb6f172d5db73f9eb5d3a90be77cd4c06e0`; CI #331 / run 51737227750 completed SUCCESS on that exact documentation SHA, with every workflow stage passing.
+- CI #328: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51737171969
+- CI #331: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51737227750
+
+### H5P lifecycle remediation
+- `H5PActivityPlayer` shares an in-flight initialization promise for the same mount/configuration, preventing duplicate H5P constructors during React StrictMode effect replay.
+- Browser fixture tests retain the expected 3 radio controls; no assertion weakening was used.
+- This validates the current fixture playback path and xAPI forwarding with mocked APIs. It does not yet certify full destroy/remount, multi-instance isolation, genuine Lumi interoperability, or Production behavior.
+
+### Updated release status
+- Regression gate: PASS on CI #328 exact code SHA and CI #331 exact documentation SHA.
+- Wave 1–3 finalization remains IN PROGRESS. API/Admin route audit, dynamic authorization negatives, storage recovery, broader xAPI replay/order semantics, full Mantine role workspace migration, Tutor/Student journey and accessibility remain open.
+- No Neon Production mutation/migration, Owner/Admin bootstrap, deployment, hosting or DNS operation was performed.
+
+Version 1.43 — replaces the stale pending-CI statement with exact-SHA evidence; does not claim full product completion.
+
