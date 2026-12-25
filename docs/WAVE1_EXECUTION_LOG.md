@@ -1,3 +1,20 @@
+# 🚨🚨🚨 BLOCKER DEPENDENCY — READ THIS BEFORE ASKING THE OPERATOR FOR LUMI EXPORTS 🚨🚨🚨
+
+> **THE LMS DASHBOARD / TUTOR UX IS NOT YET FINISHED AND IS NOT ACCESSIBLE TO THE OPERATOR. THEREFORE THE OPERATOR CANNOT PROVIDE GENUINE LUMI DESKTOP EXPORTS THROUGH THIS PRODUCT WORKFLOW. DO NOT ASK FOR .h5p EXPORTS NOW. DO NOT ASK AGAIN WHILE THE DASHBOARD IS STILL UNFINISHED OR INACCESSIBLE.**
+>
+> **Correct sequence (mandatory):**
+> 1. Finish the LMS product and its usable Dashboard/Tutor UX, including the H5P authoring/upload/preview workflow.
+> 2. Complete the required CI, security and product acceptance work.
+> 3. Obtain explicit operator approval before any deployment; do not deploy autonomously.
+> 4. Make the approved dashboard accessible to the operator.
+> 5. Only then can the operator create/export genuine Lumi Desktop packages and provide them for interoperability acceptance.
+>
+> Until step 5, genuine Lumi interoperability is an **INTERNAL PENDING ACCEPTANCE GATE**, not an operator action, not a current external blocker, and not a reason to stop implementation. Continue all work that can be completed with code, deterministic synthetic fixtures, static contracts and mocked tests. Keep fixture evidence clearly labeled; do not claim real Lumi compatibility before genuine packages can be tested.
+>
+> **This instruction supersedes any earlier wording in this roadmap/plan/log that requests Lumi exports as a current prerequisite. Never repeat that request before the dashboard is accessible.**
+
+---
+
 # WAVE 1 — Execution Log
 
 Updated: 2026-12-25
