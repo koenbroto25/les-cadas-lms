@@ -14,6 +14,7 @@ test('all protected API routers install authentication and role guards before ro
     { file: 'backend/src/teacher.ts', guard: /router\.use\(requireAuth,\s*teacherOnly\)/ },
     { file: 'backend/src/learning.ts', guard: /router\.use\(requireAuth\)/ },
     { file: 'backend/src/xapi.ts', guard: /router\.use\(requireAuth,\s*studentOnly\)/ },
+    { file: 'backend/src/guardian.ts', guard: /router\.use\(requireAuth,\s*guardianOnly\)/ },
   ];
 
   for (const item of cases) {
@@ -64,6 +65,7 @@ test('route families are mounted only under their documented API prefixes', () =
     /app\.use\('\/api\/admin', catalogRouter\)/,
     /app\.use\('\/api\/teacher', teacherRouter\)/,
     /app\.use\('\/api\/student', xapiRouter\)/,
+    /app\.use\('\/api\/guardian', guardianRouter\)/,
     /app\.use\('\/api', learningRouter\)/,
   ]) assert.match(app, expression);
 });
