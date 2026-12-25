@@ -59,6 +59,7 @@ export default function H5PActivityPlayer({
     let frame: HTMLIFrameElement | null = null;
     let messageListener: ((event: MessageEvent) => void) | undefined;
     let stateTimer: number | undefined;
+    let pageHideListener: (() => void) | undefined;
     let stateWrite = Promise.resolve();
     let lastPersistedState = '[]';
     let queuedState = '';
@@ -206,7 +207,8 @@ export default function H5PActivityPlayer({
 
       window.addEventListener('message', messageListener);
       stateTimer = window.setInterval(() => persistCurrentState(), 5000);
-      window.addEventListener('pagehide', () => persistCurrentState(true), { once: true });
+      pageHideListener = () => persistCurrentState(true);
+      window.addEventListener('pagehide', pageHideListener);
       setStatus('Pilih jawaban dan kirim untuk menyimpan hasil. Posisi belajar disimpan otomatis.');
     }).catch(cause => {
       if (initializationRef.current === pendingInitialization) initializationRef.current = null;
@@ -221,6 +223,7 @@ export default function H5PActivityPlayer({
       persistCurrentState(true);
       disposed = true;
       if (stateTimer !== undefined) window.clearInterval(stateTimer);
+      if (pageHideListener) window.removeEventListener('pagehide', pageHideListener);
       if (messageListener) window.removeEventListener('message', messageListener);
       // The supported iframe mode gives each player a disposable browsing context.
       mount?.replaceChildren();
