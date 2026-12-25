@@ -168,7 +168,7 @@ CI #364: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51752796935
 Release remains **IN PROGRESS**. No deployment, Neon Production query/migration/grant/RLS operation, hosting/DNS change or Owner/Admin bootstrap was performed. Device tests, genuine Lumi interoperability and operator UAT require an accessible dashboard and explicit deployment approval.
 
 
-## P0-P1 execution checkpoint — CI #377 (2026-12-25)
+## Historical P0-P1 execution checkpoint — CI #377 (superseded by CI #421 and #516)
 
 Implementation SHA: `15a96b3c13aa07869b91ce8fd3e602da6da40741` — [CI #377 PASS](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51758592174). Evidence: backend 78/78, frontend unit 6/6, Playwright 31/31, production build 764 modules.
 
@@ -195,7 +195,7 @@ Implementation SHA: `15a96b3c13aa07869b91ce8fd3e602da6da40741` — [CI #377 PASS
 No deployment, Neon Production query/migration/grant/RLS/data operation, hosting/DNS change or Owner/Admin bootstrap was performed. Genuine Lumi exports remain a later acceptance gate; do not request them before the Tutor dashboard is accessible.
 
 
-## P0/P1 follow-up — attempt continuity and automated accessibility (2026-12-25)
+## Historical P0/P1 follow-up — attempt continuity and automated accessibility (superseded by CI #421 and #516)
 
 Latest implementation checkpoint on `main`: `b26ea4b1a604926dbda03ff424f41847eb881691`.
 
