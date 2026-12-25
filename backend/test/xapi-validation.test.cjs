@@ -55,10 +55,15 @@ test('validates H5P contentUserData as bounded JSON state records', () => {
   assert.deepEqual(normalizeH5PContentUserData([{ dataType: 'state', previousState: '{}'}]), [
     { dataType: 'state', previousState: '{}', subContentId: '*' },
   ]);
+  assert.deepEqual(normalizeH5PContentUserData([{ dataType: 'state', subContentId: '*', reset: true }]), [
+    { dataType: 'state', subContentId: '*', reset: true },
+  ]);
+  assert.deepEqual(normalizeH5PContentUserData([]), []);
 });
 
 test('rejects invalid H5P state payloads, duplicate sub-content keys and oversized state', () => {
   assert.equal(normalizeH5PContentUserData(null), null);
+  assert.equal(normalizeH5PContentUserData([{ '*': 'RESET', section: { state: '{broken' } }]), null);
   assert.equal(normalizeH5PContentUserData({ dataType: 'state', previousState: '{}' }), null);
   assert.equal(normalizeH5PContentUserData([{ dataType: 'score', previousState: '{}' }]), null);
   assert.equal(normalizeH5PContentUserData([{ dataType: 'state', previousState: '{invalid' }]), null);
@@ -69,7 +74,7 @@ test('rejects invalid H5P state payloads, duplicate sub-content keys and oversiz
   assert.equal(normalizeH5PContentUserData([
     { dataType: 'state', previousState: JSON.stringify({ value: 'x'.repeat(262145) }) },
   ]), null);
-  assert.equal(normalizeH5PContentUserData(Array.from({ length: 26 }, () => ({
-    dataType: 'state', previousState: '{}', subContentId: String(Math.random()),
+  assert.equal(normalizeH5PContentUserData(Array.from({ length: 26 }, (_, index) => ({
+    dataType: 'state', previousState: '{}', subContentId: 'sub-' + index,
   }))), null);
 });
