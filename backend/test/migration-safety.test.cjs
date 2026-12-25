@@ -146,6 +146,7 @@ test('H5P learner-state migration is additive, student-scoped and RLS protected'
 
 test('guardian migration is additive, consent-audited, read-only scoped, and RLS protected', () => {
   const sql = fs.readFileSync(path.join(base, '010_guardian_student_links.sql'), 'utf8');
+  assert.doesNotMatch(sql, /^\s*rdian'\s*\);\s*$/m, 'guardian migration must not contain orphaned SQL fragments');
   assert.match(sql, /CHECK \(role IN \('admin', 'teacher', 'student', 'guardian'\)\)/i);
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.parent_student_links/i);
   assert.match(sql, /UNIQUE \(guardian_id, student_id\)/i);
