@@ -2,7 +2,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.35
+- Versi: 1.36
 - Update dokumentasi: 2026-12-25. R0 read-only architecture audit completed and recorded in Section 13.24. Latest roadmap commit is followed by this update; exact-SHA CI must be checked after commit. CI #260 SUCCESS on prior SHA `9ec8f5e0a30773fbc63d7216efaf7f9b01e58429` is historical evidence, not validation of this new documentation commit.
 
 ## 0. Aturan pengelolaan
@@ -1828,3 +1828,18 @@ Safety record: no branch/database/environment was created; no Neon Production qu
 - Not yet complete: runtime preview, structured validation report/publish gate, player lifecycle hardening, extended xAPI security/idempotency coverage, genuine Lumi acceptance, role architecture and end-to-end integration.
 - No Neon Production operation, migration, grant/RLS change, account provisioning, deployment, DNS change, or alternate branch/database/environment was performed.
 - Wave 1 remains IN PROGRESS. No lane is marked DONE solely from code creation; CI and acceptance evidence remain required.
+
+
+## 13.28 — Tutor draft preview implementation (2026-12-25)
+
+- Implementation checkpoint before documentation update: `6031bf00a5c8c27476a8608dac9a985baa9b5922`.
+- Tutor draft asset route: `GET /api/teacher/materials/:materialId/h5p-preview/*`; requires Tutor role and assignment to the material's class. It resolves assets from the stored package and uses private/no-store caching.
+- Student published/enrolled asset route remains separate and unchanged.
+- H5P player now accepts preview mode, selects the Tutor asset route, and does not register the xAPI dispatcher listener in preview mode. Preview status explicitly states results are not recorded.
+- Tutor workspace now exposes a preview toggle for uploaded H5P packages.
+- Added contract test for Tutor assignment filtering, separate Student route, private/no-store response and no xAPI submission in preview mode.
+- CI #270 / run `51690578690` SUCCESS on `81cec8971d4891fe61b56b03629e5737e5a8622d` (version-history backend and its test only).
+- CI #276 / run `51690742869` was IN PROGRESS on `61449c3048213da93cb4e0c9c7b1dd3f88d4722d` at checkpoint; this SHA includes player preview mode but not the final workspace wiring and test.
+- Later commits and current HEAD still require exact-SHA CI. Do not infer latest source passes from earlier CI.
+- Wave 1 remains IN PROGRESS. Validation DTO/report, publication gate, runtime hardening, broader xAPI tests, genuine Lumi exports, role architecture and integrated acceptance remain open.
+- No Production DB action, migration, deployment, DNS change, Owner bootstrap, or alternate branch/database/environment was performed.
