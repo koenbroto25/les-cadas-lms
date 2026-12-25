@@ -99,3 +99,19 @@ Tutor creates draft → uploads .h5p → receives structured validation → prev
 
 ## 7. Completion definition
 Wave 1 is complete only when the vertical slice works end-to-end with genuine package evidence, Tutor/Student authorization tests pass, xAPI persistence/progress invariants pass in an approved test context, UX acceptance passes, and CI is green on the exact final main SHA. Any Production-only checks remain separately labeled until explicitly authorized.
+
+## 7.1 — CI failure correction and next marathon (2026-12-25)
+
+- Run #290 (51692180648), SHA `d8514b26dfccf5107a9ad96eea4db77eeb94498c`: **FAILURE**. 41/42 backend contract tests passed; one preview-route assertion failed only because the regex assumed spaces around SQL equality. Typecheck passed. Later frontend/browser/build steps were skipped.
+- Fixed the preview assertion to `/ct\\.teacher_id\\s*=\\s*\\$2/` and committed to `main`: `7010fa57bba855133ec682f83c56aebd60d20eb9`.
+- Run #291 (51692864911) on exact fix SHA was **IN_PROGRESS** at update time; not yet a passing gate.
+
+### Parallel execution order
+A. Close exact-SHA CI gate first; fix and rerun failures.
+B. Lumi authoring editor/server integration and full H5P authoring lifecycle (not player-only).
+C. Mantine migration for all role workspaces and responsive states.
+D. Tutor-to-Student H5P workflow with draft, preview, validation, version, publish, playback and xAPI.
+E. Security/accessibility/observability and negative role tests.
+F. Full regression, documentation synchronization and acceptance readiness.
+
+Lanes B–E can run in parallel with file ownership boundaries; A gates integration and F closes the release candidate. No deployment, DNS or Neon Production mutation without explicit approval. Genuine Lumi package UAT is deferred until dashboard access exists; do not request exports earlier.
