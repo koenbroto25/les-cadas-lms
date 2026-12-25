@@ -7,6 +7,12 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 for migration in "$ROOT"/database/migrations/00{1,2,3,4,5,6,7,8,9}_*.sql "$ROOT"/database/migrations/010_*.sql; do
   echo "Applying $(basename "$migration") to disposable PostgreSQL"
   psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$migration"
+  if [[ "$(basename "$migration")" == 001_* ]]; then
+    # Mirror the existing database bootstrap grants; later migrations narrow
+    # sensitive tables/columns (notably app_users and parent_student_links).
+    psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c \
+      "GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO les_cadas_runtime; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO les_cadas_runtime;"
+  fi
 done
 
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$ROOT/backend/scripts/guardian-postgres.integration.sql"
