@@ -1,6 +1,6 @@
 # LES CADAS LMS — Target Role Contract (Proposal)
 
-Status: PARTIAL IMPLEMENTATION — Owner/Admin LES split remains a design proposal; Guardian role/API/UI and migration 010 proposal exist in source but are not Production-enabled.  
+Status: PARTIAL IMPLEMENTATION — Owner/Admin LES split remains a design proposal; Guardian role/API/UI and migration 010 proposal exists in source but is not Production-enabled; transition functions are SECURITY DEFINER with scoped execution grants and the runtime has no direct UPDATE grant on relationship rows.  
 Date: 2026-12-25. Canonical code branch: `main`.
 
 ## Goals and invariants
@@ -45,7 +45,7 @@ The application `AuthUser` type and Admin UI now recognize `guardian`; the datab
 - **M2 compatibility layer:** translate legacy `admin/teacher/student` sessions to the target authorization contract without granting extra privilege; feature-flag only after tests.
 - **M3 RLS and API rollout:** implement tenant/resource scopes, negative cross-tenant/class/student tests, and session invalidation.
 - **M4 operator transition:** operator creates/validates Owner out of band; existing Admin remains Admin LES. No automatic Owner promotion.
-- **M5 Parent rollout:** Guardian invitation/verification, acceptance, revocation, anti-enumeration and read-only API/UI are implemented in source and passed CI #473 (87 backend, 9 frontend unit, 43 browser tests). Production rollout still requires migration 010 approval/application and live PostgreSQL/RLS verification.
+- **M5 Parent rollout:** Guardian invitation/verification, acceptance, revocation, anti-enumeration and read-only API/UI are implemented in source and passed security-hardened CI #516 (87 backend, 9 frontend unit, 43 browser tests). Production rollout still requires migration 010 approval/application and live PostgreSQL/RLS verification.
 - **M6 cleanup:** remove legacy aliases only after data reconciliation, rollback window and exact-SHA acceptance.
 
 ## Required tests before any migration approval
