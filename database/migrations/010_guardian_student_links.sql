@@ -146,7 +146,12 @@ USING (
 );
 
 REVOKE ALL ON public.parent_student_links FROM PUBLIC;
-GRANT SELECT, INSERT ON public.parent_student_links TO les_cadas_runtime;
+GRANT SELECT (id, guardian_id, student_id, status, invited_by, consent_verified_by,
+  consent_verified_at, accepted_at, revoked_at, created_at, updated_at)
+ON public.parent_student_links TO les_cadas_runtime;
+GRANT INSERT (guardian_id, student_id, status, invitation_token_hash,
+  invitation_expires_at, invited_by, consent_verified_by, consent_verified_at)
+ON public.parent_student_links TO les_cadas_runtime;
 
 -- State transitions are performed through narrow SECURITY DEFINER functions.
 -- FORCE RLS remains active inside these functions and evaluates the transaction-local
