@@ -7,16 +7,17 @@ const ids = {
   tutor: '00000000-0000-4000-8000-000000000003',
   student: '00000000-0000-4000-8000-000000000004',
   material: '00000000-0000-4000-8000-000000000005',
+  guardian: '00000000-0000-4000-8000-000000000006',
 };
 
 async function json(route: Route, body: unknown, status = 200) {
   await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 }
 
-async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
+async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student' | 'guardian') {
   const classRow = { id: ids.class, name: 'Kelas CI', school_level: 'SD', grade: 5, academic_year: '2026/2027', description: null, is_active: true, student_count: 1, teachers: [{ id: ids.tutor, fullName: 'Tutor CI' }], students: [{ id: ids.student, fullName: 'Siswa CI', status: 'active' as const }] };
-  const user = { id: role === 'admin' ? ids.tutor : role === 'teacher' ? ids.tutor : ids.student,
-    email: role + '@example.invalid', fullName: role === 'admin' ? 'Admin CI' : role === 'teacher' ? 'Tutor CI' : 'Siswa CI', role };
+  const user = { id: role === 'admin' ? ids.tutor : role === 'teacher' ? ids.tutor : role === 'guardian' ? ids.guardian : ids.student,
+    email: role + '@example.invalid', fullName: role === 'admin' ? 'Admin CI' : role === 'teacher' ? 'Tutor CI' : role === 'guardian' ? 'Wali CI' : 'Siswa CI', role };
   const materialRow = { id: ids.material, title: 'Materi CI', description: 'Materi uji', content_kind: 'text', content_data: { body: 'Isi materi' }, publication_status: 'published', sort_order: 0, subject_name: 'Matematika' };
   await page.route('**/api/**', async route => {
     const request = route.request();
@@ -71,6 +72,7 @@ async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
       if (patch.sortOrder !== undefined) materialRow.sort_order = patch.sortOrder;
       return json(route, { material: materialRow });
     }
+    if (url.pathname === '/api/guardian/children') return json(route, { children: [] });
     if (url.pathname === '/api/student/classes') return json(route, { classes: [
       { id: ids.class, name: 'Kelas CI', school_level: 'SD', grade: 5, academic_year: '2026/2027', subjects: [{ id: ids.subject, name: 'Matematika' }] },
     ] });
@@ -86,7 +88,7 @@ async function mockApi(page: Page, role: 'admin' | 'teacher' | 'student') {
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password').fill('Integration-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
-  const visibleRole = role === 'admin' ? 'Administrator' : role === 'teacher' ? 'Tutor' : 'Siswa';
+  const visibleRole = role === 'admin' ? 'Administrator' : role === 'teacher' ? 'Tutor' : role === 'guardian' ? 'Wali Siswa' : 'Siswa';
   await expect(page.locator('.topbar-role')).toHaveText(visibleRole);
   await expect(page.locator('.stat-card')).toHaveCount(3);
   await expect(page.locator('.stat-card').first().locator('strong')).not.toHaveText('—');
@@ -211,14 +213,23 @@ for (const viewport of responsiveViewports) {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     expect(overflow, `page overflows at ${viewport.width}px`).toBe(false);
   });
+
+  test(`Guardian workspace has no page-level horizontal overflow at ${viewport.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await mockApi(page, 'guardian');
+    await page.getByRole('button', { name: 'Anak saya' }).click();
+    await expect(page.getByRole('heading', { name: 'Ruang wali siswa' })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    expect(overflow, `page overflows at ${viewport.width}px`).toBe(false);
+  });
 }
 
 
-for (const role of ['admin', 'teacher', 'student'] as const) {
+for (const role of ['admin', 'teacher', 'student', 'guardian'] as const) {
   test(role + ' workspace supports keyboard focus and accessible navigation labels', async ({ page }) => {
     await mockApi(page, role);
     const first = role === 'student' ? 'Beranda' : 'Ringkasan';
-    const second = role === 'admin' ? 'Pengguna' : 'Kelas saya';
+    const second = role === 'admin' ? 'Pengguna' : role === 'guardian' ? 'Anak saya' : 'Kelas saya';
     await page.getByRole('button', { name: first, exact: true }).focus();
     await page.keyboard.press('Tab');
     const focused = page.locator(':focus');
@@ -234,9 +245,13 @@ for (const role of ['admin', 'teacher', 'student'] as const) {
       await expect(page.getByLabel('Mata pelajaran')).toBeVisible();
       await expect(page.getByLabel('Judul')).toBeVisible();
       await expect(page.getByLabel('Berkas H5P (.h5p)')).toBeVisible();
-    } else {
+    } else if (role === 'student') {
       await page.getByRole('button', { name: 'Materi belajar', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Lihat kembali' })).toBeVisible();
+    } else {
+      await page.getByRole('button', { name: 'Anak saya', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Ruang wali siswa' })).toBeVisible();
+      await expect(page.getByLabel('Token undangan dari Admin')).toBeVisible();
     }
   });
 }
@@ -324,6 +339,7 @@ test('Tutor navigation is keyboard operable and active navigation text meets AA 
 for (const role of ['admin', 'teacher', 'student'] as const) {
   test(role + ' workspace passes automated WCAG 2.1 A/AA axe scan', async ({ page }) => {
     await mockApi(page, role);
+    if (role === 'guardian') await page.getByRole('button', { name: 'Anak saya', exact: true }).click();
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
       .analyze();
