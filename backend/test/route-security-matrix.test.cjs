@@ -81,3 +81,30 @@ test('Admin, Tutor, Student and xAPI route inventories remain visible to the aud
     assert.equal(routeLines(read(file)).length, expected, file + ' route count changed; update docs/API_ROUTE_SECURITY_MATRIX.md');
   }
 });
+
+test('teacher and student data queries are constrained to assigned classes and active published enrollments', () => {
+  const learning = read('backend/src/learning.ts');
+  const teacher = read('backend/src/teacher.ts');
+  const xapi = read('backend/src/xapi.ts');
+
+  const teacherClassList = learning.slice(learning.indexOf("router.get('/teacher/classes'"), learning.indexOf("router.get('/teacher/classes/:classId/materials'"));
+  const teacherMaterials = learning.slice(learning.indexOf("router.get('/teacher/classes/:classId/materials'"), learning.indexOf("router.post('/teacher/materials'"));
+  const teacherCreate = learning.slice(learning.indexOf("router.post('/teacher/materials'"), learning.indexOf("router.put('/teacher/materials/:materialId/h5p-package'"));
+  const teacherStudents = teacher.slice(teacher.indexOf("router.get('/classes/:classId/students'"));
+  assert.match(teacherClassList, /ct\.teacher_id = \$1/);
+  assert.match(teacherMaterials, /cs\.class_id = \$1 AND ct\.teacher_id = \$2/);
+  assert.match(teacherCreate, /cs\.id = \$1 AND ct\.teacher_id = \$2/);
+  assert.match(teacherStudents, /ct\.class_id = \$1 AND ct\.teacher_id = \$2/);
+  assert.match(teacherStudents, /ce\.status = 'active'/);
+
+  const studentClasses = learning.slice(learning.indexOf("router.get('/student/classes'"), learning.indexOf("router.post('/student/materials/:materialId/open'"));
+  const studentOpen = learning.slice(learning.indexOf("router.post('/student/materials/:materialId/open'"), learning.indexOf("router.get('/student/materials'"));
+  const studentMaterials = learning.slice(learning.indexOf("router.get('/student/materials'"), learning.indexOf("router.get('/student/progress'"));
+  assert.match(studentClasses, /ce\.student_id = \$1 AND ce\.status = 'active' AND c\.is_active = true/);
+  assert.match(studentOpen, /lm\.publication_status = 'published'/);
+  assert.match(studentOpen, /ce\.student_id = \$1 AND ce\.status = 'active'/);
+  assert.match(studentMaterials, /ce\.student_id = \$1 AND ce\.status = 'active' AND c\.is_active = true/);
+  assert.match(studentMaterials, /lm\.publication_status = 'published'/);
+  assert.match(xapi, /lm\.publication_status = 'published'/);
+  assert.match(xapi, /ce\.student_id = \$2 AND ce\.status = 'active'/);
+});

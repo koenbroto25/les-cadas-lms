@@ -52,3 +52,12 @@ test('preserves duplicate event IDs for backend idempotency', async () => {
   await queue.enqueue({ id: 'duplicate-id' });
   assert.deepEqual(ids, ['duplicate-id', 'duplicate-id']);
 });
+
+test('isolates global H5P dispatcher events to the matching material instance', async () => {
+  const { isXapiEventForMaterial } = await import('../src/xapi-event-queue.mjs');
+  const event = { object: { id: 'urn:les-cadas:h5p:material-a' } };
+  assert.equal(isXapiEventForMaterial(event, 'material-a'), true);
+  assert.equal(isXapiEventForMaterial(event, 'material-b'), false);
+  assert.equal(isXapiEventForMaterial({ object: { id: 'urn:other' } }, 'material-a'), false);
+  assert.equal(isXapiEventForMaterial(null, 'material-a'), false);
+});

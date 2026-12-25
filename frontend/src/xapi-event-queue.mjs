@@ -36,3 +36,10 @@ export function createXapiEventQueue({ send, onSuccess = () => {}, onError = () 
   };
   return { enqueue };
 }
+
+/** Shared H5P dispatchers broadcast events globally; each player must accept only its own material. */
+export function isXapiEventForMaterial(statement, materialId) {
+  if (!statement || typeof statement !== 'object' || !materialId) return false;
+  const object = statement.object;
+  return Boolean(object && typeof object === 'object' && object.id === 'urn:les-cadas:h5p:' + materialId);
+}

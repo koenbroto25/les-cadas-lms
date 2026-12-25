@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { H5P } from 'h5p-standalone';
-import { createXapiEventQueue } from './xapi-event-queue.mjs';
+import { createXapiEventQueue, isXapiEventForMaterial } from './xapi-event-queue.mjs';
 type Dispatcher = { on: (name: string, callback: (event: unknown) => void) => void; off?: (name: string, callback: (event: unknown) => void) => void; removeListener?: (name: string, callback: (event: unknown) => void) => void };
 type H5PWindow = Window & { H5P?: { externalDispatcher?: Dispatcher } };
 const FIXTURES = new Set(['sd-mathematics', 'smp-english']);
@@ -47,7 +47,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
     const envelope=event as {data?:{statement?:unknown};statement?:unknown}, raw=envelope?.data?.statement??envelope?.statement;
     if(!raw||typeof raw!=='object')return;
     const statement=raw as Record<string,unknown>,verb=statement.verb as {id?:string}|undefined;
-    if(verb?.id!==ANSWERED)return;
+    if(verb?.id!==ANSWERED||!isXapiEventForMaterial(statement,materialId))return;
     void queue.enqueue({...statement,id:typeof statement.id==='string'?statement.id:crypto.randomUUID()}).catch(()=>undefined);
    };
    dispatcher.on('xAPI',listener);setStatus('Pilih jawaban dan kirim untuk menyimpan hasil.');

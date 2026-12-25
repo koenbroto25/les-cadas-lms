@@ -59,6 +59,10 @@ for (const fixture of [
     expect(statement.result.score.max).toBe(1);
     expect(statement.result.completion).toBe(true);
     await expect(page.getByText('Hasil belajar tersimpan.')).toBeVisible();
+    await page.getByRole('button', { name: 'Beranda' }).click();
+    await page.getByRole('button', { name: 'Materi belajar' }).click();
+    await page.getByRole('button', { name: 'Mulai belajar' }).click();
+    await expect(page.locator('.h5p-content input[type="radio"]')).toHaveCount(3);
   });
 }
 
