@@ -3,7 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { pool, withUserContext } from './db';
 import { createSessionToken, hashPassword, hashSessionToken, readCookie, verifyPassword } from './security';
 
-export type AuthUser = { id: string; email: string; fullName: string; role: 'admin' | 'teacher' | 'student' };
+export type AuthUser = { id: string; email: string; fullName: string; role: 'admin' | 'teacher' | 'student' | 'guardian' };
 
 declare global {
   namespace Express {
