@@ -202,7 +202,7 @@ test('keeps the same logical attempt when a student reloads an unfinished activi
     const previousCount = received.length;
     const player = page.frameLocator('iframe.h5p-iframe');
     await expect(player.locator('.h5p-content input[type="radio"]')).toHaveCount(3);
-    await player.locator('.h5p-content').evaluate((element, id) => {
+    await player.locator('.h5p-content').evaluate((_element, id) => {
       window.parent.postMessage({
         source: 'les-cadas-h5p',
         type: 'xapi',
