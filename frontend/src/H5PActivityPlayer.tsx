@@ -14,7 +14,9 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
   let disposed=false, frame:HTMLIFrameElement|null=null, messageListener:((event:MessageEvent)=>void)|undefined;
   setCanRetry(false);
   const mount=target.current;
-  const registration=getOrCreateXapiRegistration(window.sessionStorage,materialId);
+  let sessionStorage: Storage | undefined;
+  try { sessionStorage=window.sessionStorage } catch { /* Storage may be disabled by browser policy. */ }
+  const registration=getOrCreateXapiRegistration(sessionStorage,materialId);
   const queue=createXapiEventQueue({
    send:async statement=>{
     const response=await fetch('/api/student/materials/'+encodeURIComponent(materialId)+'/xapi',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({statement})});
@@ -52,7 +54,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
     const result=statement.result&&typeof statement.result==='object'?statement.result as Record<string,unknown>:{};
     const completed=result.completion===true;
     void queue.enqueue({...statement,id:typeof statement.id==='string'?statement.id:crypto.randomUUID(),context:{...context,registration}})
-     .then(()=>{if(completed)completeXapiRegistration(window.sessionStorage,materialId,registration)})
+     .then(()=>{if(completed)completeXapiRegistration(sessionStorage,materialId,registration)})
      .catch(()=>undefined);
    };
    window.addEventListener('message',messageListener);setStatus('Pilih jawaban dan kirim untuk menyimpan hasil.');
