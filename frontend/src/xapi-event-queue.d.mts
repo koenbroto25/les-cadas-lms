@@ -5,3 +5,8 @@ export function createXapiEventQueue(options: {
   onError?: (error: Error) => void;
   maxAttempts?: number;
 }): { enqueue(statement: unknown): Promise<Record<string, unknown>> };
+
+export function isXapiEventForMaterial(
+  statement: unknown,
+  materialId: string | null | undefined
+): boolean;
