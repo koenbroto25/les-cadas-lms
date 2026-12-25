@@ -1860,3 +1860,30 @@ Safety record: no branch/database/environment was created; no Neon Production qu
 - Later commits and current HEAD still require exact-SHA CI. Do not infer latest source passes from earlier CI.
 - Wave 1 remains IN PROGRESS. Validation DTO/report, publication gate, runtime hardening, broader xAPI tests, genuine Lumi exports, role architecture and integrated acceptance remain open.
 - No Production DB action, migration, deployment, DNS change, Owner bootstrap, or alternate branch/database/environment was performed.
+
+
+## 13.25 — CI audit and next marathon control (2026-12-25)
+
+### Exact CI finding
+- Latest checked prior run #290 / run ID 51692180648 on SHA `d8514b26dfccf5107a9ad96eea4db77eeb94498c` ended **FAILURE**.
+- Typecheck and fixture archive safety passed; backend contract suite failed 1 of 42 tests. Failure: Tutor draft-preview scope assertion required literal whitespace in `ct.teacher_id = $2`, while implementation SQL used `ct.teacher_id=$2`. Other 41 backend tests passed. Frontend tests, H5P browser tests and production build were skipped because the backend test step failed.
+- Corrected the preview assertion to tolerate SQL whitespace and committed as `7010fa57bba855133ec682f83c56aebd60d20eb9` on `main`.
+- CI #291 / run ID 51692864911 for that exact SHA was observed **IN_PROGRESS** at documentation update time. It is not PASS evidence. Recheck all jobs and exact SHA before closing this gate.
+
+### Current engineering truth
+- H5P Standalone is a player, not the Lumi authoring editor. Existing upload/validation/storage/version/preview/publish/player/xAPI path is partial lifecycle support; full Lumi authoring/editor integration is still open.
+- Mantine provider/theme and login integration exist, but role workspaces are not yet fully migrated to Mantine. Do not mark P1 complete.
+- Genuine Lumi Desktop package interoperability remains deferred until the approved dashboard is accessible; do not ask the operator for exports before then.
+
+### Next parallel marathon — ordered dependency gates
+1. **A — CI closure:** inspect #291 all job outcomes; repair any failure on `main`; rerun until a single exact HEAD SHA has all required jobs PASS. Never use a stale green run as evidence.
+2. **B — Lumi authoring architecture + backend vertical slice:** integrate Lumi H5P authoring ecosystem (editor/server, libraries/content types, editor assets, create/edit/save draft, import/export .h5p, validation, storage adapter, version lifecycle). Keep H5P player distinct from editor. No Production schema/data changes without explicit approval; adapt to existing approved storage contracts or document migration proposal for later approval.
+3. **C — Mantine role UX:** migrate Owner, Admin LES, Tutor, Student and Parent/Guardian shells/workspaces to shared Mantine layout/navigation/forms/tables/feedback/responsive patterns. Preserve authorization in API/RLS, not UI-only. Keep H5P editor styles/runtime isolated from Mantine global CSS.
+4. **D — H5P end-to-end workflow:** Tutor authoring draft → content type/library fields → media/assets → preview → autosave/version → validation → publish → enrolled Student playback → xAPI/progress/results. Add mocked API and browser tests per role and state.
+5. **E — security and product hardening:** role matrix/negative access tests, package/archive/path safety, upload limits, dependency integrity, xAPI idempotency, auditability, accessibility, error/retry/empty/loading states, logs/observability, docs.
+6. **F — acceptance and closeout:** full unit/contract/typecheck/browser/build/security regression; exact-SHA CI PASS; synchronize roadmap, plan, execution log and readiness checklist. Operator UAT and genuine Lumi export compatibility happen only after explicit deployment approval and dashboard access.
+
+### Parallelization rules
+- Lanes B, C, D and E may proceed in parallel only after contracts and shared component boundaries are agreed; avoid concurrent edits to the same files. Lane A gates every merge/closeout. Lane F consumes the integrated result.
+- Work directly on GitHub `main` only. Do not create branches or alternate environments. No Neon Production mutation, deployment, DNS changes, or bootstrap Owner account provisioning without explicit approval.
+- Exit criteria: authoring editor visibly usable in Tutor workspace; all role workspaces use coherent Mantine UX; real package create/edit/import/export paths covered by deterministic tests; Student playback and xAPI remain isolated; all required CI jobs PASS on exact HEAD; docs and acceptance matrix agree. Genuine Lumi interoperability is explicitly marked pending until operator can test it after access is granted.
