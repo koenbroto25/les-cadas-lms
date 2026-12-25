@@ -1,0 +1,200 @@
+process.env.NODE_ENV = 'test';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const supertest = require('supertest');
+const { app } = require('../dist/app.js');
+const { setPoolForTests } = require('../dist/db.js');
+
+const MATERIAL_ID = '3a91a9c1-47c8-4f8d-8b90-4b8e7d4b2c11';
+const STUDENT_ID = '9f6b82a0-ff23-4bca-a4a8-73e7b12c5f01';
+const COOKIE = 'les_cadas_session=dynamic-security-test-session';
+const ORIGIN = 'http://127.0.0.1:4173';
+
+class MemoryPool {
+  role = 'student';
+  materialAccessible = true;
+  attempts = new Map();
+  progress = new Map();
+  locks = new Map();
+  connectCount = 0;
+
+  reset() {
+    this.attempts.clear();
+    this.progress.clear();
+    this.materialAccessible = true;
+    this.role = 'student';
+    this.connectCount = 0;
+  }
+
+  async query(sql) {
+    if (sql.includes('app_auth_lookup_session')) {
+      return { rows: [{ id: STUDENT_ID, email: 'student@example.invalid', full_name: 'Test Student', role: this.role }], rowCount: 1 };
+    }
+    throw new Error('Unexpected pool query: ' + sql);
+  }
+
+  async connect() {
+    this.connectCount += 1;
+    let releaseLock;
+    const pool = this;
+    return {
+      query: async (sql, params = []) => {
+        if (/^BEGIN|^COMMIT|^ROLLBACK/.test(sql.trim())) return { rows: [], rowCount: 0 };
+        if (sql.includes('set_config(')) return { rows: [], rowCount: 1 };
+        if (sql.includes('pg_advisory_xact_lock')) {
+          const key = params[0];
+          const previous = pool.locks.get(key) ?? Promise.resolve();
+          let unlock;
+          const gate = new Promise(resolve => { unlock = resolve; });
+          const tail = previous.then(() => gate);
+          pool.locks.set(key, tail);
+          await previous;
+          releaseLock = () => {
+            unlock();
+            if (pool.locks.get(key) === tail) pool.locks.delete(key);
+          };
+          return { rows: [], rowCount: 1 };
+        }
+        if (sql.includes('INSERT INTO activity_attempts')) {
+          if (!pool.materialAccessible) return { rows: [], rowCount: 0 };
+          const [materialId, studentId, scoreRaw, scoreMax, success, completion, eventId, payloadText] = params;
+          if (pool.attempts.has(eventId)) return { rows: [], rowCount: 0 };
+          const key = studentId + ':' + materialId;
+          const attemptNumber = [...pool.attempts.values()].filter(row => row.key === key).length + 1;
+          pool.attempts.set(eventId, {
+            key, studentId, materialId, scoreRaw, scoreMax, success, completion,
+            payload: JSON.parse(payloadText), attemptNumber,
+          });
+          return { rows: [{ id: 'attempt-' + attemptNumber, attempt_number: attemptNumber }], rowCount: 1 };
+        }
+        if (sql.includes('SELECT student_id, material_id, event_payload = $2::jsonb AS same_payload')) {
+          const row = pool.attempts.get(params[0]);
+          const incoming = JSON.parse(params[1]);
+          if (!row) return { rows: [], rowCount: 0 };
+          return { rows: [{
+            student_id: row.studentId,
+            material_id: row.materialId,
+            same_payload: JSON.stringify(row.payload) === JSON.stringify(incoming),
+          }], rowCount: 1 };
+        }
+        if (sql.includes('INSERT INTO student_progress')) {
+          const [studentId, materialId, completed, score] = params;
+          const key = studentId + ':' + materialId;
+          const current = pool.progress.get(key);
+          const now = new Date().toISOString();
+          if (!current) {
+            pool.progress.set(key, {
+              material_id: materialId, title: 'Fixture H5P', completion_status: completed ? 'completed' : 'in_progress',
+              best_score: score, attempts_count: 1, last_accessed_at: now,
+              completed_at: completed ? now : null, updated_at: now,
+            });
+          } else {
+            current.completion_status = current.completion_status === 'completed' || completed ? 'completed' : 'in_progress';
+            current.best_score = current.best_score === null ? score : Math.max(current.best_score, score);
+            current.attempts_count += 1;
+            current.last_accessed_at = now;
+            if (completed && !current.completed_at) current.completed_at = now;
+            current.updated_at = now;
+          }
+          return { rows: [], rowCount: 1 };
+        }
+        if (sql.includes('FROM student_progress sp') && sql.includes('WHERE sp.student_id = $1')) {
+          const current = pool.progress.get(params[0] + ':' + MATERIAL_ID);
+          return { rows: current ? [current] : [], rowCount: current ? 1 : 0 };
+        }
+        throw new Error('Unhandled client query: ' + sql);
+      },
+      release: () => { if (releaseLock) releaseLock(); },
+    };
+  }
+}
+
+const memoryPool = new MemoryPool();
+setPoolForTests(memoryPool);
+
+function statement(eventNumber, raw, max, completion = true) {
+  return {
+    id: eventNumber.toString(16).padStart(8, '0') + '-0000-4000-8000-000000000001',
+    verb: { id: 'http://adlnet.gov/expapi/verbs/answered' },
+    object: { id: 'urn:les-cadas:h5p:' + MATERIAL_ID },
+    result: { score: { raw, max }, completion },
+  };
+}
+
+function sendEvent(value, cookie = COOKIE) {
+  let call = supertest(app).post('/api/student/materials/' + MATERIAL_ID + '/xapi')
+    .set('Origin', ORIGIN).send({ statement: value });
+  if (cookie) call = call.set('Cookie', cookie);
+  return call;
+}
+
+test('dynamic route guards reject missing sessions and cross-role requests before database transactions', async () => {
+  memoryPool.reset();
+  const unauthenticated = await sendEvent(statement(1, 1, 1), '');
+  assert.equal(unauthenticated.status, 401);
+  memoryPool.role = 'teacher';
+  const wrongRole = await sendEvent(statement(2, 1, 1));
+  assert.equal(wrongRole.status, 403);
+  assert.equal(wrongRole.body.error, 'student_required');
+  const tutorRouteWrongRole = await supertest(app).get('/api/teacher/classes').set('Cookie', COOKIE);
+  assert.equal(tutorRouteWrongRole.status, 403);
+  assert.equal(memoryPool.connectCount, 0, 'role denials must not open transaction clients');
+});
+
+test('xAPI route enforces published active enrollment and returns 404 for inaccessible material', async () => {
+  memoryPool.reset();
+  memoryPool.materialAccessible = false;
+  const denied = await sendEvent(statement(3, 1, 2));
+  assert.equal(denied.status, 404);
+  assert.equal(denied.body.error, 'published_enrolled_h5p_material_not_found');
+  assert.equal(memoryPool.attempts.size, 0);
+  assert.equal(memoryPool.progress.size, 0);
+});
+
+test('xAPI replay is idempotent and progress remains monotonic after lower incomplete scores', async () => {
+  memoryPool.reset();
+  const first = statement(4, 1, 2, true);
+  const recorded = await sendEvent(first);
+  assert.equal(recorded.status, 200);
+  assert.deepEqual(recorded.body, { status: 'recorded', attemptNumber: 1 });
+
+  const duplicate = await sendEvent(first);
+  assert.equal(duplicate.status, 200);
+  assert.equal(duplicate.body.status, 'duplicate');
+  assert.equal(memoryPool.attempts.size, 1);
+  assert.equal(memoryPool.progress.get(STUDENT_ID + ':' + MATERIAL_ID).attempts_count, 1);
+
+  const conflict = await sendEvent(statement(4, 2, 2, true));
+  assert.equal(conflict.status, 409);
+  assert.equal(conflict.body.error, 'xapi_event_id_conflict');
+  assert.equal(memoryPool.attempts.size, 1);
+
+  const lowerIncomplete = await sendEvent(statement(5, 1, 2, false));
+  assert.equal(lowerIncomplete.status, 200);
+  const higherIncomplete = await sendEvent(statement(6, 3, 4, false));
+  assert.equal(higherIncomplete.status, 200);
+
+  const progressResponse = await supertest(app).get('/api/student/progress').set('Cookie', COOKIE);
+  assert.equal(progressResponse.status, 200);
+  assert.equal(progressResponse.body.progress.length, 1);
+  const progress = progressResponse.body.progress[0];
+  assert.equal(progress.completion_status, 'completed');
+  assert.equal(progress.best_score, 75);
+  assert.equal(progress.attempts_count, 3);
+  assert.ok(progress.completed_at, 'completion timestamp must be preserved');
+});
+
+test('concurrent distinct events serialize attempt numbering and update progress once per event', async () => {
+  memoryPool.reset();
+  const events = Array.from({ length: 8 }, (_, index) => statement(20 + index, index + 1, 10, index === 7));
+  const responses = await Promise.all(events.map(event => sendEvent(event)));
+  assert.ok(responses.every(response => response.status === 200));
+  const numbers = responses.map(response => response.body.attemptNumber).sort((a, b) => a - b);
+  assert.deepEqual(numbers, [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.equal(memoryPool.attempts.size, 8);
+  const progress = memoryPool.progress.get(STUDENT_ID + ':' + MATERIAL_ID);
+  assert.equal(progress.attempts_count, 8);
+  assert.equal(progress.best_score, 80);
+  assert.equal(progress.completion_status, 'completed');
+});

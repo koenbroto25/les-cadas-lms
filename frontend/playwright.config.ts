@@ -6,7 +6,7 @@ export default defineConfig({
   expect: { timeout: 10000 },
   use: { baseURL: 'http://127.0.0.1:4173', headless: true },
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --port 4173 --strictPort',
+    command: 'node scripts/playwright-server.mjs',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,
     timeout: 120000,

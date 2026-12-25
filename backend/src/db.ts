@@ -2,7 +2,7 @@ import { Pool, type PoolClient } from 'pg';
 import type { AuthUser } from './auth';
 
 const connectionString = process.env.DATABASE_URL;
-export const pool = connectionString
+export let pool = connectionString
   ? new Pool({ connectionString, max: 5, connectionTimeoutMillis: 5000, idleTimeoutMillis: 10000, ssl: process.env.DATABASE_SSL === 'disable' ? false : undefined })
   : null;
 
@@ -37,4 +37,13 @@ export function withUserContext<T>(user: AuthUser, work: (client: PoolClient) =>
 
 export function withSystemUserContext<T>(user: AuthUser, work: (client: PoolClient) => Promise<T>): Promise<T> {
   return withContext(user, 'system', work);
+}
+
+
+/** Test-only dependency injection for exercising real Express routes without a live database. */
+export function setPoolForTests(testPool: Pool | null): void {
+  if (process.env.NODE_ENV !== 'test') {
+    throw new Error('setPoolForTests is available only when NODE_ENV=test');
+  }
+  pool = testPool;
 }

@@ -147,4 +147,28 @@ test('multiple H5P instances isolate xAPI and remove listeners after unmount', a
   expect(dispatched).toBe(true);
   await page.waitForTimeout(100);
   expect(received).toHaveLength(2);
+
+  // Re-mount a player after navigation and verify exactly one fresh listener is active.
+  await page.getByRole('button', { name: 'Materi belajar' }).click();
+  const firstCard = page.locator('.class-admin-card').filter({ hasText: 'H5P Pertama' });
+  await firstCard.getByRole('button', { name: 'Sedang dipelajari' }).click();
+  await expect(firstCard.locator('.h5p-content input[type="radio"]')).toHaveCount(3);
+  const dispatchAnswered = async () => page.evaluate((id) => {
+    const dispatcher = (window as Window & { H5P?: { externalDispatcher?: { trigger?: (name: string, event: unknown) => void } } }).H5P?.externalDispatcher;
+    if (typeof dispatcher?.trigger !== 'function') return false;
+    dispatcher.trigger('xAPI', { data: { statement: {
+      id: crypto.randomUUID(),
+      verb: { id: 'http://adlnet.gov/expapi/verbs/answered' },
+      object: { id: 'urn:les-cadas:h5p:' + id },
+      result: { score: { raw: 1, max: 1 }, completion: true },
+    } } });
+    return true;
+  }, firstId);
+  expect(await dispatchAnswered()).toBe(true);
+  await expect.poll(() => received.length).toBe(3);
+  await page.getByRole('button', { name: 'Beranda' }).click();
+  await expect(page.locator('.h5p-activity')).toHaveCount(0);
+  expect(await dispatchAnswered()).toBe(true);
+  await page.waitForTimeout(100);
+  expect(received).toHaveLength(3);
 });
