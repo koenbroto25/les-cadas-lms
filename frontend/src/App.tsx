@@ -150,7 +150,6 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
             { label: 'Materi belajar', value: String(materialData.materials.length), note: 'Materi yang tersedia' },
             { label: 'Materi selesai', value: String(progressData.progress.filter(item => item.completion_status === 'completed').length), note: 'Progres belajar tercatat' },
           ];
-        }
         } else {
           const data = await read<{ children: GuardianChildRow[] }>('/api/guardian/children');
           next = [
