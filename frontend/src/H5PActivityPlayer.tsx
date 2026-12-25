@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { H5P } from 'h5p-standalone';
-import { createXapiEventQueue, isXapiEventForMaterial } from './xapi-event-queue.mjs';
+import { completeXapiRegistration, createXapiEventQueue, getOrCreateXapiRegistration, isXapiEventForMaterial } from './xapi-event-queue.mjs';
 const FIXTURES = new Set(['sd-mathematics', 'smp-english']);
 const ANSWERED = 'http://adlnet.gov/expapi/verbs/answered';
 export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvailable = false, preview = false, onRecorded }: {
@@ -9,12 +9,12 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
  const target = useRef<HTMLDivElement>(null), onRecordedRef = useRef(onRecorded);
  const initializationRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
  const [status,setStatus]=useState('Memuat aktivitas...'),[error,setError]=useState(''),[canRetry,setCanRetry]=useState(false),[retryKey,setRetryKey]=useState(0);
- const [registration] = useState(() => crypto.randomUUID());
  useEffect(()=>{onRecordedRef.current=onRecorded},[onRecorded]);
  useEffect(()=>{
   let disposed=false, frame:HTMLIFrameElement|null=null, messageListener:((event:MessageEvent)=>void)|undefined;
   setCanRetry(false);
   const mount=target.current;
+  const registration=getOrCreateXapiRegistration(window.sessionStorage,materialId);
   const queue=createXapiEventQueue({
    send:async statement=>{
     const response=await fetch('/api/student/materials/'+encodeURIComponent(materialId)+'/xapi',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({statement})});
@@ -49,7 +49,11 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
     const statement=message.statement as Record<string,unknown>,verb=statement.verb as {id?:string}|undefined;
     if(verb?.id!==ANSWERED||!isXapiEventForMaterial(statement,materialId))return;
     const context=statement.context&&typeof statement.context==='object'?statement.context as Record<string,unknown>:{};
-    void queue.enqueue({...statement,id:typeof statement.id==='string'?statement.id:crypto.randomUUID(),context:{...context,registration}}).catch(()=>undefined);
+    const result=statement.result&&typeof statement.result==='object'?statement.result as Record<string,unknown>:{};
+    const completed=result.completion===true;
+    void queue.enqueue({...statement,id:typeof statement.id==='string'?statement.id:crypto.randomUUID(),context:{...context,registration}})
+     .then(()=>{if(completed)completeXapiRegistration(window.sessionStorage,materialId,registration)})
+     .catch(()=>undefined);
    };
    window.addEventListener('message',messageListener);setStatus('Pilih jawaban dan kirim untuk menyimpan hasil.');
   }).catch(cause=>{
