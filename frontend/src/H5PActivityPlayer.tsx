@@ -10,10 +10,11 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
 }) {
  const target = useRef<HTMLDivElement>(null), onRecordedRef = useRef(onRecorded);
  const initializationRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
- const [status,setStatus]=useState('Memuat aktivitas...'),[error,setError]=useState('');
+ const [status,setStatus]=useState('Memuat aktivitas...'),[error,setError]=useState(''),[canRetry,setCanRetry]=useState(false),[retryKey,setRetryKey]=useState(0);
  useEffect(()=>{onRecordedRef.current=onRecorded},[onRecorded]);
  useEffect(()=>{
   let disposed=false, dispatcher:Dispatcher|undefined, listener:((event:unknown)=>void)|undefined;
+  setCanRetry(false);
   const mount=target.current;
   const queue=createXapiEventQueue({
    send:async statement=>{
@@ -36,7 +37,8 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
    initialization={key:initializationKey,promise};
    initializationRef.current=initialization;
   }
-  void initialization.promise.then(()=>{
+  const pendingInitialization=initialization;
+  void pendingInitialization.promise.then(()=>{
    if(disposed)return;
    if(preview){setStatus('Mode pratinjau Tutor — hasil tidak dicatat.');return}
    dispatcher=(window as H5PWindow).H5P?.externalDispatcher;
@@ -50,7 +52,8 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
    };
    dispatcher.on('xAPI',listener);setStatus('Pilih jawaban dan kirim untuk menyimpan hasil.');
   }).catch(cause=>{
-   if(!disposed){setStatus('');setError(cause instanceof Error?cause.message:'Player H5P tidak dapat dimuat.')}
+   if(initializationRef.current===pendingInitialization) initializationRef.current=null;
+   if(!disposed){setStatus('');setError(cause instanceof Error?cause.message:'Player H5P tidak dapat dimuat.');setCanRetry(true)}
   });
   return ()=>{
    disposed=true;
@@ -58,6 +61,6 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
    // h5p-standalone 3.8.2 has no documented public destroy method; remove only this mount's DOM.
    mount?.replaceChildren();
   };
- },[materialId,fixtureKey,packageAvailable,preview]);
- return <article className="h5p-activity" aria-label="Aktivitas interaktif H5P"><div className="h5p-player-status" aria-live="polite">{status}</div>{error&&<p className="management-alert error" role="alert">{error}</p>}<div ref={target} className="h5p-player-container"/></article>;
+ },[materialId,fixtureKey,packageAvailable,preview,retryKey]);
+ return <article className="h5p-activity" aria-label="Aktivitas interaktif H5P"><div className="h5p-player-status" aria-live="polite">{status}</div>{error&&<p className="management-alert error" role="alert">{error}</p>}{canRetry&&<button type="button" className="secondary-button compact" onClick={()=>{setError('');setStatus('Memuat ulang aktivitas...');setRetryKey(value=>value+1)}}>Coba muat ulang aktivitas</button>}<div ref={target} className="h5p-player-container"/></article>;
 }

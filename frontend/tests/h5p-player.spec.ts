@@ -61,3 +61,27 @@ for (const fixture of [
     await expect(page.getByText('Hasil belajar tersimpan.')).toBeVisible();
   });
 }
+
+test('recovers from a transient H5P manifest load failure when Tutor/Student retries', async ({ page }) => {
+  const studentUser = { id: '9f6b82a0-ff23-4bca-a4a8-73e7b12c5f01', email: 'student.fixture@example.invalid', fullName: 'Fixture Student', role: 'student' };
+  const material = '3a91a9c1-47c8-4f8d-8b90-4b8e7d4b2c11';
+  let manifestRequests = 0;
+  await page.route('**/h5p-fixtures/sd-mathematics/h5p.json', async route => {
+    manifestRequests += 1;
+    if (manifestRequests === 1) return route.fulfill({ status: 503, body: 'temporary fixture failure' });
+    return route.continue();
+  });
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { user: studentUser } }));
+  await page.route('**/api/student/classes', route => route.fulfill({ json: { classes: [{ id: 'b1e8e7d2-7c11-4d7f-8c89-17a6b5f4a001', name: 'Kelas Uji', school_level: 'SD', grade: 5, academic_year: '2026/2027', subjects: [] }] } }));
+  await page.route('**/api/student/materials', route => route.fulfill({ json: { materials: [{ id: material, title: 'SD Mathematics — Basic Multiplication', description: 'Fixture browser test', content_kind: 'h5p', content_data: { fixtureKey: 'sd-mathematics' }, class_name: 'Kelas Uji', subject_name: 'Uji', completion_status: 'not_started' }] } }));
+  await page.route('**/api/student/progress', route => route.fulfill({ json: { progress: [] } }));
+  await page.route('**/api/student/materials/*/open', route => route.fulfill({ status: 200, json: { status: 'opened' } }));
+  await page.route('**/api/student/materials/*/xapi', route => route.fulfill({ status: 200, json: { status: 'recorded' } }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Materi belajar' }).click();
+  await page.getByRole('button', { name: 'Mulai belajar' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByRole('button', { name: 'Coba muat ulang aktivitas' }).click();
+  await expect(page.locator('.h5p-content input[type="radio"]')).toHaveCount(3);
+  expect(manifestRequests).toBeGreaterThanOrEqual(2);
+});
