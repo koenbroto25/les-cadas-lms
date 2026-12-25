@@ -242,3 +242,46 @@ test('keeps the same logical attempt when a student reloads an unfinished activi
   expect(received).toHaveLength(2);
   expect(received[1].statement.context.registration).toBe(originalRegistration);
 });
+
+
+test('restores the last saved H5P interaction state after a full page reload', async ({ page }) => {
+  let savedState: Array<{ dataType: 'state'; previousState: string; subContentId: string }> = [];
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { user: student } }));
+  await page.route('**/api/student/classes', route => route.fulfill({ json: { classes: [
+    { id: 'b1e8e7d2-7c11-4d7f-8c89-17a6b5f4a001', name: 'Kelas Uji', school_level: 'SD', grade: 5, academic_year: '2026/2027', subjects: [] },
+  ] } }));
+  await page.route('**/api/student/materials', route => route.fulfill({ json: { materials: [
+    { id: materialId, title: 'SD Mathematics — Basic Multiplication', description: 'Resume fixture', content_kind: 'h5p',
+      content_data: { fixtureKey: 'sd-mathematics' }, class_name: 'Kelas Uji', subject_name: 'Uji', completion_status: 'in_progress' },
+  ] } }));
+  await page.route('**/api/student/progress', route => route.fulfill({ json: { progress: [] } }));
+  await page.route('**/api/student/materials/*/open', route => route.fulfill({ status: 200, json: { status: 'opened' } }));
+  await page.route('**/api/student/materials/*/xapi', route => route.fulfill({ status: 200, json: { status: 'recorded' } }));
+  await page.route('**/api/student/materials/*/h5p-state', async route => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ json: { contentUserData: savedState } });
+      return;
+    }
+    const body = route.request().postDataJSON() as { contentUserData: typeof savedState };
+    savedState = body.contentUserData;
+    await route.fulfill({ json: { status: 'saved', saved: savedState.length } });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Materi belajar' }).click();
+  await page.getByRole('button', { name: 'Mulai belajar' }).click();
+  const activity = page.frameLocator('iframe.h5p-iframe').locator('.h5p-content');
+  await expect(activity.locator('input[type="radio"]')).toHaveCount(3);
+  await activity.locator('input[type="radio"]').nth(1).check();
+
+  await expect.poll(() => savedState.length, { timeout: 15000 }).toBeGreaterThan(0);
+  expect(savedState[0].dataType).toBe('state');
+  expect(JSON.parse(savedState[0].previousState)).toEqual({ selectedAnswer: 1 });
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Materi belajar' }).click();
+  await page.getByRole('button', { name: 'Mulai belajar' }).click();
+  const restoredActivity = page.frameLocator('iframe.h5p-iframe').locator('.h5p-content');
+  await expect(restoredActivity.locator('input[type="radio"]')).toHaveCount(3);
+  await expect(restoredActivity.locator('input[type="radio"]').nth(1)).toBeChecked();
+});
