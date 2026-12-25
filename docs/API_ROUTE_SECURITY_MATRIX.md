@@ -12,7 +12,7 @@ Legacy runtime roles remain `admin`, `teacher`, and `student`. Target roles Owne
 
 ## Route inventory
 
-The current source inventory contains 37 API route declarations across the six route modules: Auth 8, Admin 10, Catalog 4, Tutor 1, Learning 13, and xAPI 1.
+The current source inventory contains 39 API route declarations across the six route modules: Auth 8, Admin 10, Catalog 4, Tutor 1, Learning 13, and xAPI 3.
 
 | Mounted prefix | Method + path | Declared gate | Data-scope review |
 |---|---|---|---|
@@ -53,6 +53,8 @@ The current source inventory contains 37 API route declarations across the six r
 | `/api` | GET /student/materials | requireAuth + student | Current student enrollment scope |
 | `/api` | GET /student/progress | requireAuth + student | Current student progress scope |
 | `/api/student` | POST /materials/:materialId/xapi | requireAuth + student | Published/enrollment gate; server-derived actor; event ID idempotency |
+| `/api/student` | GET /materials/:materialId/h5p-state | requireAuth + student | Own learner state only; published H5P material and active enrollment; RLS policy in migration 009 |
+| `/api/student` | PUT /materials/:materialId/h5p-state | requireAuth + student | Bounded state payload; own learner state only; reset/clear semantics; RLS policy in migration 009 |
 
 ## Explicitly public / token-based auth routes
 
@@ -196,3 +198,10 @@ Implementation SHA: `15a96b3c13aa07869b91ce8fd3e602da6da40741` — [CI #377 PASS
 - Product/release status remains **IN PROGRESS**, not 100% complete.
 
 No deployment, Neon Production query/migration/grant/RLS/data operation, hosting/DNS change or Owner/Admin bootstrap was performed. Genuine Lumi exports remain a later acceptance gate; do not request them before the Tutor dashboard is accessible.
+
+
+## H5P learner-state routes — prepared schema contract (2026-12-25)
+
+The xAPI router now exposes three student-only route declarations: xAPI event ingestion plus GET/PUT learner-state endpoints. The state endpoints require a published H5P material and active enrollment, derive the actor from the authenticated session, and store state separately from scored attempts. The migration `009_h5p_content_user_data.sql` defines per-student/material/sub-content rows, FORCE RLS, a student self-scope policy, and least-privilege runtime grants.
+
+Migration 009 is committed as a reviewed migration artifact only. It has **not** been applied to Neon Production. Production migration and live PostgreSQL/RLS acceptance remain explicitly approval-gated. CI tests exercise the real Express route stack with a deterministic in-memory Pool and static migration contracts; they are not PostgreSQL/RLS proof.
