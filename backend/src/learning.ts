@@ -212,7 +212,16 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
     if (storedRef.current?.created && packageStorage) await packageStorage.remove(storedRef.current.storageKey).catch(() => undefined);
     if (error instanceof Error && error.message === 'h5p_material_not_found') { response.status(404).json({ error: 'material_not_found' }); return; }
     if (error instanceof Error && error.message === 'h5p_upload_requires_draft') { response.status(409).json({ error: 'h5p_upload_requires_draft' }); return; }
-    if (error instanceof Error && error.message.startsWith('h5p_package_invalid:')) { response.status(422).json({ error: 'h5p_package_invalid' }); return; }
+    if (error instanceof Error && error.message.startsWith('h5p_package_invalid:')) {
+      const match = error.message.match(/^h5p_package_invalid:([a-z0-9_]{1,64})$/);
+      const code = match?.[1] ?? 'validation_failed';
+      response.status(422).json({
+        error: 'h5p_package_invalid',
+        message: 'Paket H5P tidak valid. Periksa struktur arsip, manifest, dan dependensi library.',
+        validation: { status: 'invalid', code },
+      });
+      return;
+    }
     next(error);
   }
 });
