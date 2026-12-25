@@ -85,7 +85,7 @@ test('database scanner reads bounded pages only after PostgreSQL confirms READ O
       if (sql === 'SHOW transaction_read_only') {
         return { rows: [{ transaction_read_only: 'on' }] };
       }
-      if (sql.includes('FROM public.h5p_package_blobs b')) {
+      if (sql.includes('SELECT b.storage_key, b.package_sha256')) {
         if (values[1] > 0) return { rows: [] };
         return { rows: [{
           storage_key: storageKey,
