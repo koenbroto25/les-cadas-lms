@@ -90,7 +90,7 @@ test('H5P upload returns a structured validation report and Tutor UI blocks unva
   const learning = read('backend/src/learning.ts');
   const workspace = read('frontend/src/LearningWorkspace.tsx');
   assert.match(learning, /validation:\s*\{\s*status:\s*'valid'/);
-  assert.match(learning, /mainLibrary: prepared\?\.metadata\.mainLibrary/);
+  assert.match(learning, /mainLibrary: uploaded\.metadata\.mainLibrary/);
   assert.match(workspace, /report\.status!=='valid'\|\|!report\.validation/);
   assert.match(workspace, /m\.content_kind==='h5p'&&m\.content_data\.packageAvailable!==true/);
   assert.match(workspace, /Publikasi dikunci sampai unggahan \.h5p berhasil/);
