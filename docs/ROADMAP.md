@@ -2277,7 +2277,7 @@ Implementation commits on `main`:
 No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed. Release remains IN PROGRESS.
 
 
-## Guardian workspace implementation checkpoint — CI PASS #473 (2026-12-25)
+## Guardian workspace implementation checkpoint — security-hardened CI PASS #516 (2026-12-25)
 
 Implementation is confined to repository branch `main`; no alternate branch, database, deployment, or DNS work was performed.
 
@@ -2299,8 +2299,8 @@ Implementation is confined to repository branch `main`; no alternate branch, dat
 - Migration 010 is a repository proposal only. It has not been applied to Neon Production. Without migration approval/application, guardian login/account creation cannot be used in Production.
 
 ### Verification status
-- **CI #473 PASS on exact HEAD `a8a3800698dc99f340df340d21a26fc90ede6c73`**: 87 backend tests passed, 9 frontend unit tests passed, 43 Playwright browser tests passed, typecheck passed, and production build passed (765 modules). Evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51772778688.
-- Guardian is included in axe-core WCAG 2.1 A/AA, keyboard-navigation, and mobile/tablet/desktop overflow checks. Two contrast issues were corrected before CI #473 passed.
+- **CI #516 PASS on exact HEAD `94db63e52b0b914d7800391d4eaa6dbdb72c7a9c`**: 87 backend tests passed, 9 frontend unit tests passed, 43 Playwright browser tests passed, typecheck passed, and production build passed (765 modules). Evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51774701343.
+- Guardian is included in axe-core WCAG 2.1 A/AA, keyboard-navigation, and mobile/tablet/desktop overflow checks. Two contrast issues were corrected before CI #473 passed. The later security-hardening pass added one-time token hash/expiry constraints, column-scoped SELECT/INSERT grants, no direct runtime UPDATE privilege, and SECURITY DEFINER accept/revoke/reissue transitions; CI #516 passes.
 - Fake-Pool tests are not live PostgreSQL/RLS proof. Production RLS/grant/transaction validation remains approval-gated.
 - Release remains **IN PROGRESS**. No deployment, Neon Production query/migration/grant/RLS/data change, hosting, or DNS change was performed.
 
