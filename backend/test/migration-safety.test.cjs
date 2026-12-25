@@ -246,3 +246,12 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.reissue_guardian_invitation\(uuid, uuid, text, timestamptz\) TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
+
+
+test('request transactions always assume the non-BYPASSRLS runtime role before setting RLS identity', () => {
+  const db = fs.readFileSync(path.join(__dirname, '../src/db.ts'), 'utf8');
+  const roleSwitch = db.indexOf("SET LOCAL ROLE les_cadas_runtime");
+  const identityContext = db.indexOf("set_config('app.user_id'");
+  assert.ok(roleSwitch >= 0, 'request transaction must switch away from the privileged DATABASE_URL login');
+  assert.ok(identityContext > roleSwitch, 'RLS identity must be set only after switching to les_cadas_runtime');
+});
