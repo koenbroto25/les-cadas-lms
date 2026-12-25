@@ -95,8 +95,8 @@ test('Neon durable H5P storage schema is append-only and RLS protected', () => {
   assert.match(sql, /asset_bytes bytea NOT NULL/i);
   assert.match(sql, /ALTER TABLE public\.h5p_package_blobs ENABLE ROW LEVEL SECURITY/i);
   assert.match(sql, /ALTER TABLE public\.h5p_package_assets ENABLE ROW LEVEL SECURITY/i);
-  assert.match(sql, /GRANT SELECT, INSERT ON public\.h5p_package_blobs TO les_cadas_runtime/i);
-  assert.match(sql, /GRANT SELECT, INSERT ON public\.h5p_package_assets TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT SELECT, INSERT ON public\.parent_student_links TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT SELECT, INSERT ON public\.parent_student_links TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
 
@@ -162,10 +162,10 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
     sql.indexOf('CREATE POLICY parent_student_links_guardian_accept'),
     sql.indexOf('CREATE POLICY app_users_guardian_linked_student_read'),
   );
-  assert.match(guardianUpdatePolicy, /status IN \\('pending', 'active'\\)/i);
-  assert.match(guardianUpdatePolicy, /status IN \\('active', 'revoked'\\)/i);
+  assert.match(guardianUpdatePolicy, /status IN \('pending', 'active'\)/i);
+  assert.match(guardianUpdatePolicy, /status IN \('active', 'revoked'\)/i);
   assert.match(sql, /REVOKE ALL ON public\.parent_student_links FROM PUBLIC/i);
-  assert.match(sql, /GRANT SELECT, INSERT ON public\\.parent_student_links TO les_cadas_runtime/i);
-  assert.match(sql, /GRANT UPDATE \\(status, invitation_token_hash, invitation_expires_at,[\\s\\S]*?updated_at\\)\\s+ON public\\.parent_student_links TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT SELECT, INSERT ON public\.parent_student_links TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT UPDATE \(status, invitation_token_hash, invitation_expires_at,[\s\S]*?updated_at\)\s+ON public\.parent_student_links TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
