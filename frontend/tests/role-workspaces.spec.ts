@@ -148,7 +148,7 @@ test('Admin workspace exposes user, class and subject management screens', async
   await expect(page.locator('.class-member > span').getByText('Tutor CI', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Lepas tutor Tutor CI' }).click();
   await expect(page.getByText('Belum ada tutor ditetapkan')).toBeVisible();
-  const enrollmentStatus = page.getByLabel('Status siswa Siswa CI di Kelas CI');
+  const enrollmentStatus = page.getByRole('textbox', { name: 'Status siswa Siswa CI di Kelas CI' });
   await enrollmentStatus.click();
   await page.getByRole('option', { name: 'Ditangguhkan' }).click();
   await expect(enrollmentStatus).toHaveValue('suspended');
