@@ -383,27 +383,16 @@ router.post('/guardians/:guardianId/invitations', async (request, response, next
       const student = accounts.rows.find((row: { id: string }) => row.id === studentId);
       if (!guardian || guardian.role !== 'guardian' || !guardian.is_active) return { status: 'guardian_not_found' as const };
       if (!student || student.role !== 'student' || !student.is_active) return { status: 'student_not_found' as const };
-      const inserted = await client.query(
-        `INSERT INTO parent_student_links
-          (guardian_id, student_id, status, invitation_token_hash, invitation_expires_at, invited_by, consent_verified_by, consent_verified_at)
-         VALUES ($1, $2, 'pending', $3, $4, $5, $5, now())
-         ON CONFLICT (guardian_id, student_id) DO NOTHING
-         RETURNING id`,
-        [guardianId, studentId, tokenHash, expiresAt, actor(request).id],
+      const createdOrReissued = await client.query(
+        'SELECT link_id, created FROM public.create_guardian_invitation($1, $2, $3, $4)',
+        [guardianId, studentId, tokenHash, expiresAt],
       );
-      let linkId = inserted.rows[0]?.id;
-      if (!linkId) {
-        const reissued = await client.query(
-          'SELECT link_id FROM public.reissue_guardian_invitation($1, $2, $3, $4)',
-          [guardianId, studentId, tokenHash, expiresAt],
-        );
-        if (!reissued.rowCount) return { status: 'link_already_exists' as const };
-        linkId = reissued.rows[0].link_id;
-      }
+      if (!createdOrReissued.rowCount) return { status: 'link_already_exists' as const };
+      const linkId = createdOrReissued.rows[0].link_id;
       await client.query(
         'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1,$2,$3,$4,$5)',
         [actor(request).id, 'guardian.student_link_invited', 'parent_student_link', linkId,
-          JSON.stringify({ guardianId, studentId, expiresAt: expiresAt.toISOString(), reissued: !inserted.rowCount })],
+          JSON.stringify({ guardianId, studentId, expiresAt: expiresAt.toISOString(), reissued: !createdOrReissued.rows[0].created })],
       );
       return { status: 'invited' as const };
     });
