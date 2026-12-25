@@ -249,14 +249,14 @@ Verified repository state:
 ### P1 — status
 
 - Tutor navigation, upload recovery, and the automated accessibility checks are implemented and covered by CI.
-- At the earlier CI #421 checkpoint, Parent/Guardian was not yet implemented. This item was subsequently delivered in repository source and passed code-level CI #473; see the later Guardian checkpoint below. Production activation still requires explicit migration approval.
+- At the earlier CI #421 checkpoint, Parent/Guardian was not yet implemented. This item was subsequently delivered in repository source and passed code-level CI #516; see the later Guardian checkpoint below. Production activation still requires explicit migration approval.
 
 **Historical release decision at the CI #421 checkpoint:** code-level checks were green, but the product was not production-ready. Guardian P1 source work was completed later and passed CI #473. Outstanding Production migration approval, live PostgreSQL/RLS proof, genuine Lumi interoperability, and device/live UAT still prevent a Production-ready decision.
 
 No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed in this checkpoint.
 
 
-## Guardian workspace implementation checkpoint — CI PASS #473 (2026-12-25)
+## Guardian workspace implementation checkpoint — security-hardened CI PASS #516 (2026-12-25)
 
 ### Implemented in repository source (not Production-enabled)
 - Runtime role union includes `guardian`; Admin user form supports Guardian account creation.
@@ -264,12 +264,12 @@ No Neon Production query, migration, schema/data/grant/RLS mutation, deployment,
 - Guardian must authenticate and accept the invitation. Acceptance is one-time, expires, is audited, and activates only the matching guardian/student link.
 - Guardian workspace displays linked children, active classes, progress status, best score, and attempt counts. Guardian access is read-only for learning data.
 - Guardian may revoke their own link; subsequent linked-child reads are denied.
-- Prepared migration `010_guardian_student_links.sql` adds role constraint, relationship/invitation schema, FORCE RLS policies, and least-privilege column-level update grants.
+- Prepared migration `010_guardian_student_links.sql` adds role constraint, relationship/invitation schema, FORCE RLS policies, column-scoped SELECT/INSERT grants, no direct runtime UPDATE grant, token-hash/expiry constraints, and SECURITY DEFINER accept/revoke/reissue transitions.
 - Added route-level fake-Pool tests, migration security contracts, route inventory checks, and browser journeys for Admin invitations and Guardian acceptance/revocation.
 - Guardian now passes automated axe-core WCAG 2.1 A/AA, keyboard navigation, and responsive overflow checks across mobile, tablet, and desktop.
 
 ### Not yet accepted
-- **Code-level CI acceptance achieved on exact HEAD `a8a3800698dc99f340df340d21a26fc90ede6c73`**: 87 backend tests, 9 frontend unit tests, 43 browser tests, typecheck, and production build all PASS. [CI #473](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51772778688).
+- **Code-level CI acceptance achieved on exact HEAD `94db63e52b0b914d7800391d4eaa6dbdb72c7a9c`**: 87 backend tests, 9 frontend unit tests, 43 browser tests, typecheck, and production build all PASS. [CI #473](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51774701343).
 - Migration 010 has **not** been applied. Neon Production schema/data/grants/RLS remain unchanged.
 - Live PostgreSQL/RLS and transaction validation are not performed; in-memory route tests do not establish Production authorization.
 - Admin-to-Guardian token delivery is manual/out-of-band; no email notification or automatic expiration cleanup is implemented.
