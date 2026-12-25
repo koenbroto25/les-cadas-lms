@@ -39,7 +39,7 @@ export default function LearningWorkspace({role,section}:{role:Role;section:stri
         method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream'},body:packageFile
       });
       const data=await response.json().catch(()=>({}));
-      if(!response.ok) throw new Error(data.error??'Paket H5P gagal diunggah.');
+      if(!response.ok) throw new Error(typeof data.validation?.code==='string'?(data.message??data.error??'Paket H5P gagal diunggah.')+' ('+data.validation.code+')':data.message??data.error??'Paket H5P gagal diunggah.');
       const report=data as H5PUploadReport;
       if(report.status!=='valid'||!report.validation) throw new Error('Server tidak mengembalikan laporan validasi paket.');
       setUploadReports(current=>({...current,[created.material.id]:report.validation}));
@@ -57,7 +57,7 @@ export default function LearningWorkspace({role,section}:{role:Role;section:stri
   try{
    const response=await fetch('/api/teacher/materials/'+id+'/h5p-package',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream'},body:file});
    const data=await response.json().catch(()=>({}));
-   if(!response.ok) throw new Error(data.error??'Paket H5P gagal diunggah.');
+   if(!response.ok) throw new Error(typeof data.validation?.code==='string'?(data.message??data.error??'Paket H5P gagal diunggah.')+' ('+data.validation.code+')':data.message??data.error??'Paket H5P gagal diunggah.');
    const report=data as H5PUploadReport;
    if(report.status!=='valid'||!report.validation) throw new Error('Server tidak mengembalikan laporan validasi paket.');
    setUploadReports(current=>({...current,[id]:report.validation}));
