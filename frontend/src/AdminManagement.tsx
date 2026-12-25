@@ -106,7 +106,7 @@ export default function AdminManagement({ section }: { section: Section }) {
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : '';
       setError(message === 'link_already_exists'
-        ? 'Tautan wali–siswa sudah pernah dibuat. Hubungi Admin untuk peninjauan; sistem tidak menerbitkan token duplikat.'
+        ? 'Tautan masih aktif atau undangan masih berlaku. Token baru hanya dapat diterbitkan setelah tautan dicabut atau undangan kedaluwarsa dan verifikasi diperbarui.'
         : 'Undangan belum dapat dibuat.');
     }
     finally { setBusy(false); }
