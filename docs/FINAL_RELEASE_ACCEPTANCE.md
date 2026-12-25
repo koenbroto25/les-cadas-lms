@@ -44,3 +44,16 @@ CI #317: SUCCESS — https://github.com/koenbroto25/les-cadas-lms/actions/runs/5
 - First Owner/Admin bootstrap: explicit approval required.
 - Deployment, hosting, DNS: explicit approval required.
 - Genuine Lumi export UAT: only after dashboard/Tutor UX is accessible.
+
+
+## Latest regression checkpoint — 2026-12-25
+
+| Gate | Status | Evidence / remaining |
+|---|---|---|
+| CI #327 exact-SHA | FAIL | Run 51736862618 on `dc3d1368248c78f78b0d359a5ccd13e58c4e971f`; all static/unit stages passed, two H5P browser fixture cases failed with 6 radio inputs instead of 3; production build skipped. |
+| H5P StrictMode initialization fix | PENDING CI | Commit `545a2e45c91abbe49d5111b99cdd2a4c914e740b` shares in-flight initialization for identical mount configuration to prevent overlapping constructors during effect replay. |
+| Final production build | BLOCKED | Workflow skips build after browser failure; must pass on same exact SHA as browser tests. |
+
+CI #327 evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51736862618
+
+The H5P browser test remains strict at 3 radio inputs. No test expectation was relaxed. Release acceptance remains IN PROGRESS; do not infer genuine Lumi compatibility, Production database behavior, deployment readiness, or human UAT from fixture CI.
