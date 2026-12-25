@@ -2491,3 +2491,11 @@ Release remains **IN PROGRESS**.
 - AdminManagement now has a request-generation guard so a slower earlier search cannot overwrite a newer result or clear its loading/error state. The Playwright test forces a delayed earlier response and confirms the latest search remains visible.
 - A new code batch migrates AdminManagement forms, selection controls, alerts, action buttons, and user table to Mantine; associated browser tests now interact with accessible Mantine options. **CI #577 must verify this batch before it is treated as accepted.**
 - Remaining role UX work: AdminPortal and LearningWorkspace Mantine migration, plus manual accessibility and role UAT. No Production DB access or deployment was performed. Migrations 009 and 010 remain unapplied. Release remains **IN PROGRESS / NOT READY**.
+
+
+## 13.48 CI #579 — AdminManagement, AdminPortal, and Guardian UX acceptance — 2026-12-25
+
+- **CI #579 / run 51798615208 — PASS** on exact SHA `5e23c7249abdbd143914f07640e1297d01a9edf7`. The complete workflow passed: H5P fixture/archive validation, workspace typecheck, backend contract tests, frontend unit tests, Playwright browser suite including Guardian/Admin journeys and H5P playback/xAPI mocked API, and production build.
+- AdminManagement form/table/select migrations and AdminPortal control migration are covered by this passing run. Guardian progress table/alerts are also migrated to Mantine. Earlier failures #577 and #578 were test-locator/value assertion mismatches; the tests now target Mantine input controls and displayed selected labels.
+- Next code batch migrates Tutor LearningWorkspace authoring/edit controls to Mantine while retaining native file inputs for .h5p upload/replacement. CI #580 is required before acceptance of that batch.
+- Remaining UX: complete Student LearningWorkspace controls and manual keyboard/screen-reader/physical-device acceptance. Production DB/RLS and storage recovery validation remain approval-gated; genuine Lumi acceptance remains post-dashboard. No deployment or Production DB operation was performed. Release remains **IN PROGRESS / NOT READY**.

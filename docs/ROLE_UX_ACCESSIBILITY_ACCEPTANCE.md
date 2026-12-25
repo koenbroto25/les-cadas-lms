@@ -22,7 +22,8 @@ Status: IN PROGRESS — engineering evidence only; not a release approval.
 | CI #568 | PASS | Guardian privacy stale-detail fix and Mantine controls |\n| CI #572 | PASS | Guardian/Tutor browser regression fixes; full typecheck, backend/frontend tests, H5P browser and production build |
 | CI #575 | PASS | Guardian FORCE RLS lifecycle policy contract, backend/frontend tests, H5P browser and production build |
 | CI #576 | PASS | Admin search race regression; typecheck, backend/frontend tests, H5P browser and production build |
-| Latest CI-verified code SHA | `45acc0513655d5a53baf6b03e696b51cd14d617e` | CI #576 PASS |
+| CI #579 | PASS | AdminManagement/AdminPortal/Guardian Mantine controls; full typecheck, backend/frontend tests, H5P browser and production build |
+| Latest CI-verified code SHA | `5e23c7249abdbd143914f07640e1297d01a9edf7` | CI #579 PASS |
 | Neon Production | NOT TESTED | No live database transaction/RLS proof |
 | Deployment and operator UAT | NOT RUN | Approval-gated |
 
@@ -145,3 +146,12 @@ Until then, release status remains IN PROGRESS / NOT READY.
 - AdminManagement forms, selects, checkbox, alerts, action buttons, pagination controls, and user table have been migrated to Mantine in the current source batch.
 - Existing Playwright tests were updated to interact with accessible Mantine options. CI #577 is the acceptance run for this batch; do not claim completion until it passes on the exact commit.
 - AdminPortal and LearningWorkspace still need the same design-system review/migration. Manual keyboard, screen-reader, and real-device acceptance remains outstanding.
+
+
+## Role UX design-system update — 2026-12-25
+
+- AdminManagement and AdminPortal visible form controls, alerts, action buttons, and Admin user table now use Mantine components.
+- Guardian progress table and error/success announcements now use Mantine components.
+- CI #579 / run 51798615208 passed on exact SHA `5e23c7249abdbd143914f07640e1297d01a9edf7`.
+- Tutor LearningWorkspace authoring/edit controls are in the next source batch; native file inputs remain intentionally retained for actual .h5p package selection and upload.
+- Student/Tutor full journey and human accessibility acceptance remain open.
