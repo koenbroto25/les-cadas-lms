@@ -269,7 +269,7 @@ No Neon Production query, migration, schema/data/grant/RLS mutation, deployment,
 - Guardian now passes automated axe-core WCAG 2.1 A/AA, keyboard navigation, and responsive overflow checks across mobile, tablet, and desktop.
 
 ### Not yet accepted
-- **Code-level CI acceptance achieved on exact HEAD `94db63e52b0b914d7800391d4eaa6dbdb72c7a9c`**: 87 backend tests, 9 frontend unit tests, 43 browser tests, typecheck, and production build all PASS. [CI #473](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51774701343).
+- **Code-level CI acceptance achieved on exact HEAD `94db63e52b0b914d7800391d4eaa6dbdb72c7a9c`**: 87 backend tests, 9 frontend unit tests, 43 browser tests, typecheck, and production build all PASS. [CI #516](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51774701343).
 - Migration 010 has **not** been applied. Neon Production schema/data/grants/RLS remain unchanged.
 - Live PostgreSQL/RLS and transaction validation are not performed; in-memory route tests do not establish Production authorization.
 - Admin-to-Guardian token delivery is manual/out-of-band; no email notification or automatic expiration cleanup is implemented.
@@ -278,11 +278,14 @@ No Neon Production query, migration, schema/data/grant/RLS mutation, deployment,
 **Release status remains IN PROGRESS.** No Neon Production operation, deployment, hosting, or DNS change was performed.
 
 
-## Guardian transition least-privilege hardening — pending CI #489 (2026-12-25)
+## Guardian transition least-privilege hardening — CI PASS #516 (2026-12-25)
 
-- Runtime no longer has direct UPDATE privilege on `parent_student_links`.
-- Guardian acceptance/revocation use narrow SECURITY DEFINER functions, with fixed search path, Guardian actor/role checks, and token-hash/expiry checks for acceptance. PUBLIC execute is revoked; runtime receives only EXECUTE.
-- Admin duplicate invitation pairs return 409; no implicit overwrite or token reissue.
-- Automated contracts assert the function boundaries, lack of direct UPDATE grants, and duplicate-invitation behavior.
+**Verified exact HEAD:** `94db63e52b0b914d7800391d4eaa6dbdb72c7a9c`. [CI #516 PASS](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51774701343).
 
-**Status:** source changes are committed to `main`; CI #489 is pending. CI #473 remains the last fully green Guardian baseline, not proof of this additional hardening. Migration 010 remains unapplied to Neon Production.
+- Runtime has column-scoped SELECT/INSERT only on `parent_student_links`; SELECT excludes invitation hashes, expiry and consent audit metadata. No direct runtime UPDATE grant exists.
+- Guardian acceptance/revocation use narrow SECURITY DEFINER functions with fixed search path and Guardian actor/role checks. Acceptance validates a 64-character SHA-256 hash and an unexpired pending invitation.
+- Admin reissue uses a separate Admin-only function, checks active Guardian/Student accounts, and allows only revoked links or expired pending invitations. It refreshes consent verification audit fields and enforces a maximum seven-day expiry.
+- Active links and unexpired pending invitations are not silently replaced; Admin receives HTTP 409.
+- Migration contracts and route tests cover least-privilege grants, token secrecy, duplicate/active conflicts, acceptance replay, revocation, reissue after revocation, expired-token rejection and reissue after expiry.
+
+**Still not accepted:** migration 010 is not applied to Neon Production; live PostgreSQL/RLS/function-owner validation remains unverified. No deployment, Production database mutation, hosting, or DNS change was performed. Release remains **IN PROGRESS**.
