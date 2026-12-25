@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Button, TextInput } from '@mantine/core';
+import { Alert, Button, Table, Text, TextInput } from '@mantine/core';
 
 type GuardianChild = {
   student_id: string;
@@ -104,8 +104,8 @@ export default function GuardianWorkspace() {
       <span className="data-note">Akses baca saja</span>
     </div>
     <p className="management-empty">Pantau kelas dan progres belajar anak yang telah ditautkan melalui undangan resmi. Wali tidak dapat mengubah nilai, materi, atau data siswa.</p>
-    {error && <p className="management-alert error" role="alert">{error}</p>}
-    {success && <p className="management-alert success" role="status">{success}</p>}
+    {error && <Alert color="red" title="Permintaan belum berhasil" role="alert" mb="md">{error}</Alert>}
+    {success && <Alert color="green" title="Informasi" role="status" mb="md">{success}</Alert>}
     <form className="management-form" onSubmit={acceptInvitation}>
       <h3>Terima undangan tautan siswa</h3>
       <TextInput id="guardian-invitation-token" label="Token undangan dari Admin" value={token}
@@ -129,7 +129,7 @@ export default function GuardianWorkspace() {
             <span>{child.completed_count} selesai</span></span>
         </Button>)}
       </div>}
-    {detailLoading && <p className="management-empty" role="status">Memuat progres siswa terpilih...</p>}
+    {detailLoading && <Text className="management-empty" role="status">Memuat progres siswa terpilih...</Text>}
     {detail && <section className="guardian-child-detail" aria-live="polite">
       <div className="section-heading"><div><p className="eyebrow">RINGKASAN SISWA</p><h2>{detail.child.full_name}</h2></div><Button type="button" variant="subtle" className="text-button" loading={revoking}
         onClick={() => void revokeLink()}>Hentikan tautan</Button></div>
@@ -145,16 +145,22 @@ export default function GuardianWorkspace() {
         <li key={item.id}><b>{item.name}</b><span>{item.school_level} · Kelas {item.grade} · {item.academic_year}</span></li>)}</ul>
         : <p className="management-empty">Belum ada kelas aktif.</p>}
       <h3>Progres materi</h3>
-      <div className="management-table-wrap"><table className="management-table">
-        <thead><tr><th>Materi</th><th>Status</th><th>Skor terbaik</th><th>Percobaan</th></tr></thead>
-        <tbody>
-          {detail.progress.map(item => <tr key={item.material_id}>
-            <td>{item.title}</td><td>{item.completion_status === 'completed' ? 'Selesai' : item.completion_status === 'in_progress' ? 'Berjalan' : 'Belum mulai'}</td>
-            <td>{item.best_score === null ? '—' : Math.round(item.best_score) + '%'}</td><td>{item.attempts_count}</td>
-          </tr>)}
-          {detail.progress.length === 0 && <tr><td colSpan={4}>Belum ada progres materi yang tercatat.</td></tr>}
-        </tbody>
-      </table></div>
+      <div className="management-table-wrap">
+        <Table.ScrollContainer minWidth={680}>
+          <Table striped highlightOnHover className="management-table" aria-label="Progres materi siswa">
+            <Table.Thead><Table.Tr><Table.Th scope="col">Materi</Table.Th><Table.Th scope="col">Status</Table.Th><Table.Th scope="col">Skor terbaik</Table.Th><Table.Th scope="col">Percobaan</Table.Th></Table.Tr></Table.Thead>
+            <Table.Tbody>
+              {detail.progress.map(item => <Table.Tr key={item.material_id}>
+                <Table.Td>{item.title}</Table.Td>
+                <Table.Td>{item.completion_status === 'completed' ? 'Selesai' : item.completion_status === 'in_progress' ? 'Berjalan' : 'Belum mulai'}</Table.Td>
+                <Table.Td>{item.best_score === null ? '—' : Math.round(item.best_score) + '%'}</Table.Td>
+                <Table.Td>{item.attempts_count}</Table.Td>
+              </Table.Tr>)}
+              {detail.progress.length === 0 && <Table.Tr><Table.Td colSpan={4}>Belum ada progres materi yang tercatat.</Table.Td></Table.Tr>}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+      </div>
     </section>}
   </section>;
 }
