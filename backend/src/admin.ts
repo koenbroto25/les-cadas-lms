@@ -390,9 +390,7 @@ router.post('/guardians/:guardianId/invitations', async (request, response, next
          ON CONFLICT (guardian_id, student_id) DO UPDATE
            SET status = 'pending', invitation_token_hash = EXCLUDED.invitation_token_hash,
                invitation_expires_at = EXCLUDED.invitation_expires_at,
-               invited_by = EXCLUDED.invited_by, consent_verified_by = EXCLUDED.consent_verified_by,
-               consent_verified_at = now(), accepted_at = NULL, revoked_at = NULL,
-               updated_at = now()
+               accepted_at = NULL, revoked_at = NULL, updated_at = now()
          WHERE parent_student_links.status <> 'active'
          RETURNING id`,
         [guardianId, studentId, tokenHash, expiresAt, actor(request).id],
