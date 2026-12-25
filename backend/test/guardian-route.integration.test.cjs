@@ -33,8 +33,8 @@ class GuardianMemoryPool {
     const pool = this;
     return {
       query: async (sql, params = []) => {
-        if (sql.trim() === 'BEGIN' || sql.trim() === 'COMMIT' || sql.trim() === 'ROLLBACK') return { rows: [], rowCount: 0 };
-        if (sql.includes('set_config(')) return { rows: [], rowCount: 1 };
+        if (sql.trim() === 'BEGIN' || sql.trim() === 'COMMIT' || sql.trim() === 'ROLLBACK' || sql.trim() === 'SET LOCAL ROLE les_cadas_runtime') return { rows: [], rowCount: 0 };
+        if (sql.includes('set_config(') return { rows: [], rowCount: 1 };
         if (sql.includes('SELECT id, role, is_active FROM app_users WHERE id = ANY')) {
           const ids = params[0];
           const rows = [];
