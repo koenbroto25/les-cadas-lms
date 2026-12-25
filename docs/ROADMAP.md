@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.56
-- Update dokumentasi: 2026-12-25. P0-P1 implementation checkpoint is CI #377 PASS; Guardian security checkpoint CI #516 PASS. Guardian migration/test repair reached CI #545 PASS on exact SHA 684f2dbef857762a9e6a33a4bcd7e7e7e253d2d3. W1 preview and validation hardening are verified by CI #558 PASS on exact code SHA c17192e996ed48fa4ae69b1254af0f53825056e2. See Sections 13.38–13.43. CI #561 passed on exact documentation HEAD; release remains IN PROGRESS.
+- Versi: 1.57
+- Update dokumentasi: 2026-12-25. P0-P1 implementation checkpoint is CI #377 PASS; Guardian security checkpoint CI #516 PASS. Guardian migration/test repair reached CI #545 PASS on exact SHA 684f2dbef857762a9e6a33a4bcd7e7e7e253d2d3. W1 preview and validation hardening are verified by CI #558 PASS on exact code SHA c17192e996ed48fa4ae69b1254af0f53825056e2. See Sections 13.38–13.43. CI #561 passed on exact documentation HEAD; Tutor route and empty-class CI #563/#565 passed; release remains IN PROGRESS.
 
 ## 0. Aturan pengelolaan
 
@@ -2446,4 +2446,19 @@ Release remains **IN PROGRESS**.
 - W0 source repair and W1 source hardening remain CI-verified within their recorded exact-SHA boundaries. W1 is not fully closed: storage and progress lanes still have mock/fake-Pool evidence only; full Mantine migration and human accessibility review remain open.
 - **Next code-only priority:** continue the basic product UX/API completion and add deterministic automated coverage for outstanding role workflows and failure paths. Keep all test data synthetic and all database-facing tests mocked unless explicitly approved Production access is provided.
 - **Release remains IN PROGRESS.** Migrations 009 and 010 remain unapplied. No Neon Production query/migration/schema/data/grant/RLS operation, deployment, hosting or DNS change was performed. No alternate branch or database was used. Do not request genuine Lumi exports before the Tutor dashboard is accessible.
+
+
+
+## 13.44 Role UX and release acceptance runbook — 2026-12-25
+
+- Added `docs/ROLE_UX_ACCESSIBILITY_ACCEPTANCE.md` as the consolidated manual review and release acceptance runbook (commit `6e908858ba837c11851dfa0727e5901568200d1d`).
+- The runbook separates automated evidence from human acceptance for Admin, Tutor, Student and Guardian; Mantine consistency; backend role/class/transaction behavior; H5P lifecycle; accessibility; migration review; and backup/recovery.
+- **CI #563 / run 51785684363 — PASS** on code SHA `ede2a3ef07ddd6791607689467fc895d9f4a984b`: Teacher route integration contracts verify non-Tutor rejection, assigned-class scoping, unassigned-class behavior and invalid class identifiers using a fake Pool. Typecheck, backend tests, frontend tests, H5P mocked browser playback and production build all passed.
+- **CI #565 / run 51785750758 — PASS** on exact code SHA `3738590321942785ca16bea403055ce8594e64f7`: Tutor empty-assigned-class Playwright journey passed along with all workflow stages, including typecheck, backend/frontend tests, H5P mocked browser playback and production build.
+- Product code improvements in this batch: Tutor class selection has an accessible label and explicit no-assigned-class guidance; stale student/result state is cleared when no class is selected. The browser regression test covers the empty-class Tutor state.
+- Source review confirms Admin, Tutor, Student and Guardian workspaces exist, but the full Mantine migration is not complete. Guardian workspace still contains native form controls; do not claim design-system consistency.
+- H5P storage reconciliation and recovery helpers exist with deterministic report/mock tests. They do not constitute a real backup/restore drill or live storage recovery. Fake-Pool route tests do not establish live PostgreSQL transaction or RLS behavior.
+- Accessibility automation remains necessary but insufficient: screen-reader, assistive-technology, physical-device and human keyboard review are still pending. The new runbook provides the review protocol and evidence fields.
+- No Neon Production query, migration, schema/data/grant/RLS mutation, backup/restore operation, deployment, hosting change or DNS change was performed. Migrations 009 and 010 remain unapplied. No alternate branch or database was used. Genuine Lumi exports remain a post-dashboard acceptance gate and must not be requested before the dashboard is accessible.
+- **Release remains IN PROGRESS / NOT READY.**
 
