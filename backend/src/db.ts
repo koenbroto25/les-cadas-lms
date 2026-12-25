@@ -18,6 +18,10 @@ async function withContext<T>(user: AuthUser, contextRole: string, work: (client
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    // The DATABASE_URL login is a privileged owner/BYPASSRLS role used only to
+    // establish connections and call narrow auth SECURITY DEFINER functions.
+    // All request-scoped SQL must execute as the non-BYPASSRLS runtime role.
+    await client.query('SET LOCAL ROLE les_cadas_runtime');
     await client.query("SELECT set_config('app.user_id', $1, true), set_config('app.user_role', $2, true)", [user.id, contextRole]);
     const result = await work(client);
     await client.query('COMMIT');
