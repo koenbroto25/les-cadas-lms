@@ -156,7 +156,7 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS parent_student_links_invitation_hash_uq/i);
   assert.match(sql, /ALTER TABLE public\.parent_student_links ENABLE ROW LEVEL SECURITY/i);
   assert.match(sql, /ALTER TABLE public\.parent_student_links FORCE ROW LEVEL SECURITY/i);
-  assert.match(sql, /guardian_id = app_current_user_id\(\)/i);
+  assert.match(sql, /guardian_id = (?:public\.)?app_current_user_id\(\)/i);
   assert.match(sql, /student_progress_guardian_linked_student_read/i);
   assert.match(sql, /learning_materials_guardian_linked_student_read/i);
 
@@ -166,7 +166,7 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   );
   assert.match(materialPolicy, /publication_status = 'published'/i);
   assert.match(materialPolicy, /ce\.status = 'active'/i);
-  assert.match(materialPolicy, /psl\.guardian_id = app_current_user_id\(\)/i);
+  assert.match(materialPolicy, /psl\.guardian_id = (?:public\.)?app_current_user_id\(\)/i);
   assert.match(materialPolicy, /psl\.status = 'active'/i);
   assert.match(sql, /class_enrollments_guardian_linked_student_read/i);
 
