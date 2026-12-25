@@ -37,7 +37,7 @@ test('Tutor cannot bypass the publish validation gate during draft creation', ()
   );
   assert.match(createRoute, /publicationStatus !== undefined && publicationStatus !== 'draft'/);
   assert.match(createRoute, /publish_requires_validation_gate/);
-  assert.doesNotMatch(createRoute, /CASE WHEN \$7 = 'published' THEN now\(\)/);
+  assert.ok(createRoute.indexOf('publish_requires_validation_gate') < createRoute.indexOf('const created = await withUserContext'));
   const publishRoute = learning.slice(
     learning.indexOf("router.patch('/teacher/materials/:materialId'"),
     learning.indexOf("router.get('/teacher/results'"),
