@@ -256,7 +256,7 @@ Verified repository state:
 No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed in this checkpoint.
 
 
-## Guardian workspace implementation checkpoint — 2026-12-25
+## Guardian workspace implementation checkpoint — CI PASS #473 (2026-12-25)
 
 ### Implemented in repository source (not Production-enabled)
 - Runtime role union includes `guardian`; Admin user form supports Guardian account creation.
@@ -265,10 +265,11 @@ No Neon Production query, migration, schema/data/grant/RLS mutation, deployment,
 - Guardian workspace displays linked children, active classes, progress status, best score, and attempt counts. Guardian access is read-only for learning data.
 - Guardian may revoke their own link; subsequent linked-child reads are denied.
 - Prepared migration `010_guardian_student_links.sql` adds role constraint, relationship/invitation schema, FORCE RLS policies, and least-privilege column-level update grants.
-- Added route-level fake-Pool tests, migration security contracts, route inventory checks, and a browser journey.
+- Added route-level fake-Pool tests, migration security contracts, route inventory checks, and browser journeys for Admin invitations and Guardian acceptance/revocation.
+- Guardian now passes automated axe-core WCAG 2.1 A/AA, keyboard navigation, and responsive overflow checks across mobile, tablet, and desktop.
 
 ### Not yet accepted
-- CI must be green for the exact final HEAD including all Guardian tests.
+- **Code-level CI acceptance achieved on exact HEAD `a8a3800698dc99f340df340d21a26fc90ede6c73`**: 87 backend tests, 9 frontend unit tests, 43 browser tests, typecheck, and production build all PASS. [CI #473](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51772778688).
 - Migration 010 has **not** been applied. Neon Production schema/data/grants/RLS remain unchanged.
 - Live PostgreSQL/RLS and transaction validation are not performed; in-memory route tests do not establish Production authorization.
 - Admin-to-Guardian token delivery is manual/out-of-band; no email notification or automatic expiration cleanup is implemented.
