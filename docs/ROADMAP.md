@@ -2527,3 +2527,12 @@ Release remains **IN PROGRESS**.
 - Genuine Lumi export is explicitly post-dashboard acceptance only; it must not be requested before the Tutor dashboard is accessible following an explicitly approved deployment.
 - A small AccountSecurity UX batch migrates feedback alerts and submit action to Mantine while retaining the existing password visibility control. CI #585 must verify this batch.
 - No Neon Production operation, deployment, hosting/DNS change, or alternate branch/database was performed. Release remains IN PROGRESS / NOT READY.
+
+
+## 13.53 CI #585 — Account security and dashboard shell — 2026-12-25
+
+- **CI #585 / run 51800240886 — PASS** on exact SHA 0ca5785791fb12d265bc93834afcacd55fa4e4e4. The full workflow passed: typecheck, backend contract tests, frontend unit tests, H5P browser playback/xAPI, and production build.
+- AccountSecurity now uses Mantine Alert/Button for password-change feedback and submission; the existing password visibility control remains.
+- App dashboard metrics error/retry feedback now uses Mantine Alert/Button. Together with prior Admin, Tutor, Student, and Guardian changes, all primary role workspaces now use Mantine for visible action/form controls; native file inputs and the custom password visibility control remain intentionally.
+- Manual keyboard/screen-reader/physical-device review and live operator UAT remain required. This is not a deployment approval. No Production DB operation or deployment was performed.
+- Release remains **IN PROGRESS / NOT READY** pending live DB/RLS/storage recovery approval, human accessibility, operator UAT, and explicit deployment approval.

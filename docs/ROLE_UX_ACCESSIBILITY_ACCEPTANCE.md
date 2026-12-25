@@ -26,7 +26,7 @@ Status: IN PROGRESS — engineering evidence only; not a release approval.
 | CI #582 | PASS | Tutor LearningWorkspace Mantine controls, H5P iframe teardown regression and full build/test suite |
 | CI #583 | PASS | Tutor empty-class materials state, H5P resume/browser tests, typecheck and production build |
 | CI #584 | PASS | H5P resume/Lumi acceptance documentation, full typecheck, backend/frontend/browser tests and production build |
-| Latest CI-verified code SHA | `c6aa7ec4a757d80d6191f79ed28f34fdda3b4e35` | CI #584 PASS |
+| Latest CI-verified code SHA | `0ca5785791fb12d265bc93834afcacd55fa4e4e4` | CI #585 PASS |
 | Neon Production | NOT TESTED | No live database transaction/RLS proof |
 | Deployment and operator UAT | NOT RUN | Approval-gated |
 
@@ -172,3 +172,11 @@ Until then, release status remains IN PROGRESS / NOT READY.
 - Fixture-level exact-state resume is implemented. H5PActivityPlayer loads contentUserData from the student state endpoint, converts it to H5P core's cache shape, and restores it in the iframe player. It persists changes on a five-second cadence and pagehide.
 - Playwright test "restores the last saved H5P interaction state after a full page reload" passed in CI #583 with mocked API and repository fixture.
 - This is not live PostgreSQL/RLS or production durability evidence. Migration 009 remains unapplied; live DB tests and backup/restore remain approval-gated.
+
+
+## Final role-shell Mantine checkpoint — 2026-12-25
+
+- CI #585 passed AccountSecurity and App dashboard feedback changes on exact SHA 0ca5785791fb12d265bc93834afcacd55fa4e4.
+- AdminManagement/AdminPortal/AdminSubjects, TutorClassInsights/LearningWorkspace, GuardianWorkspace, AccountSecurity, and dashboard shell use Mantine for visible forms, tables, alerts, and actions.
+- Native file inputs are intentionally retained for H5P binary upload; custom PasswordInput is retained for the established show/hide accessibility behavior.
+- Human keyboard-only, NVDA/VoiceOver, contrast/zoom, and physical-device acceptance remain open.
