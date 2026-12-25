@@ -12,6 +12,18 @@ jobs:
   verify:
     name: Static, browser, typecheck and build verification
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout triggering commit
         uses: actions/checkout@v5
@@ -30,6 +42,18 @@ jobs:
         run: npm install --workspaces --include-workspace-root
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
+      - name: Execute migrations 001-010 and Guardian RLS tests on disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE les_cadas_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS;
+          CREATE ROLE les_cadas_app LOGIN PASSWORD 'ci-only-password' BYPASSRLS;
+          GRANT les_cadas_runtime TO les_cadas_app;
+          CREATE DATABASE les_cadas_lms OWNER les_cadas_app;
+          SQL
+          DATABASE_URL=postgresql://les_cadas_app:ci-only-password@localhost:5432/les_cadas_lms \
+            bash backend/scripts/test-postgres-migrations.sh
       - name: Typecheck all workspaces
         run: npm run typecheck
       - name: Backend typecheck and pure contract tests (no database)
