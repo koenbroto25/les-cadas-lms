@@ -68,13 +68,14 @@ test('route families are mounted only under their documented API prefixes', () =
   ]) assert.match(app, expression);
 });
 
-test('Admin, Tutor, Student and xAPI route inventories remain visible to the audit', () => {
+test('Admin, Tutor, Student, Guardian and xAPI route inventories remain visible to the audit', () => {
   const inventory = [
-    ['backend/src/admin.ts', 10],
+    ['backend/src/admin.ts', 11],
     ['backend/src/catalog.ts', 4],
     ['backend/src/teacher.ts', 1],
     ['backend/src/learning.ts', 13],
     ['backend/src/xapi.ts', 3],
+    ['backend/src/guardian.ts', 4],
     ['backend/src/auth.ts', 8],
   ];
   for (const [file, expected] of inventory) {
@@ -114,7 +115,7 @@ test('every Admin mutation runs in actor context and writes an audit event', () 
   const routes = source.split(/(?=router\.(?:get|post|put|patch|delete)\()/)
     .filter(part => /^router\.(?:get|post|put|patch|delete)\(/.test(part));
   const mutations = routes.filter(route => /^router\.(?:post|put|patch|delete)\(/.test(route));
-  assert.equal(mutations.length, 8, 'update Admin mutation audit coverage when routes change');
+  assert.equal(mutations.length, 9, 'update Admin mutation audit coverage when routes change');
   for (const route of mutations) {
     const routeName = route.split('\n', 1)[0];
     assert.match(route, /withUserContext\(actor\(request\)/, routeName + ' must use actor-scoped transaction context');
