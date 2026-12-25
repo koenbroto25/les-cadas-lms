@@ -112,4 +112,31 @@ router.post('/invitations/accept', async (request, response, next) => {
   } catch (error) { next(error); }
 });
 
+
+router.delete('/children/:studentId', async (request, response, next) => {
+  try {
+    const studentId = Array.isArray(request.params.studentId) ? request.params.studentId[0] : request.params.studentId;
+    if (!UUID.test(studentId)) { response.status(400).json({ error: 'invalid_student_id' }); return; }
+    const revoked = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        `UPDATE parent_student_links
+         SET status = 'revoked', invitation_token_hash = NULL, invitation_expires_at = NULL,
+             revoked_at = now(), updated_at = now()
+         WHERE guardian_id = $1 AND student_id = $2 AND status IN ('pending', 'active')
+         RETURNING id`,
+        [actor(request).id, studentId],
+      );
+      if (!result.rowCount) return false;
+      await client.query(
+        'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1,$2,$3,$4,$5)',
+        [actor(request).id, 'guardian.student_link_revoked', 'parent_student_link', result.rows[0].id,
+          JSON.stringify({ studentId })],
+      );
+      return true;
+    });
+    if (!revoked) { response.status(404).json({ error: 'linked_student_not_found' }); return; }
+    response.status(200).json({ status: 'revoked' });
+  } catch (error) { next(error); }
+});
+
 export const guardianRouter = router;
