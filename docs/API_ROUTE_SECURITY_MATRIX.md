@@ -8,11 +8,11 @@ Branch: `main` only
 
 This is a source-level inventory of Express route registrations and their declared middleware. It is not proof of live database/RLS enforcement, deployed behavior, or a complete penetration test. Automated tests assert route-family middleware ordering, explicit role guards, auth endpoint classification, and route inventory counts. Query-level class/enrollment scope still requires endpoint-by-endpoint review and negative tests.
 
-Legacy runtime roles remain `admin`, `teacher`, and `student`. Target roles Owner, Admin LES, Tutor, Student, Parent/Guardian are not yet implemented in the runtime.
+Runtime roles now include `admin`, `teacher`, `student`, and `guardian`. Guardian role and API are implemented in source; migration 010 is prepared but not applied, so Production cannot yet create or authenticate guardian accounts.
 
 ## Route inventory
 
-The current source inventory contains 39 API route declarations across the six route modules: Auth 8, Admin 10, Catalog 4, Tutor 1, Learning 13, and xAPI 3.
+The current source inventory contains 44 API route declarations across seven route modules: Auth 8, Admin 11, Catalog 4, Tutor 1, Learning 13, xAPI 3, and Guardian 4.
 
 | Mounted prefix | Method + path | Declared gate | Data-scope review |
 |---|---|---|---|
@@ -34,6 +34,7 @@ The current source inventory contains 39 API route declarations across the six r
 | `/api/admin` | POST /classes/:classId/students | requireAuth + admin | Enrollment mutation; FK/constraint review |
 | `/api/admin` | DELETE /classes/:classId/teachers/:teacherId | requireAuth + admin | Assignment removal |
 | `/api/admin` | PATCH /classes/:classId/students/:studentId | requireAuth + admin | Enrollment status mutation |
+| `/api/admin` | POST /guardians/:guardianId/invitations | requireAuth + admin | Admin verifies guardian authority, records consent verification, issues one-time hashed token; guardian acceptance still required |
 | `/api/admin` | GET /subjects | requireAuth + admin | Catalog list |
 | `/api/admin` | POST /subjects | requireAuth + admin | Catalog create |
 | `/api/admin` | PATCH /subjects/:subjectId | requireAuth + admin | Catalog update |
@@ -55,6 +56,10 @@ The current source inventory contains 39 API route declarations across the six r
 | `/api/student` | POST /materials/:materialId/xapi | requireAuth + student | Published/enrollment gate; server-derived actor; event ID idempotency |
 | `/api/student` | GET /materials/:materialId/h5p-state | requireAuth + student | Own learner state only; published H5P material and active enrollment; RLS policy in migration 009 |
 | `/api/student` | PUT /materials/:materialId/h5p-state | requireAuth + student | Bounded state payload; own learner state only; reset/clear semantics; RLS policy in migration 009 |
+| `/api/guardian` | GET /children | requireAuth + guardian | Active guardian/student links only; summary excludes student email |
+| `/api/guardian` | GET /children/:studentId | requireAuth + guardian | Linked child classes and progress only; unlinked IDs return 404 |
+| `/api/guardian` | POST /invitations/accept | requireAuth + guardian | One-time SHA-256 token, expiry, authenticated explicit acceptance, audit event |
+| `/api/guardian` | DELETE /children/:studentId | requireAuth + guardian | Guardian can revoke own link; audit event; subsequent reads are denied |
 
 ## Explicitly public / token-based auth routes
 
@@ -80,7 +85,7 @@ The current source inventory contains 39 API route declarations across the six r
 1. Source-level SQL scope assertions now cover assigned Tutor class/material/roster/results reads, Student active enrollment/published material/progress scope, and xAPI cross-student event replay handling (`backend/test/sql-scope-contract.test.cjs`).
 2. Live negative authorization tests against a database are still pending; CI in this repository is intentionally DB-free and no Neon Production testing is authorized.
 3. Verify RLS policy/grant behavior against the approved Production schema only after explicit permission; do not infer from source.
-4. Reconcile legacy roles with the target Owner/Admin LES/Tutor/Student/Parent contract via proposal and DB-free tests before any migration.
+4. Guardian role and consent-link migration 010 are prepared as code/schema artifacts; do not apply migration 010 to Production without explicit approval.
 5. Treat this matrix as a living artifact: update route counts and tests whenever routes are added, removed or moved.
 
 ## Evidence
@@ -99,7 +104,7 @@ The current source inventory contains 39 API route declarations across the six r
 - CI #346 PASS on `89f9322d4d719dde6bda34953e4146cb9e11423d`; all CI stages passed.
 
 ### Authorization test classification
-- The latest code batch centralizes role decisions in `backend/src/authorization.ts` and adds unit tests for unauthenticated 401, wrong-role 403, route-specific error codes and allowed roles.
+- The latest code batch centralizes role decisions in `backend/src/authorization.ts` and adds unit tests for unauthenticated 401, wrong-role 403, route-specific error codes and allowed roles, including Guardian.
 - The same helper is used by Admin, Catalog, Tutor, Learning and xAPI middleware.
 - Cross-class, inactive-enrollment, unpublished-material and cross-student query scope remains covered by source-level SQL contracts. These tests do not execute real authenticated route requests against PostgreSQL.
 - The role-helper code batch is awaiting its own exact-SHA CI. Do not count it as a terminal PASS until that run completes.
