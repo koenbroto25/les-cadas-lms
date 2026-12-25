@@ -222,10 +222,15 @@ test('keeps the same logical attempt when a student reloads an unfinished activi
   await page.getByRole('button', { name: 'Mulai belajar' }).click();
   await sendUnfinishedAnswer();
   const originalRegistration = received[0].statement.context.registration;
+  const storageKey = 'les-cadas:h5p:registration:' + encodeURIComponent(materialId);
   expect(originalRegistration).toBeTruthy();
+  expect(received[0].statement.result.completion).toBe(false);
+  await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key), storageKey)).toBe(originalRegistration);
 
   await page.getByRole('button', { name: 'Beranda' }).click();
+  await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key), storageKey)).toBe(originalRegistration);
   await page.reload();
+  await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key), storageKey)).toBe(originalRegistration);
   await page.getByRole('button', { name: 'Materi belajar' }).click();
   await page.getByRole('button', { name: 'Mulai belajar' }).click();
   await sendUnfinishedAnswer();
