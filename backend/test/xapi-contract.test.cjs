@@ -29,6 +29,22 @@ test('xAPI route is student-only and event IDs are idempotent', () => {
   assert.match(schema, /event_id text UNIQUE/);
 });
 
+test('Tutor cannot bypass the publish validation gate during draft creation', () => {
+  const learning = read('backend/src/learning.ts');
+  const createRoute = learning.slice(
+    learning.indexOf("router.post('/teacher/materials'"),
+    learning.indexOf("router.put('/teacher/materials/:materialId/h5p-package'"),
+  );
+  assert.match(createRoute, /publicationStatus !== undefined && publicationStatus !== 'draft'/);
+  assert.match(createRoute, /publish_requires_validation_gate/);
+  assert.doesNotMatch(createRoute, /CASE WHEN \$7 = 'published' THEN now\(\)/);
+  const publishRoute = learning.slice(
+    learning.indexOf("router.patch('/teacher/materials/:materialId'"),
+    learning.indexOf("router.get('/teacher/results'"),
+  );
+  assert.match(publishRoute, /h5p_package_required_before_publish/);
+});
+
 test('progress and Tutor reporting use normalized raw/max scores', () => {
   const xapi = read('backend/src/xapi.ts');
   const learning = read('backend/src/learning.ts');

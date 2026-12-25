@@ -82,7 +82,7 @@ router.post('/teacher/materials', requireRole('teacher'), async (request, respon
     if (!['text', 'link', 'video', 'file', 'h5p'].includes(contentKind)) { response.status(400).json({ error: 'unsupported_content_kind' }); return; }
     if (description !== undefined && description !== null && (typeof description !== 'string' || description.length > 2000)) { response.status(400).json({ error: 'invalid_description' }); return; }
     if (contentData !== undefined && (contentData === null || typeof contentData !== 'object' || Array.isArray(contentData))) { response.status(400).json({ error: 'invalid_content_data' }); return; }
-    if (publicationStatus !== undefined && !['draft', 'published'].includes(publicationStatus)) { response.status(400).json({ error: 'invalid_publication_status' }); return; }
+    if (publicationStatus !== undefined && publicationStatus !== 'draft') { response.status(409).json({ error: 'publish_requires_validation_gate' }); return; }
     const created = await withUserContext(actor(request), async client => {
       const result = await client.query(
         `INSERT INTO learning_materials
