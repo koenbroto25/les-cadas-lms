@@ -1,12 +1,13 @@
 import { Router, type Request, type Response, type NextFunction, type RequestHandler } from 'express';
 import { requireAuth, type AuthUser } from './auth';
 import { withUserContext } from './db';
+import { authorizeRole } from './authorization';
 
 const router = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const adminOnly: RequestHandler = (req, res, next) => {
-  if (!req.authUser) { res.status(401).json({ error: 'authentication_required' }); return; }
-  if (req.authUser.role !== 'admin') { res.status(403).json({ error: 'admin_required' }); return; }
+  const decision = authorizeRole(req.authUser?.role, ['admin'], 'admin_required');
+  if (!decision.allowed) { res.status(decision.status).json({ error: decision.error }); return; }
   next();
 };
 function actor(req: Request): AuthUser { if (!req.authUser) throw new Error('Authenticated actor missing'); return req.authUser; }

@@ -173,3 +173,37 @@ test('Neon H5P storage rejects invalid identifiers before database access', asyn
   await assert.rejects(storage.save('not-a-uuid', Buffer.from('x'), teacher), { message: 'invalid_material_id' });
   await assert.rejects(storage.readAsset('../bad', 'content/index.html', student), { message: 'invalid_h5p_storage_key' });
 });
+
+
+test('new xAPI events increment attempts once and progress remains monotonic', () => {
+  const source = read('backend/src/xapi.ts');
+  const insertAttempt = source.indexOf('INSERT INTO activity_attempts');
+  const progressWrite = source.indexOf('INSERT INTO student_progress');
+  const duplicateBranch = source.indexOf('if (!inserted.rowCount)');
+  assert.ok(insertAttempt >= 0 && progressWrite > insertAttempt);
+  assert.ok(duplicateBranch > insertAttempt && duplicateBranch < progressWrite);
+  assert.match(source, /ON CONFLICT \\(event_id\\) DO NOTHING/);
+  assert.match(source, /attempts_count = student_progress\.attempts_count \+ 1/);
+  assert.match(source, /GREATEST\\(student_progress\.best_score, EXCLUDED\.best_score\\)/);
+  assert.match(source, /student_progress\.completion_status = 'completed' OR EXCLUDED\.completion_status = 'completed'/);
+  assert.match(source, /COALESCE\\(student_progress\.completed_at, now\\(\\)\\)/);
+  assert.match(source, /pg_advisory_xact_lock/);
+});
+
+test('read-model progress fields are derived from the same Student progress projection', () => {
+  const learning = read('backend/src/learning.ts');
+  const progressRoute = learning.slice(
+    learning.indexOf("router.get('/student/progress'"),
+    learning.indexOf("router.get('/student/materials'"),
+  );
+  const tutorResults = learning.slice(
+    learning.indexOf("router.get('/teacher/results'"),
+    learning.indexOf("export const learningRouter"),
+  );
+  assert.match(progressRoute, /student_progress/);
+  assert.match(progressRoute, /student_id\s*=\s*\$1/);
+  assert.match(tutorResults, /student_progress/);
+  assert.match(tutorResults, /attempts_count/);
+  assert.match(tutorResults, /best_score/);
+  assert.match(tutorResults, /completion_status/);
+});

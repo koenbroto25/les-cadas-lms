@@ -2,6 +2,7 @@ import { Router, type Request, type RequestHandler } from 'express';
 import { requireAuth, type AuthUser } from './auth';
 import { withSystemUserContext } from './db';
 import { normalizedScorePercent } from './xapi-score';
+import { authorizeRole } from './authorization';
 
 const router = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -73,8 +74,8 @@ export function normalizeAnsweredStatement(input: unknown): NormalizedAnswered |
 }
 
 const studentOnly: RequestHandler = (request, response, next) => {
-  if (!request.authUser) { response.status(401).json({ error: 'authentication_required' }); return; }
-  if (request.authUser.role !== 'student') { response.status(403).json({ error: 'student_required' }); return; }
+  const decision = authorizeRole(request.authUser?.role, ['student'], 'student_required');
+  if (!decision.allowed) { response.status(decision.status).json({ error: decision.error }); return; }
   next();
 };
 

@@ -2,6 +2,7 @@ import { Router, type Request, type Response, type NextFunction, type RequestHan
 import { requireAuth, type AuthUser } from './auth';
 import { withSystemUserContext, withUserContext } from './db';
 import { getH5PPackageStorage, MAX_H5P_PACKAGE_BYTES, type StoredH5PPackage } from './h5p-storage';
+import { authorizeRole } from './authorization';
 
 const router = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -9,8 +10,8 @@ type Role = AuthUser['role'];
 
 function requireRole(...roles: Role[]): RequestHandler {
   return (request, response, next) => {
-    if (!request.authUser) { response.status(401).json({ error: 'authentication_required' }); return; }
-    if (!roles.includes(request.authUser.role)) { response.status(403).json({ error: 'role_forbidden' }); return; }
+    const decision = authorizeRole(request.authUser?.role, roles, 'role_forbidden');
+    if (!decision.allowed) { response.status(decision.status).json({ error: decision.error }); return; }
     next();
   };
 }

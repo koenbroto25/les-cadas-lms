@@ -2,13 +2,14 @@ import { Router, type Request, type Response, type NextFunction, type RequestHan
 import { requireAuth, type AuthUser } from './auth';
 import { withUserContext } from './db';
 import { hashPassword } from './security';
+import { authorizeRole } from './authorization';
 
 const router = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const requireAdmin: RequestHandler = (request, response, next) => {
-  if (!request.authUser) { response.status(401).json({ error: 'authentication_required' }); return; }
-  if (request.authUser.role !== 'admin') { response.status(403).json({ error: 'admin_required' }); return; }
+  const decision = authorizeRole(request.authUser?.role, ['admin'], 'admin_required');
+  if (!decision.allowed) { response.status(decision.status).json({ error: decision.error }); return; }
   next();
 };
 
