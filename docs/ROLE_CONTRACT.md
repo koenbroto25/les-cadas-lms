@@ -1,0 +1,65 @@
+# LES CADAS LMS — Target Role Contract (Proposal)
+
+Status: DESIGN PROPOSAL ONLY — not runtime implementation, not migration approval.  
+Date: 2026-12-25. Canonical code branch: `main`.
+
+## Goals and invariants
+
+The target model separates platform ownership from day-to-day LES operations. A user must never acquire Owner authority through public registration, legacy Admin bootstrap, email matching, or a client-supplied role field.
+
+- **Owner** — platform-level authority held by the designated operator. Controls platform ownership and explicitly delegated Admin LES assignments. Owner is not a normal self-service account role.
+- **Admin LES** — operates the LES CADAS tenant: users, classes, subjects, tutor assignments, learning materials, reports, and operational settings within the tenant. Cannot grant Owner or access another tenant.
+- **Tutor** — accesses only assigned classes and their students/materials/results; authors drafts, uploads packages, previews, and requests publication through validation gates.
+- **Student** — accesses only active enrollments, published learning materials, own attempts and own progress.
+- **Parent/Guardian** — read-only access only to explicitly linked student summaries/progress. No class management, material authoring, grading, or access to unlinked students.
+
+## Legacy compatibility mapping
+
+| Current runtime role | Target conceptual role | Migration rule |
+|---|---|---|
+| `admin` | Admin LES | Map existing Admin accounts to Admin LES; never silently elevate to Owner |
+| `teacher` | Tutor | Preserve identity and assigned-class relationships |
+| `student` | Student | Preserve identity and active enrollment relationships |
+| No legacy equivalent | Owner | Provision only by a separate operator-controlled process, never bootstrap-first-Admin |
+| No legacy equivalent | Parent/Guardian | New verified relationship and invitation/approval workflow; no email-only inference |
+
+The current application type `AuthUser` and database role constraints remain `admin/teacher/student` until a separately reviewed migration and application rollout are approved. This document does not change runtime authorization.
+
+## Authorization contract
+
+1. Deny by default; server session is the sole source of actor ID and role.
+2. Every API operation checks authentication, role, tenant, and resource relationship server-side.
+3. Admin LES access is tenant-bound. Owner authority is a distinct capability, not a synonym for Admin.
+4. Tutor resource access requires an active class assignment at query time.
+5. Student access requires an active enrollment and published/active class/material.
+6. Parent access requires a verified, active guardian-student link for each requested student; revoked links deny immediately.
+7. Never trust role, student ID, guardian ID, class ID, or actor identity supplied in request bodies for authorization.
+8. Sensitive role changes, guardian linking/revocation, account suspension, and ownership changes create audit events.
+9. Parent responses are read-only and minimize student data. No cross-student aggregation unless each link is independently authorized.
+10. Session revocation follows role changes, account deactivation, guardian-link revocation, and credential resets as appropriate.
+
+## Proposed migration sequence (not executed)
+
+- **M0 inventory:** inspect current role constraints, auth functions, RLS policies, bootstrap functions, seed assumptions, API guards, UI navigation and audit events.
+- **M1 additive schema proposal:** define Owner identity/capability separately; define Admin LES role and guardian-link table with verified/active/revoked state, audit metadata, and uniqueness constraints.
+- **M2 compatibility layer:** translate legacy `admin/teacher/student` sessions to the target authorization contract without granting extra privilege; feature-flag only after tests.
+- **M3 RLS and API rollout:** implement tenant/resource scopes, negative cross-tenant/class/student tests, and session invalidation.
+- **M4 operator transition:** operator creates/validates Owner out of band; existing Admin remains Admin LES. No automatic Owner promotion.
+- **M5 Parent rollout:** invitation/verification, approval, revocation, anti-enumeration, read-only API and UX only after core student journey passes.
+- **M6 cleanup:** remove legacy aliases only after data reconciliation, rollback window and exact-SHA acceptance.
+
+## Required tests before any migration approval
+
+- Legacy Admin cannot call Owner-only operations or create another Owner.
+- Tutor A cannot list/open/modify Tutor B's unassigned class, student, material, package, or results.
+- Student A cannot fetch Student B's progress, attempt, or xAPI history.
+- Inactive enrollment and unpublished/archived materials deny student playback/progress writes.
+- Parent with no link, pending link, expired link, or revoked link receives no student data.
+- Parent linked to Student A cannot infer or access Student B.
+- Revocation invalidates subsequent requests immediately; sessions/authorization caches cannot preserve stale access.
+- Role changes and guardian link lifecycle create attributable audit records.
+- All tests use synthetic fixtures and DB-free mocks unless a separately approved test environment already exists. Do not connect tests to Production.
+
+## Explicit non-goals
+
+This proposal does not create Owner/Admin accounts, alter Neon Production, run migrations, grant privileges, or deploy the application.

@@ -1,0 +1,48 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '../..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+
+test('Tutor reads and writes are constrained to classes assigned to the session Tutor', () => {
+  const learning = read('backend/src/learning.ts');
+  const teacher = read('backend/src/teacher.ts');
+  assert.match(learning, /WHERE ct\.teacher_id = \$1/);
+  assert.match(learning, /WHERE cs\.class_id = \$1 AND ct\.teacher_id = \$2/);
+  assert.match(learning, /WHERE cs\.id = \$1 AND ct\.teacher_id = \$2/);
+  assert.match(learning, /WHERE lm\.id=\$1 AND ct\.teacher_id=\$2/);
+  assert.match(teacher, /WHERE ct\.class_id = \$1 AND ct\.teacher_id = \$2/);
+  assert.match(learning, /FOR UPDATE OF lm/);
+});
+
+test('Student material and progress reads are bound to session identity and active enrollment', () => {
+  const learning = read('backend/src/learning.ts');
+  const studentMaterialRoute = learning.slice(learning.indexOf("router.get('/student/materials',"), learning.indexOf("router.get('/student/progress',"));
+  const studentProgressRoute = learning.slice(learning.indexOf("router.get('/student/progress',"));
+  assert.match(studentMaterialRoute, /ce\.student_id = \$1 AND ce\.status = 'active'/);
+  assert.match(studentMaterialRoute, /lm\.publication_status = 'published'/);
+  assert.match(studentMaterialRoute, /sp\.student_id = \$1/);
+  assert.match(studentProgressRoute, /WHERE sp\.student_id = \$1/);
+  assert.match(studentProgressRoute, /\[actor\(request\)\.id\]/);
+});
+
+test('Student progress writes and xAPI ingestion require active enrollment and published content', () => {
+  const learning = read('backend/src/learning.ts');
+  const xapi = read('backend/src/xapi.ts');
+  const openRoute = learning.slice(learning.indexOf("router.post('/student/materials/:materialId/open'"), learning.indexOf("router.get('/student/materials',"));
+  assert.match(openRoute, /lm\.publication_status = 'published'/);
+  assert.match(openRoute, /ce\.student_id = \$1 AND ce\.status = 'active'/);
+  assert.match(xapi, /lm\.publication_status = 'published'/);
+  assert.match(xapi, /ce\.student_id = \$2 AND ce\.status = 'active'/);
+  assert.match(xapi, /existing\.rows\[0\]\.student_id !== actor\(request\)\.id/);
+});
+
+test('Tutor result aggregation scopes records to classes assigned to the session Tutor', () => {
+  const learning = read('backend/src/learning.ts');
+  const route = learning.slice(learning.indexOf("router.get('/teacher/results',"), learning.indexOf("router.get('/student/classes',"));
+  assert.match(route, /JOIN class_teachers ct ON ct\.class_id = cs\.class_id/);
+  assert.match(route, /ct\.teacher_id = \$1/);
+  assert.match(route, /actor\(request\)\.id/);
+});

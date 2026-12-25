@@ -12,7 +12,7 @@ Legacy runtime roles remain `admin`, `teacher`, and `student`. Target roles Owne
 
 ## Route inventory
 
-The current source inventory contains 38 API route declarations across the six route modules: Auth 8, Admin 10, Catalog 4, Tutor 1, Learning 13, and xAPI 1.
+The current source inventory contains 37 API route declarations across the six route modules: Auth 8, Admin 10, Catalog 4, Tutor 1, Learning 13, and xAPI 1.
 
 | Mounted prefix | Method + path | Declared gate | Data-scope review |
 |---|---|---|---|
@@ -75,8 +75,8 @@ The current source inventory contains 38 API route declarations across the six r
 
 ## Remaining audit actions
 
-1. Review every SQL predicate and transaction context for class/enrollment ownership, not only middleware.
-2. Add negative tests for wrong role, unassigned Tutor class, inactive Student enrollment, unpublished material, cross-student progress and cross-student event replay.
+1. Source-level SQL scope assertions now cover assigned Tutor class/material/roster/results reads, Student active enrollment/published material/progress scope, and xAPI cross-student event replay handling (`backend/test/sql-scope-contract.test.cjs`).
+2. Live negative authorization tests against a database are still pending; CI in this repository is intentionally DB-free and no Neon Production testing is authorized.
 3. Verify RLS policy/grant behavior against the approved Production schema only after explicit permission; do not infer from source.
 4. Reconcile legacy roles with the target Owner/Admin LES/Tutor/Student/Parent contract via proposal and DB-free tests before any migration.
 5. Treat this matrix as a living artifact: update route counts and tests whenever routes are added, removed or moved.
@@ -85,4 +85,4 @@ The current source inventory contains 38 API route declarations across the six r
 
 - Static contract test: `backend/test/route-security-matrix.test.cjs`.
 - Existing tests: `backend/test/xapi-validation.test.cjs`, `backend/test/xapi-contract.test.cjs`, `backend/test/security.test.cjs`.
-- CI #310 on `2e81fa1556097761d8f799a6cadbd7475fd775a6` exposed an incorrect expected count (14 instead of 13) in two inventory assertions; the route declarations themselves and other 48 backend tests passed. This count correction is being validated by the next exact-SHA CI run.
+- CI #310 on `2e81fa1556097761d8f799a6cadbd7475fd775a6` exposed an incorrect expected count (14 instead of 13) in two inventory assertions. The correction passed all workflow stages in CI #311 on exact SHA `adffaf5db9bd2ab689016796fdc59a0b200c1e7d`.
