@@ -1898,3 +1898,35 @@ Safety record: no branch/database/environment was created; no Neon Production qu
 - **Wave 1 is NOT 100% complete.** Remaining acceptance work: (1) integrate and verify a genuine Lumi authoring workflow or document the agreed Lumi Desktop import/export boundary; no Lumi authoring/editor package is currently integrated, (2) genuine Lumi package compatibility matrix after the dashboard is accessible, (3) reconcile Owner/Admin LES/Tutor/Student/Parent requirements with legacy admin/teacher/student roles, (4) complete security review of all route families and runtime/storage retention/failure handling, (5) verify actual Production schema/storage configuration only under the existing read-only/approval rules, and (6) product UAT on an accessible approved deployment.
 - Do not claim real Lumi compatibility from synthetic `H5P.LesCadasQuiz` fixtures. Do not request Lumi exports before the dashboard is accessible. Do not deploy, mutate Neon Production, apply migrations, provision accounts, or change DNS without explicit operator approval.
 - Next execution priority: close code-only role/security/runtime gaps with DB-free tests; keep role migration as a proposal until explicit approval; then update this document set and wait for CI on the exact resulting SHA. Genuine Lumi interoperability and deployed product UAT remain acceptance gates, not silently waived items.
+
+
+## 13.27 — CI #308 verified; Wave 1 closeout and Wave 2/3 execution opened — 2026-12-25
+
+### Verified baseline
+- `main` HEAD before this documentation update: `b50b3215b836ec6bf3e9a9e29e0b25d1c512b747`.
+- CI #308 / run `51720750831` is **SUCCESS** on that exact SHA. H5P fixture validation, dependency install, Playwright Chromium, all-workspace typecheck, backend contract tests, frontend unit tests, H5P browser playback/xAPI forwarding with mocked API, and production build all passed.
+- Commit `b50b3215b836ec6bf3e9a9e29e0b25d1c512b747` fixes the failing upload assertion and enforces draft-only H5P uploads both before body processing and again under the locked material transaction. Tutor UI hides replacement upload on published/archived materials.
+- This is DB-free CI evidence. It does not prove Neon Production migration 006, live role/RLS behavior, real Lumi compatibility, or production deployment.
+
+### Wave 1 current disposition
+| Lane | Status | Evidence / remaining |
+|---|---|---|
+| W1.0 source map | DONE (partial source audit) | H5P storage, upload, preview, versions, player and xAPI files traced. Full route-by-route security and production catalog reconciliation remain open. |
+| W1.1 genuine Lumi interoperability | PENDING ACCEPTANCE | No genuine Lumi export tested. Do not request one before dashboard access. |
+| W1.2 H5P runtime | PARTIAL | Synthetic fixture browser tests pass; lifecycle/accessibility and genuine package matrix remain. |
+| W1.3 package lifecycle | PARTIAL / CODE GATE PASS | Upload, validation report, preview, version history, publish gate; draft-only upload enforced. Storage migration 006 production application and retention/recovery remain unverified. |
+| W1.4 xAPI/progress | PARTIAL | Server actor, event ID conflict, duplicate behavior and mock browser forwarding covered; approved persisted event-to-progress acceptance remains outstanding. |
+| W1.5 learning UX | PARTIAL | Tutor upload/preview/version UI and Student player exist; full Mantine workspace integration and human UX acceptance remain. |
+| W1.6 role model | OPEN | Runtime remains `admin/teacher/student`; Owner/Admin LES/Tutor/Student/Parent model is not implemented. |
+| W1.7 final acceptance | OPEN | No approved accessible review deployment, no real Lumi acceptance, no first Owner/Admin provisioning, no production smoke. |
+
+Wave 1 therefore remains **IN PROGRESS**, not falsely closed by CI #308.
+
+### Wave 2 and Wave 3 execution opened
+- Wave 2 begins with engine/storage/security completion: canonical Neon BYTEA adapter source trace, migration-006 readiness proposal, H5P runtime lifecycle, xAPI/progress invariants, full API/role authorization matrix, and package retention/recovery design.
+- Wave 3 begins in parallel where contracts are stable: Owner/Admin LES/Tutor/Student/Parent role contract, non-breaking migration proposal, Mantine shared-workspace migration, Student learning continuity and Parent access design. Parent implementation remains sequenced behind core Student learning and verified guardian-link authorization.
+- The detailed lane ownership, dependencies, acceptance tests and stop conditions are in `docs/WAVE2_WAVE3_EXECUTION_PLAN.md`.
+- No new branch, database, environment, secret access, Production schema/data/grant/RLS mutation, migration execution, first Owner/Admin provisioning, deployment or DNS operation is authorized by this plan.
+
+### Change log
+- 2026-12-25 — Version 1.39: records exact CI #308 success and latest draft-only H5P upload guard; corrects Wave 1 status and opens Wave 2/3 execution with explicit approval boundaries.

@@ -337,3 +337,20 @@ This entry supersedes older CI snapshots above for the current code state.
 - **Wave 1 is NOT 100% complete.** Remaining acceptance work: (1) integrate and verify a genuine Lumi authoring workflow or document the agreed Lumi Desktop import/export boundary; no Lumi authoring/editor package is currently integrated, (2) genuine Lumi package compatibility matrix after the dashboard is accessible, (3) reconcile Owner/Admin LES/Tutor/Student/Parent requirements with legacy admin/teacher/student roles, (4) complete security review of all route families and runtime/storage retention/failure handling, (5) verify actual Production schema/storage configuration only under the existing read-only/approval rules, and (6) product UAT on an accessible approved deployment.
 - Do not claim real Lumi compatibility from synthetic `H5P.LesCadasQuiz` fixtures. Do not request Lumi exports before the dashboard is accessible. Do not deploy, mutate Neon Production, apply migrations, provision accounts, or change DNS without explicit operator approval.
 - Next execution priority: close code-only role/security/runtime gaps with DB-free tests; keep role migration as a proposal until explicit approval; then update this document set and wait for CI on the exact resulting SHA. Genuine Lumi interoperability and deployed product UAT remain acceptance gates, not silently waived items.
+
+
+## Exact latest code baseline — 2026-12-25 (CI #308)
+
+- Latest verified code SHA: `b50b3215b836ec6bf3e9a9e29e0b25d1c512b747`.
+- CI #308 / run `51720750831`: PASS on exact SHA. Fixture validation, workspace install, Playwright Chromium, all-workspace typecheck, backend contract tests, frontend unit tests, browser H5P/xAPI mocked flow, and production build all passed.
+- Latest code change: H5P package uploads are restricted to draft materials with a second status check under row lock; published/archived package replacement returns 409 and is hidden in Tutor UI.
+- This is not Neon Production, real Lumi export, or human UAT evidence.
+
+## Wave 1 / Wave 2 / Wave 3 gate separation
+
+- Wave 1: IN PROGRESS. Latest CI regression is closed; genuine Lumi, role architecture, full runtime/accessibility/security review, Production migration/storage readiness, and approved product acceptance remain open.
+- Wave 2: IN PROGRESS. Source adapter exists for Neon BYTEA archive/assets, but Migration 006 Production application, operational retention/recovery and live role/RLS acceptance are not certified.
+- Wave 3: OPEN / IN PROGRESS. Owner/Admin/Tutor/Student/Parent role architecture, full Mantine workspace migration, Student continuity and Parent linked-student access remain implementation work.
+- See `docs/WAVE2_WAVE3_EXECUTION_PLAN.md` for workstream order and acceptance criteria.
+
+No Production schema/data/grant/RLS change, migration execution, first Owner/Admin provisioning, deployment or DNS action is authorized by these status updates.

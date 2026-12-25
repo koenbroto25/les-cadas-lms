@@ -1,6 +1,6 @@
 # ADR-006 — Durable H5P package storage in canonical Neon Production
 
-- Status: **Accepted architecture; implementation pending**
+- Status: **Source adapter implemented; Production migration/application and operational acceptance unverified**
 - Date: 2026-12-24
 - Scope: LES CADAS LMS H5P package archive, version history, and asset delivery.
 - Constraints: exactly one GitHub repository branch (`main`) and one Neon Production database branch (`main`); no new external storage service, local DB, staging DB, disposable DB, or preview environment.
@@ -29,7 +29,7 @@ Tables prepared by migration 006:
 
 - Production H5P upload and asset delivery must use Neon-backed storage only.
 - Filesystem storage is not considered durable and must not be used by Production, even if `H5P_STORAGE_DIR` happens to exist.
-- Production upload is intentionally fail-closed until the DB-backed adapter is implemented and migration 006 is explicitly approved/applied.
+- Production code selects the DB-backed adapter. Upload will require migration 006 and its grants/RLS to exist; the Production application state has not been re-certified. Do not infer availability from source code.
 - Database size and backup duration increase with H5P package volume. Enforce the limits above and monitor Neon storage/backup usage through the existing project; do not introduce an unapproved storage provider.
 - Package retention/deletion is not automatic. A future purge must be an explicit Admin workflow with audit trail and referential checks.
 
@@ -37,8 +37,8 @@ Tables prepared by migration 006:
 
 1. Review/apply migrations 004 and 005 after explicit approval; 005 is needed for version metadata.
 2. Review/apply migration 006 after explicit approval; it depends on 005.
-3. Implement the DB adapter so blob, assets, package version and current package metadata commit atomically.
-4. Update asset delivery to read bytes from Neon under the same student enrollment context.
+3. Source adapter is implemented in `backend/src/h5p-storage.ts`; verify it against the approved schema and tests before enabling it in Production.
+4. Source asset delivery reads bytes through the Neon adapter under the authenticated Tutor-assignment or Student-enrollment route context.
 5. Verify on actual Production `main` with owner-approved package data and read-only checks afterward. No fixture rows or destructive test writes without separate explicit approval.
 
 ## Known limitation

@@ -186,3 +186,29 @@ Genuine Lumi package compatibility remains an operator acceptance test after app
 - **Wave 1 is NOT 100% complete.** Remaining acceptance work: (1) integrate and verify a genuine Lumi authoring workflow or document the agreed Lumi Desktop import/export boundary; no Lumi authoring/editor package is currently integrated, (2) genuine Lumi package compatibility matrix after the dashboard is accessible, (3) reconcile Owner/Admin LES/Tutor/Student/Parent requirements with legacy admin/teacher/student roles, (4) complete security review of all route families and runtime/storage retention/failure handling, (5) verify actual Production schema/storage configuration only under the existing read-only/approval rules, and (6) product UAT on an accessible approved deployment.
 - Do not claim real Lumi compatibility from synthetic `H5P.LesCadasQuiz` fixtures. Do not request Lumi exports before the dashboard is accessible. Do not deploy, mutate Neon Production, apply migrations, provision accounts, or change DNS without explicit operator approval.
 - Next execution priority: close code-only role/security/runtime gaps with DB-free tests; keep role migration as a proposal until explicit approval; then update this document set and wait for CI on the exact resulting SHA. Genuine Lumi interoperability and deployed product UAT remain acceptance gates, not silently waived items.
+
+
+## Latest implementation checkpoint — 2026-12-25 (CI #307 remediation / #308 PASS)
+
+### Verified commit and CI
+- Commit: `b50b3215b836ec6bf3e9a9e29e0b25d1c512b747`.
+- CI #308 / run `51720750831`: **SUCCESS** on the exact commit.
+- All workflow steps passed: H5P fixture validation, workspace dependency install, Playwright Chromium, workspace typecheck, backend build + pure contract tests, frontend unit tests, H5P browser playback/xAPI forwarding with mocked API, and production build.
+
+### Audit findings and changes
+1. CI #307 failure was an over-specific static regex at `backend/test/xapi-contract.test.cjs:119`; corrected to match the actual concatenated upload URL path.
+2. H5P upload now checks `publication_status = 'draft'` before reading the body and rechecks it under `FOR UPDATE OF lm` inside the persistence transaction. A published/archived material returns HTTP 409 `h5p_upload_requires_draft`.
+3. Tutor UI only exposes upload/replacement for drafts; published/archived package replacement is explicitly disallowed in the UI.
+4. Added contract assertions for the initial guard, locked transaction recheck, error code and UI behavior.
+
+### Wave 1 status
+CI #308 closes the latest code regression only. Wave 1 remains IN PROGRESS because genuine Lumi interoperability, role architecture, complete runtime/accessibility review, full authorization audit, Production migration/storage readiness, and approved operator acceptance are still open. Synthetic fixtures and mocked API are not genuine Lumi or Production evidence.
+
+### Wave 2/3 opening audit
+- Source trace confirms `backend/src/h5p-storage.ts` implements `NeonH5PPackageStorage` using `h5p_package_blobs` and `h5p_package_assets` BYTEA rows, immutable INSERT/SELECT behavior and transaction-scoped access. `getH5PPackageStorage()` selects this adapter in production.
+- Migration `006_h5p_neon_durable_storage.sql` is present in GitHub, but its presence does not prove it is applied to Neon Production. No Production catalog query or migration was performed in this checkpoint.
+- Role source still declares `admin/teacher/student`; Owner and Parent/Guardian are not implemented as runtime roles. Migration 008 bootstraps first Admin, not Owner. Do not relabel it.
+- Player uses H5P Standalone 3.8.2; current browser tests use generated LES CADAS fixtures and mocked xAPI API. Genuine Lumi package compatibility remains unverified.
+- Detailed execution plan: `docs/WAVE2_WAVE3_EXECUTION_PLAN.md`.
+
+No Neon Production changes, deployment, DNS, secret access, bootstrap account creation, or alternate branch/database/environment.
