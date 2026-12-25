@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.52
-- Update dokumentasi: 2026-12-25. P0-P1 implementation checkpoint is CI #377 PASS; see Section 13.36. Exact-SHA evidence and remaining gated release criteria are recorded below; release remains IN PROGRESS.
+- Versi: 1.53
+- Update dokumentasi: 2026-12-25. P0-P1 implementation checkpoint is CI #377 PASS; Guardian security checkpoint CI #516 PASS. Latest Guardian migration repair is committed on main at df96aadfe23d5837fb872ca07ecb7d78c0d273d2; CI #542 is pending on that exact SHA. See Section 13.38. Release remains IN PROGRESS.
 
 ## 0. Aturan pengelolaan
 
@@ -2321,3 +2321,36 @@ Implementation is confined to repository branch `main`; no alternate branch, dat
 - Migration 010 remains a repository proposal and has **not** been applied to Neon Production. Guardian accounts cannot be enabled in Production until explicit approval and migration application.
 - CI #516 proves source-level contracts and mocked/fake-Pool route/browser behavior only. It does not prove live PostgreSQL/RLS, function ownership/privileges on the Production database, or real transaction isolation.
 - No deployment, Neon Production query/migration/grant/RLS/data change, hosting, or DNS change was performed. Release remains **IN PROGRESS**.
+
+
+## 13.38 Guardian migration SQL repair and CI recovery — 2026-12-25
+
+### Root cause confirmed
+- CI #538 / run 51776403694 failed at backend contract test 31/87, specifically the accept_guardian_invitation token-hash assertion.
+- Inspection showed this was not merely an outdated test: migration 010 contained a malformed SQL regex string literal (p_token_hash ~ '^[a-f0-9]{64} without its closing quote/anchor), followed by duplicated/trailing SQL fragments and repeated lifecycle function definitions. The migration was not safe to approve or apply in that state.
+- The migration was rebuilt as one coherent SQL file. It now contains exactly one definition each for accept_guardian_invitation, revoke_guardian_student_link, reissue_guardian_invitation, and create_guardian_invitation; token hashes require exactly 64 lowercase hexadecimal characters; invitation expiry remains bounded to seven days; runtime relationship-table access remains column-scoped SELECT only, with state transitions through SECURITY DEFINER functions.
+- The contract test was restored from the pre-corruption main version and corrected to use valid JavaScript regex assertions for SQL function structure and privilege boundaries. This also corrected over-escaped assertions around the Admin function.
+
+### Commits and CI evidence
+| Change | Commit | Status |
+|---|---|---|
+| Rebuild Guardian migration SQL | ce04f1b505c181ef345a43ba942e3f593701ff92 | Committed on main; static review only |
+| Initial test assertion repair attempt | da925681370b1be55036687ee6f0ebfc0ba6ad6c | Superseded; do not use as acceptance evidence |
+| Test file repair | 3a6774cb18b5ade142344cd1c4f9959247603fff | Superseded after detecting malformed edit |
+| Restore and correct contract tests | df96aadfe23d5837fb872ca07ecb7d78c0d273d2 | Current exact HEAD at this checkpoint |
+| CI #542 | https://github.com/koenbroto25/les-cadas-lms/actions/runs/51777246072 | PENDING on exact HEAD df96aadfe23d5837fb872ca07ecb7d78c0d273d2 |
+
+CI #538 is a historical failure on SHA 92ce22b2004c51f00e3aad56015b4153ff6d48f5 and is superseded by the repaired source. Do not claim CI PASS until a completed run reports success on the exact final SHA.
+
+### Current acceptance boundary
+- [x] Repair malformed token-hash SQL predicate.
+- [x] Remove duplicated SQL fragments and duplicate lifecycle function definitions.
+- [x] Restore the migration-safety test file and correct its regex contracts.
+- [x] Preserve runtime least-privilege policy: no direct runtime INSERT/UPDATE/DELETE on parent_student_links.
+- [~] CI #542 exact-SHA verification — pending.
+- [!] SQL parser/live PostgreSQL validation — not performed; no alternate database may be created.
+- [!] Neon Production migration 010 — not applied; explicit approval is required.
+- [!] Live RLS/role/transaction negative tests — approval-gated.
+- [!] Deployment, operator UAT, physical-device UAT and genuine Lumi interoperability — remain separate acceptance gates.
+
+No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed. Release remains IN PROGRESS.
