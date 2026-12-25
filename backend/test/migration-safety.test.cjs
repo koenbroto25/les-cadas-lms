@@ -158,7 +158,12 @@ test('guardian migration is additive, consent-audited, read-only scoped, and RLS
   assert.match(sql, /guardian_id = app_current_user_id\(\)/i);
   assert.match(sql, /student_progress_guardian_linked_student_read/i);
   assert.match(sql, /class_enrollments_guardian_linked_student_read/i);
-  assert.match(sql, /status IN \('active', 'revoked'\)/i);
+  const guardianUpdatePolicy = sql.slice(
+    sql.indexOf('CREATE POLICY parent_student_links_guardian_accept'),
+    sql.indexOf('CREATE POLICY app_users_guardian_linked_student_read'),
+  );
+  assert.match(guardianUpdatePolicy, /status IN \\('pending', 'active'\\)/i);
+  assert.match(guardianUpdatePolicy, /status IN \\('active', 'revoked'\\)/i);
   assert.match(sql, /REVOKE ALL ON public\.parent_student_links FROM PUBLIC/i);
   assert.match(sql, /GRANT SELECT, INSERT, UPDATE ON public\.parent_student_links TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
