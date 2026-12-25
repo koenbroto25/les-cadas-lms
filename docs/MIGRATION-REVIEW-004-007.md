@@ -134,3 +134,13 @@ No migration has been applied. This package is a technical review, not an approv
 - CI #575 / run 51797198761 passed on SHA `7941d322fd536a3c67ec30d057aac15356b02214`.
 - Backend static migration contract confirms the Guardian UPDATE policy is limited to own-link transitions and invitation fields are cleared; runtime direct relationship UPDATE remains revoked.
 - This is not a live PostgreSQL/RLS execution test. The required Production pre-application gates in Section 8 remain open.
+
+
+## 10. Migration 010 syntax correction — 2026-12-25
+
+A follow-up source audit found an orphaned fragment (`rdian'` and a closing `);`) after the `parent_student_links_guardian_read` policy. This was invalid standalone SQL and would prevent migration 010 from executing. The fragment was removed without changing policy logic.
+
+- Corrected migration commit: `cb27c52620ff78c2f65ac0dd648a192daab71940`.
+- **CI #590 / run 51802617273 — PASS** on that exact SHA. Backend contract tests, frontend tests, H5P mocked browser tests, typechecks and production build passed.
+- A new regression assertion rejects the orphan fragment; it is included in CI #591 on SHA `aba6b2c1504033eea5c0459ae8228ad2a4db83d0`, pending at the time of this update.
+- This is still static-source validation. No PostgreSQL parser/execution or live FORCE RLS test was run. Migration 010 remains unapplied and the pre-application gates in Section 8 remain open.
