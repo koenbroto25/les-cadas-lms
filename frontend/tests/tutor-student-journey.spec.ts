@@ -121,7 +121,7 @@ test('Tutor authors, uploads, previews and publishes H5P; Student completes it; 
   await expect(page.getByText('Paket H5P tervalidasi dan tersimpan')).toBeVisible();
 
   await page.getByRole('button', { name: 'Pratinjau H5P' }).click();
-  const tutorPreview = page.locator('.h5p-content');
+  const tutorPreview = page.frameLocator('iframe.h5p-iframe').locator('.h5p-content');
   await expect(tutorPreview.locator('input[type="radio"]')).toHaveCount(3);
   await expect(page.getByText('Mode pratinjau Tutor — hasil tidak dicatat.')).toBeVisible();
   expect(receivedXapi).toBe(0);
@@ -135,7 +135,7 @@ test('Tutor authors, uploads, previews and publishes H5P; Student completes it; 
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   await page.getByRole('button', { name: 'Materi belajar' }).click();
   await page.getByRole('button', { name: 'Mulai belajar' }).click();
-  const studentActivity = page.locator('.h5p-content');
+  const studentActivity = page.frameLocator('iframe.h5p-iframe').locator('.h5p-content');
   await expect(studentActivity.locator('input[type="radio"]')).toHaveCount(3);
   await studentActivity.locator('input[type="radio"]').nth(1).check();
   await studentActivity.getByRole('button', { name: 'Check answer' }).click();

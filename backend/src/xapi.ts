@@ -15,6 +15,7 @@ type NormalizedAnswered = {
   scoreMax: number;
   success: boolean | null;
   completion: boolean;
+  registration: string;
   payload: Record<string, unknown>;
 };
 
@@ -57,9 +58,13 @@ export function normalizeAnsweredStatement(input: unknown): NormalizedAnswered |
   if (result.success !== undefined && typeof result.success !== 'boolean') return null;
 
   const success = typeof result.success === 'boolean' ? result.success : null;
+  const context = record(statement.context);
+  const registration = typeof context?.registration === 'string' && UUID.test(context.registration)
+    ? context.registration : statement.id;
   const payload = {
     verb: ANSWERED,
     object: { id: object.id },
+    context: { registration },
     result: { score: { raw, max }, success, completion: result.completion },
   };
   return {
@@ -69,6 +74,7 @@ export function normalizeAnsweredStatement(input: unknown): NormalizedAnswered |
     scoreMax: max,
     success,
     completion: result.completion,
+    registration,
     payload,
   };
 }
@@ -102,13 +108,20 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
         'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
         [actor(request).id + ':' + materialId],
       );
+      // One browser player registration is one logical attempt; each xAPI answer stays auditable.
+      const session = await client.query(
+        `SELECT max(attempt_number) FILTER (WHERE event_payload #>> '{context,registration}' = $3) AS session_attempt_number,
+                COALESCE(max(attempt_number), 0) + 1 AS next_event_number
+         FROM activity_attempts WHERE material_id = $1 AND student_id = $2`,
+        [materialId, actor(request).id, statement.registration],
+      );
+      const isNewAttempt = session.rows[0].session_attempt_number === null;
+      const attemptNumber = isNewAttempt ? session.rows[0].next_event_number : session.rows[0].session_attempt_number;
       const inserted = await client.query(
         `INSERT INTO activity_attempts
           (material_id, student_id, attempt_number, score_raw, score_max, completion_status,
            success, event_id, event_payload, completed_at)
-         SELECT lm.id, $2,
-           COALESCE((SELECT max(existing.attempt_number) FROM activity_attempts existing
-                     WHERE existing.material_id = lm.id AND existing.student_id = $2), 0) + 1,
+         SELECT lm.id, $2, $9,
            $3, $4, CASE WHEN $6 THEN 'completed' ELSE 'incomplete' END,
            $5, $7, $8::jsonb, CASE WHEN $6 THEN now() ELSE NULL END
          FROM learning_materials lm
@@ -120,7 +133,7 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
          ON CONFLICT (event_id) DO NOTHING
          RETURNING id, attempt_number`,
         [materialId, actor(request).id, statement.scoreRaw, statement.scoreMax,
-          statement.success, statement.completion, statement.eventId, JSON.stringify(statement.payload)],
+          statement.success, statement.completion, statement.eventId, JSON.stringify(statement.payload), session.rows[0].next_event_number],
       );
       if (!inserted.rowCount) {
         const existing = await client.query(
@@ -133,7 +146,7 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
       await client.query(
         `INSERT INTO student_progress
           (student_id, material_id, completion_status, best_score, attempts_count, last_accessed_at, completed_at, updated_at)
-         VALUES ($1, $2, CASE WHEN $3 THEN 'completed' ELSE 'in_progress' END, $4, 1, now(),
+         VALUES ($1, $2, CASE WHEN $3 THEN 'completed' ELSE 'in_progress' END, $4, $5, now(),
                  CASE WHEN $3 THEN now() ELSE NULL END, now())
          ON CONFLICT (student_id, material_id) DO UPDATE SET
            completion_status = CASE
@@ -141,15 +154,15 @@ router.post('/materials/:materialId/xapi', async (request, response, next) => {
              THEN 'completed' ELSE 'in_progress' END,
            best_score = CASE WHEN student_progress.best_score IS NULL THEN EXCLUDED.best_score
                              ELSE GREATEST(student_progress.best_score, EXCLUDED.best_score) END,
-           attempts_count = student_progress.attempts_count + 1,
+           attempts_count = student_progress.attempts_count + EXCLUDED.attempts_count,
            last_accessed_at = now(),
            completed_at = CASE WHEN EXCLUDED.completion_status = 'completed'
                                THEN COALESCE(student_progress.completed_at, now())
                                ELSE student_progress.completed_at END,
            updated_at = now()`,
-        [actor(request).id, materialId, statement.completion, normalizedScorePercent(statement.scoreRaw, statement.scoreMax)],
+        [actor(request).id, materialId, statement.completion, normalizedScorePercent(statement.scoreRaw, statement.scoreMax), isNewAttempt ? 1 : 0],
       );
-      return { status: 'recorded' as const, attemptNumber: inserted.rows[0].attempt_number };
+      return { status: 'recorded' as const, attemptNumber, eventNumber: inserted.rows[0].attempt_number };
     });
 
     if (result.status === 'not_available') { response.status(404).json({ error: 'published_enrolled_h5p_material_not_found' }); return; }

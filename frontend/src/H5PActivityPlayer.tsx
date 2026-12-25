@@ -11,6 +11,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
  const target = useRef<HTMLDivElement>(null), onRecordedRef = useRef(onRecorded);
  const initializationRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
  const [status,setStatus]=useState('Memuat aktivitas...'),[error,setError]=useState(''),[canRetry,setCanRetry]=useState(false),[retryKey,setRetryKey]=useState(0);
+ const [registration] = useState(() => crypto.randomUUID());
  useEffect(()=>{onRecordedRef.current=onRecorded},[onRecorded]);
  useEffect(()=>{
   let disposed=false, dispatcher:Dispatcher|undefined, listener:((event:unknown)=>void)|undefined;
@@ -32,7 +33,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
   if(!initialization||initialization.key!==initializationKey){
    const promise=(async()=>{
     mount.replaceChildren();
-    await new H5P(mount,{id:materialId,h5pJsonPath:assetRoot,librariesPath:assetRoot+'/libraries',contentJsonPath:assetRoot+'/content',embedType:'div',frameJs:'/h5p-player/frame.bundle.js',frameCss:'/h5p-player/styles/h5p.css',frame:true,icon:false,reportingIsEnabled:true,xAPIObjectIRI:'urn:les-cadas:h5p:'+materialId});
+    await new H5P(mount,{id:materialId,h5pJsonPath:assetRoot,librariesPath:assetRoot+'/libraries',contentJsonPath:assetRoot+'/content',embedType:'iframe',frameJs:'/h5p-player/frame.bundle.js',frameCss:'/h5p-player/styles/h5p.css',frame:true,icon:false,reportingIsEnabled:true,xAPIObjectIRI:'urn:les-cadas:h5p:'+materialId});
    })();
    initialization={key:initializationKey,promise};
    initializationRef.current=initialization;
@@ -48,7 +49,8 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
     if(!raw||typeof raw!=='object')return;
     const statement=raw as Record<string,unknown>,verb=statement.verb as {id?:string}|undefined;
     if(verb?.id!==ANSWERED||!isXapiEventForMaterial(statement,materialId))return;
-    void queue.enqueue({...statement,id:typeof statement.id==='string'?statement.id:crypto.randomUUID()}).catch(()=>undefined);
+    const context = statement.context && typeof statement.context === 'object' ? statement.context as Record<string, unknown> : {};
+    void queue.enqueue({...statement,id:typeof statement.id==='string'?statement.id:crypto.randomUUID(),context:{...context,registration}}).catch(()=>undefined);
    };
    dispatcher.on('xAPI',listener);setStatus('Pilih jawaban dan kirim untuk menyimpan hasil.');
   }).catch(cause=>{
@@ -58,7 +60,7 @@ export default function H5PActivityPlayer({ materialId, fixtureKey, packageAvail
   return ()=>{
    disposed=true;
    if(dispatcher&&listener){if(dispatcher.off)dispatcher.off('xAPI',listener);else dispatcher.removeListener?.('xAPI',listener)}
-   // h5p-standalone 3.8.2 has no documented public destroy method; remove only this mount's DOM.
+   // The supported iframe mode gives each player a disposable browsing context.
    mount?.replaceChildren();
   };
  },[materialId,fixtureKey,packageAvailable,preview,retryKey]);

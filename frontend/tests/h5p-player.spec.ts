@@ -46,7 +46,7 @@ for (const fixture of [
       const assetResult = await page.evaluate(async url => { const response = await fetch(url); return { status: response.status, type: response.headers.get('content-type'), prefix: (await response.text()).slice(0, 60) }; }, asset);
       console.log('STATIC_ASSET', asset, JSON.stringify(assetResult));
     }
-    const activity = page.locator('.h5p-content');
+    const activity = page.frameLocator('iframe.h5p-iframe').locator('.h5p-content');
     await expect(activity.locator('input[type="radio"]')).toHaveCount(3);
     await activity.locator('input[type="radio"]').nth(1).check();
     await activity.getByRole('button', { name: 'Check answer' }).click();
@@ -62,7 +62,7 @@ for (const fixture of [
     await page.getByRole('button', { name: 'Beranda' }).click();
     await page.getByRole('button', { name: 'Materi belajar' }).click();
     await page.getByRole('button', { name: 'Mulai belajar' }).click();
-    await expect(page.locator('.h5p-content input[type="radio"]')).toHaveCount(3);
+    await expect(page.frameLocator('iframe.h5p-iframe').locator('.h5p-content input[type="radio"]')).toHaveCount(3);
   });
 }
 
@@ -86,7 +86,7 @@ test('recovers from a transient H5P manifest load failure when Tutor/Student ret
   await page.getByRole('button', { name: 'Mulai belajar' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await page.getByRole('button', { name: 'Coba muat ulang aktivitas' }).click();
-  await expect(page.locator('.h5p-content input[type="radio"]')).toHaveCount(3);
+  await expect(page.frameLocator('iframe.h5p-iframe').locator('.h5p-content input[type="radio"]')).toHaveCount(3);
   expect(manifestRequests).toBeGreaterThanOrEqual(2);
 });
 
@@ -120,11 +120,11 @@ test('multiple H5P instances isolate xAPI and remove listeners after unmount', a
   await cards.nth(0).getByRole('button', { name: 'Mulai belajar' }).click();
   await cards.nth(1).getByRole('button', { name: 'Mulai belajar' }).click();
   await expect(page.locator('.h5p-activity')).toHaveCount(2);
-  await expect(cards.nth(0).locator('.h5p-content input[type="radio"]')).toHaveCount(3);
-  await expect(cards.nth(1).locator('.h5p-content input[type="radio"]')).toHaveCount(3);
+  await expect(cards.nth(0).frameLocator('iframe.h5p-iframe').locator('.h5p-content input[type="radio"]')).toHaveCount(3);
+  await expect(cards.nth(1).frameLocator('iframe.h5p-iframe').locator('.h5p-content input[type="radio"]')).toHaveCount(3);
 
   for (const [index, expectedId] of [[0, firstId], [1, secondId]] as const) {
-    const activity = cards.nth(index).locator('.h5p-content');
+    const activity = cards.nth(index).frameLocator('iframe.h5p-iframe').locator('.h5p-content');
     await activity.locator('input[type="radio"]').nth(1).check();
     await activity.getByRole('button', { name: 'Check answer' }).click();
     await expect.poll(() => received.length).toBe(index + 1);
@@ -152,7 +152,7 @@ test('multiple H5P instances isolate xAPI and remove listeners after unmount', a
   await page.getByRole('button', { name: 'Materi belajar' }).click();
   const firstCard = page.locator('.class-admin-card').filter({ hasText: 'H5P Pertama' });
   await firstCard.getByRole('button', { name: 'Mulai belajar' }).click();
-  await expect(firstCard.locator('.h5p-content input[type="radio"]')).toHaveCount(3);
+  await expect(firstCard.frameLocator('iframe.h5p-iframe').locator('.h5p-content input[type="radio"]')).toHaveCount(3);
   await expect(firstCard.getByText('Pilih jawaban dan kirim untuk menyimpan hasil.')).toBeVisible();
   const dispatchAnswered = async () => page.evaluate((id) => {
     const dispatcher = (window as Window & { H5P?: { externalDispatcher?: { trigger?: (name: string, event: unknown) => void } } }).H5P?.externalDispatcher;
@@ -165,7 +165,7 @@ test('multiple H5P instances isolate xAPI and remove listeners after unmount', a
     } } });
     return true;
   }, firstId);
-  const remountedActivity = firstCard.locator('.h5p-content');
+  const remountedActivity = firstCard.frameLocator('iframe.h5p-iframe').locator('.h5p-content');
   await remountedActivity.locator('input[type="radio"]').nth(1).check();
   await remountedActivity.getByRole('button', { name: 'Check answer' }).click();
   await expect.poll(() => received.length).toBe(3);

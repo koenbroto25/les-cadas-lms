@@ -74,17 +74,25 @@ class MemoryPool {
           };
           return { rows: [], rowCount: 1 };
         }
+        if (sql.includes('SELECT max(attempt_number) FILTER')) {
+          const [materialId, studentId, registration] = params;
+          const rows = [...pool.attempts.values()].filter(row => row.studentId === studentId && row.materialId === materialId);
+          const sessionRows = rows.filter(row => row.registration === registration);
+          return { rows: [{ session_attempt_number: sessionRows.length ? sessionRows[0].sessionNumber : null,
+            next_event_number: rows.reduce((max, row) => Math.max(max, row.eventNumber), 0) + 1 }], rowCount: 1 };
+        }
         if (sql.includes('INSERT INTO activity_attempts')) {
           if (!pool.materialAccessible) return { rows: [], rowCount: 0 };
-          const [materialId, studentId, scoreRaw, scoreMax, success, completion, eventId, payloadText] = params;
+          const [materialId, studentId, scoreRaw, scoreMax, success, completion, eventId, payloadText, eventNumber] = params;
           if (pool.attempts.has(eventId)) return { rows: [], rowCount: 0 };
           const key = studentId + ':' + materialId;
-          const attemptNumber = [...pool.attempts.values()].filter(row => row.key === key).length + 1;
-          pool.attempts.set(eventId, {
-            key, studentId, materialId, scoreRaw, scoreMax, success, completion,
-            payload: JSON.parse(payloadText), attemptNumber,
-          });
-          return { rows: [{ id: 'attempt-' + attemptNumber, attempt_number: attemptNumber }], rowCount: 1 };
+          const payload = JSON.parse(payloadText);
+          const registration = payload.context.registration;
+          const prior = [...pool.attempts.values()].find(row => row.key === key && row.registration === registration);
+          const sessionNumber = prior ? prior.sessionNumber : eventNumber;
+          pool.attempts.set(eventId, { key, studentId, materialId, scoreRaw, scoreMax, success, completion,
+            payload, registration, sessionNumber, eventNumber });
+          return { rows: [{ id: 'event-' + eventNumber, attempt_number: eventNumber }], rowCount: 1 };
         }
         if (sql.includes('SELECT student_id, material_id, event_payload = $2::jsonb AS same_payload')) {
           const row = pool.attempts.get(params[0]);
@@ -98,20 +106,20 @@ class MemoryPool {
         }
         if (sql.includes('INSERT INTO student_progress')) {
           if (pool.failProgressWrite) { pool.failProgressWrite = false; throw new Error('synthetic_progress_write_failure'); }
-          const [studentId, materialId, completed, score] = params;
+          const [studentId, materialId, completed, score, attemptIncrement] = params;
           const key = studentId + ':' + materialId;
           const current = pool.progress.get(key);
           const now = new Date().toISOString();
           if (!current) {
             pool.progress.set(key, {
               material_id: materialId, title: 'Fixture H5P', completion_status: completed ? 'completed' : 'in_progress',
-              best_score: score, attempts_count: 1, last_accessed_at: now,
+              best_score: score, attempts_count: attemptIncrement, last_accessed_at: now,
               completed_at: completed ? now : null, updated_at: now,
             });
           } else {
             current.completion_status = current.completion_status === 'completed' || completed ? 'completed' : 'in_progress';
             current.best_score = current.best_score === null ? score : Math.max(current.best_score, score);
-            current.attempts_count += 1;
+            current.attempts_count += attemptIncrement;
             current.last_accessed_at = now;
             if (completed && !current.completed_at) current.completed_at = now;
             current.updated_at = now;
@@ -132,11 +140,12 @@ class MemoryPool {
 const memoryPool = new MemoryPool();
 setPoolForTests(memoryPool);
 
-function statement(eventNumber, raw, max, completion = true) {
+function statement(eventNumber, raw, max, completion = true, registration = eventNumber.toString(16).padStart(8, '0') + '-1000-4000-8000-000000000001') {
   return {
     id: eventNumber.toString(16).padStart(8, '0') + '-0000-4000-8000-000000000001',
     verb: { id: 'http://adlnet.gov/expapi/verbs/answered' },
     object: { id: 'urn:les-cadas:h5p:' + MATERIAL_ID },
+    context: { registration },
     result: { score: { raw, max }, completion },
   };
 }
@@ -177,7 +186,7 @@ test('xAPI replay is idempotent and progress remains monotonic after lower incom
   const first = statement(4, 1, 2, true);
   const recorded = await sendEvent(first);
   assert.equal(recorded.status, 200);
-  assert.deepEqual(recorded.body, { status: 'recorded', attemptNumber: 1 });
+  assert.deepEqual(recorded.body, { status: 'recorded', attemptNumber: 1, eventNumber: 1 });
 
   const duplicate = await sendEvent(first);
   assert.equal(duplicate.status, 200);
@@ -231,7 +240,23 @@ test('attempt and progress writes roll back atomically when progress persistence
 
   const retried = await sendEvent(event);
   assert.equal(retried.status, 200);
-  assert.deepEqual(retried.body, { status: 'recorded', attemptNumber: 1 });
+  assert.deepEqual(retried.body, { status: 'recorded', attemptNumber: 1, eventNumber: 1 });
   assert.equal(memoryPool.attempts.size, 1);
   assert.equal(memoryPool.progress.get(STUDENT_ID + ':' + MATERIAL_ID).attempts_count, 1);
+});
+
+
+test('multiple answered events from one H5P player session count as one logical attempt', async () => {
+  memoryPool.reset();
+  const registration = 'aaaaaaaa-1000-4000-8000-000000000001';
+  const events = [statement(101, 1, 4, false, registration), statement(102, 2, 4, false, registration), statement(103, 4, 4, true, registration)];
+  const responses = await Promise.all(events.map(event => sendEvent(event)));
+  assert.ok(responses.every(response => response.status === 200));
+  assert.deepEqual(responses.map(response => response.body.attemptNumber), [1, 1, 1]);
+  assert.deepEqual(responses.map(response => response.body.eventNumber).sort((a,b)=>a-b), [1, 2, 3]);
+  assert.equal(memoryPool.attempts.size, 3);
+  const progress = memoryPool.progress.get(STUDENT_ID + ':' + MATERIAL_ID);
+  assert.equal(progress.attempts_count, 1);
+  assert.equal(progress.completion_status, 'completed');
+  assert.equal(progress.best_score, 100);
 });
