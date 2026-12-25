@@ -48,6 +48,15 @@ class GuardianMemoryPool {
             status: 'pending', tokenHash: params[2], expiresAt: params[3], invitedBy: params[4] };
           return { rows: [{ id: pool.link.id }], rowCount: 1 };
         }
+        if (sql.includes("SET status = 'revoked'")) {
+          const [guardianId, studentId] = params;
+          if (!pool.link || pool.link.guardianId !== guardianId || pool.link.studentId !== studentId
+            || !['pending', 'active'].includes(pool.link.status)) return { rows: [], rowCount: 0 };
+          pool.link.status = 'revoked';
+          pool.link.tokenHash = null;
+          pool.link.expiresAt = null;
+          return { rows: [{ id: pool.link.id }], rowCount: 1 };
+        }
         if (sql.includes('UPDATE parent_student_links')) {
           const [guardianId, tokenHash] = params;
           if (!pool.link || pool.link.guardianId !== guardianId || pool.link.status !== 'pending'
@@ -161,6 +170,15 @@ test('guardian invitation requires authenticated guardian acceptance and exposes
   assert.equal(detail.body.child.full_name, 'Siswa Fixture');
   assert.equal(detail.body.classes.length, 1);
   assert.equal(detail.body.progress[0].title, 'Pecahan');
+
+  const revoked = await supertest(app).delete('/api/guardian/children/' + STUDENT_ID)
+    .set('Cookie', COOKIE).set('Origin', ORIGIN);
+  assert.equal(revoked.status, 200);
+  assert.equal(revoked.body.status, 'revoked');
+  assert.equal(memory.link.status, 'revoked');
+  assert.ok(memory.audit.some(item => item.action === 'guardian.student_link_revoked'));
+  const afterRevoke = await get('/api/guardian/children');
+  assert.deepEqual(afterRevoke.body.children, []);
 
   const otherChild = await get('/api/guardian/children/' + OTHER_STUDENT_ID);
   assert.equal(otherChild.status, 404);
