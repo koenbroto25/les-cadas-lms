@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Button, TextInput } from '@mantine/core';
 
 type GuardianChild = {
   student_id: string;
@@ -32,6 +33,7 @@ export default function GuardianWorkspace() {
   const [children, setChildren] = useState<GuardianChild[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [detail, setDetail] = useState<ChildDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -54,11 +56,16 @@ export default function GuardianWorkspace() {
   useEffect(() => { void loadChildren(); }, [loadChildren]);
 
   useEffect(() => {
-    if (!selectedId) { setDetail(null); return; }
+    // Clear the previous child's private progress immediately when selection changes.
+    setDetail(null);
+    setError('');
+    if (!selectedId) { setDetailLoading(false); return; }
     let alive = true;
+    setDetailLoading(true);
     api<ChildDetail>('/api/guardian/children/' + encodeURIComponent(selectedId))
-      .then(value => { if (alive) { setDetail(value); setError(''); } })
-      .catch(cause => { if (alive) setError(cause instanceof Error ? cause.message : 'Detail belajar belum dapat dimuat.'); });
+      .then(value => { if (alive) setDetail(value); })
+      .catch(cause => { if (alive) setError(cause instanceof Error ? cause.message : 'Detail belajar belum dapat dimuat.'); })
+      .finally(() => { if (alive) setDetailLoading(false); });
     return () => { alive = false; };
   }, [selectedId]);
 
@@ -101,28 +108,31 @@ export default function GuardianWorkspace() {
     {success && <p className="management-alert success" role="status">{success}</p>}
     <form className="management-form" onSubmit={acceptInvitation}>
       <h3>Terima undangan tautan siswa</h3>
-      <label htmlFor="guardian-invitation-token">Token undangan dari Admin</label>
-      <input id="guardian-invitation-token" value={token} onChange={event => setToken(event.target.value)}
-        minLength={32} maxLength={128} autoComplete="off" required placeholder="Tempel token undangan" />
-      <button className="primary-button compact" disabled={busy || token.trim().length < 32}>
-        {busy ? 'Memverifikasi...' : 'Setujui tautan siswa'}
-      </button>
+      <TextInput id="guardian-invitation-token" label="Token undangan dari Admin" value={token}
+        onChange={event => setToken(event.currentTarget.value)} minLength={32} maxLength={128}
+        autoComplete="off" required placeholder="Tempel token undangan" size="md" />
+      <Button type="submit" className="primary-button compact" loading={busy}
+        disabled={busy || token.trim().length < 32}>Setujui tautan siswa</Button>
       <small className="management-empty">Token hanya dapat digunakan sekali dan berlaku tujuh hari sejak dibuat.</small>
     </form>
     <div className="section-heading"><div><p className="eyebrow">DAFTAR TAUTAN AKTIF</p><h2>Anak yang terhubung</h2></div>
-      <button className="text-button" type="button" onClick={() => void loadChildren()} disabled={loading}>Muat ulang</button>
+      <Button variant="subtle" className="text-button" type="button" onClick={() => void loadChildren()} loading={loading}>Muat ulang</Button>
     </div>
     {loading ? <p className="management-empty">Memuat daftar siswa...</p> : children.length === 0
       ? <div className="empty-state"><div className="empty-icon" aria-hidden="true">✦</div><div><b>Belum ada siswa yang ditautkan</b><p>Masukkan token undangan setelah Admin melakukan verifikasi identitas dan memberikan undangan.</p></div></div>
       : <div className="class-list">
-        {children.map(child => <button type="button" className={'class-admin-card guardian-child-card' + (selectedId === child.student_id ? ' selected' : '')}
-          key={child.student_id} onClick={() => setSelectedId(child.student_id)} aria-pressed={selectedId === child.student_id}>
+        {children.map(child => <Button variant="default" fullWidth type="button"
+          className={'class-admin-card guardian-child-card' + (selectedId === child.student_id ? ' selected' : '')}
+          key={child.student_id} onClick={() => setSelectedId(child.student_id)}
+          aria-pressed={selectedId === child.student_id}>
           <span className="class-admin-heading"><span><b>{child.full_name}</b><small>{child.class_count} kelas · {child.material_count} materi</small></span>
             <span>{child.completed_count} selesai</span></span>
-        </button>)}
+        </Button>)}
       </div>}
+    {detailLoading && <p className="management-empty" role="status">Memuat progres siswa terpilih...</p>}
     {detail && <section className="guardian-child-detail" aria-live="polite">
-      <div className="section-heading"><div><p className="eyebrow">RINGKASAN SISWA</p><h2>{detail.child.full_name}</h2></div><button type="button" className="text-button" disabled={revoking} onClick={() => void revokeLink()}>{revoking ? 'Menghentikan...' : 'Hentikan tautan'}</button></div>
+      <div className="section-heading"><div><p className="eyebrow">RINGKASAN SISWA</p><h2>{detail.child.full_name}</h2></div><Button type="button" variant="subtle" className="text-button" loading={revoking}
+        onClick={() => void revokeLink()}>Hentikan tautan</Button></div>
       <div className="stat-grid">
         <article className="stat-card"><span>Kelas aktif</span><strong>{detail.classes.length}</strong><small>Kelas yang diikuti</small></article>
         <article className="stat-card"><span>Materi selesai</span><strong>{detail.progress.filter(item => item.completion_status === 'completed').length}</strong><small>Dari progres yang tercatat</small></article>
