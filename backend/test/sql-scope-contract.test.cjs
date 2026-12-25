@@ -9,7 +9,8 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('Tutor reads and writes are constrained to classes assigned to the session Tutor', () => {
   const learning = read('backend/src/learning.ts');
   const teacher = read('backend/src/teacher.ts');
-  assert.match(learning, /WHERE ct\.teacher_id = \$2/);
+  // Class listing binds the actor as $1; class/material mutations bind it as $2.
+  assert.match(learning, /WHERE ct\.teacher_id = \$1 AND c\.is_active = true/);
   assert.match(learning, /WHERE cs\.class_id = \$1 AND ct\.teacher_id = \$2/);
   assert.match(learning, /WHERE cs\.id = \$1 AND ct\.teacher_id = \$2/);
   assert.match(learning, /WHERE lm\.id=\$1 AND ct\.teacher_id=\$2/);
@@ -42,7 +43,9 @@ test('Student progress writes and xAPI ingestion require active enrollment and p
 test('Tutor result aggregation scopes records to classes assigned to the session Tutor', () => {
   const learning = read('backend/src/learning.ts');
   const route = learning.slice(learning.indexOf("router.get('/teacher/results',"), learning.indexOf("router.get('/student/classes',"));
-  assert.match(route, /JOIN class_teachers ct ON ct\.class_id = cs\.class_id/);
-  assert.match(route, /ct\.teacher_id = \$1/);
+  assert.match(route, /FROM class_teachers ct/);
+  assert.match(route, /JOIN class_enrollments ce ON ce\.class_id = ct\.class_id AND ce\.status = 'active'/);
+  assert.match(route, /JOIN class_subjects cs ON cs\.class_id = ct\.class_id/);
+  assert.match(route, /WHERE ct\.class_id = \$1 AND ct\.teacher_id = \$2/);
   assert.match(route, /actor\(request\)\.id/);
 });
