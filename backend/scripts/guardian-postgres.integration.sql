@@ -10,6 +10,9 @@ INSERT INTO public.app_users (id,email,full_name,password_hash,role,is_active) V
 
 DO $$
 BEGIN
+  IF (SELECT rolbypassrls FROM pg_roles WHERE rolname='les_cadas_runtime') IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'les_cadas_runtime must not have BYPASSRLS';
+  END IF;
   IF NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class WHERE oid='public.parent_student_links'::regclass) THEN
     RAISE EXCEPTION 'parent_student_links must ENABLE and FORCE RLS';
   END IF;
