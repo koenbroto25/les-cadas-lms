@@ -281,9 +281,9 @@ for (const role of ['admin', 'teacher', 'student', 'guardian'] as const) {
       await expect(page.getByLabel('Cari kelas')).toBeVisible();
     } else if (role === 'teacher') {
       await page.getByRole('button', { name: 'Materi', exact: true }).click();
-      await expect(page.getByLabel('Kelas')).toBeVisible();
-      await expect(page.getByLabel('Mata pelajaran')).toBeVisible();
-      await expect(page.getByLabel('Judul')).toBeVisible();
+      await expect(page.getByRole('textbox', { name: 'Kelas' })).toBeVisible();
+      await expect(page.getByRole('textbox', { name: 'Mata pelajaran' })).toBeVisible();
+      await expect(page.getByRole('textbox', { name: 'Judul' })).toBeVisible();
       await expect(page.getByLabel('Berkas H5P (.h5p)')).toBeVisible();
     } else if (role === 'student') {
       await page.getByRole('button', { name: 'Materi belajar', exact: true }).click();
