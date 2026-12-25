@@ -1969,3 +1969,39 @@ Wave 1 therefore remains **IN PROGRESS**, not falsely closed by CI #308.
 - No Neon Production query/write/migration/grant/RLS change, first Owner/Admin provisioning, deployment, hosting, or DNS action was performed.
 
 - 2026-12-25 — Version 1.40: corrects CI #310 route count failure, records CI #311 PASS, adds SQL scope and role contract tests, and records remaining Wave 1–3 gaps without false completion.
+
+## 13.29 — CI #317 PASS and one-session finalization checkpoint — 2026-12-25
+
+### Exact-SHA verification
+- main HEAD before this documentation update: 802a8244da287e3c4b1c81e52fde528eac37e407.
+- CI #317 / run 51726800561 completed SUCCESS on that exact SHA. Fixture validation, dependency install, Chromium, all-workspace typecheck, backend contract tests, frontend unit tests, H5P browser playback/xAPI forwarding with mocked API, and production build all passed.
+- The corrected SQL source-contract test aligns with the Tutor result query's actual JOIN and parameter bindings. CI #317 proves the current static test suite passes; it does not prove every Admin SQL query or live Production RLS behavior.
+- Link: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51726800561
+
+### Finalization workstream disposition
+| Workstream | Status | Verified state / remaining |
+|---|---|---|
+| A — API security & SQL scope | PARTIAL | Route inventory and source contracts pass CI #317. Independent Admin mutation/query audit and dynamic negative authorization coverage remain. |
+| B — H5P runtime lifecycle | OPEN / PARTIAL | Playback fixture passes. Deterministic destroy/remount, multi-instance isolation and listener/resource cleanup are not yet proven. |
+| C — package integrity/recovery | PARTIAL | SHA-256 and immutable BYTEA storage paths exist in source. Orphan detector, retention safeguards and recovery tooling/test coverage need completion. |
+| D — xAPI/progress | PARTIAL | Server-derived actor, duplicate ID handling, serialized client queue and mocked browser forwarding exist. Replay/conflict/order/progress integration coverage must be completed and independently reviewed. |
+| E — Mantine dashboards | PARTIAL | Mantine v8 provider/theme and Login integration exist. Admin, Tutor and Student dashboard/workspace migration is not complete. |
+| F — Tutor/Student journey | PARTIAL | Draft authoring, upload validation, preview, version history, publish gate, enrolled Student playback and progress endpoints exist. Resume UX, lifecycle-safe player and accessibility remain. |
+| Release regression | BASELINE PASS | CI #317 exact-SHA PASS. New code changes require their own exact-SHA CI. |
+
+### Constraints and non-claims
+- Runtime roles remain admin/teacher/student; Owner and Parent/Guardian are design-only. No role migration is implemented.
+- Synthetic H5P fixture playback and mocked API are not genuine Lumi Desktop interoperability evidence.
+- No Neon Production schema/data/grant/RLS change, migration, secret read, first Owner/Admin provisioning, deployment, hosting or DNS action was performed.
+- No claim is made that the application is 100% complete or production-certified.
+
+### Next execution order
+1. Complete API/Admin route-by-route review and meaningful negative tests.
+2. Implement and test H5P instance lifecycle and listener cleanup.
+3. Implement report-only orphan detection, reference-aware retention safeguards and checksum recovery using synthetic packages.
+4. Expand xAPI replay, event conflict, event ordering and progress consistency tests.
+5. Migrate Admin, Tutor and Student workspaces incrementally to Mantine without changing API contracts or H5P runtime styling.
+6. Complete Tutor authoring/publish and Student resume/progress UX, then run accessibility and browser regression.
+7. Commit final code/docs together, wait for exact-SHA CI to reach terminal PASS, and reconcile this roadmap with the actual results.
+
+Version 1.41 — records CI #317 PASS and the current finalization workstream status; does not mark unfinished work complete.

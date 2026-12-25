@@ -364,3 +364,27 @@ No Production schema/data/grant/RLS change, migration execution, first Owner/Adm
 - Batch A route inventory is corrected. Query scope assertions are source-level only; dynamic cross-user negative authorization tests remain unverified.
 - Wave 1/2/3 remain IN PROGRESS. H5P lifecycle teardown/remount, storage retention/orphan recovery, live migration/RLS, full Mantine dashboard migration, genuine Lumi package acceptance and deployment/UAT remain open.
 - No Neon Production access/mutation, migration, bootstrap, deployment, hosting or DNS action occurred.
+
+## Finalization marathon — current verified status (2026-12-25)
+
+Exact-SHA baseline: 802a8244da287e3c4b1c81e52fde528eac37e407
+CI: #317 / run 51726800561 — SUCCESS (https://github.com/koenbroto25/les-cadas-lms/actions/runs/51726800561).
+
+- [x] H5P fixture/archive validation.
+- [x] Workspace dependency installation and Chromium setup.
+- [x] All-workspace typecheck.
+- [x] Backend pure contract tests, including route inventory and SQL source-scope contracts.
+- [x] Frontend unit tests.
+- [x] H5P fixture playback and mocked xAPI forwarding.
+- [x] Production build.
+- [ ] Independent route-by-route Admin authorization/query audit and expanded negative tests.
+- [ ] H5P multi-instance, destroy/remount, failed-load recovery and complete event listener/resource cleanup.
+- [ ] Package orphan detection, reference-aware retention and checksum-verified recovery tooling.
+- [ ] Expanded xAPI replay/conflict/order tests and progress projection invariants.
+- [ ] Mantine migration of Admin, Tutor and Student dashboard/workspaces.
+- [ ] Tutor/Student end-to-end workflow hardening and accessibility regression.
+- [ ] Exact-SHA CI after the remaining implementation changes.
+- [ ] Genuine Lumi Desktop package compatibility acceptance after dashboard is accessible.
+- [ ] Approved Production operations and deployment; these remain explicit operator approval gates.
+
+Current disposition: engineering baseline is green, but application finalization is IN PROGRESS. CI #317 uses synthetic fixtures and mocked APIs. It is not a production database test, genuine Lumi certification, human UAT, or deployment.

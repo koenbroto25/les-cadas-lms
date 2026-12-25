@@ -222,3 +222,17 @@ No Neon Production changes, deployment, DNS, secret access, bootstrap account cr
 - Route scope assertions are source-level contracts only. They do not prove live RLS or replace database-backed negative tests.
 - Storage retention worker, orphan scan, restore exercise for current Neon BYTEA schema, H5P player lifecycle teardown/remount, full Mantine dashboard migration and human acceptance remain open.
 - Target roles are design-only; runtime roles remain `admin/teacher/student`. No migration, Production access/mutation, bootstrap, deployment, or DNS action occurred.
+
+## Finalization marathon checkpoint — 2026-12-25 (CI #317)
+
+- Verified main HEAD: 802a8244da287e3c4b1c81e52fde528eac37e407.
+- CI #317 / run 51726800561: SUCCESS on the exact HEAD. All workflow steps passed: H5P fixture/archive validation, dependencies, Playwright Chromium, all-workspace typecheck, backend contract tests, frontend unit tests, H5P browser playback/xAPI forwarding with mocked API, and production build.
+- Batch A's SQL scope assertion mismatch was corrected without relaxing the Tutor class/actor filters. Current static route/security and SQL source contracts pass; independent Admin query/mutation review and dynamic negative tests remain.
+- H5P runtime lifecycle is not complete: current player does not yet prove deterministic player destruction, multi-instance isolation, remount behavior or complete listener/resource cleanup.
+- Package storage has SHA-256 checks and immutable package rows in source. Orphan detection, reference-aware retention and recovery tooling are not yet implemented/proven on the current storage design.
+- xAPI client queue serializes delivery and retries stable statement IDs. Backend idempotency is present in source; event replay/conflict/order and progress projection need broader executable coverage.
+- Mantine v8 is installed and provider/theme are active; Login uses Mantine components. Admin/Tutor/Student workspaces still contain legacy HTML/CSS and are not fully migrated.
+- Tutor draft authoring, H5P upload validation, preview, version history and publish gate exist. Student launch/progress and fixture playback exist; lifecycle-safe resume/accessibility still need work.
+- Synthetic fixture and mocked API tests do not establish genuine Lumi interoperability or Production behavior.
+- No Neon Production mutation/migration, secret read, account provisioning, deployment, hosting or DNS action occurred.
+- Wave 1, Wave 2 and Wave 3 remain IN PROGRESS. CI #317 is a green baseline, not blanket completion.
