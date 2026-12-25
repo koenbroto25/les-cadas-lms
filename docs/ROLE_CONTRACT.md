@@ -37,6 +37,7 @@ The application `AuthUser` type and Admin UI now recognize `guardian`; the datab
 8. Sensitive role changes, guardian linking/revocation, account suspension, and ownership changes create audit events.
 9. Parent responses are read-only and minimize student data. No cross-student aggregation unless each link is independently authorized.
 10. Session revocation follows role changes, account deactivation, guardian-link revocation, and credential resets as appropriate.
+11. The runtime role has no direct UPDATE privilege on guardian links and cannot SELECT invitation hashes or consent-verification metadata. Guardian acceptance/revocation and Admin reissue are restricted to scoped SECURITY DEFINER functions; Admin reissue is allowed only for revoked links or expired pending invitations after renewed verification.
 
 ## Proposed migration sequence (not executed)
 
@@ -45,7 +46,7 @@ The application `AuthUser` type and Admin UI now recognize `guardian`; the datab
 - **M2 compatibility layer:** translate legacy `admin/teacher/student` sessions to the target authorization contract without granting extra privilege; feature-flag only after tests.
 - **M3 RLS and API rollout:** implement tenant/resource scopes, negative cross-tenant/class/student tests, and session invalidation.
 - **M4 operator transition:** operator creates/validates Owner out of band; existing Admin remains Admin LES. No automatic Owner promotion.
-- **M5 Parent rollout:** Guardian invitation/verification, acceptance, revocation, anti-enumeration and read-only API/UI are implemented in source and passed security-hardened CI #516 (87 backend, 9 frontend unit, 43 browser tests). Production rollout still requires migration 010 approval/application and live PostgreSQL/RLS verification.
+- **M5 Parent rollout:** Guardian invitation/verification, acceptance, revocation, safe reissue, anti-enumeration and read-only API/UI are implemented in source and passed security-hardened CI #516 (87 backend, 9 frontend unit, 43 browser tests). Production rollout still requires migration 010 approval/application and live PostgreSQL/RLS/function-privilege verification.
 - **M6 cleanup:** remove legacy aliases only after data reconciliation, rollback window and exact-SHA acceptance.
 
 ## Required tests before any migration approval
