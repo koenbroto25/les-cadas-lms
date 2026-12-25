@@ -16,6 +16,7 @@ test('Tutor authors, uploads, previews and publishes H5P; Student completes it; 
   let progress: Record<string, any> | null = null;
   let attemptCount = 0;
   let receivedXapi = 0;
+  let uploadRequests = 0;
 
   await page.route('**/api/**', async route => {
     const request = route.request();
@@ -59,6 +60,8 @@ test('Tutor authors, uploads, previews and publishes H5P; Student completes it; 
     }
     if (pathname === '/api/teacher/materials/' + materialId + '/h5p-package' && method === 'PUT') {
       if (!material) return json(route, { error: 'material_not_found' }, 404);
+      uploadRequests += 1;
+      if (uploadRequests === 1) return json(route, { error: 'temporary_upload_failure' }, 503);
       material.content_data = {
         fixtureKey: 'sd-mathematics', packageAvailable: true, packageVersion: 1, packageSha256: 'a'.repeat(64),
       };
@@ -118,7 +121,14 @@ test('Tutor authors, uploads, previews and publishes H5P; Student completes it; 
     name: 'sd-mathematics.h5p', mimeType: 'application/zip', buffer: Buffer.from('synthetic-h5p-upload'),
   });
   await page.getByRole('button', { name: 'Simpan draft' }).click();
-  await expect(page.getByText('Paket H5P tervalidasi dan tersimpan')).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Draft “H5P Perkalian Kelas 5” sudah tersimpan');
+  const recoveryCard = page.locator('.class-admin-card').filter({ hasText: 'H5P Perkalian Kelas 5' });
+  await recoveryCard.getByLabel('Unggah atau ganti paket H5P (.h5p)').setInputFiles({
+    name: 'sd-mathematics-retry.h5p', mimeType: 'application/zip', buffer: Buffer.from('synthetic-h5p-retry-upload'),
+  });
+  await recoveryCard.getByRole('button', { name: 'Unggah dan validasi' }).click();
+  await expect(recoveryCard.getByText('Paket H5P tervalidasi dan tersimpan')).toBeVisible();
+  expect(uploadRequests).toBe(2);
 
   await page.getByRole('button', { name: 'Pratinjau H5P' }).click();
   const tutorPreview = page.frameLocator('iframe.h5p-iframe').locator('.h5p-content');

@@ -285,3 +285,36 @@ test('Tutor workspace section is deep-linkable and restores browser history', as
   await page.goForward();
   await expect(nav.getByRole('button', { name: 'Materi', exact: true })).toHaveAttribute('aria-current', 'page');
 });
+
+
+test('Tutor navigation is keyboard operable and active navigation text meets AA contrast', async ({ page }) => {
+  await mockApi(page, 'teacher');
+  const nav = page.getByRole('navigation', { name: 'Navigasi utama' });
+  const item = nav.getByRole('button', { name: 'Materi', exact: true });
+  await item.focus();
+  await expect(item).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(item).toHaveAttribute('aria-current', 'page');
+  const ratio = await item.evaluate(element => {
+    const parse = (value: string) => {
+      const match = value.match(/rgba?\\(([^)]+)\\)/);
+      if (!match) return null;
+      const parts = match[1].split(',').map(part => Number(part.trim()));
+      return { rgb: parts.slice(0, 3), alpha: parts.length > 3 ? parts[3] : 1 };
+    };
+    const ancestors: Element[] = [];
+    for (let node: Element | null = element; node; node = node.parentElement) ancestors.push(node);
+    let background = [255, 255, 255];
+    for (const node of ancestors.reverse()) {
+      const color = parse(getComputedStyle(node).backgroundColor);
+      if (color && color.alpha > 0) background = color.rgb.map((channel, index) => channel * color.alpha + background[index] * (1 - color.alpha));
+    }
+    const foreground = parse(getComputedStyle(element).color)?.rgb;
+    if (!foreground) return 0;
+    const luminance = (rgb: number[]) => rgb.map(value => value / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+    const light = Math.max(luminance(foreground), luminance(background));
+    const dark = Math.min(luminance(foreground), luminance(background));
+    return (light + 0.05) / (dark + 0.05);
+  });
+  expect(ratio, 'active Tutor navigation label contrast').toBeGreaterThanOrEqual(4.5);
+});
