@@ -9,7 +9,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 test('Tutor reads and writes are constrained to classes assigned to the session Tutor', () => {
   const learning = read('backend/src/learning.ts');
   const teacher = read('backend/src/teacher.ts');
-  assert.match(learning, /WHERE ct\.teacher_id = \$1/);
+  assert.match(learning, /WHERE ct\.teacher_id = \$2/);
   assert.match(learning, /WHERE cs\.class_id = \$1 AND ct\.teacher_id = \$2/);
   assert.match(learning, /WHERE cs\.id = \$1 AND ct\.teacher_id = \$2/);
   assert.match(learning, /WHERE lm\.id=\$1 AND ct\.teacher_id=\$2/);
