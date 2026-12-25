@@ -80,11 +80,11 @@ Baseline CI: #264, run 51687245279, SUCCESS on the exact baseline SHA.
 3. Add version history and rollback controls only after verifying the actual API/schema contract.
 4. Expand H5P runtime tests around cleanup, resize, keyboard/focus, missing libraries, and failed asset loading.
 5. Extend xAPI tests for actor binding, cross-student event-ID replay, duplicates, rapid events, and progress invariants.
-6. Validate against operator-provided genuine Lumi exports; do not relabel synthetic fixtures as Lumi evidence.
+6. Prepare Lumi compatibility validation now with fixtures and static contracts. Validate genuine exports only after the approved dashboard is accessible; do not ask the operator for exports before then.
 7. Reconcile Owner/Admin LES/Tutor/Student/Parent permissions in a separate migration proposal; no Production apply without explicit approval.
 
 ## Acceptance policy
-A workstream can be marked DONE only with code evidence and its relevant tests. Genuine Lumi compatibility requires real Lumi exports. Production readiness requires separately approved operator acceptance and must not be inferred from CI.
+A workstream can be marked DONE only with code evidence and its relevant tests. Genuine Lumi compatibility requires genuine Lumi export after dashboard accesss. Production readiness requires separately approved operator acceptance and must not be inferred from CI.
 
 ## Planning refresh — 2026-12-25
 
