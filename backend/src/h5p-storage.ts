@@ -36,8 +36,17 @@ function runPython(script: string, args: string[]): Promise<string> {
       timeout: 20000, maxBuffer: 1024 * 1024,
     }, (error, stdout, stderr) => {
       if (error) {
-        const detail = String(stderr || stdout || '').trim().slice(0, 300);
-        reject(new Error('h5p_package_invalid:' + (detail || 'validation_failed')));
+        const output = String(stderr || stdout || '').trim();
+        const finalLine = output.split(/\r?\n/).at(-1) ?? '';
+        let code = 'validation_failed';
+        try {
+          const parsed = JSON.parse(finalLine) as { status?: unknown; error?: unknown };
+          if (parsed.status === 'invalid' && typeof parsed.error === 'string'
+            && /^[a-z0-9_]{1,64}$/.test(parsed.error)) code = parsed.error;
+        } catch {
+          // Never return raw validator output, filesystem paths, or process diagnostics.
+        }
+        reject(new Error('h5p_package_invalid:' + code));
         return;
       }
       resolveOutput(String(stdout));
