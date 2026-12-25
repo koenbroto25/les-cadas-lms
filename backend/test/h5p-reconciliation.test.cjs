@@ -116,7 +116,7 @@ test('database scanner reads bounded pages only after PostgreSQL confirms READ O
   assert.deepEqual(report.missingReferencedBlobs, []);
   assert.deepEqual(report.archiveIntegrityFailures, []);
   assert.deepEqual(report.assetIntegrityFailures, []);
-  assert.ok(statements.every(entry => !/\\b(INSERT|UPDATE|DELETE|ALTER|DROP|TRUNCATE)\\b/i.test(entry.sql)));
+  assert.ok(statements.every(entry => !/\b(INSERT|UPDATE|DELETE|ALTER|DROP|TRUNCATE)\b/i.test(entry.sql)));
   assert.equal(statements[0].sql, 'SHOW transaction_read_only');
   assert.ok(statements.some(entry => entry.sql.includes('LIMIT $1 OFFSET $2')));
 });
