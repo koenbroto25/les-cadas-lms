@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Alert, Button, Select, Table, TextInput } from '@mantine/core';
 
 type Subject = { id: string; code: string; name: string; school_level: 'SD' | 'SMP' | 'TKA'; is_active: boolean };
 type ClassItem = { id: string; name: string; school_level: string; grade: number; academic_year: string };
@@ -65,28 +66,53 @@ export default function AdminSubjects() {
   }
   return <section className="management">
     <div className="section-heading"><div><p className="eyebrow">KATALOG AKADEMIK</p><h2>Mata pelajaran</h2></div><span className="data-note">Katalog terhubung ke API</span></div>
-    {error && <p className="management-alert error" role="alert">{error}</p>}
-    {success && <p className="management-alert success" role="status">{success}</p>}
+    {error && <Alert color="red" title="Permintaan belum berhasil" role="alert" mb="md">{error}</Alert>}
+    {success && <Alert color="green" title="Berhasil" role="status" mb="md">{success}</Alert>}
     <form className="management-form" onSubmit={createSubject}>
       <h3>Tambah mata pelajaran</h3>
       <div className="form-grid">
-        <label>Kode<input name="code" required minLength={2} maxLength={24} pattern="[A-Za-z0-9_-]+" placeholder="MAT-SD"/></label>
-        <label>Nama<input name="name" required minLength={2} maxLength={120} placeholder="Matematika"/></label>
-        <label>Jenjang<select name="schoolLevel" defaultValue="SD"><option value="SD">SD</option><option value="SMP">SMP</option><option value="TKA">TKA</option></select></label>
+        <TextInput label="Kode" name="code" required minLength={2} maxLength={24} pattern="[A-Za-z0-9_-]+" placeholder="MAT-SD"/>
+        <TextInput label="Nama" name="name" required minLength={2} maxLength={120} placeholder="Matematika"/>
+        <Select label="Jenjang" name="schoolLevel" data={['SD', 'SMP', 'TKA']} defaultValue="SD" allowDeselect={false}/>
       </div>
-      <button className="primary-button compact" disabled={busy}>Tambah katalog</button>
+      <Button type="submit" className="primary-button compact" loading={busy}>Tambah katalog</Button>
     </form>
     <form className="management-form" onSubmit={assignSubject}>
       <h3>Tautkan mata pelajaran ke kelas</h3>
       <div className="form-grid">
-        <label>Kelas<select name="classId" required defaultValue=""><option value="" disabled>Pilih kelas</option>{classes.map(item=><option key={item.id} value={item.id}>{item.name} · {item.school_level} {item.grade} · {item.academic_year}</option>)}</select></label>
-        <label>Mata pelajaran<select name="subjectId" required defaultValue=""><option value="" disabled>Pilih mata pelajaran</option>{subjects.filter(subject=>subject.is_active).map(item=><option key={item.id} value={item.id}>{item.name} ({item.school_level})</option>)}</select></label>
+        <Select label="Kelas" name="classId" required placeholder="Pilih kelas" data={classes.map(item => ({
+          value: item.id, label: item.name + ' · ' + item.school_level + ' ' + item.grade + ' · ' + item.academic_year,
+        }))} searchable nothingFoundMessage="Kelas tidak ditemukan"/>
+        <Select label="Mata pelajaran" name="subjectId" required placeholder="Pilih mata pelajaran" data={subjects.filter(subject => subject.is_active).map(item => ({
+          value: item.id, label: item.name + ' (' + item.school_level + ')',
+        }))} searchable nothingFoundMessage="Mata pelajaran tidak ditemukan"/>
       </div>
-      <button className="primary-button compact" disabled={busy || classes.length===0 || subjects.length===0}>Tautkan ke kelas</button>
+      <Button type="submit" className="primary-button compact" loading={busy} disabled={classes.length === 0 || subjects.every(subject => !subject.is_active)}>Tautkan ke kelas</Button>
     </form>
-    <div className="management-table-wrap"><table className="management-table"><thead><tr><th>Kode</th><th>Mata pelajaran</th><th>Jenjang</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
-      {loading ? <tr><td colSpan={5}>Memuat katalog...</td></tr> : subjects.map(item=><tr key={item.id}><td>{item.code}</td><td>{editingId===item.id?<form onSubmit={event=>void renameSubject(event,item)}><input aria-label={`Nama mata pelajaran ${item.code}`} name="name" defaultValue={item.name} required minLength={2} maxLength={120}/><button className="text-button" disabled={busy}>Simpan</button><button type="button" className="text-button" onClick={()=>setEditingId('')}>Batal</button></form>:item.name}</td><td>{item.school_level}</td><td>{item.is_active?'Aktif':'Nonaktif'}</td><td><button className="text-button" disabled={busy} onClick={()=>setEditingId(item.id)}>Edit nama</button><button className="text-button" disabled={busy} onClick={()=>void toggleSubject(item)}>{item.is_active?'Nonaktifkan':'Aktifkan'}</button></td></tr>)}
-      {!loading && subjects.length===0 && <tr><td colSpan={5}>Katalog masih kosong. Tambahkan mata pelajaran pertama.</td></tr>}
-    </tbody></table></div>
+    <div className="management-table-wrap">
+      <Table.ScrollContainer minWidth={720}>
+        <Table striped highlightOnHover aria-label="Katalog mata pelajaran">
+          <Table.Thead><Table.Tr><Table.Th scope="col">Kode</Table.Th><Table.Th scope="col">Mata pelajaran</Table.Th><Table.Th scope="col">Jenjang</Table.Th><Table.Th scope="col">Status</Table.Th><Table.Th scope="col">Aksi</Table.Th></Table.Tr></Table.Thead>
+          <Table.Tbody>
+            {loading ? <Table.Tr><Table.Td colSpan={5}>Memuat katalog...</Table.Td></Table.Tr>
+              : subjects.map(item => <Table.Tr key={item.id}>
+                <Table.Td>{item.code}</Table.Td>
+                <Table.Td>{editingId === item.id
+                  ? <form onSubmit={event => void renameSubject(event, item)}>
+                    <TextInput aria-label={`Nama mata pelajaran ${item.code}`} name="name" defaultValue={item.name} required minLength={2} maxLength={120}/>
+                    <Button type="submit" variant="subtle" size="compact-sm" loading={busy}>Simpan</Button>
+                    <Button type="button" variant="subtle" size="compact-sm" onClick={() => setEditingId('')}>Batal</Button>
+                  </form> : item.name}</Table.Td>
+                <Table.Td>{item.school_level}</Table.Td><Table.Td>{item.is_active ? 'Aktif' : 'Nonaktif'}</Table.Td>
+                <Table.Td>
+                  <Button type="button" variant="subtle" size="compact-sm" disabled={busy} onClick={() => setEditingId(item.id)}>Edit nama</Button>
+                  <Button type="button" variant="subtle" size="compact-sm" disabled={busy} onClick={() => void toggleSubject(item)}>{item.is_active ? 'Nonaktifkan' : 'Aktifkan'}</Button>
+                </Table.Td>
+              </Table.Tr>)}
+            {!loading && subjects.length === 0 && <Table.Tr><Table.Td colSpan={5}>Katalog masih kosong. Tambahkan mata pelajaran pertama.</Table.Td></Table.Tr>}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </div>
   </section>;
 }
