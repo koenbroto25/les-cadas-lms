@@ -90,7 +90,7 @@ class GuardianMemoryPool {
           return { rows: [{ id: '60000000-0000-4000-8000-000000000006', name: 'Matematika SD 5A',
             school_level: 'SD', grade: 5, academic_year: '2026/2027' }], rowCount: 1 };
         }
-        if (sql.includes('FROM student_progress') && sql.includes('WHERE student_id = $1')) {
+        if (sql.includes('FROM student_progress sp') && sql.includes('WHERE sp.student_id = $1')) {
           return { rows: [{ material_id: '70000000-0000-4000-8000-000000000007', title: 'Pecahan',
             completion_status: 'completed', best_score: 90, attempts_count: 1,
             last_accessed_at: null, completed_at: null }], rowCount: 1 };
