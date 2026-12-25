@@ -2242,3 +2242,36 @@ Implementation SHA: `15a96b3c13aa07869b91ce8fd3e602da6da40741` — [CI #377 PASS
 - Product/release status remains **IN PROGRESS**, not 100% complete.
 
 No deployment, Neon Production query/migration/grant/RLS/data operation, hosting/DNS change or Owner/Admin bootstrap was performed. Genuine Lumi exports remain a later acceptance gate; do not request them before the Tutor dashboard is accessible.
+
+
+## 13.37 P0/P1 attempt continuity and accessibility hardening — 2026-12-25
+
+Implementation commits on `main`:
+- `373fe3f9a2d795d567e46ffaf69f5e934b656362` — persist logical H5P registration per material in browser session storage.
+- `f38ce5306508633de9cab0fce69673e4e25020c5` — wire the registration into the player lifecycle.
+- `4e6872981726c1a39822739180e908836dbbb2d3` — unit tests for remount/reload continuity, completion rotation, and per-material isolation.
+- `b57919559ab2c7e685767d54dd48ffc534e2b91a` — TypeScript declarations.
+- `5305746933c53696e8ed592363b0723493b8f210` — gracefully handle browser policies that disable session storage.
+- `012504b9df6c7b2f90b79a77d750fc60a859d203` — browser regression for unfinished attempt continuity across full page reload.
+- `345e5834b3d86bc2d4dcf8f66b7f167a3280954f` — add axe-core Playwright dependency.
+- `b26ea4b1a604926dbda03ff424f41847eb881691` — WCAG 2.1 A/AA axe scans for Admin, Tutor and Student workspaces.
+
+### Implemented behavior
+- A material's xAPI registration is reused across player unmount/remount and full page reload within the same browser tab, using sessionStorage.
+- A registration is cleared only after a completion-marked answered statement has been successfully persisted; the next attempt receives a new registration.
+- A failed save does not clear the registration, preserving the same logical attempt for retry.
+- Storage-denied browsers use an in-memory fallback. That fallback covers component remounts but cannot guarantee continuity across a full reload; this limitation must remain visible in acceptance notes.
+- Added unit and Playwright regression coverage for the attempt lifecycle.
+- Added axe-core WCAG 2.1 A/AA scans to the Admin, Tutor and Student workspace browser tests.
+
+### Evidence status
+- CI #379 is the earlier implementation checkpoint and CI #386 is the current combined implementation/accessibility checkpoint. Their final conclusions must be reconciled against the exact triggering SHAs before any gate is marked PASS.
+- These tests remain synthetic browser/fixture tests with mocked APIs. They do not prove PostgreSQL/RLS behavior, genuine Lumi compatibility, or production deployment behavior.
+
+### Still open / approval gated
+- Exact H5P question/answer state resume is not implemented. Durable `contentUserData` still needs an approved persistence contract and schema change; do not create/apply a Production migration without explicit approval.
+- Live PostgreSQL transaction/RLS/cross-workspace negative tests remain unverified. Do not use another database or touch Neon Production without explicit approval.
+- axe-core results must pass on the exact current SHA; remediation may be required if violations are found. Human screen-reader review and H5P-content accessibility review remain open.
+- Genuine Lumi package UAT, physical-device UAT, live operator UAT and deployment remain deferred until the dashboard is accessible and explicit deployment approval is obtained.
+
+No Neon Production query, migration, schema/data/grant/RLS mutation, deployment, hosting or DNS change was performed. Release remains IN PROGRESS.
