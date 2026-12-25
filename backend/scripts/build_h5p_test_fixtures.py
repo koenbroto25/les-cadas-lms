@@ -12,10 +12,14 @@ from pathlib import Path
 
 QUIZ_JS = r"""(function (H5P) {
   'use strict';
-  function LesCadasQuiz(params, contentId) {
+  function LesCadasQuiz(params, contentId, extras) {
     H5P.EventDispatcher.call(this);
     this.params = params || {};
     this.contentId = contentId;
+    var previousState = extras && extras.previousState;
+    if (typeof previousState === 'string') {
+      try { previousState = JSON.parse(previousState); } catch (_) { previousState = null; }
+    }
     this.$container = H5P.jQuery('<section class="les-cadas-quiz"></section>');
     this.$container.append(H5P.jQuery('<h2></h2>').text(this.params.question || 'Question'));
     var self = this;
@@ -26,6 +30,10 @@ QUIZ_JS = r"""(function (H5P) {
       $label.append($input).append(document.createTextNode(answer.text || ''));
       self.$container.append($label);
     });
+    if (previousState && Number.isInteger(previousState.selectedAnswer)
+      && previousState.selectedAnswer >= 0 && previousState.selectedAnswer < (this.params.answers || []).length) {
+      this.$container.find('input[type=radio]').eq(previousState.selectedAnswer).prop('checked', true);
+    }
     var $submit = H5P.jQuery('<button type="button">Check answer</button>');
     var $feedback = H5P.jQuery('<p aria-live="polite"></p>');
     $submit.on('click', function () {
@@ -45,6 +53,10 @@ QUIZ_JS = r"""(function (H5P) {
     });
     this.$container.append($submit).append($feedback);
   }
+  LesCadasQuiz.prototype.getCurrentState = function () {
+    var selected = this.$container.find('input[type=radio]:checked').val();
+    return selected === undefined ? {} : { selectedAnswer: Number(selected) };
+  };
   LesCadasQuiz.prototype = Object.create(H5P.EventDispatcher.prototype);
   LesCadasQuiz.prototype.constructor = LesCadasQuiz;
   LesCadasQuiz.prototype.attach = function ($container) { $container.addClass('h5p-les-cadas-quiz').append(this.$container); };
