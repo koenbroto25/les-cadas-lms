@@ -24,13 +24,13 @@ type H5PIntegrationWindow = Window & {
 };
 
 function normalizeContentUserData(value: unknown): ContentUserData[] | null {
-  if (!Array.isArray(value) || value.length > 25) return null;
+  if (!Array.isArray(value) && (!value || typeof value !== 'object')) return null;
   const normalized: ContentUserData[] = [];
   const seen = new Set<string>();
   const append = (subContentId: unknown, state: unknown, reset = false): boolean => {
-    const id = subContentId === undefined ? '*' : subContentId;
+    const id = subContentId === undefined ? '0' : subContentId;
     if (typeof id !== 'string' || id.length < 1 || id.length > 128 || seen.has(id)) return false;
-    if (reset) {
+    if (reset || state === 'RESET') {
       normalized.push({ dataType: 'state', subContentId: id, reset: true });
       seen.add(id);
       return true;
@@ -42,26 +42,53 @@ function normalizeContentUserData(value: unknown): ContentUserData[] | null {
     seen.add(id);
     return true;
   };
-  for (const item of value) {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
-    const record = item as Record<string, unknown>;
-    if (record.dataType === 'state') {
-      if (!append(record.subContentId, record.previousState, record.reset === true)) return null;
-      continue;
-    }
-    // h5p-standalone exposes its internal H5PIntegration state as [{ subContentId: { state } }].
-    const entries = Object.entries(record);
-    if (!entries.length) return null;
-    for (const [subContentId, stateValue] of entries) {
-      if (stateValue === 'RESET') {
-        if (!append(subContentId, undefined, true)) return null;
+
+  // API representation: [{ dataType, previousState, subContentId }].
+  if (Array.isArray(value)) {
+    if (value.length > 25) return null;
+    for (const item of value) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+      const record = item as Record<string, unknown>;
+      if (record.dataType === 'state') {
+        if (!append(record.subContentId, record.previousState, record.reset === true)) return null;
         continue;
       }
-      if (!stateValue || typeof stateValue !== 'object' || Array.isArray(stateValue)
-        || !append(subContentId, (stateValue as Record<string, unknown>).state)) return null;
+      // H5P core runtime representation: [{ subContentId: { state } }].
+      const entries = Object.entries(record);
+      if (!entries.length) return null;
+      for (const [subContentId, stateValue] of entries) {
+        if (stateValue === 'RESET') {
+          if (!append(subContentId, undefined, true)) return null;
+          continue;
+        }
+        if (!stateValue || typeof stateValue !== 'object' || Array.isArray(stateValue)
+          || !append(subContentId, (stateValue as Record<string, unknown>).state)) return null;
+      }
     }
+    return normalized;
+  }
+
+  // H5P 1.x core's actual H5PIntegration.contents[cid].contentUserData cache is
+  // keyed by subContentId and stores { state: JSON_STRING } (default id: "0").
+  const entries = Object.entries(value as Record<string, unknown>);
+  if (entries.length > 25) return null;
+  for (const [subContentId, stateValue] of entries) {
+    if (stateValue === 'RESET') {
+      if (!append(subContentId, undefined, true)) return null;
+      continue;
+    }
+    if (!stateValue || typeof stateValue !== 'object' || Array.isArray(stateValue)
+      || !append(subContentId, (stateValue as Record<string, unknown>).state)) return null;
   }
   return normalized;
+}
+
+function toH5PCoreContentUserData(value: ContentUserData[]): Record<string, { state: string }> {
+  const result: Record<string, { state: string }> = {};
+  for (const item of value) {
+    result[item.subContentId] = { state: item.reset ? 'RESET' : item.previousState! };
+  }
+  return result;
 }
 
 export default function H5PActivityPlayer({
@@ -166,7 +193,12 @@ export default function H5PActivityPlayer({
           icon: false,
           reportingIsEnabled: true,
           xAPIObjectIRI: 'urn:les-cadas:h5p:' + materialId,
-          ...(preview ? {} : { contentUserData, saveFreq: 5 }),
+          ...(preview ? {} : {
+            // The bundled H5P core reads contentUserData[subContentId].state directly.
+            // Pass its runtime cache shape (not the flattened API representation).
+            contentUserData: toH5PCoreContentUserData(contentUserData) as unknown as ContentUserData[],
+            saveFreq: 5,
+          }),
         });
       })();
       initialization = { key: initializationKey, promise };
