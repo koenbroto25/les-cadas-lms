@@ -17,6 +17,7 @@ test('Tutor authors, uploads, previews and publishes H5P; Student completes it; 
   let attemptCount = 0;
   let receivedXapi = 0;
   let uploadRequests = 0;
+  let learnerState: unknown[] = [];
 
   await page.route('**/api/**', async route => {
     const request = route.request();
@@ -99,6 +100,14 @@ test('Tutor authors, uploads, previews and publishes H5P; Student completes it; 
       return material?.publication_status === 'published'
         ? json(route, { status: 'opened' })
         : json(route, { error: 'published_enrolled_material_not_found' }, 404);
+    }
+    if (pathname === '/api/student/materials/' + materialId + '/h5p-state') {
+      if (method === 'GET') return json(route, { contentUserData: learnerState });
+      if (method === 'PUT') {
+        const body = request.postDataJSON() as { contentUserData?: unknown[] };
+        learnerState = body.contentUserData ?? [];
+        return json(route, { status: 'saved', saved: learnerState.length });
+      }
     }
     if (pathname === '/api/student/materials/' + materialId + '/xapi' && method === 'POST') {
       receivedXapi += 1;
