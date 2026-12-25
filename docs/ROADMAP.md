@@ -2565,6 +2565,17 @@ Release remains **IN PROGRESS**.
 
 
 
+## 13.59 Guardian PostgreSQL/RLS hardening and exact-SHA CI acceptance — 2026-12-25
+
+- **CI #611 / run 51807149779 — PASS** on exact SHA `9d88d6eadec1ec13a43143ab5259b20dd2e4f2c0`. Full workflow passed: disposable PostgreSQL 17 migration execution, workspace typecheck, backend contract/route tests, frontend unit tests, H5P mocked browser playback/xAPI, and production build.
+- Added a transaction-local `SET LOCAL ROLE les_cadas_runtime` immediately after `BEGIN` in `backend/src/db.ts`, before setting request identity context. The privileged `les_cadas_app` connection role (BYPASSRLS) now establishes connections and invokes narrow authentication SECURITY DEFINER functions; all request-scoped application SQL runs as the non-BYPASSRLS runtime role. Transaction-local role reset is automatic at COMMIT/ROLLBACK.
+- Migration 010 now revokes table-wide SELECT on `public.app_users` from `les_cadas_runtime` and grants only `id, email, full_name, role, is_active, created_at, updated_at`. `password_hash` remains available only through the narrow authentication lookup function; it is not directly selectable by runtime queries.
+- CI now provisions an isolated ephemeral PostgreSQL 17 service, creates synthetic test roles, applies migration files 001–010 as whole files with `psql -v ON_ERROR_STOP=1`, and runs real database assertions. This is test-only infrastructure; no persistent alternate database or Neon branch was retained.
+- PostgreSQL integration assertions passed for: runtime `rolbypassrls=false`; Guardian relationship table ENABLE/FORCE RLS; no table-wide runtime SELECT on `app_users`; no runtime SELECT on `password_hash`; safe identity columns remain readable; no direct runtime UPDATE on Guardian links; SECURITY DEFINER ownership and PUBLIC execute revocation; pending invitations not visible; Guardian cannot read unrelated students; accepted links expose only the linked student; acceptance rollback restores pending state; and concurrent invitations for the same pair create exactly one pending relationship.
+- Updated Guardian, Tutor, and xAPI transaction test doubles to recognize the new local runtime-role switch. Added a static regression assertion requiring the role switch to occur before request identity context.
+- Migration 009/010 have now been parsed and executed successfully against disposable PostgreSQL 17. **They remain unapplied to Neon Production.** The successful CI run is not approval to run Production migrations.
+- No Neon Production query or mutation, migration, grant/RLS/data change, deployment, hosting, DNS change, or Lumi operator request was made. Human screen-reader/accessibility review, physical-device UAT, Admin/Tutor/Student/Guardian operator UAT, storage backup/restore acceptance, genuine Lumi interoperability after dashboard accessibility, and explicit deployment approval remain open. Release remains **IN PROGRESS / NOT READY**.
+
 ## 13.58 CI #593 and live catalog evidence for Guardian pre-application gates — 2026-12-25
 
 - **CI #593 / run 51802950925 — PASS** on exact `main` SHA `44a83aec7f729b13801c9e4aa33f26c449ada5c9`. The single CI job completed successfully: fixture/archive validation, workspace typecheck, backend contract tests, frontend unit tests, H5P mocked browser playback/xAPI, and production build.
