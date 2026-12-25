@@ -57,3 +57,23 @@ CI #317: SUCCESS — https://github.com/koenbroto25/les-cadas-lms/actions/runs/5
 CI #327 evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51736862618
 
 The H5P browser test remains strict at 3 radio inputs. No test expectation was relaxed. Release acceptance remains IN PROGRESS; do not infer genuine Lumi compatibility, Production database behavior, deployment readiness, or human UAT from fixture CI.
+
+## Reconciled CI evidence — 2026-12-25
+
+| Gate | Status | Exact evidence |
+|---|---|---|
+| H5P StrictMode duplicate initialization fix | PASS — fixture path | Commit `545a2e45c91abbe49d5111b99cdd2a4c914e740b`; in-flight initialization is shared for identical mount configuration. |
+| CI #328 code regression | PASS | Run 51737171969 on exact SHA `545a2e45c91abbe49d5111b99cdd2a4c914e740b`; all stages passed, Playwright 21/21, production build PASS. |
+| CI #331 documentation regression | PASS | Run 51737227750 on exact SHA `df8d2fb6f172d5db73f9eb5d3a90be77cd4c06e0`; all stages passed. |
+| Broader H5P lifecycle matrix | NOT VERIFIED | Multi-instance, full unmount/remount, prop change, failure recovery and listener cleanup still require explicit tests. |
+| API/Admin dynamic authorization audit | PARTIAL | Static contracts pass; route-by-route independent review and executable negative cases remain. |
+| Package recovery and retention | PARTIAL | Orphan scan, reference-aware retention planner and checksum recovery tests remain. |
+| xAPI replay/order/progress | PARTIAL | Expand retry identity, same-ID conflict, ordering and progress consistency coverage. |
+| Mantine role workspaces and accessibility | PARTIAL | Admin/Tutor/Student workspace migration and accessibility UAT remain. |
+| Full Tutor-to-Student journey | PARTIAL | Broader authoring, publish, resume and recovery journey remains. |
+
+CI #328: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51737171969  
+CI #331: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51737227750
+
+**Release remains IN PROGRESS.** The exact-SHA CI baseline is green, but this does not certify genuine Lumi interoperability, Neon Production behavior, approved deployment, or human UAT. Operator-only gates remain approval-gated.
+
