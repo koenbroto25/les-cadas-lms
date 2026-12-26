@@ -101,3 +101,9 @@ footer {
 .list-pagination > span {
   color: #526057;
 }
+
+/* WCAG 2.1 AA: Admin class metadata and member labels on white cards. */
+.class-admin-heading small,
+.class-member {
+  color: #526057;
+}
