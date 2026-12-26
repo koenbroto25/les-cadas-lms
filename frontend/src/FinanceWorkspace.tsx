@@ -201,3 +201,52 @@ export function OwnerFinanceWorkspace() {
       </Card>)}</Stack>}
   </section>;
 }
+
+export function StudentGuardianBillingWorkspace() {
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true); setError('');
+    api<{ invoices: Invoice[] }>('/api/finance/billing/invoices')
+      .then(result => { if (alive) setInvoices(result.invoices); })
+      .catch(cause => { if (alive) setError(cause instanceof Error ? cause.message : 'Tagihan belum dapat dimuat.'); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [retry]);
+
+  return <section className="management finance-workspace">
+    <Group justify="space-between" align="flex-end" mb="md">
+      <div><Text className="eyebrow">FINANCE · INFORMASI TAGIHAN</Text><Title order={2}>Tagihan belajar</Title></div>
+      <Button variant="light" onClick={() => setRetry(value => value + 1)} loading={loading}>Muat ulang</Button>
+    </Group>
+    <Alert color="blue" title="Informasi baca saja">Status pembayaran hanya berubah setelah Admin mencatat pembayaran dan Owner memverifikasinya. Halaman ini tidak menyediakan tombol pembayaran atau perubahan data keuangan.</Alert>
+    {error && <Alert color="red" title="Belum berhasil" role="alert">{error}</Alert>}
+    {loading ? <Text role="status">Memuat tagihan…</Text> : invoices.length === 0
+      ? <Card withBorder><Text fw={600}>Belum ada tagihan</Text><Text size="sm" c="dimmed">Tagihan akan tampil setelah Admin menerbitkan invoice.</Text></Card>
+      : <Stack gap="md">{invoices.map(invoice => {
+        const state = invoiceState(invoice);
+        return <Card withBorder key={invoice.id}>
+          <Group justify="space-between" align="flex-start">
+            <div><Text fw={700}>{invoice.invoice_number}</Text>
+              {invoice.student_name && <Text size="sm">{invoice.student_name}</Text>}
+              <Text size="xs" c="dimmed">{invoice.period_start} – {invoice.period_end}</Text>
+            </div>
+            <FinanceStatusBadge status={state.status} overdue={state.overdue}/>
+          </Group>
+          <Table mt="sm" withTableBorder>
+            <Table.Tbody>
+              <Table.Tr><Table.Td>Total</Table.Td><Table.Td ta="right">{formatRupiah(Number(invoice.total_amount_idr))}</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td>Diskon</Table.Td><Table.Td ta="right">{formatRupiah(Number(invoice.discount_amount_idr))}</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td>Terverifikasi</Table.Td><Table.Td ta="right">{formatRupiah(Number(invoice.verified_paid_amount_idr))}</Table.Td></Table.Tr>
+              <Table.Tr><Table.Td fw={700}>Sisa tagihan</Table.Td><Table.Td ta="right" fw={700}>{formatRupiah(state.due)}</Table.Td></Table.Tr>
+            </Table.Tbody>
+          </Table>
+          <Text size="xs" c="dimmed" mt="xs">Jatuh tempo: {invoice.due_at}</Text>
+        </Card>;
+      })}</Stack>}
+  </section>;
+}
