@@ -28,7 +28,7 @@ function errorHandler(error: unknown, response: Response, next: NextFunction): v
 
 router.use(requireAuth);
 
-router.get('/teacher/classes', requireRole('teacher'), async (request, response, next) => {
+router.get('/teacher/classes', requireRole('teacher', 'admin'), async (request, response, next) => {
   try {
     const rows = await withUserContext(actor(request), async client => {
       const result = await client.query(
@@ -37,14 +37,14 @@ router.get('/teacher/classes', requireRole('teacher'), async (request, response,
           count(DISTINCT lm.id)::int AS material_count,
           COALESCE(json_agg(DISTINCT jsonb_build_object('id', cs.id, 'name', s.name)) FILTER (WHERE cs.id IS NOT NULL), '[]'::json) AS subjects
          FROM classes c
-         JOIN class_teachers ct ON ct.class_id = c.id
+         LEFT JOIN class_teachers ct ON ct.class_id = c.id
          LEFT JOIN class_enrollments ce ON ce.class_id = c.id AND ce.status = 'active'
          LEFT JOIN class_subjects cs ON cs.class_id = c.id
          LEFT JOIN subjects s ON s.id = cs.subject_id
          LEFT JOIN learning_materials lm ON lm.class_subject_id = cs.id
-         WHERE ct.teacher_id = $1 AND c.is_active = true
+         WHERE c.is_active = true AND ($2 = 'admin' OR ct.teacher_id = $1)
          GROUP BY c.id ORDER BY c.academic_year DESC, c.name`,
-        [actor(request).id],
+        [actor(request).id, actor(request).role],
       );
       return result.rows;
     });
@@ -52,7 +52,7 @@ router.get('/teacher/classes', requireRole('teacher'), async (request, response,
   } catch (error) { next(error); }
 });
 
-router.get('/teacher/classes/:classId/materials', requireRole('teacher'), async (request, response, next) => {
+router.get('/teacher/classes/:classId/materials', requireRole('teacher', 'admin'), async (request, response, next) => {
   try {
     const classId = Array.isArray(request.params.classId) ? request.params.classId[0] : request.params.classId;
     if (!UUID.test(classId)) { response.status(400).json({ error: 'invalid_class_id' }); return; }
@@ -64,10 +64,10 @@ router.get('/teacher/classes/:classId/materials', requireRole('teacher'), async 
          FROM learning_materials lm
          JOIN class_subjects cs ON cs.id = lm.class_subject_id
          JOIN subjects s ON s.id = cs.subject_id
-         JOIN class_teachers ct ON ct.class_id = cs.class_id
-         WHERE cs.class_id = $1 AND ct.teacher_id = $2
+         LEFT JOIN class_teachers ct ON ct.class_id = cs.class_id
+         WHERE cs.class_id = $1 AND ($3 = 'admin' OR ct.teacher_id = $2)
          ORDER BY lm.sort_order, s.name, lm.created_at DESC`,
-        [classId, actor(request).id],
+        [classId, actor(request).id, actor(request).role],
       );
       return result.rows;
     });
@@ -75,7 +75,7 @@ router.get('/teacher/classes/:classId/materials', requireRole('teacher'), async 
   } catch (error) { next(error); }
 });
 
-router.post('/teacher/materials', requireRole('teacher'), async (request, response, next) => {
+router.post('/teacher/materials', requireRole('teacher', 'admin'), async (request, response, next) => {
   try {
     const { classSubjectId, title, description, contentKind, contentData, publicationStatus } = request.body ?? {};
     if (typeof classSubjectId !== 'string' || !UUID.test(classSubjectId)) { response.status(400).json({ error: 'invalid_class_subject_id' }); return; }
@@ -88,12 +88,12 @@ router.post('/teacher/materials', requireRole('teacher'), async (request, respon
       const result = await client.query(
         `INSERT INTO learning_materials
           (class_subject_id, created_by, title, description, content_kind, content_data, publication_status, published_at)
-         SELECT cs.id, $2, $3, $4, $5, $6::jsonb, $7,
-           CASE WHEN $7 = 'published' THEN now() ELSE NULL END
-         FROM class_subjects cs JOIN class_teachers ct ON ct.class_id = cs.class_id
-         WHERE cs.id = $1 AND ct.teacher_id = $2
+         SELECT cs.id, $2, $4, $5, $6, $7::jsonb, $8,
+           CASE WHEN $8 = 'published' THEN now() ELSE NULL END
+         FROM class_subjects cs LEFT JOIN class_teachers ct ON ct.class_id = cs.class_id
+         WHERE cs.id = $1 AND ($3 = 'admin' OR ct.teacher_id = $2)
          RETURNING id, class_subject_id, title, description, content_kind, content_data, publication_status, created_at`,
-        [classSubjectId, actor(request).id, title.trim(), description ?? null, contentKind, JSON.stringify(contentData ?? {}), publicationStatus ?? 'draft'],
+        [classSubjectId, actor(request).id, actor(request).role, title.trim(), description ?? null, contentKind, JSON.stringify(contentData ?? {}), publicationStatus ?? 'draft'],
       );
       return result.rows[0] ?? null;
     });
@@ -103,7 +103,7 @@ router.post('/teacher/materials', requireRole('teacher'), async (request, respon
 });
 
 
-router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'), async (request, response, next) => {
+router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher', 'admin'), async (request, response, next) => {
   const storedRef: { current: StoredH5PPackage | null } = { current: null };
   const packageStorage = getH5PPackageStorage();
   try {
@@ -118,8 +118,8 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
     const assigned = await withUserContext(actor(request), async client => {
       const result = await client.query(
         'SELECT lm.id, lm.publication_status FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
-        'JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ct.teacher_id=$2',
-        [materialId, actor(request).id],
+        'LEFT JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ($3 = 'admin' OR ct.teacher_id=$2)',
+        [materialId, actor(request).id, actor(request).role],
       );
       return result.rows[0]?.publication_status ?? null;
     });
@@ -142,8 +142,8 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
     const saved = await withUserContext(actor(request), async client => {
       const current = await client.query(
         'SELECT lm.id, lm.publication_status FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
-        'JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ct.teacher_id=$2 FOR UPDATE OF lm',
-        [materialId, actor(request).id],
+        'LEFT JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ($3 = 'admin' OR ct.teacher_id=$2) FOR UPDATE OF lm',
+        [materialId, actor(request).id, actor(request).role],
       );
       if (!current.rowCount) throw new Error('h5p_material_not_found');
       if (current.rows[0].publication_status !== 'draft') throw new Error('h5p_upload_requires_draft');
@@ -226,7 +226,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher'),
   }
 });
 
-router.get('/teacher/materials/:materialId/h5p-versions', requireRole('teacher'), async (request, response, next) => {
+router.get('/teacher/materials/:materialId/h5p-versions', requireRole('teacher', 'admin'), async (request, response, next) => {
   try {
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
     if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
@@ -238,11 +238,11 @@ router.get('/teacher/materials/:materialId/h5p-versions', requireRole('teacher')
          FROM h5p_package_versions hpv
          JOIN learning_materials lm ON lm.id = hpv.material_id
          JOIN class_subjects cs ON cs.id = lm.class_subject_id
-         JOIN class_teachers ct ON ct.class_id = cs.class_id
+         LEFT JOIN class_teachers ct ON ct.class_id = cs.class_id
          JOIN app_users uploader ON uploader.id = hpv.uploaded_by
-         WHERE hpv.material_id = $1 AND ct.teacher_id = $2
+         WHERE hpv.material_id = $1 AND ($3 = 'admin' OR ct.teacher_id = $2)
          ORDER BY hpv.version_number DESC`,
-        [materialId, actor(request).id],
+        [materialId, actor(request).id, actor(request).role],
       );
       return result.rows;
     });
@@ -250,7 +250,7 @@ router.get('/teacher/materials/:materialId/h5p-versions', requireRole('teacher')
   } catch (error) { next(error); }
 });
 
-router.get('/teacher/materials/:materialId/h5p-preview/*', requireRole('teacher'), async (request, response, next) => {
+router.get('/teacher/materials/:materialId/h5p-preview/*', requireRole('teacher', 'admin'), async (request, response, next) => {
   try {
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
     const wildcard = request.params[0] ?? '';
@@ -261,9 +261,9 @@ router.get('/teacher/materials/:materialId/h5p-preview/*', requireRole('teacher'
     const packageRow = await withUserContext(actor(request), async client => {
       const result = await client.query(
         'SELECT hp.storage_key FROM h5p_packages hp JOIN learning_materials lm ON lm.id=hp.material_id ' +
-        'JOIN class_subjects cs ON cs.id=lm.class_subject_id JOIN class_teachers ct ON ct.class_id=cs.class_id ' +
-        'WHERE lm.id=$1 AND ct.teacher_id=$2 AND lm.publication_status=\'draft\' AND lm.content_kind=\'h5p\'',
-        [materialId, actor(request).id],
+        'JOIN class_subjects cs ON cs.id=lm.class_subject_id LEFT JOIN class_teachers ct ON ct.class_id=cs.class_id ' +
+        'WHERE lm.id=$1 AND ($3 = \'admin\' OR ct.teacher_id=$2) AND lm.publication_status=\'draft\' AND lm.content_kind=\'h5p\'',
+        [materialId, actor(request).id, actor(request).role],
       );
       return result.rows[0] ?? null;
     });
@@ -299,7 +299,7 @@ router.get('/student/materials/:materialId/h5p-content/*', requireRole('student'
         "JOIN class_enrollments ce ON ce.class_id=c.id " +
         "WHERE lm.id=$1 AND lm.content_kind='h5p' AND lm.publication_status='published' " +
         "AND c.is_active=true AND ce.student_id=$2 AND ce.status='active'",
-        [materialId, actor(request).id],
+        [materialId, actor(request).id, actor(request).role],
       );
       return result.rows[0] ?? null;
     });
@@ -320,7 +320,7 @@ router.get('/student/materials/:materialId/h5p-content/*', requireRole('student'
   } catch (error) { next(error); }
 });
 
-router.patch('/teacher/materials/:materialId', requireRole('teacher'), async (request, response, next) => {
+router.patch('/teacher/materials/:materialId', requireRole('teacher', 'admin'), async (request, response, next) => {
   try {
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
     if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
@@ -336,8 +336,8 @@ router.patch('/teacher/materials/:materialId', requireRole('teacher'), async (re
         const result = await client.query(
           'SELECT lm.content_kind, EXISTS(SELECT 1 FROM h5p_packages hp WHERE hp.material_id=lm.id) AS has_package ' +
           'FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
-          'JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ct.teacher_id=$2',
-          [materialId, actor(request).id],
+          'LEFT JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ($3 = 'admin' OR ct.teacher_id=$2)',
+          [materialId, actor(request).id, actor(request).role],
         );
         return result.rows[0] ?? null;
       });
@@ -355,11 +355,11 @@ router.patch('/teacher/materials/:materialId', requireRole('teacher'), async (re
           published_at = CASE WHEN $7 = 'published' AND lm.published_at IS NULL THEN now() ELSE lm.published_at END,
           updated_at = now()
          WHERE lm.id = $1 AND EXISTS (
-           SELECT 1 FROM class_subjects cs JOIN class_teachers ct ON ct.class_id = cs.class_id
-           WHERE cs.id = lm.class_subject_id AND ct.teacher_id = $2
+           SELECT 1 FROM class_subjects cs LEFT JOIN class_teachers ct ON ct.class_id = cs.class_id
+           WHERE cs.id = lm.class_subject_id AND ($9 = 'admin' OR ct.teacher_id = $2)
          )
          RETURNING lm.id, lm.title, lm.description, lm.content_data, lm.publication_status, lm.sort_order, lm.updated_at`,
-        [materialId, actor(request).id, title === undefined ? null : title.trim(), description !== undefined, description ?? null, contentData === undefined ? null : JSON.stringify(contentData), publicationStatus ?? null, sortOrder ?? null],
+        [materialId, actor(request).id, title === undefined ? null : title.trim(), description !== undefined, description ?? null, contentData === undefined ? null : JSON.stringify(contentData), publicationStatus ?? null, sortOrder ?? null, actor(request).role],
       );
       const material = result.rows[0] ?? null;
       if (material) {

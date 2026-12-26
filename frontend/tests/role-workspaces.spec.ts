@@ -63,7 +63,18 @@ async function mockApi(page: Page, role: 'owner' | 'admin' | 'teacher' | 'studen
       { student_id: ids.student, student_name: 'Siswa CI', material_id: ids.material, material_title: 'Materi CI', attempts_count: 1, best_score: 1, completed: true, last_completed_at: '2026-12-01T00:00:00.000Z' },
     ] });
     if (url.pathname === `/api/teacher/classes/${ids.class}/materials`) return json(route, { materials: [materialRow] });
-    if (url.pathname === '/api/teacher/materials' && method === 'POST') return json(route, { material: { id: ids.material } }, 201);
+    if (url.pathname === '/api/teacher/materials' && method === 'POST') {
+      const payload = request.postDataJSON() as { title: string; description: string; contentKind: string; contentData: Record<string, unknown> };
+      Object.assign(materialRow, { title: payload.title, description: payload.description, content_kind: payload.contentKind,
+        content_data: payload.contentData, publication_status: 'draft', sort_order: 1 });
+      return json(route, { material: { id: ids.material } }, 201);
+    }
+    if (url.pathname === `/api/teacher/materials/${ids.material}/h5p-package` && method === 'PUT') {
+      materialRow.content_kind = 'h5p';
+      materialRow.content_data = { packageAvailable: true, packageVersion: 1, packageSha256: 'a'.repeat(64) };
+      return json(route, { status: 'valid', version: 1, sha256: 'a'.repeat(64),
+        validation: { status: 'valid', mainLibrary: 'H5P.MultiChoice', libraryCount: 4, fileCount: 15, uncompressedBytes: 30000 } }, 201);
+    }
     if (url.pathname === `/api/teacher/materials/${ids.material}` && method === 'PATCH') {
       const patch = await request.postDataJSON();
       if (patch.title !== undefined) materialRow.title = patch.title;
@@ -430,5 +441,27 @@ for (const role of ['owner', 'admin', 'teacher', 'student', 'guardian'] as const
     const logout = page.getByRole('button', { name: 'Keluar' });
     await expect(logout).toBeVisible();
     await expect(logout).toBeEnabled();
+  });
+}
+
+for (const role of ['admin', 'teacher'] as const) {
+  test(`${role} can create and publish a Lumi H5P package`, async ({ page }) => {
+    await mockApi(page, role);
+    await page.getByRole('button', { name: 'Materi', exact: true }).click();
+    await expect(page.getByRole('heading', { name: role === 'admin' ? 'Materi pembelajaran' : 'Kelas dan materi' })).toBeVisible();
+    await page.getByLabel('Mata pelajaran').click();
+    await page.getByRole('option', { name: 'Matematika' }).click();
+    await page.getByLabel('Judul').fill('Aktivitas H5P Lumi');
+    await page.getByLabel('Jenis').click();
+    await page.getByRole('option', { name: 'Paket H5P' }).click();
+    await page.getByLabel('Berkas H5P (.h5p)').setInputFiles({
+      name: 'aktivitas-lumi.h5p', mimeType: 'application/zip', buffer: Buffer.from('mock-lumi-package'),
+    });
+    await page.getByRole('button', { name: 'Simpan draft' }).click();
+    await expect(page.getByText('Paket H5P tervalidasi dan tersimpan')).toBeVisible();
+    const publish = page.getByRole('button', { name: 'Publikasikan' });
+    await expect(publish).toBeEnabled();
+    await publish.click();
+    await expect(page.locator('.class-admin-heading').getByText('published')).toBeVisible();
   });
 }

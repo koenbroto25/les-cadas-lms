@@ -31,3 +31,15 @@ test('Owner governance route is mounted separately and has a dedicated role guar
   assert.match(owner, /authorizeRole\(request\.authUser\?\.role, \['owner'\], 'owner_required'\)/);
   assert.doesNotMatch(sources, /\/api\/(?:owner|parent)(?:\/|['"])/);
 });
+
+test('Admin can author and manage H5P materials while Tutor remains class-scoped', () => {
+  const learning = read('backend/src/learning.ts');
+  const workspace = read('frontend/src/LearningWorkspace.tsx');
+  const app = read('frontend/src/App.tsx');
+  assert.match(learning, /router\.post\('\/teacher\/materials', requireRole\('teacher', 'admin'\)/);
+  assert.match(learning, /\(\$3 = 'admin' OR ct\.teacher_id = \$2\)/);
+  assert.match(learning, /\(\$9 = 'admin' OR ct\.teacher_id = \$2\)/);
+  assert.match(workspace, /type Role = 'admin' \| 'teacher' \| 'student'/);
+  assert.match(app, /'Mata pelajaran', 'Materi', 'Keamanan akun'/);
+  assert.match(app, /user\.role === 'admin' && active === 'Materi'/);
+});

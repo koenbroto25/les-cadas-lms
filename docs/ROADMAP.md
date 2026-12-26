@@ -2776,3 +2776,15 @@ A deeper review of the first Owner RLS draft found that broad Owner policies on 
 - [x] Updated static tests and documentation to assert aggregate-only access and least privilege.
 - [ ] CI must validate the latest exact SHA. No migration 011 database execution has occurred; disposable-PostgreSQL policy conflict remains unresolved.
 - No Neon Production mutation, migration application, deployment, account provisioning or secret read occurred. Product remains **IN PROGRESS / NOT READY**.
+
+
+## 13.67 Admin + Tutor H5P authoring parity — 2026-12-26
+
+- [x] Added a dedicated Admin navigation entry **Materi** and reused the same validated material authoring workflow as Tutor.
+- [x] Expanded the material-management API role gate to Admin and Tutor. Admin can list active classes, create drafts, upload H5P packages, inspect versions, preview, edit, publish and archive across classes; Tutor remains limited to assigned classes.
+- [x] H5P upload, validation, storage, version history, preview and publication gates remain shared. H5P content cannot be published until a validated package exists.
+- [x] Added browser journeys for Admin and Tutor creating an H5P draft, uploading a Lumi-exported .h5p package, seeing the validation result and publishing.
+- [ ] Exact-SHA CI validation pending for this implementation. Browser mock proves role workflow and request sequence only; it does not prove actual package compatibility.
+- [ ] Genuine Lumi Desktop package interoperability remains an internal acceptance gate after dashboard accessibility. Do not request exports before deployment approval and access.
+- [ ] Production migration 011, Neon Production mutation and deployment remain unexecuted; separate explicit approval is required.
+- Product remains **IN PROGRESS / NOT READY** pending CI, full H5P storage/restore evidence, genuine Lumi package acceptance, manual accessibility and live UAT.

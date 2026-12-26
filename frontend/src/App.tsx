@@ -25,7 +25,7 @@ type AuthState = 'loading' | 'signed_out' | 'signed_in';
 const roleLabel: Record<User['role'], string> = { owner: 'Owner', admin: 'Administrator', teacher: 'Tutor', student: 'Siswa', guardian: 'Wali Siswa' };
 const navItems: Record<User['role'], string[]> = {
   owner: ['Ringkasan', 'Governance', 'Audit', 'Keamanan akun'],
-  admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran', 'Keamanan akun'],
+  admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran', 'Materi', 'Keamanan akun'],
   teacher: ['Ringkasan', 'Kelas saya', 'Daftar siswa', 'Materi', 'Hasil belajar', 'Keamanan akun'],
   student: ['Beranda', 'Kelas saya', 'Materi belajar', 'Progres', 'Keamanan akun'],
   guardian: ['Ringkasan', 'Anak saya', 'Keamanan akun'],
@@ -189,6 +189,8 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
         <AccountSecurity />
       ) : user.role === 'admin' && active === 'Mata pelajaran' ? (
         <AdminSubjects />
+      ) : user.role === 'admin' && active === 'Materi' ? (
+        <LearningWorkspace role="admin" section={active} />
       ) : user.role === 'teacher' && (active === 'Daftar siswa' || active === 'Hasil belajar') ? (
         <TeacherClassInsights mode={active === 'Daftar siswa' ? 'students' : 'results'} />
       ) : user.role === 'guardian' && active === 'Anak saya' ? (
