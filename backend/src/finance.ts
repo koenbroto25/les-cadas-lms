@@ -1,4 +1,4 @@
-import { Router, type Request, type RequestHandler } from 'express';
+import { Router, type RequestHandler } from 'express';
 import { requireAuth } from './auth';
 import { withUserContext } from './db';
 import { validateFinancePaymentDraft } from './finance-contract';
