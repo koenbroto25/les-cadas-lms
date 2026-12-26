@@ -15,14 +15,16 @@ import TeacherClassInsights from './TeacherClassInsights';
 import AccountSecurity from './AccountSecurity';
 import AdminPortal from './AdminPortal';
 import GuardianWorkspace from './GuardianWorkspace';
+import OwnerWorkspace from './OwnerWorkspace';
 import { Anchor, Button, Paper, PasswordInput as MantinePasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 import BrandLogo from './BrandLogo';
 
-type User = { id: string; email: string; fullName: string; role: 'admin' | 'teacher' | 'student' | 'guardian' };
+type User = { id: string; email: string; fullName: string; role: 'owner' | 'admin' | 'teacher' | 'student' | 'guardian' };
 type AuthState = 'loading' | 'signed_out' | 'signed_in';
 
-const roleLabel: Record<User['role'], string> = { admin: 'Administrator', teacher: 'Tutor', student: 'Siswa', guardian: 'Wali Siswa' };
+const roleLabel: Record<User['role'], string> = { owner: 'Owner', admin: 'Administrator', teacher: 'Tutor', student: 'Siswa', guardian: 'Wali Siswa' };
 const navItems: Record<User['role'], string[]> = {
+  owner: ['Ringkasan', 'Governance', 'Audit', 'Keamanan akun'],
   admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran', 'Keamanan akun'],
   teacher: ['Ringkasan', 'Kelas saya', 'Daftar siswa', 'Materi', 'Hasil belajar', 'Keamanan akun'],
   student: ['Beranda', 'Kelas saya', 'Materi belajar', 'Progres', 'Keamanan akun'],
@@ -122,7 +124,9 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       setMetricsError('');
       try {
         let next: DashboardCard[];
-        if (user.role === 'admin') {
+        if (user.role === 'owner') {
+          next = [];
+        } else if (user.role === 'admin') {
           const [userData, classData] = await Promise.all([
             read<{ users: unknown[]; summary: AdminUserSummary }>('/api/admin/users'),
             read<{ classes: unknown[]; summary: AdminClassSummary }>('/api/admin/classes'),
@@ -180,7 +184,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       <div className="sidebar-bottom"><div className="side-avatar">{firstName.slice(0,1).toUpperCase()}</div><div className="side-user"><b>{user.fullName}</b><small>{roleLabel[user.role]}</small></div><Button className="logout-button" variant="subtle" color="white" onClick={logout} aria-label="Keluar">Keluar</Button></div>
     </aside>
     <section className="workspace"><header className="topbar"><span>LES CADAS / {active.toUpperCase()}</span><span className="topbar-role">{roleLabel[user.role]}</span></header>
-      <section className="welcome"><div><p className="eyebrow">RUANG BELAJAR LES CADAS</p><h1>{user.role==='student'?'Halo,':'Selamat datang,'}<br/><em>{firstName}.</em></h1><p>{user.role==='admin'?'Kelola kelas, tutor, siswa, dan materi pembelajaran dari satu tempat.':user.role==='teacher'?'Pantau kelas dan siapkan pengalaman belajar terbaik untuk siswa.':user.role==='guardian'?'Pantau kelas dan perkembangan belajar anak melalui tautan wali yang telah disetujui.':'Semua kegiatan belajarmu akan tersusun rapi di sini.'}</p></div><div className="welcome-symbol" aria-hidden="true">✳</div></section>
+      <section className="welcome"><div><p className="eyebrow">RUANG BELAJAR LES CADAS</p><h1>{user.role==='student'?'Halo,':'Selamat datang,'}<br/><em>{firstName}.</em></h1><p>{user.role==='admin'?'Kelola kelas, tutor, siswa, dan materi pembelajaran dari satu tempat.':user.role==='teacher'?'Pantau kelas dan siapkan pengalaman belajar terbaik untuk siswa.':user.role==='guardian'?'Pantau kelas dan perkembangan belajar anak melalui tautan wali yang telah disetujui.':user.role==='owner'?'Pantau governance, akun, kelas, materi, dan aktivitas sistem LES CADAS.':'Semua kegiatan belajarmu akan tersusun rapi di sini.'}</p></div><div className="welcome-symbol" aria-hidden="true">✳</div></section>
       {active === 'Keamanan akun' ? (
         <AccountSecurity />
       ) : user.role === 'admin' && active === 'Mata pelajaran' ? (
@@ -189,6 +193,8 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
         <TeacherClassInsights mode={active === 'Daftar siswa' ? 'students' : 'results'} />
       ) : user.role === 'guardian' && active === 'Anak saya' ? (
         <GuardianWorkspace />
+      ) : user.role === 'owner' ? (
+        <OwnerWorkspace section={active} />
       ) : user.role !== 'admin' && user.role !== 'guardian' && active !== navItems[user.role][0] ? (
         <LearningWorkspace role={user.role} section={active} />
       ) : user.role === 'admin' && (active === 'Pengguna' || active === 'Kelas') ? (
