@@ -89,3 +89,23 @@ test('Owner rejection locks pending receipt and writes audit/outbox without touc
   assert.match(fn, /parent_student_links/);
   assert.doesNotMatch(fn, /finance_cashbook_entries/);
 });
+
+test('Package proposals remain create-only through API, SQL submission and Owner approval', () => {
+  assert.match(functions, /p_proposal_kind is null or p_proposal_kind <> 'package_create'/);
+  assert.match(functions, /coalesce\(p_payload ->> 'version', ''\) <> '1'/);
+
+  const start = functions.indexOf('create or replace function public.finance_decide_settings_proposal(');
+  const end = functions.indexOf('$function$;', start);
+  assert.ok(start >= 0 && end > start);
+  const decision = functions.slice(start, end);
+  assert.match(decision, /p_decision = 'approved' and v_proposal\.proposal_kind <> 'package_create'/);
+  assert.match(decision, /coalesce\(v_proposal\.payload ->> 'version', ''\) <> '1'/);
+  assert.match(decision, /where code = v_code/);
+  assert.doesNotMatch(decision, /package_update/);
+  assert.doesNotMatch(decision, /update public\.finance_packages set is_active = false/);
+});
+
+test('Runtime cannot bypass Finance transition functions with direct workflow inserts', () => {
+  assert.doesNotMatch(finance, /grant insert on public\.(finance_settings_proposals|payment_invoices|payment_transactions|finance_expenses|finance_approvals)/);
+  assert.match(finance, /grant insert on public\.payment_evidence, public\.finance_notification_preferences/);
+});
