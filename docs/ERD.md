@@ -7,7 +7,7 @@ Database: PostgreSQL on Neon project `LES-CADAS-LMS`; only the existing Producti
 
 ## Entities and relationships
 
-- `app_users`: single identity table; source roles are `owner`, `admin`, `teacher`, `student`, and `guardian`. Migration 011 adds Owner as a distinct governance principal with explicit RLS policies; it is source-only and not Production-enabled until separately approved and applied. Guardian role/relationship support from migration 010 is also approval-gated and not assumed to be Production-enabled.
+- `app_users`: single identity table; live role constraint permits `owner`, `admin`, `teacher`, `student`, and `guardian`. Migrations 010 and 011 are applied on canonical Neon Production `main`. Owner is a distinct governance principal with restrictive identity guards; Guardian access is relationship-scoped. Catalog verification does not replace populated-data UAT.
 - `subjects`: configurable subject catalogue (SD, SMP, TKA).
 - `classes`: school level, grade and academic year.
 - `class_teachers`: many-to-many teacher assignment to classes.
@@ -20,7 +20,7 @@ Database: PostgreSQL on Neon project `LES-CADAS-LMS`; only the existing Producti
 - `h5p_package_assets`: extracted runtime asset bytes (`bytea`), MIME type and SHA-256, keyed by storage key and normalized relative path; introduced by prepared migration 006.
 - `activity_attempts`: event/attempt records with unique event ID.
 - `student_progress`: material-level progress projection.
-- `parent_student_links`: verified guardian-to-student relationship with pending/active/revoked lifecycle, one-time invitation hash/expiry, consent-verification actor/time, acceptance and revocation timestamps; proposed by migration 010 and not yet applied to Production.
+- `parent_student_links`: verified guardian-to-student relationship with pending/active/revoked lifecycle, one-time invitation hash/expiry, consent-verification actor/time, acceptance and revocation timestamps; created by migration 010 and applied to Production `main`.
 - `audit_events`: actor/action/entity audit history.
 - `schema_migrations`: applied migration registry.
 
