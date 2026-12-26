@@ -4283,10 +4283,23 @@ Do not mark a role feature complete if any link in this chain is missing or only
 - [x] Required dashboard UX and feature scope documented for Owner, Admin, Tutor, Student, Guardian and Finance capability split.
 - [x] Frontend system, route-system target, API/service layering, backend contracts and database/RLS invariants documented.
 - [x] Implementation waves, per-role Definition of Done and traceability requirements documented.
-- [ ] Code audit against the new matrix.
+- [x] R0 source-code audit against the new matrix completed; evidence: [docs/ROLE_FEATURE_TRACEABILITY.md](ROLE_FEATURE_TRACEABILITY.md). Dynamic RLS/live-data and human acceptance remain separate gates.
 - [ ] Role feature implementation and automated acceptance.
 - [ ] Human visual/UAT acceptance.
 - [ ] H5P isolated-origin and genuine Lumi acceptance.
 
 **Disposition:** roadmap requirements update COMPLETE; implementation and role-readiness remain IN PROGRESS / NOT PRODUCTION-READY.
 
+## 13.85 — R0 source inventory and role traceability (2026-12-27)
+
+- [x] Added `docs/ROLE_FEATURE_TRACEABILITY.md` on main, commit `7a6d3665edc1248b3d0238d1ffe192c27467fe19`.
+- [x] Inventory records current role navigation and rendered frontend modules for Owner, Admin, Tutor, Student, Guardian and Finance capability split.
+- [x] Enumerated 64 backend route declarations across Auth, Owner, Admin, Catalog, Tutor, Learning, xAPI, Guardian and Finance routers.
+- [x] Identified current frontend routing as query-string section navigation plus a dedicated /admin portal; a nested route registry is not yet implemented.
+- [x] Identified repeated component-local fetch wrappers; a shared typed frontend API client is not yet implemented.
+- [x] Identified domain routers and authorization helpers; consistent service/repository layering remains incomplete.
+- [x] Reconciled the live 001–014 migration/RLS baseline and recorded data-domain ownership principles.
+- [!] Owner governance/audit detail, Admin scheduling/attendance/reports, full role UAT, H5P isolated-origin acceptance and exhaustive action-to-policy traceability remain open.
+- [ ] R1 implementation: route registry, role layouts/guards, shared typed API client and route-level tests.
+
+**Disposition:** R0 source inventory COMPLETE; implementation remains IN PROGRESS. No Production database changes, account bootstrap, deployment or new branch was performed.
