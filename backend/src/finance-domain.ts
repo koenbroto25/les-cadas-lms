@@ -117,3 +117,47 @@ export function canReadStudentFinance(
   if (actor.role === 'guardian') return verifiedLinkedStudentIds.includes(studentId);
   return false;
 }
+
+
+export type FinanceNotificationEvent =
+  | 'invoice_issued'
+  | 'payment_reminder'
+  | 'payment_recorded'
+  | 'payment_verified'
+  | 'payment_rejected'
+  | 'payment_overdue'
+  | 'expense_submitted'
+  | 'expense_decided'
+  | 'settings_proposed'
+  | 'settings_decided';
+
+export type FinanceNotificationContext = {
+  studentId?: string;
+  verifiedGuardianIds?: readonly string[];
+  ownerIds: readonly string[];
+  requesterId?: string;
+};
+
+/**
+ * Resolves recipients from trusted server-side identity/link queries.
+ * Never pass recipient IDs supplied by a browser request into this function.
+ */
+export function resolveFinanceNotificationRecipients(
+  event: FinanceNotificationEvent,
+  context: FinanceNotificationContext,
+): string[] {
+  const unique = (values: readonly (string | undefined)[]) =>
+    [...new Set(values.filter((value): value is string => typeof value === 'string' && value.trim().length > 0))];
+
+  if (event === 'expense_submitted' || event === 'settings_proposed') {
+    return unique(context.ownerIds);
+  }
+  if (event === 'expense_decided' || event === 'settings_decided') {
+    return unique([context.requesterId]);
+  }
+  return unique([
+    context.studentId,
+    ...(context.verifiedGuardianIds ?? []),
+    ...context.ownerIds,
+  ]);
+}
