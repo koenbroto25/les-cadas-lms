@@ -198,3 +198,14 @@ Until then, release status remains IN PROGRESS / NOT READY.
 - CI #587 / run 51800775043 passed on exact documentation SHA 72ec32ff152d26a5208dd3fd3ec7dd2b48584c63.
 - CI #588 / run 51801026162 passed on exact documentation SHA ef09f8aab5c7ebbd63de21807b52cfb48256ab0e.
 - Roadmap is version 1.59. Latest application-code acceptance remains CI #585 PASS on 0ca5785791fb12d265bc93834afcacd55fa4e4e4.
+
+
+---
+
+## Execution directive — 2026-12-27
+
+Continue code, test and documentation finalization on GitHub `main`. Do not initiate Vercel deployment or any Vercel-dependent verification until the operator explicitly resumes it. Human role UAT, screen-reader/device review and genuine Lumi interoperability begin only after an approved accessible environment is available.
+
+Current source checkpoint: `aded65ed8f396f289cb6e82babeb158a41a2353b`, CI #931 PASS ([run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51995947598)). The checkpoint adds sanitized API error logging and regression tests; both Linux and Windows CI jobs passed.
+
+Still deferred: deployed role journeys, dedicated isolated H5P origin and browser isolation proof, genuine Lumi package UAT, manual keyboard/screen-reader/physical-device review, live PostgreSQL/RLS and backup/recovery acceptance. Neon Production changes remain separately approval-gated. Synthetic browser fixtures do not replace these checks.
