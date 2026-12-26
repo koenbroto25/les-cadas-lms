@@ -3983,3 +3983,39 @@ Database invariants:
 - No Neon Production query, migration, data/schema/grant/RLS mutation, credential read, hosting or DNS operation was performed.
 
 **Disposition:** repository engineering work continues independently of deployment. Release is not declared production-ready while the isolated H5P origin, live database/recovery evidence, and human acceptance remain unverified.
+
+
+---
+
+## One-session finalization matrix — 2026-12-27
+
+This entry consolidates the current engineering evidence and supersedes older status snapshots. Source/CI completion is not live Production acceptance.
+
+| Area | Repository status | Remaining acceptance |
+|---|---|---|
+| Owner | Owner routes, dashboard/bootstrap source and role-boundary contracts exist. | Real bootstrap, live session/RLS and Owner UAT remain unverified. |
+| Admin LES | Admin management, catalog, invitations and Mantine workspace source exist; route/Guardian invitation contracts are tested. | Real account provisioning, live PostgreSQL/RLS and Admin UAT remain open. |
+| Tutor | Learning workspace, draft/upload/version controls, retry handling, result views and URL-persisted navigation exist. | Preview/publish/student delivery stay fail-closed pending isolated H5P content origin. |
+| Student | Enrollment/published access checks, xAPI bridge, logical attempt continuity and fixture-backed interaction resume exist. | Live H5P delivery, durable DB state, genuine package compatibility and Student UAT remain open. |
+| Guardian | Consent-bound invite/accept/revoke and read-only linked-child workspace exist; migration/source contracts are tested. | Migration 010 live behavior, PostgreSQL RLS and Guardian UAT remain unverified. |
+| Finance | Finance routes/domain, security matrix, transition contracts and fake-Pool route tests exist. | Live transaction isolation, concurrency, grants/RLS and operational acceptance remain open. |
+| API/auth/session | Same-origin mutation guard, endpoint rate limits, hashed session tokens, HttpOnly cookie, narrow auth lookup functions, role contracts and sanitized error logging exist. | Live session function/grant behavior and end-to-end authentication remain unverified. |
+| RLS/transactions | Runtime context sets the non-BYPASSRLS runtime role and transaction-local user/role; migration/source contracts test intended grants and transitions. | In-memory tests do not prove live RLS, grants, rollback, locks or concurrency. |
+| H5P lifecycle | ZIP validation/extraction, bounded size/path controls, SHA-256 archive/asset integrity, immutable BYTEA storage, version references, upload retry, xAPI replay/retry and read-only reconciliation/recovery tooling exist. | Active-content isolation is P0. Exact-state resume is fixture/mock evidence, not live DB durability. |
+| Mantine/accessibility | Major role workspaces and Finance/Admin/Tutor/Guardian controls use Mantine; browser automation covers navigation, keyboard, responsive and targeted axe checks. | Manual keyboard, screen-reader/device review and arbitrary imported H5P accessibility remain open. |
+| Migrations/storage/recovery | Migration source chain and safety contracts are reviewed; report-only scanner, retention review planner and recovery verifier exist. | Production reconciliation, migration execution, backup/PITR/restore/RPO/RTO and recovery drill remain unverified. |
+
+### Exact-SHA CI evidence
+
+- CI #934 / run 51999415369 is SUCCESS on exact SHA 9a5a66fa5ecd523cb7e5a3c4d7b16c96e8beea7b. Both Linux and Windows jobs passed. https://github.com/koenbroto25/les-cadas-lms/actions/runs/51999415369
+- This documentation consolidation requires a fresh CI run on its resulting exact SHA; CI #934 cannot be reused as evidence for a later commit.
+
+### Non-negotiable release gates
+
+1. Do not enable H5P delivery until a separately hosted, cookie-isolated content origin and restrictive browser policy are implemented and browser-tested.
+2. Do not apply migrations or query/mutate Neon Production without explicit approval for the exact operation and target.
+3. Do not claim backup/recovery readiness without provider evidence and an authorized restore exercise.
+4. Do not deploy Vercel or run live browser verification until deployment is explicitly resumed.
+5. Human role UAT, genuine Lumi package acceptance and manual accessibility review start only after an approved accessible environment exists.
+
+**Disposition: repository engineering and automated verification are substantially implemented; release remains IN PROGRESS / NOT PRODUCTION-READY because security isolation, live data, recovery and human acceptance are real dependencies.**

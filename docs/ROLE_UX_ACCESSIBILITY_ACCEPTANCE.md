@@ -209,3 +209,19 @@ Continue code, test and documentation finalization on GitHub `main`. Do not init
 Current source checkpoint: `aded65ed8f396f289cb6e82babeb158a41a2353b`, CI #931 PASS ([run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51995947598)). The checkpoint adds sanitized API error logging and regression tests; both Linux and Windows CI jobs passed.
 
 Still deferred: deployed role journeys, dedicated isolated H5P origin and browser isolation proof, genuine Lumi package UAT, manual keyboard/screen-reader/physical-device review, live PostgreSQL/RLS and backup/recovery acceptance. Neon Production changes remain separately approval-gated. Synthetic browser fixtures do not replace these checks.
+
+
+---
+
+## Consolidated role UX and accessibility acceptance — 2026-12-27
+
+- **Owner:** dashboard/routes/bootstrap source and role contracts exist; live Owner bootstrap, PostgreSQL/RLS and human UAT remain open.
+- **Admin LES:** Mantine management/catalog/invitation workspaces and route contracts exist; live account provisioning and UAT remain open.
+- **Tutor:** Mantine learning workspace, draft/upload/version/retry/result flows and URL-based navigation exist; H5P preview/publish remains blocked by isolated-origin readiness.
+- **Student:** player/xAPI bridge, attempt continuity and fixture-backed contentUserData resume are covered by mocked browser tests; real package, live database persistence and delivery are unverified.
+- **Guardian:** consent-bound invitation, acceptance/revocation and read-only linked-child workspace exist; live migration/RLS and human UAT remain open.
+- **Finance:** finance workspace and route/domain/security contracts exist; live transaction and role acceptance remain open.
+
+Automated UI evidence covers accessible names, navigation semantics/current item, keyboard activation, targeted contrast checks, responsive overflow and axe-core scans for selected role workspaces. It does not replace full manual keyboard operation, NVDA/VoiceOver, zoom, real-device testing or accessibility of imported H5P content.
+
+Do not perform human role walkthroughs, screen-reader/device acceptance or genuine Lumi package tests until an approved accessible environment exists. Do not request Lumi exports before Tutor UX is accessible. No Vercel deployment or Neon Production operation is initiated by this update.

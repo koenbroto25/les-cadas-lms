@@ -378,3 +378,21 @@ The operator has authorized continued GitHub pushes and repository finalization 
 - Synthetic fixtures, mocked API journeys and CI PASS are source-level evidence only; they do not establish live database behavior, H5P isolation, backup/restore, human UAT or production readiness.
 
 **Disposition: IN PROGRESS — repository CI green at the checkpoint, but release acceptance remains open for the explicit environment/data/security gates above.**
+
+
+---
+
+## Consolidated final release decision — 2026-12-27
+
+**NOT READY FOR PRODUCTION.** Owner, Admin LES, Tutor, Student, Guardian and Finance source work and DB-free automated contracts are present. API/auth/session protections, role boundaries, H5P package validation/storage/integrity, xAPI retry/replay, fixture-backed resume, Mantine role UI and targeted accessibility automation have repository evidence.
+
+P0/P1 acceptance still open:
+- H5P contains executable untrusted content. A dedicated cookie-isolated content origin and restrictive CSP/browser isolation proof are required before preview, publication or Student asset delivery. The current gate intentionally remains fail-closed.
+- Live PostgreSQL session functions, RLS/grants, transaction rollback, locking/concurrency and cross-role isolation have not been proven. In-memory/fake-Pool tests are not equivalent.
+- Production schema/storage reconciliation and migration application are not performed.
+- Backup coverage, PITR, restore, RPO/RTO and a recovery exercise are not verified.
+- Manual keyboard/screen-reader/device review, human role UAT and genuine Lumi interoperability await an approved accessible environment.
+
+CI #934 / run 51999415369 passed on exact SHA 9a5a66fa5ecd523cb7e5a3c4d7b16c96e8beea7b (Linux and Windows): https://github.com/koenbroto25/les-cadas-lms/actions/runs/51999415369. A later docs commit needs a fresh exact-SHA run.
+
+No Vercel deployment, Neon Production query/migration/schema/data/grant/RLS mutation, credential access, account bootstrap, hosting or DNS operation is authorized/performed here. No alternate branch or database is permitted. Genuine Lumi exports remain deferred until Tutor UX is accessible.

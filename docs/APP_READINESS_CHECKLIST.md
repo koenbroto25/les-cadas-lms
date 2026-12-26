@@ -449,3 +449,33 @@ No alternate database/branch, disposable PostgreSQL, migration, Neon Production 
 - Neon BYTEA remains the initial storage architecture. Neon Object Storage has no bucket and is unused by the reviewed app source.
 - Six-hour history-retention metadata and no listed snapshots do not establish tested backup/restore or RPO/RTO. Recovery remains unverified.
 - Current approval: Neon read-only; H5P isolation design-only; deployment no. No paid hosting/domain/storage trial is approved.
+
+
+---
+
+## One-session readiness reconciliation — 2026-12-27
+
+### Completed at repository/source level
+- [x] Owner, Admin LES, Tutor, Student, Guardian and Finance source routes/workspaces reviewed against available role and route contracts.
+- [x] API error logging is sanitized; session tokens are hashed at rest, session cookie is HttpOnly, mutation origin guard and endpoint rate limits are present.
+- [x] Runtime DB context uses the non-BYPASSRLS runtime role and transaction-local identity; migration/source contracts protect intended policies and grants.
+- [x] H5P archive validation/extraction, metadata, immutable BYTEA package storage, SHA-256 verification, report-only reconciliation and recovery checks exist.
+- [x] xAPI retry/replay/idempotency, logical attempt continuity, fixture-backed contentUserData resume and player teardown/remount have automated coverage.
+- [x] Mantine role UI and targeted accessibility/browser automation exist.
+- [x] Migration safety and CI database policy are guarded; canonical CI does not provision a second database or execute migrations.
+- [x] CI #934 passed Linux and Windows on exact SHA 9a5a66fa5ecd523cb7e5a3c4d7b16c96e8beea7b.
+
+### Not complete — actual release gates
+- [ ] Isolated H5P content origin, cookie isolation and restrictive browser policy. Keep preview, publish and Student asset delivery fail-closed.
+- [ ] Live PostgreSQL session, RLS, grants, transaction rollback, lock/concurrency and cross-role isolation verification.
+- [ ] Explicitly approved migration application and Production schema/storage reconciliation.
+- [ ] Verified backup coverage, PITR, restore, RPO/RTO and authorized recovery exercise.
+- [ ] Approved Vercel deployment/preview and live browser access.
+- [ ] Human role UAT for all workspaces, manual keyboard/screen-reader and real-device accessibility review.
+- [ ] Genuine Lumi package interoperability acceptance after Tutor UX is accessible.
+
+CI #934 evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51999415369. The documentation commit that adds this reconciliation requires its own CI run on the exact resulting SHA.
+
+Only GitHub main is used. No alternate branch/database, Vercel deployment, Neon Production query/migration/mutation, credential access, bootstrap, hosting or DNS operation is performed. Do not request Lumi exports before Tutor UX is accessible.
+
+**Disposition: SOURCE/CI BASELINE GREEN; PRODUCT RELEASE IN PROGRESS / NOT READY.**
