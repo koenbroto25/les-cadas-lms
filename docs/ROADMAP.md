@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.76
+- Versi: 1.77
 - Update dokumentasi: 2026-12-26. CI #776 PASS on exact SHA c3326a5665bd8a65b5627dd6a628dc68c9662eb6. Finance API contracts, static migration draft, and expanded contract tests are recorded in 13.67–13.68; exact latest-SHA CI is pending verification. Neon Production read-only inventory returned exactly one branch main (br-dawn-bird-bi6yp89z); GitHub inventory returned only main. No Neon writes, migration execution, or deployment occurred. A separate Vercel status check reported build-rate-limit; this is not a successful deployment. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
@@ -3698,3 +3698,33 @@ Database invariants:
 - CI remains database-free. No database credentials, service container, migration execution or seed data were introduced.
 - No Vercel deployment or retry was attempted; latest observed Vercel status was the external build-rate-limit failure.
 - Finance remains **IN PROGRESS / NOT PRODUCTION-READY**. CI success validates source contracts and builds, not live PostgreSQL behavior, UAT or Production readiness.
+
+
+---
+
+## 13.74 — Finance package proposal fail-closed correction — 2026-12-26
+
+**Scope:** source-only correction on GitHub `main`. Neon Production remains read-only; no migration, SQL execution or deployment.
+
+### Completed
+
+- [x] Corrected the Admin Finance UI so the proposal form is explicitly **new package only**. Removed the editable version field; new-package proposals submit initial version 1.
+- [x] UI now clearly states that changing an existing active package/price is not available until immutable versioning and target-package semantics are implemented.
+- [x] Backend Finance API now accepts only `package_create`; unsupported `package_update` payloads fail validation with HTTP 400 before opening a database transaction.
+- [x] Added a route contract test proving `package_update` is rejected before any DB transaction is opened.
+- [x] CI #862 passed on exact documentation SHA `e1994c2f98d5187abbb3c0d200384f22cb5a47a1` on both Linux/browser and Windows clean-clone jobs. This is baseline evidence before the current code correction; CI for the current code/test commits must complete separately.
+
+### Remaining package-update design
+
+- [ ] Define immutable package version semantics and target package identity.
+- [ ] Enforce one active package version per package code and monotonically increasing version numbers.
+- [ ] Serialize Owner approval by package code; prevent two concurrent approvals from creating conflicting active versions.
+- [ ] Add transaction-level tests for duplicate proposals, stale versions, replay, and concurrent approvals.
+- [ ] Implement package update only after the schema/function contract and migration review are complete.
+
+### Safety and release state
+
+- Migrations 010–013 remain source-only. No SQL or migration was executed against Neon Production.
+- CI remains database-free; all new route tests use the deterministic fake Pool and are not PostgreSQL integration evidence.
+- No Vercel deployment or retry was attempted.
+- Finance remains **IN PROGRESS / NOT PRODUCTION-READY**.
