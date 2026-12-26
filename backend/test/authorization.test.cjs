@@ -1,5 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { authorizeRole } = require('../dist/authorization.js');
 
 test('role authorization rejects unauthenticated requests with 401', () => {
@@ -37,4 +39,15 @@ test('role authorization allows only explicitly listed roles', () => {
   assert.deepEqual(authorizeRole('parent', ['admin', 'teacher', 'student']), {
     allowed: false, status: 403, error: 'role_forbidden',
   });
+});
+
+
+test('Owner governance API is mounted separately and denies non-Owner roles', () => {
+  const owner = fs.readFileSync(path.join(__dirname, '../src/owner.ts'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '../src/app.ts'), 'utf8');
+  assert.match(owner, /ownerRouter\.use\(requireAuth, requireOwner\)/);
+  assert.match(owner, /authorizeRole\(request\.authUser\?\.role, \['owner'\], 'owner_required'\)/);
+  assert.match(owner, /ownerRouter\.get\('\/overview'/);
+  assert.match(app, /app\.use\('\/api\/owner', ownerRouter\)/);
+  assert.doesNotMatch(owner, /adminRouter|teacherRouter|guardianRouter/);
 });
