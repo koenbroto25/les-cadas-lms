@@ -33,11 +33,14 @@ test('all finance tables enable and force row-level security', () => {
     'finance_approvals', 'finance_cashbook_entries', 'finance_audit_events',
     'finance_notification_outbox', 'finance_notifications',
   ];
-  for (const table of tables) {
-    assert.ok(normalized.includes("'" + table + "'"), 'table is included in RLS loop: ' + table);
-  }
+  const loop = normalized.match(/foreach table_name in array array\\[([\\s\\S]*?)\\] loop/);
+  assert.ok(loop, 'finance RLS table loop must exist');
+  const protectedTables = [...loop[1].matchAll(/'([a-z_]+)'/g)].map(match => match[1]).sort();
+  assert.deepEqual(protectedTables, [...tables].sort());
   assert.match(normalized, /enable row level security/);
   assert.match(normalized, /force row level security/);
+  assert.match(normalized, /create policy payment_evidence_read/);
+  assert.match(normalized, /create policy finance_notification_preferences_update/);
 });
 
 test('maker-checker and guardian/student visibility are explicit in RLS policies', () => {
