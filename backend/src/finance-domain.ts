@@ -33,8 +33,8 @@ export function calculateInvoiceFinancialState(
   dueAt: string | Date,
   asOf: string | Date = new Date(),
 ): InvoiceFinancialState {
-  if (!Number.isSafeInteger(invoiceTotal) || invoiceTotal < 0) {
-    throw new RangeError('invoice_total_must_be_a_non_negative_safe_integer');
+  if (!Number.isSafeInteger(invoiceTotal) || invoiceTotal <= 0) {
+    throw new RangeError('invoice_total_must_be_a_positive_safe_integer');
   }
 
   const seenIds = new Set<string>();
@@ -47,6 +47,12 @@ export function calculateInvoiceFinancialState(
     }
     seenIds.add(transaction.id);
     assertPositiveSafeInteger(transaction.amountMinor, 'transaction_amount');
+    if (!['receipt', 'refund', 'reversal'].includes(transaction.kind)) {
+      throw new Error('invalid_finance_transaction_kind');
+    }
+    if (!['pending_verification', 'verified', 'rejected', 'voided'].includes(transaction.status)) {
+      throw new Error('invalid_finance_transaction_status');
+    }
 
     if (transaction.status !== 'verified') continue;
     if (transaction.kind === 'receipt') receipts += transaction.amountMinor;
