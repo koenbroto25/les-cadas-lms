@@ -100,7 +100,7 @@ test('password visibility toggle preserves values on the main sign-in form', asy
   const password = page.getByLabel('Password');
   await password.fill('Main-Login-Test-2026!');
   await expect(password).toHaveAttribute('type', 'password');
-  await page.getByRole('button', { name: 'Tampilkan' }).click();
+  await page.getByRole('button', { name: 'Lihat' }).click();
   await expect(password).toHaveAttribute('type', 'text');
   await expect(password).toHaveValue('Main-Login-Test-2026!');
   await page.getByRole('button', { name: 'Sembunyikan' }).click();
@@ -128,7 +128,7 @@ test('password visibility toggle works for Admin bootstrap token and password', 
   await password.fill('Admin-Visibility-Test-2026!');
   await expect(token).toHaveAttribute('type', 'password');
   await expect(password).toHaveAttribute('type', 'password');
-  await page.getByRole('button', { name: 'Tampilkan' }).nth(0).click();
+  await page.getByRole('button', { name: 'Lihat' }).nth(0).click();
   await expect(token).toHaveAttribute('type', 'text');
   await expect(token).toHaveValue('bootstrap-test-token-12345678901234567890');
   await page.getByRole('button', { name: 'Tampilkan' }).click();
