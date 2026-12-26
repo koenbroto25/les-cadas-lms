@@ -107,7 +107,7 @@ test('payment balance reservation releases rejected and voided receipts only', (
   const tableStart = financeCore.indexOf('create table if not exists public.payment_transactions');
   const tableEnd = financeCore.indexOf(String.fromCharCode(10) + ');', tableStart);
   assert.ok(tableStart >= 0 && tableEnd > tableStart, 'payment transaction table definition must be present');
-  const paymentTable = normalized.slice(tableStart, tableEnd);
+  const paymentTable = financeCore.slice(tableStart, tableEnd);
   assert.ok(paymentTable.includes("status in ('pending_verification', 'verified', 'rejected', 'voided')"));
 
   const fnStart = normalized.indexOf('create or replace function public.finance_record_payment(');
@@ -161,12 +161,12 @@ test('payment rejection migration is additive and never mutates the cashbook', (
   assert.match(rejectionMigration, /add column if not exists rejection_reason/);
   assert.match(rejectionMigration, /add column if not exists rejected_at/);
   assert.match(rejectionMigration, /not valid/);
-  assert.doesNotMatch(rejectionMigration, /\\bdrop\\s+(table|schema|database|column)\\b|\\bdelete\\s+from\\b|\\btruncate\\b/);
+  assert.doesNotMatch(rejectionMigration, /\bdrop\s+(table|schema|database|column)\b|\bdelete\s+from\b|\btruncate\b/);
   const fnStart = rejectionMigration.indexOf('create or replace function public.finance_reject_payment(');
   const fnEnd = rejectionMigration.indexOf('$function$;', fnStart);
   const fn = rejectionMigration.slice(fnStart, fnEnd);
   assert.doesNotMatch(fn, /finance_cashbook_entries/);
-  assert.match(fn, /finance\\.payment\\.rejected/);
+  assert.match(fn, /finance\.payment\.rejected/);
   assert.match(fn, /parent_student_links/);
 });
 
