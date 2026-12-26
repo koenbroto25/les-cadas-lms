@@ -450,10 +450,10 @@ for (const role of ['admin', 'teacher'] as const) {
     await mockApi(page, role);
     await page.getByRole('button', { name: 'Materi', exact: true }).click();
     await expect(page.getByRole('heading', { name: role === 'admin' ? 'Materi pembelajaran' : 'Kelas dan materi' })).toBeVisible();
-    await page.getByLabel('Mata pelajaran').click();
+    await page.getByRole('textbox', { name: 'Mata pelajaran' }).click();
     await page.getByRole('option', { name: 'Matematika' }).click();
     await page.getByLabel('Judul').fill('Aktivitas H5P Lumi');
-    await page.getByLabel('Jenis').click();
+    await page.getByRole('textbox', { name: 'Jenis' }).click();
     await page.getByRole('option', { name: 'Paket H5P' }).click();
     await page.getByLabel('Berkas H5P (.h5p)').setInputFiles({
       name: 'aktivitas-lumi.h5p', mimeType: 'application/zip', buffer: Buffer.from('mock-lumi-package'),
