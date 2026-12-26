@@ -407,3 +407,32 @@ This note supersedes historical statements in this file that describe disposable
 Current disposition: **IN PROGRESS / NOT READY**.
 
 - Student H5P asset responses use `Cache-Control: private, no-store`; a regression contract protects against browser cache reuse after account/enrollment changes. Neon asset reads recompute and verify SHA-256 before serving bytes.
+
+
+---
+
+## P0/P1 closeout reconciliation — 2026-12-26
+
+This section is authoritative for the current post-CI #705 checkpoint and supersedes older historical statements above.
+
+### Verified in source / CI
+- [x] Current CI #705 is SUCCESS on documentation SHA `944907498b6db16b97783ce414a6e479ccbe2f48`; its job completed all listed workflow steps.
+- [x] CI #704 is SUCCESS on exact implementation SHA `9cb86a638e5624d4d3a57af8478a3b37234d5b40`.
+- [x] Canonical CI does not provision a database, read credentials, or execute migrations.
+- [x] Neon H5P asset reads verify SHA-256 and fail closed; Student asset responses use `private, no-store`.
+- [x] Report-only reconciliation and retention planning are implemented and have deterministic unit contracts. Scanner checks PostgreSQL read-only mode before querying tables.
+- [x] H5P player uses iframe embed mode and validates origin plus exact frame source for xAPI messages; unmount removes the parent listener and frame.
+- [x] Automated accessibility/browser checks exist for role workspaces; they are not manual accessibility acceptance.
+
+### Still OPEN — release blockers
+- [ ] Active-content isolation: same-origin iframe execution is not a sufficient security boundary for untrusted uploaded H5P JavaScript. Requires separate content origin / independently verified isolation before production.
+- [ ] Neon Production backup coverage, PITR, restore, RPO/RTO and a recovery exercise: not evidenced.
+- [ ] Production schema/storage reconciliation: scanner not run against Production; no Production query is authorized by this checklist.
+- [ ] Live Admin/Tutor/Student UAT and PostgreSQL/RLS integration evidence: not established by mocked browser tests.
+- [ ] Manual keyboard, NVDA/VoiceOver, and real-device accessibility review: pending approved review environment.
+- [ ] Genuine Lumi Desktop package interoperability: deferred until dashboard access; do not request exports beforehand.
+
+### Operational restrictions
+No alternate database/branch, disposable PostgreSQL, migration, Neon Production query/mutation, credential access, account provisioning, deployment, hosting or DNS change. Any Production read or recovery exercise requires a separately approved procedure.
+
+**Disposition: IN PROGRESS — NOT READY.** CI green validates the tested source/fixtures/mocks only; it does not certify Production or user acceptance.
