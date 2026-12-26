@@ -8,6 +8,10 @@ const migration = readFileSync(
   'utf8',
 );
 const normalized = migration.toLowerCase();
+const rejectionMigration = readFileSync(
+  resolve(__dirname, '../../database/migrations/014_finance_payment_rejection.sql'),
+  'utf8',
+).toLowerCase();
 
 test('finance transition migration is explicitly source-only and additive', () => {
   assert.match(normalized, /source-only implementation draft/);
@@ -124,6 +128,27 @@ test('Owner payment verification is terminal-state safe and does not repost veri
   assert.ok(verifyFunction.includes("raise exception 'payment cannot be verified'"));
   assert.ok(verifyFunction.includes('insert into public.finance_cashbook_entries'));
   assert.ok(verifyFunction.includes('on conflict (source_kind, source_id, entry_kind) do nothing'));
+});
+
+
+test('Owner payment rejection is atomic, reasoned, self-reject protected and auditable', () => {
+  const fnStart = rejectionMigration.indexOf('create or replace function public.finance_reject_payment(');
+  const fnEnd = rejectionMigration.indexOf('$function$;', fnStart);
+  assert.ok(fnStart >= 0 && fnEnd > fnStart, 'payment rejection function must exist');
+  const fn = rejectionMigration.slice(fnStart, fnEnd);
+  assert.ok(fn.includes("app_current_user_role() is distinct from 'owner'"));
+  assert.ok(fn.includes('where id = p_transaction_id'));
+  assert.ok(fn.includes('for update'));
+  assert.ok(fn.includes("v_payment.status <> 'pending_verification'"));
+  assert.ok(fn.includes('v_payment.recorded_by = v_actor'));
+  assert.ok(fn.includes("set status = 'rejected'"));
+  assert.ok(fn.includes('rejected_by = v_actor'));
+  assert.ok(fn.includes('rejection_reason = trim(p_reason)'));
+  assert.ok(fn.includes('finance.payment.rejected'));
+  assert.ok(fn.includes('payment_rejected:'));
+  assert.ok(rejectionMigration.includes('revoke all on function public.finance_reject_payment(uuid, text) from public'));
+  assert.ok(rejectionMigration.includes('grant execute on function public.finance_reject_payment(uuid, text) to les_cadas_runtime'));
+  assert.ok(rejectionMigration.includes("values ('014_finance_payment_rejection'"));
 });
 
 test('migration registers version 013 exactly once', () => {
