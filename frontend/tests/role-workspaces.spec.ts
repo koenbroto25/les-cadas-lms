@@ -510,3 +510,36 @@ for (const role of ['admin', 'teacher'] as const) {
     await expect(page.locator('.class-admin-heading').getByText('draft')).toBeVisible();
   });
 }
+
+
+test('Owner payment decision refreshes stale approvals instead of showing false success', async ({ page }) => {
+  await mockApi(page, 'owner');
+  let approvals = [{
+    kind: 'payment', id: '66000000-0000-4000-8000-000000000006',
+    requested_by: ids.student, created_at: '2026-12-26T00:00:00.000Z',
+    amount_idr: '250000', status: 'pending_verification',
+    reference_id: 'INV-CI-001',
+    details: { method: 'bank_transfer', evidence_count: 1 },
+  }];
+  await page.route('**/api/finance/owner/**', async route => {
+    const request = route.request();
+    const pathname = new URL(request.url()).pathname;
+    if (pathname === '/api/finance/owner/approvals' && request.method() === 'GET') {
+      return json(route, { approvals });
+    }
+    if (pathname.endsWith('/payments/66000000-0000-4000-8000-000000000006/reject') && request.method() === 'POST') {
+      approvals = [];
+      return json(route, { result: { applied: false, payment_status: 'verified' } });
+    }
+    return json(route, { error: 'unmocked_finance_' + pathname }, 500);
+  });
+
+  await page.getByRole('button', { name: 'Keuangan', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Pusat verifikasi dan persetujuan' })).toBeVisible();
+  await page.getByLabel('Alasan / catatan keputusan').fill('Bukti transfer tidak sesuai');
+  await page.getByRole('button', { name: 'Tolak pembayaran' }).click();
+
+  await expect(page.getByRole('alert')).toContainText('Pembayaran sudah tidak menunggu verifikasi');
+  await expect(page.getByText('Tidak ada persetujuan tertunda')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveCount(0);
+});
