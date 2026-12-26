@@ -2810,6 +2810,7 @@ A deeper review of the first Owner RLS draft found that broad Owner policies on 
 ### H5P storage integrity
 - [x] Neon adapter menyimpan archive dan extracted assets sebagai BYTEA rows; package/version pointer, material update dan audit ditulis dalam transaksi yang sama.
 - [x] Menambahkan pemeriksaan SHA-256 setiap kali asset H5P dibaca dari Neon. Asset yang bytes-nya tidak cocok dengan `asset_sha256` ditolak dengan `h5p_storage_integrity_conflict`, bukan disajikan ke browser.
+- [x] Student H5P asset responses now use `Cache-Control: private, no-store` to prevent package assets being reused from browser cache across account switches or enrollment revocation; a regression contract asserts the published/enrolled gate and no-store header.
 - [x] Menambahkan regression contract untuk pemeriksaan checksum pada jalur read.
 - [ ] Belum ada backup/restore acceptance terhadap Neon Production. Backup PostgreSQL harus mencakup `h5p_package_blobs`, `h5p_package_assets`, `h5p_package_versions`, `h5p_packages`, dan relasi material; restore harus diverifikasi dengan checksum archive dan seluruh assets. Tidak membuat database/branch alternatif untuk menguji ini.
 - [ ] Belum ada bukti konfigurasi retention, PITR, RPO/RTO, monitoring ukuran BYTEA, atau prosedur pemulihan yang diotorisasi. Storage provider eksternal tidak dipilih/diprovision.
