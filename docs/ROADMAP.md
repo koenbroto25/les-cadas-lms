@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.68
+- Versi: 1.69
 - Update dokumentasi: 2026-12-26. Latest verified code/test checkpoint before this documentation update: `c5b82239f6424dbb00a9746e4a6c85a3956e4020`; CI #760 PASS on that exact SHA. Section 13.63 records the implementation closeout evidence and remaining approval-gated blockers. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
@@ -92,8 +92,8 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 10. Semua alur lulus UAT dan berjalan pada hosting Node.js produksi.
 
 ### 1.4 Bukan scope MVP
-- Payment gateway/subscription automation.
-- Parent portal dan laporan lanjutan.
+- Payment gateway/automatic collection integration (deferred; manual finance workflows are in scope).
+- Payment subscription automation beyond approved billing rules (deferred).
 - AI tutor/chatbot.
 - Three.js, 3D, AR/VR.
 - Gamifikasi kompleks/leaderboard.
@@ -3158,3 +3158,155 @@ Satu sesi finalisasi engineering yang terkoordinasi, dengan pekerjaan repository
 - **Engineering pre-UAT is NOT ALL DONE** because PRE-01, PRE-02, PRE-03, PRE-04, PRE-07 and PRE-08 still have open acceptance criteria.
 - **Manual UAT / genuine Lumi readiness is NOT ALL DONE** because isolated content origin, approved deployment and dashboard accessibility are not available.
 - **Release remains IN PROGRESS — NOT READY.** Do not ask the operator to create Lumi packages yet.
+
+---
+
+## 13.64 — Finance Administration, Owner Approval, Parent/Student Notifications, and UX integration — 2026-12-26
+
+### Keputusan produk
+- [x] Mantine UI v8 tetap menjadi shared component system untuk frontend React 19. Tidak mengganti design system atau menambahkan UI framework kedua hanya untuk modul keuangan.
+- [x] Modul keuangan masuk ke scope pengembangan produk: Admin mengoperasikan pengaturan dan pencatatan; Owner memegang approval sesuai matriks kewenangan; orang tua dan siswa menerima informasi sesuai relasi dan hak akses.
+- [x] Pencatatan keuangan mencakup pemasukan pembayaran siswa, pengeluaran operasional, buku kas, piutang/tunggakan, dan laporan.
+- [x] Payment gateway, WhatsApp provider, dan layanan eksternal berbayar bukan prasyarat implementasi awal. Mulai dengan in-app notification dan email yang telah tersedia/terkonfigurasi; integrasi provider eksternal memerlukan persetujuan terpisah.
+- [x] Status akademik/enrollment tidak boleh dipakai sebagai status pembayaran. Tunggakan tidak otomatis mengunci pembelajaran; kebijakan pembatasan akses harus menjadi pengaturan eksplisit yang diajukan Admin dan disetujui Owner.
+
+### Baseline implementasi yang telah diperiksa
+- Frontend menggunakan React 19, TypeScript, Vite 6, @mantine/core v8 dan @mantine/hooks; gunakan komponen Mantine yang sudah terpasang.
+- frontend/src/AdminManagement.tsx saat ini menangani administrasi pengguna/kelas, bukan pembayaran.
+- frontend/src/AdminPortal.tsx merupakan portal autentikasi Admin, bukan Owner Finance Workspace.
+- backend/src/admin.ts memasang middleware requireAuth dan requireAdmin; route administrasi yang diperiksa tidak menjadi dasar otorisasi Owner. Owner approval harus mempunyai authorization policy dan route terpisah, diuji di backend.
+- database/migrations/001_initial_lms_schema.sql merupakan baseline LMS yang telah ada. Tidak ada bukti pada pemeriksaan kode ini bahwa skema pembayaran lengkap sudah tersedia. Jangan menganggap UI atau enrollment status sebagai pencatatan keuangan.
+
+### UX / frontend workstream
+
+#### UX-FIN-01 — Shared navigation and design
+- [ ] Tambahkan role-aware navigation tanpa menggandakan app shell, theme, typography, spacing, responsive behavior, form controls, tables, dialogs, alerts, badges, empty/loading/error/success states.
+- [ ] Pastikan seluruh halaman keuangan memakai Mantine v8 dan design token CADAS yang sudah ada.
+- [ ] Tambahkan breadcrumb, filter, pencarian, pagination, confirmation dialog, accessible labels, keyboard navigation, focus management, dan responsive layout desktop/tablet/mobile.
+- [ ] Jangan tampilkan aksi yang belum didukung backend; semua status mock harus diberi label yang jelas dan tidak menyerupai transaksi nyata.
+
+#### UX-FIN-02 — Admin Finance Workspace
+- [ ] Dashboard: ringkasan pemasukan tercatat/terverifikasi, pengeluaran, piutang, tagihan jatuh tempo, dan item menunggu Owner.
+- [ ] Finance Settings: paket, tarif, periode tagihan, jatuh tempo, cicilan, bukti pembayaran, metode pembayaran, aturan pengingat, akses belajar, kategori pemasukan/pengeluaran, dan batas approval.
+- [ ] Perubahan pengaturan disimpan sebagai proposal/draft; Admin tidak dapat mengaktifkan kebijakan yang memerlukan persetujuan Owner.
+- [ ] Billing: daftar siswa, paket, periode, nomor tagihan, total, sudah dibayar, sisa, tanggal terbit/jatuh tempo, status.
+- [ ] Payment Recording: catat tunai/transfer/e-wallet secara manual, tanggal, nominal, referensi, catatan dan bukti opsional/wajib sesuai kebijakan; tampilkan status menunggu verifikasi.
+- [ ] Expense Management: catat kategori, vendor/penerima, tanggal, nominal, metode, bukti, tujuan dan proposal approval.
+- [ ] Cashbook: pemasukan/pengeluaran yang sudah disahkan, saldo berjalan, filter periode/kategori/metode, dan rekonsiliasi.
+- [ ] Reports: rekap per periode, program SD/SMP/TKA, siswa, metode, tunggakan, pengeluaran, refund/void dan ekspor yang aman.
+
+#### UX-FIN-03 — Owner Finance Workspace
+- [ ] Owner Dashboard terpisah dari Admin Workspace, dengan financial overview dan approval queue.
+- [ ] Approval Center menampilkan perubahan paket/tarif/kebijakan, verifikasi pembayaran, pengeluaran, koreksi, pembatalan dan refund.
+- [ ] Detail approval wajib memperlihatkan nilai sebelum/sesudah, pemohon, waktu, bukti, dampak, dan alasan; Owner dapat approve, reject, atau request changes dengan catatan.
+- [ ] Terapkan maker-checker: pemohon tidak boleh menyetujui pengajuannya sendiri; keputusan Owner dicatat immutable dalam audit trail.
+- [ ] Owner dapat melihat seluruh laporan dan histori keuangan; jangan memberi akses mutasi langsung yang melewati workflow approval.
+
+#### UX-FIN-04 — Parent and Student Finance views
+- [ ] Orang tua melihat hanya siswa yang terhubung dan disahkan melalui relasi guardian; dapat melihat tagihan, status, histori dan pengingat.
+- [ ] Siswa melihat informasi pembayaran yang diizinkan kebijakan; tidak dapat melihat data siswa lain.
+- [ ] Tampilkan status belum bayar, sebagian, lunas, jatuh tempo, dibatalkan/dikembalikan secara konsisten; status jatuh tempo merupakan kondisi tagihan, bukan penghapusan riwayat pembayaran.
+- [ ] Tutor tidak memperoleh akses ke nominal, bukti, buku kas, atau laporan keuangan.
+
+#### UX-FIN-05 — Notification Center
+- [ ] In-app notification inbox untuk Admin, Owner, orang tua, dan siswa sesuai audience.
+- [ ] Template notifikasi untuk invoice baru, pengingat sebelum/sesudah jatuh tempo, pembayaran dicatat/menunggu verifikasi, pembayaran disetujui/ditolak, perubahan tagihan disetujui, pengeluaran/approval dan refund.
+- [ ] Notifikasi pembayaran final hanya menyebut lunas setelah pembayaran dikonfirmasi melalui workflow yang ditetapkan.
+- [ ] Email sebagai kanal tambahan bila konfigurasi email aktif. WhatsApp hanya setelah provider resmi, persetujuan biaya, consent dan privacy review.
+- [ ] Retry, deduplication/idempotency, delivery status, unread/read state, preference dan audit delivery; jangan menaruh data sensitif/bukti dalam payload notifikasi.
+
+### Backend / API / authorization workstream
+
+#### API-FIN-01 — Role and permission model
+- [ ] Definisikan permission eksplisit: finance.settings.propose, finance.settings.approve, finance.invoice.manage, finance.payment.record, finance.payment.verify, finance.expense.record, finance.expense.approve, finance.cashbook.read, finance.report.read, finance.refund.approve, finance.audit.read.
+- [ ] Validasi role dan permission pada setiap endpoint backend; UI menu hiding bukan kontrol keamanan.
+- [ ] Pastikan Owner approval terpisah dari Admin maker; Admin tidak dapat self-approve.
+- [ ] Batasi Parent ke relasi guardian-student aktif dan Student ke dirinya sendiri; Tutor deny-by-default untuk semua endpoint finance.
+- [ ] Setiap mutasi menggunakan actor-scoped transaction, ownership checks, validation, idempotency dan audit event.
+
+#### API-FIN-02 — Core workflows
+- [ ] CRUD paket dan konfigurasi tagihan sebagai proposal yang memerlukan Owner approval.
+- [ ] Pembuatan invoice dengan snapshot nama paket, tarif, diskon, periode dan due date agar perubahan tarif tidak mengubah tagihan lama.
+- [ ] Pembayaran mendukung cicilan/multiple transactions; saldo dihitung dari pembayaran valid yang sudah diverifikasi, bukan nominal yang baru dicatat.
+- [ ] Verifikasi pembayaran, penolakan dengan alasan, void/reversal dan refund melalui workflow terotorisasi; transaksi historis tidak dihapus.
+- [ ] Expense proposal, approval Owner, posting ke cashbook setelah disahkan.
+- [ ] Cashbook dan laporan hanya menghitung transaksi dengan status final yang sah; pisahkan pending, rejected, voided dan refunded.
+- [ ] Invoice/payment/notification creation harus idempotent dan aman terhadap retry serta concurrency.
+- [ ] Tidak ada payment gateway pada fase awal; manual recording merupakan jalur awal.
+
+#### API-FIN-03 — Notifications
+- [ ] Event-driven notification service dengan outbox/transactional delivery pattern agar event tidak hilang ketika proses transaksi berhasil tetapi pengiriman gagal.
+- [ ] Audience resolution dilakukan server-side berdasarkan role dan relasi guardian/student; client tidak dapat menentukan penerima bebas.
+- [ ] Simpan status queued/sent/failed/read dan retry bounded; deduplicate berdasarkan event + recipient + channel.
+- [ ] Jangan pernah mengirim bukti pembayaran privat atau informasi keuangan lintas siswa.
+
+### Database design — migration proposal only
+Rancang ERD dan migration draft bernomor untuk review; jangan menerapkan migration ke Neon Production main dalam scope saat ini. Nama tabel berikut merupakan usulan konseptual dan harus direkonsiliasi dengan schema aktual sebelum migration dibuat.
+
+| Entitas usulan | Tanggung jawab dan data utama |
+|---|---|
+| finance_packages | Nama paket, program/level, tarif, billing cycle, active/version |
+| finance_settings_proposals | Draft perubahan konfigurasi, before/after JSON, pemohon, status approval, reviewer, keputusan |
+| student_subscriptions | Siswa, paket/version, periode aktif, snapshot aturan pembayaran |
+| payment_invoices | Nomor invoice unik, siswa, subscription, periode, amount, discount, due date, snapshot tarif, status |
+| payment_transactions | Invoice, amount, method, reference, recorded_by, verified_by, status, idempotency key, timestamps |
+| payment_evidence | Private object reference, checksum, media metadata, uploader, retention; jangan simpan file publik |
+| finance_expenses | Kategori, penerima/vendor, amount, date, purpose, evidence reference, proposer, approval status |
+| finance_approvals | Entity/action, requester, reviewer, decision, reason, before/after snapshot, timestamps |
+| finance_cashbook_entries | Immutable posting ledger untuk pemasukan/pengeluaran yang telah disahkan; reversal via entry baru |
+| finance_audit_events | Actor, action, entity, correlation/idempotency reference, metadata minimal dan timestamp |
+| notification_outbox | Event, recipient, channel, template/version, delivery state, attempts, deduplication key |
+| user_notification_preferences | Kanal dan jenis notifikasi yang boleh diterima sesuai consent dan policy |
+
+Database invariants:
+- Gunakan numeric/decimal untuk nominal, bukan floating point.
+- Unique invoice number, unique idempotency key dalam scope yang tepat, foreign keys, check constraints, indexes untuk siswa/status/due date/periode.
+- Saldo invoice dihitung dari transaksi terverifikasi yang belum dibalik; hindari client-supplied paid_total sebagai sumber kebenaran.
+- Status invoice/payment/approval dipisahkan; status jatuh tempo diturunkan dari due date dan balance.
+- Transaksi finansial dan ledger tidak di-hard-delete; koreksi menggunakan reversal/compensating entry.
+- Bukti pembayaran menggunakan object storage privat dan authorization saat akses.
+- Audit dan approval append-only secara aplikasi; akses DB langsung tetap ditutup dari browser.
+- RLS dan service authorization wajib mengikuti role/ownership model; negative tests mencakup cross-student, guardian mismatch, tutor denial, admin self-approval dan owner-only approval.
+
+### Business rules and acceptance criteria
+- [ ] Billing cycle dapat dikonfigurasi (bulanan, 3 bulanan, fleksibel) dan TKA dapat memiliki periode tersendiri.
+- [ ] Partial payment dapat diaktif/nonaktifkan oleh kebijakan yang disetujui Owner.
+- [ ] Bukti pembayaran wajib/opsional dapat diatur per metode/kebijakan.
+- [ ] Perubahan harga tidak mengubah invoice yang telah diterbitkan.
+- [ ] Payment recorded oleh Admin tidak sama dengan payment verified; notifikasi lunas hanya setelah status final.
+- [ ] Multiple partial payments, overpayment policy, duplicate retry, concurrent verification, rejection, reversal, refund dan reconciliation diuji.
+- [ ] Admin tidak dapat approve proposal sendiri atau mengubah record final tanpa workflow koreksi.
+- [ ] Owner-only actions ditolak pada API jika actor bukan Owner.
+- [ ] Parent/Student tidak dapat membaca invoice atau notification milik akun lain; Tutor tidak dapat membaca data keuangan.
+- [ ] Pengeluaran belum masuk saldo buku kas sebelum approval dan posting berhasil.
+- [ ] Notifikasi tidak duplikat saat retry dan tidak mengungkap data kepada penerima yang salah.
+- [ ] Learning access default tidak terkunci otomatis karena tunggakan; setiap kebijakan pembatasan perlu proposal dan Owner approval.
+- [ ] Laporan merekonsiliasi invoice, verified payments, expenses, reversals/refunds dan cashbook.
+
+### Delivery phases
+
+| Phase | Scope | Exit evidence |
+|---|---|---|
+| FIN-0 — Discovery/contract | Review schema, role model, ERD, API contracts, UI navigation, notification matrix, threat model | Dokumen/kontrak disetujui; tidak ada Production write |
+| FIN-1 — DB/backend foundation | Migration drafts, packages, settings proposals, invoices, transactions, expenses, approvals, ledger, audit | Static SQL review, contract tests, permission matrix, no DB service in CI |
+| FIN-2 — Admin UX | Finance settings, billing, payment recording, expense entry, cashbook | Mantine UI tests, mocked API browser flows, a11y |
+| FIN-3 — Owner approval UX | Approval Center, verification, expense approval, refund/reversal | Maker-checker and owner-only negative tests |
+| FIN-4 — Notifications | In-app inbox, event/outbox, email adapter if configured | Audience privacy, idempotency, retry and delivery tests |
+| FIN-5 — Parent/Student UX | Invoice, payment status, history and reminders | Guardian/student ownership and cross-account denial tests |
+| FIN-6 — Reports/UAT | Reconciliation, exports, manual UX/UAT and operational acceptance | Exact-SHA CI, accessible environment approval, signed UAT |
+
+### CI, database and deployment guardrails
+- CI remains DB-free: no PostgreSQL service/container, temporary DB, credentials, migrations or seed data.
+- Use pure unit/contract tests, static SQL/migration guards, fixtures, mocked API/browser tests, typecheck and build.
+- Neon Production main remains read-only. Migration files may be drafted and statically reviewed only; no schema/data/grant/RLS changes without a separate explicit approval and safe execution plan.
+- Do not create another Neon branch/database or use temporary database tooling.
+- Do not deploy, provision DNS, activate paid email/WhatsApp/payment services, or incur costs without explicit approval.
+- This roadmap update is a design/scope decision, not evidence that any finance code, schema or notification provider has been implemented.
+- Existing H5P isolation, Lumi, backup/recovery, manual UAT and deployment gates remain unchanged.
+
+### Current status
+- Finance feature: APPROVED FOR DESIGN AND ROADMAP INTEGRATION; IMPLEMENTATION NOT STARTED / NOT VERIFIED.
+- Mantine UI v8 reuse: CONFIRMED.
+- Database changes: DESIGN ONLY; Production read-only.
+- External notification providers/payment gateway: DEFERRED pending provider, consent, privacy and cost approval.
+- Release: IN PROGRESS — NOT READY.
