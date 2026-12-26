@@ -43,6 +43,12 @@ class FinanceRoutePool {
           error.code = '42P01';
           throw error;
         }
+        if (sql.includes('finance_issue_invoice')) return { rows: [{ invoice_id: '77000000-0000-4000-8000-000000000007', invoice_number: 'LC-20261226-AB12CD34', total_amount_idr: 300000, replay: false }], rowCount: 1 };
+        if (sql.includes('finance_submit_package_proposal')) return { rows: [{ proposal_id: '88000000-0000-4000-8000-000000000008', proposal_status: 'pending', replay: false }], rowCount: 1 };
+        if (sql.includes('finance_submit_expense')) return { rows: [{ expense_id: '99000000-0000-4000-8000-000000000009', expense_status: 'pending', replay: false }], rowCount: 1 };
+        if (sql.includes('finance_dispatch_notification_outbox')) return { rows: [{ processed: 3, delivered: 3, failed: 0 }], rowCount: 1 };
+        if (sql.includes('WITH ledger AS')) return { rows: [{ ledger_income_idr: '100', verified_payment_income_idr: '100', ledger_expense_idr: '50', approved_expense_idr: '50', entry_count: 2, income_difference_idr: '0', expense_difference_idr: '0' }], rowCount: 1 };
+        if (sql.includes('FROM public.finance_packages')) return { rows: [{ id: 'aa000000-0000-4000-8000-00000000000a', code: 'SMP-Q', name: 'SMP Quarter', program: 'SMP', billing_cycle: 'quarterly', amount_idr: '300000', version: 1 }], rowCount: 1 };
         if (sql.includes('finance_record_payment')) {
           return { rows: [{ payment_id: '66000000-0000-4000-8000-000000000006',
             payment_status: 'pending_verification', replay: false }], rowCount: 1 };
@@ -151,4 +157,49 @@ test('uninstalled finance schema fails closed with a clear 503 contract', async 
   assert.equal(response.status, 503);
   assert.equal(response.body.error, 'finance_schema_not_ready');
   pool.schemaMissing = false;
+});
+
+
+test('Admin invoice issuance uses active package and server-side pricing transaction function', async () => {
+  pool.calls = [];
+  const response = await requestAs('admin', 'post', '/api/finance/admin/invoices', {
+    studentId: USERS.student.id, packageId: 'aa000000-0000-4000-8000-00000000000a',
+    periodStart: '2026-12-01', periodEnd: '2027-02-28', dueAt: '2026-12-31',
+    discountAmount: 0, idempotencyKey: 'invoice-issue-idempotency-01',
+  });
+  assert.equal(response.status, 201);
+  assert.equal(response.body.invoice.total_amount_idr, 300000);
+  const call = pool.calls.find(item => item.sql.includes('finance_issue_invoice'));
+  assert.ok(call);
+  assert.equal(call.params[0], USERS.student.id);
+  assert.equal(call.params[5], 0);
+});
+
+test('Admin package and expense proposals call atomic transaction functions', async () => {
+  const packageResponse = await requestAs('admin', 'post', '/api/finance/admin/package-proposals', {
+    proposalKind: 'package_create',
+    package: { code: 'SMP-Q', name: 'SMP Quarter', program: 'SMP', billingCycle: 'quarterly', amountIdr: 300000, version: 1 },
+    reason: 'Paket baru', idempotencyKey: 'package-proposal-key-001',
+  });
+  assert.equal(packageResponse.status, 201);
+  assert.ok(pool.calls.some(item => item.sql.includes('finance_submit_package_proposal')));
+
+  const expenseResponse = await requestAs('admin', 'post', '/api/finance/admin/expenses', {
+    category: 'Operasional', description: 'Pembelian alat tulis', amountIdr: 125000,
+    expenseDate: '2026-12-26', payee: 'Toko ATK', idempotencyKey: 'expense-proposal-key-001',
+  });
+  assert.equal(expenseResponse.status, 201);
+  assert.ok(pool.calls.some(item => item.sql.includes('finance_submit_expense')));
+});
+
+test('Owner can dispatch private in-app outbox and read reconciliation differences', async () => {
+  const dispatch = await requestAs('owner', 'post', '/api/finance/owner/notifications/dispatch', { limit: 50 });
+  assert.equal(dispatch.status, 200);
+  assert.equal(dispatch.body.dispatch.delivered, 3);
+  assert.ok(pool.calls.some(item => item.sql.includes('finance_dispatch_notification_outbox')));
+
+  const reconciliation = await requestAs('owner', 'get', '/api/finance/owner/reconciliation');
+  assert.equal(reconciliation.status, 200);
+  assert.equal(reconciliation.body.balanced, true);
+  assert.equal(reconciliation.body.reconciliation.income_difference_idr, '0');
 });
