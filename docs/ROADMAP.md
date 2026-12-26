@@ -2887,3 +2887,59 @@ This entry supersedes the prior pending CI snapshot in the P0/P1 closeout sectio
 6. Genuine Lumi interoperability: remains deferred until the approved dashboard is accessible. Do not request genuine Lumi exports before then.
 
 Disposition remains IN PROGRESS — NOT READY. Code/CI gates above are green; infrastructure, Production recovery/reconciliation, human UAT, and accessibility gates remain open and approval-gated.
+
+
+## Owner-approved read-only Production inspection and H5P isolation design — 2026-12-26
+
+Scope authorization received: Neon Production read-only inspection approved; H5P isolation design only approved; hosting budget unspecified; deployment explicitly NOT approved. No Production writes, schema changes, migrations, data changes, credential reads, new branches, snapshot restores, hosting provisioning, DNS changes, or deployments were performed.
+
+### Neon Production inspection evidence
+
+- Project: LES-CADAS-LMS (`orange-sea-38609437`), AWS ap-southeast-1 (Singapore), PostgreSQL 17.
+- Only branch present: default `main` (`br-dawn-bird-bi6yp89z`). The branch is currently not marked protected in Neon metadata; do not change this without separate approval.
+- Database: `les_cadas_lms` (not `neondb`).
+- Neon project metadata reports `history_retention_seconds = 21600` (6 hours). The snapshots API returned no snapshots. This confirms the observed history-retention setting and absence of listed snapshots, but does not by itself establish a tested backup/recovery SLA or acceptable RPO/RTO.
+- Neon Object Storage reports enabled, but the branch has no buckets. Current application H5P storage code uses PostgreSQL BYTEA rows (`h5p_package_blobs` and `h5p_package_assets`); it is not currently using a Neon Object Storage bucket.
+- Read-only aggregate query on `les_cadas_lms`: h5p_packages=0, h5p_package_blobs=0, h5p_package_versions=0, h5p_package_assets=0, H5P learning_materials=0, published H5P learning materials=0. Therefore there are currently no stored H5P package/blob/asset references to reconcile in this Production database.
+- Catalog inspection found the expected H5P tables and constraints. No user names, email addresses, session tokens, password hashes, or other user-level records were selected.
+- No restore exercise was attempted: restoring a snapshot creates a branch, which is outside the approved read-only scope and the single-default-branch operating constraint.
+
+### H5P content isolation — design only (no provisioning authorized)
+
+**Security decision:** use a dedicated content origin on a separate registrable domain from the LMS application, not merely a subdomain such as `h5p.<app-domain>`. This reduces same-site and parent-domain cookie coupling. The exact domain/provider is intentionally undecided pending domain ownership, provider, and budget approval.
+
+**Current risk and baseline:** H5P packages contain executable HTML/JavaScript. The current `les_cadas_session` cookie is HttpOnly, Secure in production, SameSite=Lax, Path=/, with no explicit Domain attribute (host-only). However, the current H5P iframe and asset routes are same-origin; the existing xAPI bridge posts to `window.location.origin`, and the parent currently accepts messages only when `event.origin === window.location.origin`. These checks are not a security boundary while untrusted H5P content shares the LMS origin. The existing fail-closed guard remains false; upload preview, student asset delivery, and publication stay blocked.
+
+**Target request flow:**
+
+1. Admin/Tutor/Student continues to authenticate only with the LMS origin. The LMS backend performs the existing role, class assignment, enrollment, publication, and material checks before minting a short-lived, read-only package capability.
+2. The capability is bound to one material, one immutable package hash/storage key, one access mode (Tutor draft preview or enrolled Student playback), and GET-only asset access. It carries no LMS session, role-management, xAPI-write, or general API authority. Proposed lifetime: 10 minutes, with controlled renewal from the authenticated parent if a lesson remains open. Token values must be redacted from logs and never placed in referrer headers.
+3. The LMS parent loads the player document from the separate content origin in a cross-origin iframe. The content origin has no LMS cookies, no shared cookie domain, and no access to the LMS session endpoint. The content service validates the package capability and streams only assets belonging to the bound package; path normalization, MIME allowlists, size limits, and checksum verification remain mandatory.
+4. Keep the current PostgreSQL BYTEA storage adapter for the first isolated-origin implementation unless capacity/cost analysis justifies a separately approved storage migration. Neon Object Storage is enabled but currently has no bucket and is not used by the current adapter. Do not create a bucket as part of this design-only approval.
+5. Serve the H5P player frame, frame CSS/JS, package metadata, libraries, and content assets from the content origin, not from the LMS origin. Set `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, restrictive CSP and response cache policy. CSP must allow only required local H5P assets and explicitly tested data/blob media needs; block arbitrary network connections, objects, forms, and unapproved embedding/navigation.
+6. Use a cross-origin iframe with a restrictive sandbox. Initial candidate is `allow-scripts allow-same-origin` only because H5P needs its own origin for normal resource behavior; do not allow top navigation, popups, downloads, or forms unless a concrete supported H5P requirement is demonstrated and security-reviewed. Verify the actual iframe attributes emitted by the pinned h5p-standalone version rather than assuming the library honors configuration.
+7. Replace same-origin xAPI messaging with strict cross-origin messaging: the content bridge targets the exact LMS origin; the LMS parent accepts messages only from the configured content origin and the exact iframe `contentWindow`, after a nonce-bound handshake. Validate message size/schema, material/package binding, allowed xAPI verbs and fields. The server derives actor identity and registration from the authenticated LMS session; never trust actor identity, role, score, completion, or material ownership asserted by untrusted frame code without server-side validation.
+8. Student state persistence remains a parent-to-LMS authenticated request. The H5P content origin must not receive the LMS session cookie or make privileged LMS API requests. Tutor preview must remain non-persistent.
+
+**Required implementation and acceptance gates before enabling the readiness guard:**
+
+- [ ] Select and approve a separate registrable domain, provider, budget ceiling, DNS owner, TLS and operations owner.
+- [ ] Implement content-origin service and server-to-server asset streaming; capability signing/verification, package scoping, expiry, renewal, revocation, replay and rate-limit tests.
+- [ ] Enforce host-only LMS cookies; assert no LMS cookies are sent to the content origin in browser tests.
+- [ ] Implement restrictive CSP, iframe sandbox, frame-ancestors, referrer policy, MIME and cache headers; verify actual headers in deployed browser tests.
+- [ ] Implement exact-origin/source/nonce postMessage handshake and strict xAPI allowlist; reject forged origins, wrong iframe sources, malformed/oversized messages, cross-material events, and untrusted actor identity.
+- [ ] Test top-level navigation, popups, forms, downloads, cross-origin DOM access, external network attempts, token leakage, token expiry, and package-to-package access denial in Chromium and at least one additional browser engine.
+- [ ] Verify H5P player lifecycle, retry, teardown, contentUserData, xAPI persistence, Tutor preview, Student completion/replay and accessibility using genuine packages after the LMS is accessible. Lumi acceptance remains deferred until that point.
+- [ ] Enable the guard only after all gates above pass and the separate origin is deployed and verified. No environment-variable bypass or iframe-sandbox-only shortcut.
+
+### Backup and recovery disposition
+
+- Production backup/recovery is still **NOT VERIFIED**. Current observed Neon history retention is six hours and no snapshots are listed. RPO/RTO have not been agreed and no restore test has been run.
+- Next safe step is to agree a target recovery objective and inspect the available plan-level retention/backup options. A restore exercise requires creating a temporary restore branch, which was not included in the current read-only approval; request a separate, explicit exception before any such action. Do not switch or replace Production `main`.
+
+### Exact CI evidence
+
+- CI #716 succeeded on roadmap commit `f6899bcc5f8744e3374b4a162e323c7c859bd3a1`: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51904537576.
+- Code CI #715 succeeded on `dc9daf5ee90823fe8af549b1a56308d6c948575e`; route contract CI #713 succeeded on `015fd1ee72fbbc0491f78708afc604822bf6188a`.
+
+**Disposition remains IN PROGRESS — NOT READY.** The H5P content isolation design and bounded read-only Production inspection are complete. Production recovery evidence, approved domain/provider/budget, isolated-origin implementation, live UAT, and manual accessibility acceptance remain open. Deployment remains explicitly unauthorized.
