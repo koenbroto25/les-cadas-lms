@@ -47,6 +47,7 @@ const protectedRoutes = [
   { path: '/api/admin/users', allowed: 'admin' },
   { path: '/api/admin/subjects', allowed: 'admin' },
   { path: '/api/owner/overview', allowed: 'owner' },
+  { path: '/api/owner/audit', allowed: 'owner' },
   { path: '/api/teacher/classes', allowed: ['teacher', 'admin'] },
   { path: '/api/student/classes', allowed: 'student' },
   { path: '/api/guardian/children', allowed: 'guardian' },
