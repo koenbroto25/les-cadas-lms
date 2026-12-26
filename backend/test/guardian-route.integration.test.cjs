@@ -233,3 +233,57 @@ test('guardian invitation requires authenticated guardian acceptance and exposes
   assert.equal(otherChild.status, 404);
   assert.equal(otherChild.body.error, 'linked_student_not_found');
 });
+
+
+test('Guardian endpoints reject every non-guardian role before opening a transaction', async () => {
+  for (const role of ['owner', 'admin', 'teacher', 'student']) {
+    memory.connectCount = 0;
+    const denied = await get('/api/guardian/children', role);
+    assert.equal(denied.status, 403, role + ' must not read Guardian data');
+    assert.equal(denied.body.error, 'guardian_required');
+    assert.equal(memory.connectCount, 0, role + ' must be rejected before a database transaction');
+  }
+});
+
+test('Admin invitation endpoint rejects non-admin roles before opening a transaction', async () => {
+  for (const role of ['owner', 'guardian', 'teacher', 'student']) {
+    memory.connectCount = 0;
+    const denied = await post('/api/admin/guardians/' + GUARDIAN_ID + '/invitations', {
+      studentId: STUDENT_ID, guardianConsentConfirmed: true,
+    }, role);
+    assert.equal(denied.status, 403, role + ' must not issue Guardian invitations');
+    assert.equal(denied.body.error, 'admin_required');
+    assert.equal(memory.connectCount, 0, role + ' must be rejected before a database transaction');
+  }
+});
+
+test('malformed Guardian tokens and student identifiers fail before database transactions', async () => {
+  memory.connectCount = 0;
+  const shortToken = await post('/api/guardian/invitations/accept', { token: 'too-short' }, 'guardian');
+  assert.equal(shortToken.status, 400);
+  assert.equal(shortToken.body.error, 'invalid_invitation_token');
+  assert.equal(memory.connectCount, 0);
+
+  const invalidDetail = await get('/api/guardian/children/not-a-uuid', 'guardian');
+  assert.equal(invalidDetail.status, 400);
+  assert.equal(invalidDetail.body.error, 'invalid_student_id');
+  assert.equal(memory.connectCount, 0);
+
+  const invalidRevoke = await supertest(app).delete('/api/guardian/children/not-a-uuid')
+    .set('Cookie', COOKIE).set('Origin', ORIGIN);
+  assert.equal(invalidRevoke.status, 400);
+  assert.equal(invalidRevoke.body.error, 'invalid_student_id');
+  assert.equal(memory.connectCount, 0);
+});
+
+test('cookie-authenticated Guardian mutations reject a foreign Origin before database access', async () => {
+  memory.connectCount = 0;
+  const denied = await supertest(app).post('/api/guardian/invitations/accept')
+    .set('Cookie', COOKIE)
+    .set('Origin', 'https://evil.example')
+    .set('Host', 'lms.example.com')
+    .send({ token: 'a'.repeat(43) });
+  assert.equal(denied.status, 403);
+  assert.equal(denied.body.error, 'origin_not_allowed');
+  assert.equal(memory.connectCount, 0);
+});
