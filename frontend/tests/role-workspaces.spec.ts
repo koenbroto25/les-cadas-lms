@@ -115,6 +115,17 @@ async function mockApi(page: Page, role: 'owner' | 'admin' | 'teacher' | 'studen
 }
 
 
+test('Owner audit navigation clearly discloses the limited recent-activity scope', async ({ page }) => {
+  await mockApi(page, 'owner');
+  await page.getByRole('button', { name: 'Audit', exact: true }).click();
+  await expect(page).toHaveURL(/\/workspace\/owner\/audit$/);
+  await expect(page.getByRole('heading', { name: 'Aktivitas audit terbaru' })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('maksimal 8 aktivitas terbaru');
+  await expect(page.getByRole('heading', { name: 'Maksimal 8 aktivitas terbaru' })).toBeVisible();
+  await expect(page.getByText('user.created')).toBeVisible();
+});
+
+
 test('Admin search keeps the newest result when earlier requests finish late', async ({ page }) => {
   await mockApi(page, 'admin');
   let slowStarted!: () => void;
