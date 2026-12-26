@@ -65,6 +65,7 @@ test('Every Finance route executes database work in the authenticated actor tran
 
 test('Every Finance SQL transition invoked by the API exists as a locked-down SECURITY DEFINER function', () => {
   const api = read('backend/src/finance.ts');
+  const repository = read('backend/src/finance-repository.ts');
   const migrations = [
     read('database/migrations/013_finance_transaction_functions.sql'),
     read('database/migrations/014_finance_payment_rejection.sql'),
