@@ -1,0 +1,55 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
+
+const migration = readFileSync(
+  resolve(__dirname, '../../database/migrations/013_finance_transaction_functions.sql'),
+  'utf8',
+);
+const normalized = migration.toLowerCase();
+
+test('finance transition migration is explicitly source-only and additive', () => {
+  assert.match(normalized, /source-only implementation draft/);
+  assert.match(normalized, /depends on 012_finance_core/);
+  assert.doesNotMatch(normalized, /\bdrop\s+(table|schema|database|column|constraint)\b/);
+  assert.doesNotMatch(normalized, /\btruncate\s+/);
+  assert.doesNotMatch(normalized, /\bdelete\s+from\b/);
+});
+
+test('privileged finance transitions are security-definer and Owner-only', () => {
+  for (const fn of [
+    'finance_verify_payment',
+    'finance_decide_expense',
+    'finance_decide_settings_proposal',
+  ]) {
+    assert.match(normalized, new RegExp('create or replace function public\\.' + fn + '\\('));
+    assert.match(normalized, new RegExp(fn + '[\\s\\S]*?security definer'));
+    assert.match(normalized, new RegExp(fn + '[\\s\\S]*?app_current_user_role\\(\\) is distinct from \'owner\''));
+    assert.match(normalized, new RegExp('revoke all on function public\\.' + fn));
+    assert.match(normalized, new RegExp('grant execute on function public\\.' + fn + '[\\s\\S]*?to les_cadas_runtime'));
+  }
+});
+
+test('payment verification locks the row and posts cashbook, audit and private outbox atomically', () => {
+  assert.match(normalized, /where id = p_transaction_id\s+for update/);
+  assert.match(normalized, /recorded_by = v_actor/);
+  assert.match(normalized, /insert into public\.finance_cashbook_entries/);
+  assert.match(normalized, /insert into public\.finance_audit_events/);
+  assert.match(normalized, /insert into public\.finance_notification_outbox/);
+  assert.match(normalized, /on conflict \(event_key, recipient_user_id\) do nothing/);
+});
+
+test('expense and package decisions reject self-approval and lock pending rows', () => {
+  assert.match(normalized, /where id = p_expense_id\s+for update/);
+  assert.match(normalized, /v_expense\.requested_by = v_actor/);
+  assert.match(normalized, /where id = p_proposal_id\s+for update/);
+  assert.match(normalized, /v_proposal\.requested_by = v_actor/);
+  assert.match(normalized, /package version already exists/);
+  assert.match(normalized, /billing policy activation is not implemented/);
+});
+
+test('migration registers version 013 exactly once', () => {
+  assert.equal((normalized.match(/insert into public\.schema_migrations/g) ?? []).length, 1);
+  assert.match(normalized, /values \('013_finance_transaction_functions'/);
+});
