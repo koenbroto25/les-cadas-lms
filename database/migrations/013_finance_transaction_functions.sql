@@ -399,7 +399,7 @@ BEGIN
   IF public.app_current_user_role() IS DISTINCT FROM 'admin' OR v_actor IS NULL THEN
     RAISE EXCEPTION 'not authorized';
   END IF;
-  IF p_proposal_kind IS NULL OR p_proposal_kind NOT IN ('package_create', 'package_update')
+  IF p_proposal_kind IS NULL OR p_proposal_kind <> 'package_create'
      OR p_payload IS NULL OR jsonb_typeof(p_payload) <> 'object'
      OR p_reason IS NULL OR length(trim(p_reason)) NOT BETWEEN 3 AND 1000
      OR p_idempotency_key IS NULL OR length(p_idempotency_key) NOT BETWEEN 16 AND 128 THEN
