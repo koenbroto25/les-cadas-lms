@@ -1,16 +1,12 @@
 import { useEffect, useState } from 'react';
+import { apiGet } from './services/api-client';
 import { Alert, Button, Select, Table, Text } from '@mantine/core';
 
 type ClassItem = { id: string; name: string; academic_year: string };
 type Student = { id: string; full_name: string; email: string; enrolled_at: string };
 type Result = { student_id: string; student_name: string; material_id: string; material_title: string; attempts_count: number; best_score: number | null; completed: boolean | null; last_completed_at: string | null };
 
-async function get<T>(url: string): Promise<T> {
-  const response = await fetch(url, { credentials: 'same-origin' });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? 'Gagal memuat data.');
-  return data as T;
-}
+function get<T>(url: string): Promise<T> { return apiGet<T>(url); }
 
 export default function TeacherClassInsights({ mode }: { mode: 'students' | 'results' }) {
   const [classes, setClasses] = useState<ClassItem[]>([]);

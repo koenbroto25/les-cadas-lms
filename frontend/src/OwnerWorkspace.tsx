@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { apiGet } from './services/api-client';
 import { Alert, Badge, Button, Card, Group, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
 
 type OwnerOverviewData = {
@@ -28,12 +29,7 @@ export default function OwnerWorkspace({ section }: { section: string }) {
     let alive = true;
     setLoading(true);
     setError('');
-    fetch('/api/owner/overview', { credentials: 'same-origin' })
-      .then(async response => {
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error ?? 'Ringkasan Owner belum dapat dimuat.');
-        return result as { overview: OwnerOverviewData };
-      })
+    apiGet<{ overview: OwnerOverviewData }>('/api/owner/overview')
       .then(result => { if (alive) setData(result.overview); })
       .catch(cause => { if (alive) setError(cause instanceof Error ? cause.message : 'Gagal memuat data governance.'); })
       .finally(() => { if (alive) setLoading(false); });

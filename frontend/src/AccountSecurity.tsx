@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Alert, Button } from '@mantine/core';
 import PasswordInput from './PasswordInput';
+import { apiPost, ApiError } from './services/api-client';
 
 export default function AccountSecurity() {
   const [busy, setBusy] = useState(false);
@@ -21,19 +22,16 @@ export default function AccountSecurity() {
       return;
     }
     try {
-      const response = await fetch('/api/auth/password/change', {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
+      try {
+        await apiPost('/api/auth/password/change', { currentPassword, newPassword });
+      } catch (cause) {
+        const code = cause instanceof ApiError ? cause.code : '';
         const messages: Record<string, string> = {
           current_password_incorrect: 'Password saat ini tidak sesuai.',
           invalid_password_format: 'Password baru harus 12–256 karakter.',
           password_must_change: 'Password baru harus berbeda dari password saat ini.',
         };
-        throw new Error(messages[result.error] ?? 'Password belum dapat diperbarui.');
+        throw new Error(messages[code] ?? 'Password belum dapat diperbarui.');
       }
       form.reset();
       setSuccess('Password berhasil diperbarui. Sesi pada perangkat lain telah dicabut.');

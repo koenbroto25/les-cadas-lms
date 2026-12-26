@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Alert, Button, TextInput } from '@mantine/core';
 import PasswordInput from './PasswordInput';
 import BrandLogo from './BrandLogo';
+import { apiGet, apiPost, ApiError } from './services/api-client';
 
 type Mode = 'login' | 'register' | 'forgot' | 'reset';
 
@@ -15,17 +16,15 @@ export default function AdminPortal() {
 
   useEffect(() => {
     let alive = true;
-    fetch('/api/auth/admin/bootstrap/status', { credentials: 'same-origin' })
-      .then(async response => response.ok ? response.json() : null)
+    apiGet<{ available: boolean }>('/api/auth/admin/bootstrap/status')
       .then(data => { if (alive && data) setHasAdmin(data.available !== true); })
       .catch(() => undefined);
-    fetch('/api/auth/me', { credentials: 'same-origin' })
-      .then(async response => response.ok ? response.json() : null)
+    apiGet<{ user?: { role: string } }>('/api/auth/me')
       .then(data => {
         if (!alive || !data?.user) return;
-        if (data.user.role === 'admin') window.location.replace('/');
+        if (data.user.role === 'admin') window.location.replace('/workspace/admin');
         else {
-          void fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+          void apiPost('/api/auth/logout').catch(() => undefined);
           setError('Halaman ini khusus Administrator. Silakan gunakan halaman masuk sesuai peran Anda.');
         }
       })
@@ -62,13 +61,11 @@ export default function AdminPortal() {
           password: String(data.get('password') ?? ''),
         };
       }
-      const response = await fetch(endpoint, {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
+      let result: { user?: { role: string } } = {};
+      try {
+        result = await apiPost<{ user?: { role: string } }>(endpoint, payload);
+      } catch (cause) {
+        const code = cause instanceof ApiError ? cause.code : '';
         const messages: Record<string, string> = {
           invalid_email_or_password: 'Email atau password Admin tidak sesuai.',
           bootstrap_not_authorized: 'Token bootstrap tidak valid atau belum dikonfigurasi.',
@@ -80,11 +77,11 @@ export default function AdminPortal() {
           invalid_reset_payload: 'Tautan reset atau format password tidak valid.',
           database_unavailable: 'Database belum dapat dihubungi.',
         };
-        throw new Error(messages[result.error] ?? 'Permintaan belum dapat diproses.');
+        throw new Error(messages[code] ?? 'Permintaan belum dapat diproses.');
       }
       if (mode === 'login') {
         if (result.user?.role !== 'admin') {
-          await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+          await apiPost('/api/auth/logout').catch(() => undefined);
           throw new Error('Akun ini bukan akun Administrator.');
         }
         window.location.replace('/');
