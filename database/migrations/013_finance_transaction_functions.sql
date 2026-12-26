@@ -414,7 +414,7 @@ GRANT EXECUTE ON FUNCTION public.finance_decide_expense(uuid, text, text) TO les
 GRANT EXECUTE ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) TO les_cadas_runtime;
 
 INSERT INTO public.schema_migrations (version, description)
-VALUES ('013_finance_transaction_functions', 'Atomic Owner-only payment verification, expense and package approval transitions')
+VALUES ('013_finance_transaction_functions', 'Atomic Finance issuance, proposals, approvals, cashbook and in-app outbox transitions')
 ON CONFLICT (version) DO NOTHING;
  OR coalesce(p_payload->>'version','') !~ '^[1-9][0-9]{0,5}
 REVOKE ALL ON FUNCTION public.finance_verify_payment(uuid, text) FROM PUBLIC;
@@ -478,10 +478,10 @@ BEGIN
 END; $function$;
 
 CREATE OR REPLACE FUNCTION public.finance_dispatch_notification_outbox(p_limit integer DEFAULT 100)
-RETURNS TABLE(processed integer,delivered integer,failed integer)
+RETURNS TABLE(processed integer,delivered integer,skipped integer)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $function$
 DECLARE v_actor uuid:=public.app_current_user_id(); v_row record; v_title text; v_message text;
- v_processed integer:=0; v_delivered integer:=0; v_failed integer:=0;
+ v_processed integer:=0; v_delivered integer:=0; v_skipped integer:=0;
 BEGIN
  IF public.app_current_user_role() IS DISTINCT FROM 'owner' OR v_actor IS NULL THEN RAISE EXCEPTION 'not authorized'; END IF;
  IF p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 500 THEN RAISE EXCEPTION 'invalid batch size'; END IF;
@@ -490,6 +490,7 @@ BEGIN
   v_processed:=v_processed+1;
   IF EXISTS(SELECT 1 FROM public.finance_notification_preferences p WHERE p.user_id=v_row.recipient_user_id AND p.in_app_enabled=false) THEN
    UPDATE public.finance_notification_outbox SET status='sent',sent_at=pg_catalog.now(),attempts=attempts+1 WHERE id=v_row.id;
+   v_skipped:=v_skipped+1;
    CONTINUE;
   END IF;
   v_title:=CASE v_row.payload->>'event'
@@ -511,7 +512,7 @@ BEGIN
   UPDATE public.finance_notification_outbox SET status='sent',sent_at=pg_catalog.now(),attempts=attempts+1 WHERE id=v_row.id;
   v_delivered:=v_delivered+1;
  END LOOP;
- RETURN QUERY SELECT v_processed,v_delivered,v_failed;
+ RETURN QUERY SELECT v_processed,v_delivered,v_skipped;
 END; $function$;
 
 REVOKE ALL ON FUNCTION public.finance_issue_invoice(uuid, uuid, date, date, date, bigint, text) FROM PUBLIC;
