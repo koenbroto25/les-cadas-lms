@@ -81,8 +81,7 @@ test('malformed object identifiers are rejected before opening a transaction', a
     { role: 'admin', method: 'patch', path: '/api/admin/classes/not-a-uuid', body: { isActive: false }, error: 'invalid_class_id' },
     { role: 'admin', method: 'patch', path: '/api/admin/subjects/not-a-uuid', body: { isActive: false }, error: 'invalid_subject_id' },
     { role: 'teacher', method: 'get', path: '/api/teacher/classes/not-a-uuid/students', error: 'invalid_class_id' },
-    { role: 'guardian', method: 'get', path: '/api/guardian/children/not-a-uuid', error: 'invalid_student_id' },
-    { role: 'guardian', method: 'delete', path: '/api/guardian/children/not-a-uuid', error: 'invalid_student_id' },
+    { role: 'student', method: 'post', path: '/api/student/materials/not-a-uuid/open', body: {}, error: 'invalid_material_id' },
   ];
 
   pool.connectCount = 0;
