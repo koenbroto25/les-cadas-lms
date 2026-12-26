@@ -2732,3 +2732,15 @@ This checkpoint records source changes after Section 13.62. Status is implementa
 - No deployment, Neon Production operation, credential read, account provisioning, hosting or DNS change occurred.
 
 **Current status:** mobile logout fix, first Owner vertical slice, and Tutor conditional authoring UI are implemented in source. Full Owner account lifecycle, remaining role dashboard UX, full-page Mantine consistency, database execution acceptance, manual accessibility/UAT, and exact-SHA CI remain OPEN. Product remains **IN PROGRESS / NOT READY**.
+
+
+## 13.64 Owner bootstrap hardening and contract documentation — 2026-12-26
+
+- [x] Added database function public.app_auth_bootstrap_first_owner in migration 011. It validates the scrypt hash format, serializes concurrent bootstrap attempts with an advisory transaction lock, refuses a second Owner, writes an audit event, revokes PUBLIC execution and grants execution only to les_cadas_runtime.
+- [x] Added POST /api/auth/owner/bootstrap. The endpoint requires OWNER_BOOTSTRAP_TOKEN (minimum 32 characters), compares it in constant time, validates the account payload, uses the atomic database function, and is rate-limited. It creates no session; Owner signs in through the normal login flow.
+- [x] Added OWNER_BOOTSTRAP_TOKEN to .env.example and documented Owner/Admin separation, bootstrap and aggregate governance API in README.md and docs/API_AUTH.md.
+- [x] Added static tests for Owner bootstrap function privileges, one-shot semantics, token protection and rate limiting.
+- [ ] CI exact-SHA validation remains pending. Run #633 / 51886994848 is pending on intermediate SHA b4ce01add0652c6dc9ec91554e05030832bf9dc0; it is not evidence for the later bootstrap/documentation commits. CI #624–#627 were cancelled during rapid pushes.
+- [ ] Migration 011 has not been executed by PostgreSQL or applied to Neon Production. Owner bootstrap endpoint will only work after the approved migration is applied; do not expose or use it before then.
+- [ ] After the first Owner account is provisioned, remove OWNER_BOOTSTRAP_TOKEN from the server environment. Account creation remains explicit and one-time.
+- No Neon Production operation, migration application, grant/RLS change, secret read, account creation, deployment or DNS change occurred. Product remains **IN PROGRESS / NOT READY**.
