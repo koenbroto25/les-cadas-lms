@@ -344,3 +344,37 @@ This is the current release decision and supersedes older checkpoint summaries i
 - History retention metadata is 6 hours and no snapshots were listed; backup/restore, PITR, RPO/RTO remain NOT VERIFIED.
 - H5P isolation is design-only; deployment is not approved; no hosting budget/provider/domain/DNS provisioning is approved.
 - Genuine Lumi compatibility, human UAT, live Production transaction/RLS behavior, durable recovery drill, and deployment remain NOT VERIFIED / NOT RUN.
+
+
+---
+
+## Current execution directive and exact-SHA checkpoint — 2026-12-27
+
+The operator has authorized continued GitHub pushes and repository finalization while explicitly deferring all Vercel-dependent work until Vercel deployment is intentionally resumed. Human verification is to begin only after an approved accessible environment exists.
+
+### Completed in this checkpoint
+
+- API error logging now uses a bounded sanitized label. Exception messages and potentially sensitive SQL, paths, connection strings and credentials are not emitted by the terminal Express error handler.
+- Regression tests cover secret/path/message redaction and hostile custom error names.
+- Exact HEAD `aded65ed8f396f289cb6e82babeb158a41a2353b` passed CI #931: Linux static/browser/typecheck/backend/frontend/build and Windows clean-clone/typecheck/backend/frontend/build. [CI #931](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51995947598).
+
+### Explicitly skipped until deployment is resumed
+
+- Vercel deployment, preview/review environment, production domain routing and live browser access.
+- Dedicated isolated H5P content origin and its browser/security acceptance. H5P preview, Student asset delivery and publication remain fail-closed until that boundary is implemented and verified; a same-origin iframe or environment toggle is not sufficient.
+- Human role UAT, physical-device/screen-reader review and genuine Lumi package interoperability. Genuine Lumi exports remain deferred until Tutor UX is accessible.
+
+### Separate gates that deployment alone does not close
+
+- Neon Production migration execution and live PostgreSQL/RLS/transaction proof remain unapproved. Do not apply migrations 009–014 or perform Production writes/queries without separate explicit approval for the exact operation.
+- Production backup coverage, PITR, restore, RPO/RTO and recovery exercise remain unverified. Do not create an alternate database or Neon branch to simulate them.
+- Production H5P storage reconciliation and Owner/Admin bootstrap remain unperformed.
+
+### Operating boundaries
+
+- Only GitHub branch `main`; no temporary or alternate branch.
+- No Neon Production mutation, migration, grants/RLS change, credential read, hosting or DNS change.
+- No manual Vercel deployment initiated as part of this work. GitHub pushes may trigger pre-existing provider integrations; this checkpoint does not treat that as authorization to operate Vercel.
+- Synthetic fixtures, mocked API journeys and CI PASS are source-level evidence only; they do not establish live database behavior, H5P isolation, backup/restore, human UAT or production readiness.
+
+**Disposition: IN PROGRESS — repository CI green at the checkpoint, but release acceptance remains open for the explicit environment/data/security gates above.**
