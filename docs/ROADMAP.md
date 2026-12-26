@@ -4333,3 +4333,25 @@ Do not mark a role feature complete if any link in this chain is missing or only
 - No Neon Production mutation, account bootstrap, synthetic data, deployment, DNS change or Vercel deployment was performed.
 
 **Disposition:** R1 routing/API foundation and DB-free automated acceptance COMPLETE. Continue with R2 role-workspace completion and backend contract/service hardening; do not mark the whole LMS production-ready.
+
+
+## 13.87 — R2 Owner & Admin workspace implementation (2026-12-27)
+
+**Status: R2 SOURCE IMPLEMENTATION COMPLETE; exact-SHA CI and separately approved Production migration remain gates.**
+
+### Delivered
+- [x] Owner-only `GET /api/owner/audit` with strict pagination/filter/date validation, maximum page size 100, and deterministic ordering.
+- [x] Additive migration proposal `database/migrations/015_owner_audit_read_model.sql`; role-checked SECURITY DEFINER projection returns event identifiers, actor label/role and timestamps, never free-form metadata.
+- [x] Owner Audit UI now supports action/entity/date filters, server-side pagination, loading/error/empty states and actor/entity detail.
+- [x] Backend route integration tests cover Owner success, missing session, Admin/Tutor denial, invalid pagination/filter rejection before transaction, and route-boundary cross-role matrix.
+- [x] Browser acceptance covers filter application, pagination and axe accessibility scan.
+- [x] Route inventory reconciled to 65 declarations across nine routers; Owner routes now 2.
+- [x] Existing Admin browser journeys cover people, classes, subject catalog, tutor assignment, enrollment state, materials and finance maker workflows; existing Finance tests cover Owner approval/rejection/reconciliation and role denials.
+
+### Explicit boundaries
+- Migration 015 is repository code only and has **not** been applied to Neon Production. The audit API fails closed with `503 owner_audit_schema_not_ready` until the migration is separately approved and applied.
+- R2 DB-free tests and mocked browser journeys do not prove live Neon RLS/function ownership or real-account UAT.
+- Admin scheduling, attendance and dedicated reports are not part of the defined R2 acceptance slice and remain later scope.
+- No Neon Production mutation, account bootstrap, synthetic data, deployment, DNS change or Vercel deployment was performed.
+
+**Disposition:** R2 implementation is source-complete pending exact-SHA CI and migration approval/application. The LMS is not declared production-ready; R3–R8, H5P isolated-origin and genuine Lumi acceptance remain separate.
