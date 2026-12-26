@@ -56,8 +56,11 @@ test('Owner governance API is mounted separately and denies non-Owner roles', ()
   assert.match(auth, /constantTimeSecretMatch\(supplied, expected\)/);
   assert.match(auth, /app_auth_bootstrap_first_owner/);
   assert.match(app, /app\.use\('\/api\/auth\/owner\/bootstrap', adminBootstrapLimiter\)/);
-  assert.match(owner, /count\(id\)::int AS total/);
-  assert.match(owner, /ORDER BY created_at DESC, id DESC[\s\S]*?LIMIT 8/);
-  assert.doesNotMatch(owner, /password_hash|invitation_token_hash|consent_verified|SELECT \*/i,
-    'Owner overview must not expose credential, invitation, consent or unrestricted row data');
+  assert.match(owner, /app_owner_governance_overview\(\)/);
+  assert.doesNotMatch(owner, /FROM public\.(app_users|classes|learning_materials|audit_events)|password_hash|invitation_token_hash|consent_verified|SELECT \*/i,
+    'Owner route must delegate to the aggregate-only function and never query learner-level tables directly');
+  const migration = fs.readFileSync(path.join(__dirname, '../../database/migrations/011_owner_role_rls.sql'), 'utf8');
+  assert.match(migration, /count\(id\)::int AS total/);
+  assert.match(migration, /ORDER BY recent\.created_at DESC, recent\.id DESC/);
+  assert.doesNotMatch(migration, /jsonb_build_object\('student_id'|jsonb_build_object\('email'/i);
 });
