@@ -158,7 +158,7 @@ authRouter.post('/owner/bootstrap', async (request: Request, response: Response,
     const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
     const fullName = typeof request.body?.fullName === 'string' ? request.body.fullName.trim() : '';
     const password = typeof request.body?.password === 'string' ? request.body.password : '';
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254
         || fullName.length < 2 || fullName.length > 160
         || password.length < 12 || password.length > 256) {
       return response.status(400).json({ error: 'invalid_owner_bootstrap_payload' });
