@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.66
-- Update dokumentasi: 2026-12-26. Latest verified `main` SHA: `338fab82342a19c386319e6e6ab6e4cfe2a46f13`; CI #751 PASS on that exact SHA. See Section 13.61 for the current one-session finalization baseline and consolidated blocker register. Release remains IN PROGRESS / NOT READY.
+- Versi: 1.67
+- Update dokumentasi: 2026-12-26. Latest verified `main` SHA: `0242d2cfbdad0b313dc8a7cbd7e881c4c9a86b04`; CI #752 PASS on that exact SHA. Section 13.62 defines the single finalization session and the complete acceptance gate before operator manual testing and genuine Lumi package generation. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
 
@@ -3044,3 +3044,61 @@ Scope authorization received: Neon Production read-only inspection approved; H5P
 The repository-code closeout is not yet achieved: CODE-02, CODE-03 and CODE-06 have PASS evidence within the stated fixture/mock/read-only test scope; CODE-01, CODE-04, CODE-05 and CODE-07 remain open with specific missing evidence. Do not call the engineering session ALL DONE while these code items remain open. External items remain visible and prevent release readiness until their own acceptance gates pass.
 
 **Current release disposition: IN PROGRESS — NOT READY.**
+
+
+---
+
+## 13.62 — Finalization session tunggal sebelum manual UAT dan genuine Lumi — 2026-12-26
+
+### Tujuan sesi
+Satu sesi finalisasi engineering yang terkoordinasi, dengan pekerjaan repository independen dikerjakan paralel dan satu kali canonical CI pada commit penutup. Sesi ini menargetkan **READY FOR OPERATOR MANUAL UAT**, bukan klaim bahwa produk sudah lulus UAT atau kompatibilitas Lumi sudah terbukti. Semua item wajib mempunyai bukti PASS; item yang membutuhkan persetujuan/layanan eksternal tidak boleh disamarkan sebagai selesai.
+
+### Baseline terverifikasi
+- Repository: `koenbroto25/les-cadas-lms`, branch `main` saja.
+- HEAD: `0242d2cfbdad0b313dc8a7cbd7e881c4c9a86b04`.
+- CI #752: **SUCCESS** pada exact SHA tersebut: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51916222898.
+- Seluruh langkah workflow selesai: fixture/archive safety, dependency install, Playwright Chromium, all-workspace typecheck, backend pure contract tests, frontend unit tests, mocked H5P browser playback/xAPI, production build.
+- Detail jumlah test yang sebelumnya tercatat pada CI #750 tetap 103 backend, 9 frontend, 62 browser; jangan menganggap CI #752 menghasilkan jumlah berbeda tanpa membaca log detail.
+- Neon Production tetap read-only; CI tetap DB-free; H5P content isolation design-only; deployment belum disetujui.
+
+### Checklist wajib sebelum operator manual test
+
+| Gate | Pekerjaan wajib | Kriteria PASS |
+|---|---|---|
+| PRE-01 Security/authorization | Audit seluruh route Admin, Tutor, Student, Guardian, Owner dan auth; cocokkan role middleware, ownership, class assignment, enrollment, object ID, query scope, mutation/audit. Tambah negative tests untuk role salah, lintas pemilik, kelas tak ter-assign, enrollment tidak aktif, object malformed/tidak ada. | Setiap route ada di inventory; tiap kelompok route memiliki positive + negative test; tidak ada query yang hanya mengandalkan UI untuk otorisasi. |
+| PRE-02 H5P isolation | Implementasikan dedicated active-content origin pada separate registrable domain; GET-only short-lived capability; tidak ada LMS session cookie di content origin; restrictive CSP dan sandbox; exact origin + iframe source + nonce + material binding; server derives learner identity. | Security tests membuktikan origin separation, cookie isolation, capability expiry/scope, message forgery rejection, CSP/sandbox, no unauthorized asset access. H5P publish/playback tetap fail-closed sampai semua tes lulus. |
+| PRE-03 Tutor authoring UX | Selesaikan Mantine adoption dan alur Tutor: pilih kelas/mapel, buat draft, edit, upload, validasi, preview terisolasi, error/retry, save, publish setelah gate aman. | Playwright membuktikan alur sukses dan semua kegagalan utama; tidak ada tombol/label yang menjanjikan aksi yang belum tersedia. |
+| PRE-04 Student learning UX | Daftar materi published yang sesuai enrollment, open, resume state, xAPI, completion, retry/offline/network failure, progress dan kembali ke materi. | Browser tests membuktikan continuity dan state; Student tidak dapat membuka draft atau materi milik kelas lain. |
+| PRE-05 Role UX/accessibility | Konsistensi Owner, Admin LES, Tutor, Student, Guardian; responsive desktop/tablet/mobile; loading/empty/error/success; keyboard focus/order, accessible names, contrast, axe. | Role-by-role route/component inventory dan browser/a11y suite PASS; manual assistive-tech review tetap dicatat sebagai UAT, bukan CI PASS. |
+| PRE-06 Storage/recovery | H5P archive validation, atomic write, duplicate handling, checksum, orphan report, retention review-only, failure cleanup/recovery. | Deterministic tests PASS; setiap cleanup kandidat tetap review-only; tidak ada destructive retention job sebelum ada prosedur dan approval. |
+| PRE-07 Operator handoff | Clean Windows clone instructions, prerequisites, install, DB-free verify, start/health checks yang aman, test-account procedure, troubleshooting dan stop/rollback notes. | Fresh clone can install/typecheck/test/build; app can start in an approved runnable review environment; no Production credentials copied to local machine. |
+| PRE-08 Release/security evidence | Dependency/security audit, secret scan, route inventory, API contract, CI exact-SHA, documented known limitations and release checklist. | All blocking findings resolved or explicitly gated; canonical CI green on final SHA; no known critical/high security issue left open. |
+
+### Satu sesi kerja — urutan eksekusi dan pembagian paralel
+1. **Track A — Security:** PRE-01 route-by-route matrix, source review, negative contract/integration tests.
+2. **Track B — H5P isolation:** PRE-02 origin/capability/CSP/message threat model implementation and tests. This track may implement code only when its required domain/provider configuration is approved; otherwise prepare code and mark the provider-dependent acceptance as WAIT. Never flip `isH5PContentIsolationReady()` to true without real evidence.
+3. **Track C — Product UX:** PRE-03, PRE-04, PRE-05 Tutor/Student and all-role UX, responsive/accessibility regression.
+4. **Track D — Reliability/handoff:** PRE-06 and PRE-07 storage failure/recovery and clean-clone/operator runbook.
+5. **Integration:** reconcile shared-file conflicts, run targeted tests, full canonical CI once on final integrated `main` SHA, review every job and artifact, update only this roadmap as authoritative status.
+6. **Closeout:** publish one table of PASS / WAIT / NOT PASS, exact SHA, CI URL, evidence, and only the remaining operator approvals. Do not claim ALL DONE if a PRE gate is open.
+
+### Urutan setelah engineering gate
+- **Stage 1 — Engineering ready:** PRE-01 through PRE-08 pass, with any provider-dependent item explicitly resolved by approved implementation and tests.
+- **Stage 2 — Deployment authorization:** operator explicitly approves hosting/provider/domain/cost and deployment. Until then do not deploy, provision DNS, or incur costs.
+- **Stage 3 — Accessible operator environment:** approved deployment is accessible; verify health, authentication, Admin/Tutor dashboard, role permissions and basic learning journey.
+- **Stage 4 — Genuine Lumi interoperability:** only after Stage 3, operator may create genuine Lumi Desktop `.h5p` packages and upload them. Test representative package types, library/dependency compatibility, assets, fonts/media, content state/resume, xAPI, validation failures and safe rejection. Record exact package/library versions and outcomes; do not infer broad compatibility from one package.
+- **Stage 5 — Manual UAT and release decision:** Owner/Admin, Tutor, Student and Guardian review; keyboard and assistive-technology review; data/privacy, backup/restore and operational readiness; then separate release approval.
+
+### Explicit WAIT items that cannot be closed by repository code alone
+- Dedicated content domain/provider/DNS and any hosting/storage budget: operator approval required; no provisioning in this session without it.
+- Deployment and production Admin bootstrap: explicit operator approval and secure secret handling required.
+- Neon live schema/role/RLS and backup/PITR/restore proof: current access scope is read-only and no credentials/write/restore operations are authorized. Obtain provider evidence and separate approved procedure.
+- Genuine Lumi package interoperability and human UAT: wait until the dashboard is accessible through explicitly approved deployment; do not request package exports earlier.
+
+### Final acceptance definition
+- **ALL DONE for engineering pre-UAT** means PRE-01–PRE-08 have objective PASS evidence on the final exact `main` SHA and canonical CI is green.
+- **ALL DONE for manual/Lumi readiness** additionally requires approved deployment, accessible dashboard, secure role bootstrap, and completed environment smoke.
+- **ALL DONE for release** additionally requires genuine Lumi acceptance, human UAT, backup/recovery evidence and explicit release approval.
+- A green CI, synthetic fixture, mocked API or source-regex test alone never satisfies the later stages.
+
+**Current state at v1.67:** CI #752 PASS; CODE-02/CODE-03/CODE-06 pass within fixture/mock/read-only scope. PRE-01/PRE-02/PRE-03/PRE-04/PRE-05/PRE-07/PRE-08 are not yet evidenced as complete; PRE-06 has partial deterministic evidence. Release remains **IN PROGRESS — NOT READY**.
