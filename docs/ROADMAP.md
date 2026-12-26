@@ -3758,3 +3758,40 @@ Database invariants:
 - CI remains database-free; the new checks inspect source text and do not establish PostgreSQL behavior.
 - No Vercel deployment or retry was attempted.
 - Finance remains **IN PROGRESS / NOT PRODUCTION-READY**.
+
+
+---
+
+## 13.76 — Owner payment rejection workflow — 2026-12-26
+
+**Scope:** additive source-only migration and role-gated API/UI workflow on GitHub `main`. Neon Production remains read-only; migration 014 is not applied.
+
+### Completed
+
+- [x] Added migration 014 with rejection actor, reason and timestamp evidence fields.
+- [x] Added `finance_reject_payment`: Owner-only, pending-receipt-only, row-locked, self-rejection-protected transition.
+- [x] Rejection records an audit event and recipient-scoped outbox events for the student and active guardians.
+- [x] Added the Owner API route with UUID/reason validation before opening a transaction.
+- [x] Added the Owner workspace rejection action; the reason field is required and shared with the verification flow.
+- [x] Added explicit Indonesian notification title/message for payment rejection in the outbox dispatcher.
+- [x] Added route and SQL source-contract regression coverage for authorization, validation, row locking, actor separation, audit and outbox behavior.
+
+### Important lifecycle semantics
+
+- Rejection is only for pending receipt submissions. It does not delete the receipt, post a cashbook entry, or reverse a verified payment.
+- Rejected receipts release invoice-balance reservation through the existing migration 013 calculation.
+- A verified payment is terminal in this workflow. Refund/reversal requires a separate compensating-ledger design and is not implemented here.
+- Migration 014 uses additive nullable evidence fields. Its actor-separation check is added `NOT VALID` to avoid assuming historical rows already satisfy the new constraint; future writes are still checked.
+
+### Remaining gates
+
+- [ ] Run CI against the final combined source SHA and resolve any failures before calling this complete.
+- [ ] Add isolated PostgreSQL tests for concurrent verify-vs-reject races and ensure exactly one terminal transition wins.
+- [ ] Review the full ordered migration chain 010–014 and grants/RLS before any separately approved rollout.
+
+### Safety and release state
+
+- Migrations 010–014 remain source-only; no SQL, schema, data, grant or RLS operation was executed against Neon Production.
+- CI remains database-free and does not prove live PostgreSQL concurrency behavior.
+- No Vercel deployment or retry was attempted.
+- Finance remains **IN PROGRESS / NOT PRODUCTION-READY**.
