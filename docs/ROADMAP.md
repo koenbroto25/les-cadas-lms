@@ -2744,3 +2744,21 @@ This checkpoint records source changes after Section 13.62. Status is implementa
 - [ ] Migration 011 has not been executed by PostgreSQL or applied to Neon Production. Owner bootstrap endpoint will only work after the approved migration is applied; do not expose or use it before then.
 - [ ] After the first Owner account is provisioned, remove OWNER_BOOTSTRAP_TOKEN from the server environment. Account creation remains explicit and one-time.
 - No Neon Production operation, migration application, grant/RLS change, secret read, account creation, deployment or DNS change occurred. Product remains **IN PROGRESS / NOT READY**.
+
+
+## 13.65 CI failure correction and migration integrity checkpoint — 2026-12-26
+
+### CI #645 findings
+- CI #645 (run 51887251418) failed in backend contract tests: the role contract still asserted the pre-Owner AuthUser union; the route contract asserted Owner routes must not exist; the route inventory expected 8 Auth routes rather than 9.
+- Corrected those contracts: Owner is explicitly separate and guarded, Owner router is included in route guard ordering, auth route count is 9, Owner route count is 1, and the route matrix now documents 46 declarations across eight route modules.
+- Corrected the mobile logout test's role label expectation for Owner.
+- The first review of migration 011 also caught a malformed SQL splice in the one-time bootstrap function. The migration was repaired, the scrypt regex now matches the exact 16-byte salt / 64-byte derived key encoding used by the application, and a static integrity test verifies the complete condition and exactly one migration-registry insert.
+
+### Current evidence and gates
+- [x] Owner source route, one-time bootstrap endpoint, role contract and route inventory are aligned.
+- [x] Migration 011 source integrity assertions cover the complete hash validation, function boundary, one registry insert, role constraint and explicit Owner RLS policies.
+- [x] Owner overview contract now asserts aggregate-only fields and rejects credential, invitation, consent and unrestricted row exposure.
+- [ ] CI on the latest exact SHA must pass; earlier run #645 failed and runs on intermediate SHAs were cancelled by newer pushes.
+- [ ] Do not claim migration 011 is database-validated: the existing CI migration runner executes 001–010 only. Extending it to 011 requires resolving the documented project policy conflict about disposable PostgreSQL in CI.
+- [ ] Neon Production migration 011, role grants/RLS and Owner account provisioning remain unexecuted pending separate explicit approval.
+- No deployment, Neon Production mutation, secret read, account creation, DNS/hosting change or Lumi export request occurred. Product remains **IN PROGRESS / NOT READY**.
