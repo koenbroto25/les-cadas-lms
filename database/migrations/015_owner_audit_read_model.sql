@@ -30,15 +30,15 @@ BEGIN
   END IF;
 
   WITH filtered AS (
-    SELECT event.id, event.actor_user_id, actor.full_name AS actor_name,
-           actor.role AS actor_role, event.action, event.entity_type,
-           event.entity_id, event.created_at
-      FROM public.audit_events event
-      LEFT JOIN public.app_users actor ON actor.id = event.actor_user_id
-     WHERE (p_action IS NULL OR event.action ILIKE '%' || p_action || '%')
-       AND (p_entity_type IS NULL OR event.entity_type = p_entity_type)
-       AND (p_from IS NULL OR event.created_at >= p_from::timestamptz)
-       AND (p_to IS NULL OR event.created_at < (p_to + 1)::timestamptz)
+    SELECT ae.id, ae.actor_user_id, actor.full_name AS actor_name,
+           actor.role AS actor_role, ae.action, ae.entity_type,
+           ae.entity_id, ae.created_at
+      FROM public.audit_events ae
+      LEFT JOIN public.app_users actor ON actor.id = ae.actor_user_id
+     WHERE (p_action IS NULL OR ae.action ILIKE '%' || p_action || '%')
+       AND (p_entity_type IS NULL OR ae.entity_type = p_entity_type)
+       AND (p_from IS NULL OR ae.created_at >= p_from::timestamptz)
+       AND (p_to IS NULL OR ae.created_at < (p_to + 1)::timestamptz)
   ), page_rows AS (
     SELECT * FROM filtered
     ORDER BY created_at DESC, id DESC
