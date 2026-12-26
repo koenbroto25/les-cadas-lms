@@ -118,7 +118,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher', 
     const assigned = await withUserContext(actor(request), async client => {
       const result = await client.query(
         'SELECT lm.id, lm.publication_status FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
-        'LEFT JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ($3 = 'admin' OR ct.teacher_id=$2)',
+        'LEFT JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ($3 = \'admin\' OR ct.teacher_id=$2)',
         [materialId, actor(request).id, actor(request).role],
       );
       return result.rows[0]?.publication_status ?? null;
@@ -142,7 +142,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher', 
     const saved = await withUserContext(actor(request), async client => {
       const current = await client.query(
         'SELECT lm.id, lm.publication_status FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
-        'LEFT JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ($3 = 'admin' OR ct.teacher_id=$2) FOR UPDATE OF lm',
+        'LEFT JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ($3 = \'admin\' OR ct.teacher_id=$2) FOR UPDATE OF lm',
         [materialId, actor(request).id, actor(request).role],
       );
       if (!current.rowCount) throw new Error('h5p_material_not_found');
@@ -336,7 +336,7 @@ router.patch('/teacher/materials/:materialId', requireRole('teacher', 'admin'), 
         const result = await client.query(
           'SELECT lm.content_kind, EXISTS(SELECT 1 FROM h5p_packages hp WHERE hp.material_id=lm.id) AS has_package ' +
           'FROM learning_materials lm JOIN class_subjects cs ON cs.id=lm.class_subject_id ' +
-          'LEFT JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ($3 = 'admin' OR ct.teacher_id=$2)',
+          'LEFT JOIN class_teachers ct ON ct.class_id=cs.class_id WHERE lm.id=$1 AND ($3 = \'admin\' OR ct.teacher_id=$2)',
           [materialId, actor(request).id, actor(request).role],
         );
         return result.rows[0] ?? null;
