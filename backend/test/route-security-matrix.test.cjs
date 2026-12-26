@@ -147,3 +147,16 @@ test('every Admin mutation runs in actor context and writes an audit event', () 
     assert.match(route, /INSERT INTO audit_events/, routeName + ' must persist an audit event');
   }
 });
+
+
+test('Student H5P package assets are never cached across account or enrollment changes', () => {
+  const source = read('backend/src/learning.ts');
+  const studentContent = source.slice(
+    source.indexOf("router.get('/student/materials/:materialId/h5p-content/*'"),
+    source.indexOf("router.patch('/teacher/materials/:materialId'"),
+  );
+  assert.match(studentContent, /lm\.publication_status='published'/);
+  assert.match(studentContent, /ce\.student_id=\$2 AND ce\.status='active'/);
+  assert.match(studentContent, /Cache-Control', 'private, no-store'/);
+  assert.doesNotMatch(studentContent, /max-age=/);
+});
