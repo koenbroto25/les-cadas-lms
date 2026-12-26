@@ -536,8 +536,13 @@ test('Owner payment decision refreshes stale approvals instead of showing false 
 
   await page.getByRole('button', { name: 'Keuangan', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Pusat verifikasi dan persetujuan' })).toBeVisible();
+  // The Owner workspace may have mounted and fetched its initial queue during login,
+  // before this test's focused finance route was registered. Force a fresh read now.
+  await page.getByRole('button', { name: 'Muat ulang' }).click();
+  await expect(page.getByText('INV-CI-001')).toBeVisible();
+  await expect(page.getByText('Verifikasi pembayaran')).toBeVisible();
   await page.getByLabel('Alasan / catatan keputusan').fill('Bukti transfer tidak sesuai');
-  await page.getByRole('button', { name: 'Tolak pembayaran' }).click();
+  await page.getByRole('button', { name: 'Tolak pembayaran', exact: true }).click();
 
   await expect(page.getByRole('alert')).toContainText('Pembayaran sudah tidak menunggu verifikasi');
   await expect(page.getByText('Tidak ada persetujuan tertunda')).toBeVisible();
