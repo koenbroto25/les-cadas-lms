@@ -88,7 +88,7 @@ test('malformed object identifiers are rejected before opening a transaction', a
   for (const item of cases) {
     pool.role = item.role;
     let call = supertest(app)[item.method](item.path).set('Cookie', COOKIE);
-    if (item.body) call = call.set('Origin', 'http://localhost').send(item.body);
+    if (item.body) call = call.set('Origin', 'http://127.0.0.1:4173').send(item.body);
     const response = await call;
     assert.equal(response.status, 400, item.path);
     assert.equal(response.body.error, item.error, item.path);
