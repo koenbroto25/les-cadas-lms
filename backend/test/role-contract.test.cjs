@@ -13,14 +13,18 @@ test('target role contract preserves least privilege and legacy mapping without 
   assert.match(contract, /\| `admin` \| Admin LES \| Map existing Admin accounts to Admin LES; never silently elevate to Owner \|/);
   assert.match(contract, /Parent access requires a verified, active guardian-student link/);
   assert.match(contract, /No automatic Owner promotion/);
-  assert.match(auth, /role: 'admin' \| 'teacher' \| 'student'/);
+  assert.match(auth, /role: 'owner' \| 'admin' \| 'teacher' \| 'student' \| 'guardian'/);
   assert.match(admin, /role !== 'teacher' && role !== 'student'/);
   assert.doesNotMatch(admin, /role === 'owner'|role === 'parent'/);
 });
 
-test('Parent/Owner routes are not exposed until their authorization model is implemented', () => {
+test('Owner governance route is mounted separately and has a dedicated role guard', () => {
   const app = read('backend/src/app.ts');
+  const owner = read('backend/src/owner.ts');
   const sources = ['backend/src/admin.ts','backend/src/catalog.ts','backend/src/teacher.ts','backend/src/learning.ts','backend/src/xapi.ts']
     .map(file => read(file)).join('\n');
-  assert.doesNotMatch(app + sources, /\/api\/(?:owner|parent)(?:\/|['"])/);
+  assert.match(app, /app\.use\('\/api\/owner', ownerRouter\)/);
+  assert.match(owner, /ownerRouter\.use\(requireAuth, requireOwner\)/);
+  assert.match(owner, /authorizeRole\(request\.authUser\?\.role, \['owner'\], 'owner_required'\)/);
+  assert.doesNotMatch(sources, /\/api\/(?:owner|parent)(?:\/|['"])/);
 });
