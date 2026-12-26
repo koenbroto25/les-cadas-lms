@@ -60,7 +60,7 @@ test('Owner governance API is mounted separately and denies non-Owner roles', ()
   assert.doesNotMatch(owner, /FROM public\.(app_users|classes|learning_materials|audit_events)|password_hash|invitation_token_hash|consent_verified|SELECT \*/i,
     'Owner route must delegate to the aggregate-only function and never query learner-level tables directly');
   const migration = fs.readFileSync(path.join(__dirname, '../../database/migrations/011_owner_role_rls.sql'), 'utf8');
-  assert.match(migration, /'total', count\\(id\\)::int/);
+  assert.ok(migration.includes("'total', count(id)::int"));
   assert.match(migration, /ORDER BY recent\.created_at DESC, recent\.id DESC/);
   assert.doesNotMatch(migration, /jsonb_build_object\('student_id'|jsonb_build_object\('email'/i);
 });
