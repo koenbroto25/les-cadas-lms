@@ -21,6 +21,7 @@ const pendingPayment = {
 test('Owner Finance opens from query navigation and handles a stale payment rejection', async ({ page }) => {
   const apiCalls: Array<{ method: string; path: string; body?: unknown }> = [];
   let approvalReads = 0;
+  let rejectionSubmitted = false;
 
   await page.route('**/api/**', async route => {
     const request = route.request();
@@ -47,10 +48,11 @@ test('Owner Finance opens from query navigation and handles a stale payment reje
     }
     if (path === '/api/finance/owner/approvals' && method === 'GET') {
       approvalReads += 1;
-      const approvals = approvalReads === 1 ? [pendingPayment] : [];
+      const approvals = rejectionSubmitted ? [] : [pendingPayment];
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ approvals }) });
     }
     if (path === `/api/finance/owner/payments/${paymentId}/reject` && method === 'POST') {
+      rejectionSubmitted = true;
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
         result: { applied: false, payment_status: 'verified' },
       }) });
@@ -90,7 +92,7 @@ test('Owner Finance opens from query navigation and handles a stale payment reje
 
   await expect(page.getByRole('alert')).toContainText('Pembayaran sudah tidak menunggu verifikasi (status: verified)');
   await expect(page.getByText('Tidak ada persetujuan tertunda')).toBeVisible();
-  expect(approvalReads).toBeGreaterThanOrEqual(2);
+  expect(approvalReads).toBeGreaterThanOrEqual(3);
   expect(apiCalls.some(call => call.path === '/api/finance/owner/approvals' && call.method === 'GET')).toBe(true);
   expect(apiCalls.some(call => call.path === `/api/finance/owner/payments/${paymentId}/reject`
     && call.method === 'POST' && (call.body as { reason?: string })?.reason === 'Bukti transfer perlu diperiksa ulang')).toBe(true);
