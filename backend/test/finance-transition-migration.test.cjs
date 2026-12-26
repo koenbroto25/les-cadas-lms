@@ -8,6 +8,10 @@ const migration = readFileSync(
   'utf8',
 );
 const normalized = migration.toLowerCase();
+const financeCore = readFileSync(
+  resolve(__dirname, '../../database/migrations/012_finance_core.sql'),
+  'utf8',
+).toLowerCase();
 const rejectionMigration = readFileSync(
   resolve(__dirname, '../../database/migrations/014_finance_payment_rejection.sql'),
   'utf8',
@@ -100,8 +104,8 @@ test('outbox dispatcher locks queued events and materializes recipient-scoped in
 
 
 test('payment balance reservation releases rejected and voided receipts only', () => {
-  const tableStart = normalized.indexOf('create table if not exists public.payment_transactions');
-  const tableEnd = normalized.indexOf(String.fromCharCode(10) + ');', tableStart);
+  const tableStart = financeCore.indexOf('create table if not exists public.payment_transactions');
+  const tableEnd = financeCore.indexOf(String.fromCharCode(10) + ');', tableStart);
   assert.ok(tableStart >= 0 && tableEnd > tableStart, 'payment transaction table definition must be present');
   const paymentTable = normalized.slice(tableStart, tableEnd);
   assert.ok(paymentTable.includes("status in ('pending_verification', 'verified', 'rejected', 'voided')"));
