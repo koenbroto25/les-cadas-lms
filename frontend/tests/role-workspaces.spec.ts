@@ -422,6 +422,8 @@ for (const role of ['owner', 'admin', 'teacher', 'student', 'guardian'] as const
   test(role + ' mobile workspace keeps account identity and logout reachable', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await mockApi(page, role);
+    const navOverflow = await page.locator('.sidebar nav').evaluate(element => element.scrollWidth > element.clientWidth + 1);
+    expect(navOverflow, role + ' mobile navigation must not require horizontal scrolling').toBe(false);
     await expect(page.getByText(role === 'owner' ? 'Owner' : role === 'admin' ? 'Administrator' : role === 'teacher' ? 'Tutor' : role === 'student' ? 'Siswa' : 'Wali Siswa').first()).toBeVisible();
     const logout = page.getByRole('button', { name: 'Keluar' });
     await expect(logout).toBeVisible();
