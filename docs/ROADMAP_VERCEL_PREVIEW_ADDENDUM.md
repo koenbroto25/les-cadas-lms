@@ -1,5 +1,8 @@
 # LES CADAS LMS — Historical Preview Audit Record
 
+> **Current-status reconciliation — 2026-12-26.** This document preserves historical implementation/evidence entries; older status statements are not the live project state. Current authority: [Master Roadmap Section 13.60](ROADMAP.md). Main baseline before documentation sync: `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS; latest code-bearing SHA `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production read-only, H5P isolation design-only, deployment prohibited. H5P preview, Student asset delivery and publication remain fail-closed until isolated content origin implementation and security acceptance. No paid hosting/domain/storage trial or DNS/service provisioning is approved. Synthetic fixtures are not genuine Lumi or live Production evidence.
+
+
 Tanggal pencatatan: 2026-12-24
 
 ## Status dokumen
@@ -43,3 +46,8 @@ Dokumen ini dipertahankan sebagai **catatan historis** atas pemeriksaan preview 
 ## Current action pointer
 
 Gunakan `docs/ROADMAP.md` Bagian 13 sebagai satu-satunya rencana finalisasi terkini dan `docs/APP_READINESS_CHECKLIST.md` untuk status acceptance. Jangan gunakan dokumen historis ini untuk menjalankan deployment atau pengujian pada environment lain.
+
+
+## Current disposition — 2026-12-26
+
+This addendum is historical planning only. Vercel preview/deployment, hosting configuration, DNS, and service provisioning are not approved. Do not execute deployment steps without a new explicit owner approval. Current operating scope is governed by Master Roadmap Section 13.60.
