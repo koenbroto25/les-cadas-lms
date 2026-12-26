@@ -14,12 +14,11 @@ SET search_path = pg_catalog, public
 AS $function$
 DECLARE
   v_actor uuid := public.app_current_user_id();
-  v_role text := public.app_current_user_role();
   v_payment public.payment_transactions%ROWTYPE;
   v_student_id uuid;
   v_event_key text;
 BEGIN
-  IF v_role IS DISTINCT FROM 'owner' OR v_actor IS NULL THEN
+  IF public.app_current_user_role() IS DISTINCT FROM 'owner' OR v_actor IS NULL THEN
     RAISE EXCEPTION 'not authorized';
   END IF;
   IF p_transaction_id IS NULL OR p_reason IS NULL
