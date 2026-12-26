@@ -38,6 +38,24 @@ WITH CHECK (
   AND role <> 'owner'
 );
 
+-- Restrictive guards prevent the legacy permissive Admin policies from
+-- exposing or mutating the Owner principal. Owner visibility is explicit.
+DROP POLICY IF EXISTS app_users_owner_visibility_guard ON public.app_users;
+CREATE POLICY app_users_owner_visibility_guard
+ON public.app_users AS RESTRICTIVE FOR SELECT TO les_cadas_runtime
+USING (role <> 'owner' OR public.app_current_user_role() = 'owner');
+
+DROP POLICY IF EXISTS app_users_owner_update_guard ON public.app_users;
+CREATE POLICY app_users_owner_update_guard
+ON public.app_users AS RESTRICTIVE FOR UPDATE TO les_cadas_runtime
+USING (role <> 'owner' OR public.app_current_user_role() = 'owner')
+WITH CHECK (role <> 'owner');
+
+DROP POLICY IF EXISTS app_users_owner_insert_guard ON public.app_users;
+CREATE POLICY app_users_owner_insert_guard
+ON public.app_users AS RESTRICTIVE FOR INSERT TO les_cadas_runtime
+WITH CHECK (role <> 'owner');
+
 -- Full operational Owner access is explicit and additive. Do not add policies
 -- to app_sessions, schema_migrations, auth_password_resets, or
 -- parent_student_links: those remain behind their narrow function/column grants.
