@@ -8,7 +8,7 @@
 
 | Area | Current source evidence | Assessment |
 |---|---|---|
-| Owner | Aggregate governance, Owner Finance approvals/reconciliation, filtered/paginated audit read model and Owner-only audit workspace | R2 source implementation complete; live Neon audit UAT remains pending separately authorized migration 015 and explicit Production approval. |
+| Owner | Aggregate governance, Owner Finance approvals/reconciliation, filtered/paginated audit read model and Owner-only audit workspace | R2 source implementation and DB-free CI complete; live Neon audit UAT remains pending separately approved migration 015 and Production verification. |
 | Admin | People/classes, subject catalogue, enrollments, Guardian invitations, materials and Finance maker workflows | R2 source implementation and mocked browser acceptance complete; scheduling/attendance/dedicated reports are outside the R2 acceptance slice and remain future scope. |
 | Tutor | Assigned classes, roster, materials/H5P upload/version, results | Partial; H5P execution remains security-gated; live data journeys unverified. |
 | Student | Classes, published materials, open/progress, xAPI, H5P state, billing read | Partial; H5P delivery fail-closed; live learner journey unverified. |
@@ -183,4 +183,11 @@ This is a frontend routing/API foundation, not backend authorization certificati
 - Admin scheduling, attendance and dedicated operational reports are not in the explicit R2 acceptance definition; keep them as later scope rather than fabricate empty screens or tables.
 - No Neon Production mutation, bootstrap/account creation, synthetic Production data, or deployment was performed.
 
-**Disposition:** R2 source implementation is complete pending exact-SHA CI and separately authorized application of migration 015 for live audit functionality. Whole LMS remains not production-ready; H5P isolation/Lumi, real-account UAT and remaining role waves are separate gates.
+**Disposition:** R2 source implementation and exact-SHA DB-free CI are COMPLETE. Live audit functionality remains approval-gated on application of migration 015 and authorized Production verification. Whole LMS remains not production-ready; H5P isolation/Lumi, real-account UAT and remaining role waves are separate gates.
+
+
+### R2 exact-SHA verification
+- GitHub Actions [CI #993](https://github.com/koenbroto25/les-cadas-lms/actions/runs/52012373149) — **SUCCESS** on code SHA `abbab6c1537686e4232584081e85cb5f1aa1883a`.
+- Linux: typecheck, backend pure contract/integration tests, frontend unit tests, Playwright browser suite (**68 passed**), production build — PASS.
+- Windows clean-clone: typecheck, backend pure contract/integration tests, frontend unit tests and production build — PASS.
+- CI remains DB-free; migration 015 has not been applied to Neon Production.
