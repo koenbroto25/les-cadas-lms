@@ -33,7 +33,7 @@ test('all finance tables enable and force row-level security', () => {
     'finance_approvals', 'finance_cashbook_entries', 'finance_audit_events',
     'finance_notification_outbox', 'finance_notifications',
   ];
-  const loop = normalized.match(/foreach table_name in array array\\[([\\s\\S]*?)\\] loop/);
+  const loop = normalized.match(/foreach table_name in array array\[([\s\S]*?)\] loop/);
   assert.ok(loop, 'finance RLS table loop must exist');
   const protectedTables = [...loop[1].matchAll(/'([a-z_]+)'/g)].map(match => match[1]).sort();
   assert.deepEqual(protectedTables, [...tables].sort());
