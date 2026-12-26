@@ -253,7 +253,7 @@ financeRouter.post('/notifications/:id/read', requireRoles(['owner', 'admin', 't
   try {
     const rawId = request.params.id;
     const notificationId = Array.isArray(rawId) ? rawId[0] : rawId;
-    if (!/^\\d{1,18}$/.test(notificationId)) {
+    if (!/^\d{1,18}$/.test(notificationId)) {
       response.status(400).json({ error: 'invalid_notification_id' });
       return;
     }
