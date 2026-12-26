@@ -136,7 +136,7 @@ test('Owner audit workspace filters server-side and paginates without exposing m
   await page.getByPlaceholder('app_user').fill('app_user');
   await page.getByRole('button', { name: 'Terapkan filter' }).click();
   await expect(page.getByText('user.updated')).toBeVisible();
-  await expect(page.getByText('Owner CI', { exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Owner CI' })).toBeVisible();
   await page.getByRole('button', { name: 'Berikutnya' }).click();
   await expect(page.getByText('user.updated')).toBeVisible();
   await expect(page.getByText('halaman 2 dari 2')).toBeVisible();
