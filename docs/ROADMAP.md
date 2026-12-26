@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.78
-- Update dokumentasi: 2026-12-26. CI #776 PASS on exact SHA c3326a5665bd8a65b5627dd6a628dc68c9662eb6. Finance API contracts, static migration draft, and expanded contract tests are recorded in 13.67–13.68; exact latest-SHA CI is pending verification. Neon Production read-only inventory returned exactly one branch main (br-dawn-bird-bi6yp89z); GitHub inventory returned only main. No Neon writes, migration execution, or deployment occurred. A separate Vercel status check reported build-rate-limit; this is not a successful deployment. Release remains IN PROGRESS / NOT READY.
+- Versi: 1.79
+- Update dokumentasi: 2026-12-26. CI #913 PASS on exact SHA 6a3ded01187ad5f924354dbce1fc55edfa5f2a9d. Owner Finance browser regression now verifies Owner login fixture, Keuangan query navigation, payment approval response, visible rejection control, reason submission, stale-decision response, and queue refresh; details in 13.79. Finance migrations 010–014 received a source-only chain/RLS/grant review; migration 014 adds legacy-safe rejection metadata consistency. Neon Production remains read-only; no migration execution or deployment occurred. GitHub branch remains main only. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
 
@@ -498,7 +498,6 @@ Hanya dimulai setelah F7/F8 stabil. Tidak boleh menunda MVP.
 | Wave 4 | F5 result persistence + F6 security/UAT + F7 hosting qualification | MVP release gate |
 | Wave 5 | F7 production deploy + F8 stabilization | MVP production sign-off |
 | Wave 6 | F9 enhancements | prioritas dari penggunaan nyata |
-
 ### Ketentuan paralel
 - Wave boleh overlap jika dependency contract sudah disepakati.
 - UI, test scaffolding, dokumentasi, hosting research, dan H5P compatibility spike dapat paralel.
@@ -997,8 +996,7 @@ No branch or temporary Neon environment may be created for any item in this plan
 **Verified starting point**
 - Branch: `main`; HEAD: `2a9a651042b93b9595f03693f7d93629a34ecd2d`.
 - CI #96: SUCCESS on the exact HEAD; documentation-only. Latest code-bearing CI baseline remains CI #94 on `5495b41bdc2381b0da435c27707819a0de611f9c`.
-- Only `main` is permitted. All implementation commits must be based on the latest `main` tree and use a non-force, expected-SHA update.
-- No Neon production writes/migrations, first Admin provisioning, deployment, DNS changes, or owner UAT before a reviewable application environment exists.
+- Only `main` is permitted. All implementation commits must be based on the latest `main` tree and use a non-force, expected-SHA update.- No Neon production writes/migrations, first Admin provisioning, deployment, DNS changes, or owner UAT before a reviewable application environment exists.
 
 **Marathon workstreams (execute in parallel where files/contracts do not overlap)**
 1. **W-A Tutor content lifecycle:** complete edit/archive/reorder controls using the existing teacher-scoped PATCH API; add sort-order validation and mutation audit events; test teacher ownership and Student visibility after archive.
@@ -1497,7 +1495,6 @@ CI #204 also passed on `aec019bbed4af8c1989519d25ab03eb4ae510afd`. CI #206 was c
 3. Keep Wave 2 open until role checks and real-package interoperability have evidence.
 
 ### 13.20 Finalization checkpoint — 2026-12-24 (exact HEAD)
-
 **Repository and CI**
 - Repository: `koenbroto25/les-cadas-lms`; only target branch: `main`.
 - Exact HEAD: `e821052bc0e8a40cc909fce34f9e347a1be64246`.
@@ -1997,8 +1994,7 @@ Wave 1 therefore remains **IN PROGRESS**, not falsely closed by CI #308.
 - No claim is made that the application is 100% complete or production-certified.
 
 ### Next execution order
-1. Complete API/Admin route-by-route review and meaningful negative tests.
-2. Implement and test H5P instance lifecycle and listener cleanup.
+1. Complete API/Admin route-by-route review and meaningful negative tests.2. Implement and test H5P instance lifecycle and listener cleanup.
 3. Implement report-only orphan detection, reference-aware retention safeguards and checksum recovery using synthetic packages.
 4. Expand xAPI replay, event conflict, event ordering and progress consistency tests.
 5. Migrate Admin, Tutor and Student workspaces incrementally to Mantine without changing API contracts or H5P runtime styling.
@@ -2497,8 +2493,7 @@ Release remains **IN PROGRESS**.
 ## 13.48 CI #579 — AdminManagement, AdminPortal, and Guardian UX acceptance — 2026-12-25
 
 - **CI #579 / run 51798615208 — PASS** on exact SHA `5e23c7249abdbd143914f07640e1297d01a9edf7`. The complete workflow passed: H5P fixture/archive validation, workspace typecheck, backend contract tests, frontend unit tests, Playwright browser suite including Guardian/Admin journeys and H5P playback/xAPI mocked API, and production build.
-- AdminManagement form/table/select migrations and AdminPortal control migration are covered by this passing run. Guardian progress table/alerts are also migrated to Mantine. Earlier failures #577 and #578 were test-locator/value assertion mismatches; the tests now target Mantine input controls and displayed selected labels.
-- Next code batch migrates Tutor LearningWorkspace authoring/edit controls to Mantine while retaining native file inputs for .h5p upload/replacement. CI #580 is required before acceptance of that batch.
+- AdminManagement form/table/select migrations and AdminPortal control migration are covered by this passing run. Guardian progress table/alerts are also migrated to Mantine. Earlier failures #577 and #578 were test-locator/value assertion mismatches; the tests now target Mantine input controls and displayed selected labels.- Next code batch migrates Tutor LearningWorkspace authoring/edit controls to Mantine while retaining native file inputs for .h5p upload/replacement. CI #580 is required before acceptance of that batch.
 - Remaining UX: complete Student LearningWorkspace controls and manual keyboard/screen-reader/physical-device acceptance. Production DB/RLS and storage recovery validation remain approval-gated; genuine Lumi acceptance remains post-dashboard. No deployment or Production DB operation was performed. Release remains **IN PROGRESS / NOT READY**.
 
 
@@ -2997,8 +2992,7 @@ Scope authorization received: Neon Production read-only inspection approved; H5P
 - The delivery objective is one focused finalization session: audit the complete current state, consolidate all NOT PASS / NOT VERIFIED items into this register, resolve all repository-code items that are permitted, rerun the full canonical CI, and close the session with exact evidence. This checkpoint records the completed audit of H5P lifecycle, xAPI invariants and H5P storage reconciliation; remaining code work is explicitly separated from external approval gates.
 - Do not stop after the first green CI or after fixing only the most recent failure. Do not create a new blocker list document; this section is the single authoritative register.
 - Classify each item as **PASS**, **NOT PASS**, **NOT VERIFIED**, **WAIT / APPROVAL-GATED**, or **DEFERRED**. Never turn missing evidence into PASS.
-- When a repository-code item fails, fix the root cause, add/adjust regression coverage, and rerun relevant tests plus full CI. When an external approval-gated item is reached, record the exact dependency and wait; continue other independent code-only work.
-- Session closeout must report all remaining items, their owners/dependencies, and evidence. A green CI does not equal product release readiness.
+- When a repository-code item fails, fix the root cause, add/adjust regression coverage, and rerun relevant tests plus full CI. When an external approval-gated item is reached, record the exact dependency and wait; continue other independent code-only work.- Session closeout must report all remaining items, their owners/dependencies, and evidence. A green CI does not equal product release readiness.
 
 ### Exact current automated baseline
 - Repository: `koenbroto25/les-cadas-lms`; branch: `main`; verified HEAD at this checkpoint: `338fab82342a19c386319e6e6ab6e4cfe2a46f13`.
@@ -3497,8 +3491,7 @@ Database invariants:
 
 | Area | Work completed this session | Evidence / remaining state |
 |---|---|---|
-| Backend finance contracts | Corrected strict TypeScript narrowing for validated invoice amounts | Commit `093d3233bf90239d3e74894528524b0e69d04479`; CI #791 had identified TS2322 at finance-contract.ts:108. New exact-SHA CI is #794. |
-| Finance schema draft | Repaired malformed migration 012 definitions: completed payment_evidence table, notification preferences, finance approvals, removed orphaned duplicate tail and duplicate evidence/preference policies | Commit `18aef6b197385863f7727966fe5207f623095aef` (see Git history for exact SHA); source-only, not executed. Static inspection confirms each repaired table and evidence-read policy appears once and migration registry insert is final. |
+| Backend finance contracts | Corrected strict TypeScript narrowing for validated invoice amounts | Commit `093d3233bf90239d3e74894528524b0e69d04479`; CI #791 had identified TS2322 at finance-contract.ts:108. New exact-SHA CI is #794. || Finance schema draft | Repaired malformed migration 012 definitions: completed payment_evidence table, notification preferences, finance approvals, removed orphaned duplicate tail and duplicate evidence/preference policies | Commit `18aef6b197385863f7727966fe5207f623095aef` (see Git history for exact SHA); source-only, not executed. Static inspection confirms each repaired table and evidence-read policy appears once and migration registry insert is final. |
 | Migration contract tests | Corrected the RLS table-array regex so the static test can identify the RLS table loop | Commit `03238ad8c9a5d8128ba49f53c980876229b09cb5`. CI #794 was cancelled after later `main` documentation commits superseded its triggering SHA; no green exact-SHA result is available. |
 | Admin/Owner API and UX | Not integrated | Existing finance contract/badge remain isolated foundations. No live endpoints, persistence, or finance screens were added because the migration's production prerequisites and transition functions remain unverified. |
 | Student/Guardian finance portal | Not integrated | Read-only scope contract exists; actual linked-account API and UI remain pending. |
@@ -3820,4 +3813,56 @@ Database invariants:
 - [ ] Exact-SHA CI must pass before this work is accepted.
 - [ ] Browser-level Owner rejection interaction remains an explicit verification gap; investigate with a focused local browser reproduction before restoring an end-to-end test.
 - Neon Production remains read-only; migration 014 remains unapplied; no Vercel deployment.
+- Finance remains **IN PROGRESS / NOT PRODUCTION-READY**.
+
+---
+
+## 13.79 — Owner Finance browser reproduction, StrictMode state fix, and migration 010–014 review — 2026-12-26
+
+**Scope:** source-only application and test work on GitHub `main`. No Neon Production writes, migration execution, or deployment.
+
+### Owner Finance browser reproduction and correction
+
+- [x] Added isolated browser fixture `frontend/tests/owner-finance-rejection.spec.ts`; Owner authentication and Finance approval responses are controlled independently from the application API.
+- [x] Verified Owner login, navigation to `?section=Keuangan`, and the `GET /api/finance/owner/approvals` response containing `kind: payment`.
+- [x] Verified the payment approval card and accessible `Tolak pembayaran` control are rendered.
+- [x] Verified the reason is sent to `POST /api/finance/owner/payments/:id/reject`.
+- [x] Verified stale response `{ applied: false, payment_status: verified }` refreshes the approval queue and displays the actual status rather than a false success notice.
+- [x] Reproduced the UI failure under React StrictMode: the Owner reason-field updater captured `event.currentTarget` inside a deferred functional state update. StrictMode can invoke updater functions again after the synthetic event has finished, making `currentTarget` unavailable and disrupting the subsequent UI render.
+- [x] Fixed the Owner reason handler by copying the input value synchronously before calling the state updater.
+- [x] Applied the same safe value-capture pattern to the Admin payment-reference field in the Finance workspace.
+- [x] Removed temporary DOM diagnostics from the browser test after the real interaction passed.
+
+### CI evidence
+
+- CI #906 / run 51960964907: FAILURE. Initial reproduction exposed an incomplete approval fixture under StrictMode.
+- CI #907 / run 51961254751: FAILURE. Fixture stability was corrected; browser assertion then exposed an ambiguous text locator.
+- CI #908 / run 51961499117: FAILURE. Browser test reached the payment card but the rejection control was not found after the reason-field update.
+- CI #909 / run 51961819459: FAILURE. Accessible-name locator confirmed the control was still absent after the same state update.
+- CI #910 / run 51962111701: FAILURE. DOM diagnostics showed the finance controls were absent after the reason-field interaction.
+- CI #911 / run 51962418788: FAILURE. Further DOM diagnostics narrowed the failure to the Owner Finance component render after the controlled input update.
+- CI #912 / run 51962799003: FAILURE. The StrictMode-safe value capture restored the rejection control and the browser test advanced through the stale response; the remaining failure was an ambiguous alert locator.
+- **CI #913 / run 51963073232: SUCCESS** on exact SHA `6a3ded01187ad5f924354dbce1fc55edfa5f2a9d`.
+  - Windows clean-clone: typecheck, backend pure contract tests, frontend unit tests, production build PASS.
+  - Linux/static/browser: H5P fixture safety, typecheck, backend pure contract tests, frontend unit tests, H5P browser/xAPI verification, Owner Finance browser regression, and production build PASS.
+  - The browser flow uses deterministic mocked API fixtures. It verifies frontend rendering and request/response behavior, not real backend session or PostgreSQL behavior.
+
+### Source-only migration review: 010–014
+
+- [x] **010 Guardian links:** reviewed Guardian link lifecycle functions, RLS policies, and column-scoped runtime access. Invitation token hash and sensitive invitation metadata are not included in the runtime SELECT grant.
+- [x] **011 Owner role/RLS:** reviewed Owner role enablement, bootstrap function, and restrictive visibility/insert policies. Owner remains distinct from Admin.
+- [x] **012 Finance core:** reviewed Finance tables, ENABLE/FORCE RLS, role-scoped read/insert/update policies, and runtime grants. Direct runtime UPDATE/DELETE on payment/cashbook ledger paths is not granted; privileged transitions are delegated to SECURITY DEFINER functions.
+- [x] **013 Finance transaction functions:** reviewed SECURITY DEFINER declarations, fixed search paths, PUBLIC execute revocations, runtime EXECUTE grants, row/advisory-lock patterns, audit writes, and outbox writes for the implemented transitions.
+- [x] **014 payment rejection:** reviewed Owner-only role check, row lock, pending-receipt-only transition, actor separation, reason validation, audit/outbox notifications, PUBLIC revoke, and runtime EXECUTE grant.
+- [x] Added `payment_transactions_rejection_metadata_consistency_check`: rejection evidence is either entirely NULL (preserving legacy rejected rows without fabricated metadata) or fully populated for a rejected transaction, with a valid reason and actor separation.
+- [x] Added database-free static contract tests in `backend/test/finance-migration-chain-contract.test.cjs` for migration order, RLS/grants, SECURITY DEFINER privilege boundaries, Guardian token-column exclusion, and rejection metadata consistency.
+
+### Evidence boundaries and remaining gates
+
+- [ ] The SQL migrations remain source-only. Static contracts do not prove PostgreSQL parser acceptance, effective FORCE RLS behavior, SECURITY DEFINER ownership/BYPASSRLS assumptions, transaction rollback/isolation, or concurrent verify-vs-reject behavior.
+- [ ] Migration rollout remains a separate approval-gated operation. Do not apply 010–014 to Neon Production without explicit permission and a reviewed rollout procedure.
+- [ ] The Owner Finance browser test uses mocked authentication and Finance APIs. Real backend session and database integration remain unverified.
+- [ ] Genuine Lumi interoperability, operator UAT, approved deployment, and production acceptance remain pending.
+- CI remains database-free. No database service, credentials, migration execution, or seed was introduced.
+- Neon Production remains read-only. No Vercel deployment or retry occurred. GitHub branch inventory remains `main` only.
 - Finance remains **IN PROGRESS / NOT PRODUCTION-READY**.
