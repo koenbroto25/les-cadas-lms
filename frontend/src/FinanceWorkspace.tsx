@@ -372,8 +372,8 @@ export function OwnerFinanceOperationsWorkspace() {
   async function dispatch() {
     setBusy(true); setError(''); setNotice('');
     try {
-      const result = await api<{dispatch:{processed:number;delivered:number;failed:number}}>('/api/finance/owner/notifications/dispatch',{method:'POST',body:JSON.stringify({limit:100})});
-      setNotice('Outbox diproses: ' + result.dispatch.processed + ', notifikasi dibuat: ' + result.dispatch.delivered + ', gagal: ' + result.dispatch.failed + '.');
+      const result = await api<{dispatch:{processed:number;delivered:number;skipped:number}}>('/api/finance/owner/notifications/dispatch',{method:'POST',body:JSON.stringify({limit:100})});
+      setNotice('Outbox diproses: ' + result.dispatch.processed + ', notifikasi dibuat: ' + result.dispatch.delivered + ', dilewati karena preferensi: ' + result.dispatch.skipped + '.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Dispatcher gagal.'); }
     finally { setBusy(false); }
   }
