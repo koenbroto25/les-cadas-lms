@@ -139,6 +139,19 @@ const validDate = (value: unknown): value is string => {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
 
+
+financeRouter.get('/admin/students', requireRoles(['admin'], 'finance_read_forbidden'), async (request, response, next) => {
+  try {
+    const students = await withUserContext(request.authUser!, async client => {
+      const result = await client.query(
+        "SELECT id, full_name, email FROM public.app_users WHERE role='student' AND is_active=true ORDER BY full_name,id LIMIT 500",
+      );
+      return result.rows;
+    });
+    response.json({ students });
+  } catch (error) { handleFinanceError(error, response, next); }
+});
+
 financeRouter.get('/admin/packages', requireRoles(['admin'], 'finance_read_forbidden'), async (request, response, next) => {
   try {
     const packages = await withUserContext(request.authUser!, async client => {
