@@ -139,7 +139,7 @@ export default function H5PActivityPlayer({
         } catch (cause) {
           const error = cause instanceof ApiError ? cause : null;
           return { ok: false, status: error?.status ?? 0, error: error?.code ?? 'Hasil aktivitas gagal disimpan.', data: {} };
-        }return { ok: response.ok, status: response.status, error: data.error ?? 'Hasil aktivitas gagal disimpan.', data };
+        }
       },
       onSuccess: data => {
         if (!disposed) {
