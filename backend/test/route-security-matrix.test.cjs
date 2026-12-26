@@ -230,3 +230,14 @@ test('Tutor/Admin learning-material create, upload and update mutations append a
     assert.match(route, /INSERT INTO audit_events/, name + ' must append an audit event');
   }
 });
+
+
+test('the full API route inventory contains 65 declarations across nine routers', () => {
+  const files = [
+    'backend/src/auth.ts', 'backend/src/owner.ts', 'backend/src/admin.ts',
+    'backend/src/catalog.ts', 'backend/src/teacher.ts', 'backend/src/learning.ts',
+    'backend/src/xapi.ts', 'backend/src/guardian.ts', 'backend/src/finance.ts',
+  ];
+  const total = files.reduce((count, file) => count + routeLines(read(file)).length, 0);
+  assert.equal(total, 65, 'update docs/API_ROUTE_SECURITY_MATRIX.md when the API route inventory changes');
+});
