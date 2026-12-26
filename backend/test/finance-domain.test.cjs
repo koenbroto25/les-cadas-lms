@@ -66,6 +66,7 @@ test('overdue is independent from payment status and only applies to an unpaid b
 
 test('invalid money, duplicate transactions and excessive refunds are rejected', () => {
   assert.throws(() => calculateInvoiceFinancialState(-1, [], '2027-01-01', '2027-01-02'), /invoice_total/);
+  assert.throws(() => calculateInvoiceFinancialState(0, [], '2027-01-01', '2027-01-02'), /invoice_total/);
   assert.throws(() => calculateInvoiceFinancialState(100, [transaction('bad', 0)], '2027-01-01'), /transaction_amount/);
   assert.throws(() => calculateInvoiceFinancialState(100, [
     transaction('same', 50), transaction('same', 50),
@@ -73,6 +74,12 @@ test('invalid money, duplicate transactions and excessive refunds are rejected',
   assert.throws(() => calculateInvoiceFinancialState(100, [
     transaction('receipt', 50), transaction('refund', 60, 'refund'),
   ], '2027-01-01'), /refunds_exceed/);
+  assert.throws(() => calculateInvoiceFinancialState(100, [
+    { id: 'invalid-kind', amountMinor: 10, kind: 'unknown', status: 'verified' },
+  ], '2027-01-01'), /invalid_finance_transaction_kind/);
+  assert.throws(() => calculateInvoiceFinancialState(100, [
+    { id: 'invalid-status', amountMinor: 10, kind: 'receipt', status: 'approved' },
+  ], '2027-01-01'), /invalid_finance_transaction_status/);
 });
 
 test('only a different Owner can approve a finance request', () => {
