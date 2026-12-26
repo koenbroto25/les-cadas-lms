@@ -126,7 +126,7 @@ export function AdminFinanceWorkspace() {
               <Select label="Metode" data={[{value:'bank_transfer',label:'Transfer bank'},{value:'cash',label:'Tunai'},{value:'e_wallet',label:'E-wallet'},{value:'other',label:'Lainnya'}]}
                 value={methods[invoice.id] ?? 'bank_transfer'} onChange={value => setMethods(current => ({ ...current, [invoice.id]: value ?? 'bank_transfer' }))}/>
               <TextInput label="Referensi (opsional)" value={references[invoice.id] ?? ''}
-                onChange={event => setReferences(current => ({ ...current, [invoice.id]: event.currentTarget.value }))}/>
+                onChange={event => { const value = event.currentTarget.value; setReferences(current => ({ ...current, [invoice.id]: value })); }}/>
               <Button type="submit" loading={busyId === invoice.id} disabled={state.due === 0}>Catat pembayaran</Button>
             </Group>
           </form>

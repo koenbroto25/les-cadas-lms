@@ -90,7 +90,7 @@ test('Owner Finance opens from query navigation and handles a stale payment reje
   expect(response.status()).toBe(200);
   expect(await response.json()).toEqual({ result: { applied: false, payment_status: 'verified' } });
 
-  await expect(page.getByRole('alert')).toContainText('Pembayaran sudah tidak menunggu verifikasi (status: verified)');
+  await expect(page.getByRole('alert', { name: 'Belum berhasil' })).toContainText('Pembayaran sudah tidak menunggu verifikasi (status: verified)');
   await expect(page.getByText('Tidak ada persetujuan tertunda')).toBeVisible();
   expect(approvalReads).toBeGreaterThanOrEqual(3);
   expect(apiCalls.some(call => call.path === '/api/finance/owner/approvals' && call.method === 'GET')).toBe(true);
