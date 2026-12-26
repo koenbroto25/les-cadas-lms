@@ -166,8 +166,9 @@ export default function GuardianWorkspace() {
                 <Table.Td>{item.completion_status === 'completed' ? 'Selesai' : item.completion_status === 'in_progress' ? 'Berjalan' : 'Belum mulai'}</Table.Td>
                 <Table.Td>{item.best_score === null ? '—' : Math.round(item.best_score) + '%'}</Table.Td>
                 <Table.Td>{item.attempts_count}</Table.Td>
+                <Table.Td>{formatActivityDate(item.last_accessed_at)}</Table.Td>
               </Table.Tr>)}
-              {detail.progress.length === 0 && <Table.Tr><Table.Td colSpan={4}>Belum ada progres materi yang tercatat.</Table.Td></Table.Tr>}
+              {detail.progress.length === 0 && <Table.Tr><Table.Td colSpan={5}>Belum ada progres materi yang tercatat.</Table.Td></Table.Tr>}
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
