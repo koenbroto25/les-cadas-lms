@@ -335,6 +335,47 @@ CREATE POLICY finance_notifications_recipient_update ON public.finance_notificat
 USING (recipient_user_id = public.app_current_user_id())
 WITH CHECK (recipient_user_id = public.app_current_user_id());
 
+
+-- SECURITY DEFINER transition functions still run under FORCE RLS. These policies
+-- authorize only the transaction-local application role needed by each function.
+CREATE POLICY payment_transactions_owner_update ON public.payment_transactions FOR UPDATE
+USING (public.app_current_user_role() = 'owner')
+WITH CHECK (public.app_current_user_role() = 'owner');
+
+CREATE POLICY finance_packages_owner_insert ON public.finance_packages FOR INSERT
+WITH CHECK (public.app_current_user_role() = 'owner' AND created_by = public.app_current_user_id());
+CREATE POLICY finance_packages_owner_update ON public.finance_packages FOR UPDATE
+USING (public.app_current_user_role() = 'owner')
+WITH CHECK (public.app_current_user_role() = 'owner');
+
+CREATE POLICY finance_settings_proposals_owner_update ON public.finance_settings_proposals FOR UPDATE
+USING (public.app_current_user_role() = 'owner')
+WITH CHECK (public.app_current_user_role() = 'owner');
+
+CREATE POLICY finance_expenses_owner_update ON public.finance_expenses FOR UPDATE
+USING (public.app_current_user_role() = 'owner')
+WITH CHECK (public.app_current_user_role() = 'owner');
+
+CREATE POLICY finance_cashbook_owner_insert ON public.finance_cashbook_entries FOR INSERT
+WITH CHECK (public.app_current_user_role() = 'owner' AND posted_by = public.app_current_user_id());
+
+CREATE POLICY finance_audit_actor_insert ON public.finance_audit_events FOR INSERT
+WITH CHECK (public.app_current_user_role() IN ('admin', 'owner') AND actor_user_id = public.app_current_user_id());
+
+CREATE POLICY finance_outbox_actor_insert ON public.finance_notification_outbox FOR INSERT
+WITH CHECK (public.app_current_user_role() IN ('admin', 'owner'));
+CREATE POLICY finance_outbox_owner_read ON public.finance_notification_outbox FOR SELECT
+USING (public.app_current_user_role() = 'owner');
+CREATE POLICY finance_outbox_owner_update ON public.finance_notification_outbox FOR UPDATE
+USING (public.app_current_user_role() = 'owner')
+WITH CHECK (public.app_current_user_role() = 'owner');
+
+CREATE POLICY finance_preferences_owner_read ON public.finance_notification_preferences FOR SELECT
+USING (public.app_current_user_role() = 'owner');
+
+CREATE POLICY finance_notifications_owner_insert ON public.finance_notifications FOR INSERT
+WITH CHECK (public.app_current_user_role() = 'owner');
+
 GRANT SELECT ON public.finance_packages, public.finance_settings_proposals,
   public.student_subscriptions, public.payment_invoices, public.payment_transactions,
   public.finance_expenses, public.finance_approvals, public.finance_cashbook_entries,
