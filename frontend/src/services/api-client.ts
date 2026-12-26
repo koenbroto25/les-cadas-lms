@@ -27,7 +27,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     ...options,
     credentials: options.credentials ?? 'same-origin',
     headers,
-    body: hasBody ? JSON.stringify(options.body) : undefined,
+    body: hasBody ? (typeof options.body === 'string' || options.body instanceof Blob || options.body instanceof FormData || options.body instanceof URLSearchParams || options.body instanceof ArrayBuffer ? options.body as BodyInit : JSON.stringify(options.body)) : undefined,
   });
 
   if (response.status === 204 || response.status === 205) return undefined as T;
@@ -38,6 +38,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     : await response.text().catch(() => '');
 
   if (!response.ok) {
+    if (response.status === 401 && path !== '/api/auth/login') window.dispatchEvent(new Event('lescadas:unauthorized'));
     const record = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
     const code = typeof record.error === 'string' ? record.error : `http_${response.status}`;
     throw new ApiError(response.status, code, record.details ?? payload);
