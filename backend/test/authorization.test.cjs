@@ -45,9 +45,15 @@ test('role authorization allows only explicitly listed roles', () => {
 test('Owner governance API is mounted separately and denies non-Owner roles', () => {
   const owner = fs.readFileSync(path.join(__dirname, '../src/owner.ts'), 'utf8');
   const app = fs.readFileSync(path.join(__dirname, '../src/app.ts'), 'utf8');
+  const auth = fs.readFileSync(path.join(__dirname, '../src/auth.ts'), 'utf8');
   assert.match(owner, /ownerRouter\.use\(requireAuth, requireOwner\)/);
   assert.match(owner, /authorizeRole\(request\.authUser\?\.role, \['owner'\], 'owner_required'\)/);
   assert.match(owner, /ownerRouter\.get\('\/overview'/);
   assert.match(app, /app\.use\('\/api\/owner', ownerRouter\)/);
   assert.doesNotMatch(owner, /adminRouter|teacherRouter|guardianRouter/);
+  assert.match(auth, /authRouter\.post\('\/owner\/bootstrap'/);
+  assert.match(auth, /OWNER_BOOTSTRAP_TOKEN/);
+  assert.match(auth, /constantTimeSecretMatch\(supplied, expected\)/);
+  assert.match(auth, /app_auth_bootstrap_first_owner/);
+  assert.match(app, /app\.use\('\/api\/auth\/owner\/bootstrap', adminBootstrapLimiter\)/);
 });
