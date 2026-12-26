@@ -36,7 +36,7 @@ ownerRouter.get('/overview', async (request, response, next) => {
 });
 
 const validDate = (value: unknown): value is string => {
-  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + 'T00:00:00.000Z');
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 };
@@ -57,8 +57,8 @@ ownerRouter.get('/audit', async (request, response, next) => {
     }
     const pageRaw = request.query.page ?? '1';
     const pageSizeRaw = request.query.pageSize ?? '25';
-    if (typeof pageRaw !== 'string' || !/^\\d{1,7}$/.test(pageRaw)
-      || typeof pageSizeRaw !== 'string' || !/^\\d{1,3}$/.test(pageSizeRaw)) {
+    if (typeof pageRaw !== 'string' || !/^\d{1,7}$/.test(pageRaw)
+      || typeof pageSizeRaw !== 'string' || !/^\d{1,3}$/.test(pageSizeRaw)) {
       response.status(400).json({ error: 'invalid_audit_pagination' });
       return;
     }
