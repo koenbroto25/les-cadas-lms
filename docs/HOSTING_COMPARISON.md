@@ -1,6 +1,9 @@
 # Node.js hosting comparison — Wave 2 research
 
-Status: preliminary comparison only. No hosting provider selected and no deployment performed.
+> **Current operating baseline — 2026-12-26.** The authoritative live status is [Master Roadmap](ROADMAP.md). Only GitHub branch `main` is permitted. Before this documentation sync, main was `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS (documentation/static/browser/typecheck/build); latest code-bearing SHA was `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production **read-only**, H5P isolation **design-only**, deployment **not approved**. No Production mutation/migration/credential read, DNS/hosting provisioning, paid trial, or new branch is authorized. H5P preview, Student asset delivery, and publication remain fail-closed pending isolated content-origin implementation. Synthetic fixtures are not genuine Lumi or live Production evidence. Historical records below remain historical.
+
+
+Status: research only. No hosting provider or budget selected; no paid service provisioned and no deployment performed. Hosting/DNS changes are not approved.
 
 ## LES CADAS constraints
 
@@ -35,3 +38,11 @@ Source: https://render.com/hosting/nodejs
 ## Recommendation / gate
 
 Keep hosting deferred until CRUD, H5P compatibility, security tests, and UAT are complete. Render is a reasonable first candidate to benchmark because the app uses a standard Node.js process, but do not select it solely on its entry price. Confirm current pricing and limits immediately before any decision. No deployment without explicit user approval.
+
+
+## Current decision — 2026-12-26
+
+- Hosting remains deferred. No budget has been approved and no paid trial should be started.
+- Render remains a historical candidate only; it is not selected or authorized.
+- Do not create a content domain, DNS record, hosting service, object-storage bucket, or deployment as part of design-only H5P isolation work.
+- Revisit pricing only after engineering readiness and an explicit owner decision on budget/provider.
