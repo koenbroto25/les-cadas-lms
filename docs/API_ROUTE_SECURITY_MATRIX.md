@@ -266,3 +266,9 @@ The runtime role has column-scoped SELECT/INSERT on `parent_student_links`, with
 All finance routes are behind session authentication and route-level role checks. Privileged mutations are intended to execute through narrowly granted SECURITY DEFINER functions with a fixed search path; API code does not accept actor IDs from the browser.
 
 **Evidence boundary:** Finance route tests use the deterministic fake Pool. SQL migration checks are static assertions only. Neither proves PostgreSQL parsing, function ownership/BYPASSRLS behavior, grants, FORCE RLS, advisory lock behavior, or real transaction rollback. Migrations 010–013 remain source-only and Neon Production remains untouched. Outbox delivery in this phase is an Owner-triggered bounded in-app dispatch operation; no external email provider or scheduled worker is enabled.
+
+## Production migration 015 and full audit status — 2026-12-27
+
+Migration 015 is now applied on Neon Production canonical `main`. `public.app_owner_audit_page(...)` is SECURITY DEFINER with fixed `search_path`, checks Owner role, omits free-form audit metadata, and is executable only by `les_cadas_runtime` (non-BYPASSRLS). PUBLIC and privileged login role `les_cadas_app` do not have EXECUTE. Owner smoke invocation succeeded; Admin role was denied. The historical notes above that state migration 015 is pending/source-only are superseded by this dated status.
+
+Current catalog evidence: 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 26 SECURITY DEFINER functions, migration registry 001–015. This does not replace populated-data RLS tests or live role UAT. Full backend/frontend/API findings are in `docs/FULL_APPLICATION_AUDIT_2026-12-27.md`.
