@@ -66,7 +66,38 @@ test('Admin payment recording is atomic, idempotent, balance-bounded and auditab
 
 test('invoice issuance uses active server-side package pricing and advisory idempotency lock', () => {
   assert.ok(normalized.includes('create or replace function public.finance_issue_invoice('));
-  assert.match(normalized, /finance_issue_invoice[\\s\\S]*?security definer/);
+  assert.ok(normalized.includes('create or replace function public.finance_issue_invoice('));
+  assert.ok(normalized.includes('language plpgsql security definer set search_path=pg_catalog,public as $function
+  assert.ok(normalized.includes("app_current_user_role() is distinct from 'admin'"));
+  assert.ok(normalized.includes('where id=p_package_id and is_active=true for share'));
+  assert.ok(normalized.includes('pg_advisory_xact_lock(hashtextextended'));
+  assert.ok(normalized.includes('finance.invoice.issued'));
+  assert.ok(normalized.includes('grant execute on function public.finance_issue_invoice'));
+});
+
+test('package and expense proposals are atomic, idempotent and audited', () => {
+  for (const fn of ['finance_submit_package_proposal','finance_submit_expense']) {
+    assert.ok(normalized.includes('create or replace function public.' + fn + '('));
+    assert.ok(normalized.includes('grant execute on function public.' + fn));
+  }
+  assert.ok(normalized.includes('finance.package.proposed'));
+  assert.ok(normalized.includes('finance.expense.proposed'));
+  assert.ok(normalized.includes('pg_advisory_xact_lock(hashtextextended'));
+});
+
+test('outbox dispatcher locks queued events and materializes recipient-scoped in-app notifications', () => {
+  assert.ok(normalized.includes('create or replace function public.finance_dispatch_notification_outbox'));
+  assert.ok(normalized.includes('for update skip locked'));
+  assert.ok(normalized.includes('insert into public.finance_notifications'));
+  assert.ok(normalized.includes('in_app_enabled=false'));
+  assert.ok(normalized.includes('grant execute on function public.finance_dispatch_notification_outbox'));
+});
+
+test('migration registers version 013 exactly once', () => {
+  assert.equal((normalized.match(/insert into public\.schema_migrations/g) ?? []).length, 1);
+  assert.match(normalized, /values \('013_finance_transaction_functions'/);
+});
+));
   assert.ok(normalized.includes("app_current_user_role() is distinct from 'admin'"));
   assert.ok(normalized.includes('where id=p_package_id and is_active=true for share'));
   assert.ok(normalized.includes('pg_advisory_xact_lock(hashtextextended'));
