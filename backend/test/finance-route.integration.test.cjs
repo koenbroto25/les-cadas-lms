@@ -43,11 +43,9 @@ class FinanceRoutePool {
           error.code = '42P01';
           throw error;
         }
-        if (sql.includes('WHERE recorded_by = $1 AND idempotency_key = $2')) return { rows: [], rowCount: 0 };
-        if (sql.includes('INSERT INTO public.payment_transactions')) {
-          return { rows: [{ id: '66000000-0000-4000-8000-000000000006', invoice_id: params[0],
-            amount_idr: params[1], method: params[2], external_reference: params[3],
-            status: 'pending_verification', created_at: '2026-12-26T00:00:00.000Z' }], rowCount: 1 };
+        if (sql.includes('finance_record_payment')) {
+          return { rows: [{ payment_id: '66000000-0000-4000-8000-000000000006',
+            payment_status: 'pending_verification', replay: false }], rowCount: 1 };
         }
         if (sql.includes('finance_verify_payment')) return { rows: [{ applied: true, payment_status: 'verified' }], rowCount: 1 };
         if (sql.includes('finance_decide_expense')) return { rows: [{ applied: true, expense_status: 'approved' }], rowCount: 1 };
@@ -105,10 +103,12 @@ test('Admin records a pending payment with server-derived actor and idempotency 
   });
   assert.equal(response.status, 201);
   assert.equal(response.body.payment.status, 'pending_verification');
-  const insert = pool.calls.find(item => item.sql.includes('INSERT INTO public.payment_transactions'));
-  assert.ok(insert);
-  assert.equal(insert.params[4], USERS.admin.id);
-  assert.equal(insert.params[5], 'finance-route-idempotency-01');
+  const record = pool.calls.find(item => item.sql.includes('finance_record_payment'));
+  assert.ok(record, 'payment recording must use the atomic database function');
+  assert.deepEqual(record.params, [
+    '33000000-0000-4000-8000-000000000003', 250000, 'bank_transfer',
+    'TRANSFER-001', 'finance-route-idempotency-01',
+  ]);
 });
 
 test('malformed payment and Owner decisions fail before opening transactions', async () => {
