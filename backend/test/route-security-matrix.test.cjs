@@ -149,6 +149,33 @@ test('every Admin mutation runs in actor context and writes an audit event', () 
 });
 
 
+test('H5P preview and student asset delivery fail closed until a separate content origin is verified', () => {
+  const source = read('backend/src/learning.ts');
+  const preview = source.slice(
+    source.indexOf("router.get('/teacher/materials/:materialId/h5p-preview/*'"),
+    source.indexOf("router.get('/student/materials/:materialId/h5p-content/*'"),
+  );
+  const student = source.slice(
+    source.indexOf("router.get('/student/materials/:materialId/h5p-content/*'"),
+    source.indexOf("router.patch('/teacher/materials/:materialId'"),
+  );
+  assert.match(preview, /isH5PContentIsolationReady\(\)/);
+  assert.match(preview, /status\(503\)\.json\(\{ error: 'h5p_isolated_origin_required' \}\)/);
+  assert.match(student, /isH5PContentIsolationReady\(\)/);
+  assert.match(student, /status\(503\)\.json\(\{ error: 'h5p_isolated_origin_required' \}\)/);
+});
+
+test('H5P publication is rejected until content isolation readiness is verified', () => {
+  const source = read('backend/src/learning.ts');
+  const publish = source.slice(
+    source.indexOf("router.patch('/teacher/materials/:materialId'"),
+    source.indexOf("router.get('/teacher/results'"),
+  );
+  assert.match(publish, /packageCheck\.content_kind === 'h5p' && !isH5PContentIsolationReady\(\)/);
+  assert.match(publish, /status\(409\)\.json\(\{ error: 'h5p_isolated_origin_required' \}\)/);
+  assert.match(source, /import \{ isH5PContentIsolationReady \} from '\.\/h5p-isolation'/);
+});
+
 test('Student H5P package assets are never cached across account or enrollment changes', () => {
   const source = read('backend/src/learning.ts');
   const studentContent = source.slice(
