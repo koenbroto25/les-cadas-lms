@@ -1,5 +1,8 @@
 # 🚨🚨🚨 BLOCKER DEPENDENCY — READ THIS BEFORE ASKING THE OPERATOR FOR LUMI EXPORTS 🚨🚨🚨
 
+> **Current-status reconciliation — 2026-12-26.** This document preserves historical implementation/evidence entries; older status statements are not the live project state. Current authority: [Master Roadmap Section 13.60](ROADMAP.md). Main baseline before documentation sync: `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS; latest code-bearing SHA `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production read-only, H5P isolation design-only, deployment prohibited. H5P preview, Student asset delivery and publication remain fail-closed until isolated content origin implementation and security acceptance. No paid hosting/domain/storage trial or DNS/service provisioning is approved. Synthetic fixtures are not genuine Lumi or live Production evidence.
+
+
 > **THE LMS DASHBOARD / TUTOR UX IS NOT YET FINISHED AND IS NOT ACCESSIBLE TO THE OPERATOR. THEREFORE THE OPERATOR CANNOT PROVIDE GENUINE LUMI DESKTOP EXPORTS THROUGH THIS PRODUCT WORKFLOW. DO NOT ASK FOR .h5p EXPORTS NOW. DO NOT ASK AGAIN WHILE THE DASHBOARD IS STILL UNFINISHED OR INACCESSIBLE.**
 >
 > **Correct sequence (mandatory):**
@@ -236,3 +239,8 @@ No Neon Production changes, deployment, DNS, secret access, bootstrap account cr
 - Synthetic fixture and mocked API tests do not establish genuine Lumi interoperability or Production behavior.
 - No Neon Production mutation/migration, secret read, account provisioning, deployment, hosting or DNS action occurred.
 - Wave 1, Wave 2 and Wave 3 remain IN PROGRESS. CI #317 is a green baseline, not blanket completion.
+
+
+## Current execution authority — 2026-12-26
+
+Follow Master Roadmap Section 13.60 for current priorities, exact CI baseline, and approved scope. Do not follow any older task wording that implies permission for Production writes/migrations, alternate branches/databases, hosting/DNS provisioning, deployment, or paid trials. Genuine Lumi exports remain deferred until the dashboard is accessible after explicit deployment approval.
