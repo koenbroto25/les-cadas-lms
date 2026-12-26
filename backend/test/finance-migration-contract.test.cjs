@@ -1,0 +1,54 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
+
+const migration = readFileSync(
+  resolve(__dirname, '../../database/migrations/012_finance_core.sql'),
+  'utf8',
+);
+const normalized = migration.toLowerCase();
+
+test('finance migration is source-only additive and does not destroy existing data', () => {
+  assert.match(normalized, /source-only draft/);
+  assert.doesNotMatch(normalized, /\bdrop\s+(table|schema|database|column|constraint)\b/);
+  assert.doesNotMatch(normalized, /\btruncate\s+/);
+  assert.doesNotMatch(normalized, /\bdelete\s+from\b/);
+});
+
+test('finance schema uses integer IDR and immutable transaction records', () => {
+  assert.match(normalized, /amount_idr bigint not null check \(amount_idr > 0\)/);
+  assert.match(normalized, /transaction_kind in \('receipt', 'refund', 'reversal'\)/);
+  assert.match(normalized, /status in \('pending_verification', 'verified', 'rejected', 'voided'\)/);
+  assert.match(normalized, /unique \(recorded_by, idempotency_key\)/);
+  assert.match(normalized, /revoke all on table public\.%i from les_cadas_runtime/);
+  assert.doesNotMatch(normalized, /grant\s+(all|update|delete)\s+on\s+public\.payment_transactions\s+to\s+les_cadas_runtime/);
+});
+
+test('all finance tables enable and force row-level security', () => {
+  const tables = [
+    'finance_packages', 'finance_settings_proposals', 'student_subscriptions',
+    'payment_invoices', 'payment_transactions', 'finance_expenses',
+    'finance_approvals', 'finance_cashbook_entries', 'finance_audit_events',
+    'finance_notification_outbox', 'finance_notifications',
+  ];
+  for (const table of tables) {
+    assert.match(normalized, new RegExp('alter table public\\.' + table + ' enable row level security'));
+    assert.match(normalized, new RegExp('alter table public\\.' + table + ' force row level security'));
+  }
+});
+
+test('maker-checker and guardian/student visibility are explicit in RLS policies', () => {
+  assert.match(normalized, /requested_by = public\.app_current_user_id\(\)/);
+  assert.match(normalized, /decided_by <> requested_by/);
+  assert.match(normalized, /public\.app_current_user_role\(\) = 'admin'/);
+  assert.match(normalized, /public\.app_current_user_role\(\) = 'owner'/);
+  assert.match(normalized, /psl\.status = 'active'/);
+  assert.match(normalized, /invoice\.student_id = public\.app_current_user_id\(\)/);
+  assert.match(normalized, /recipient_user_id = public\.app_current_user_id\(\)/);
+});
+
+test('migration is numbered 012 and registers one version', () => {
+  assert.equal((normalized.match(/insert into public\.schema_migrations/g) ?? []).length, 1);
+  assert.match(normalized, /values \('012_finance_core'/);
+});
