@@ -18,9 +18,9 @@ async function setup(page: Page, role: Role) {
     if (url.pathname === '/api/owner/overview') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ overview: { users: { total: 0, active_admins: 0, active_tutors: 0, active_students: 0, active_guardians: 0 }, classes: { total: 0, active: 0 }, materials: { total: 0, published: 0 }, recentAudit: [] } }) });
     if (url.pathname === '/api/admin/users') {
       if (expireAdminUsers) return route.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"unauthorized"}' });
-      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ users: [], summary: { active_students: 0, active_teachers: 0 } }) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ users: [], pagination: { page: 1, pageSize: 50, total: 0, totalPages: 1 }, summary: { active_students: 0, active_teachers: 0 } }) });
     }
-    if (url.pathname === '/api/admin/classes') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ classes: [], summary: { active: 0 } }) });
+    if (url.pathname === '/api/admin/classes') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ classes: [], pagination: { page: 1, pageSize: 50, total: 0, totalPages: 1 }, summary: { active: 0 } }) });
     if (url.pathname === '/api/teacher/classes') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"classes":[]}' });
     if (url.pathname === '/api/student/classes') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"classes":[]}' });
     if (url.pathname === '/api/student/materials') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"materials":[]}' });
