@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const routeLines = source => source.split('\n').filter(line => /(?:router|authRouter|ownerRouter)\.(?:get|post|put|patch|delete)\(/.test(line));
+const routeLines = source => source.split('\n').filter(line => /(?:router|authRouter|ownerRouter|financeRouter)\.(?:get|post|put|patch|delete)\(/.test(line));
 
 test('all protected API routers install authentication and role guards before routes', () => {
   const cases = [
@@ -16,6 +16,7 @@ test('all protected API routers install authentication and role guards before ro
     { file: 'backend/src/xapi.ts', guard: /router\.use\(requireAuth,\s*studentOnly\)/ },
     { file: 'backend/src/guardian.ts', guard: /router\.use\(requireAuth,\s*guardianOnly\)/ },
     { file: 'backend/src/owner.ts', guard: /ownerRouter\.use\(requireAuth,\s*requireOwner\)/ },
+    { file: 'backend/src/finance.ts', guard: /financeRouter\.use\(requireAuth\)/ },
   ];
 
   for (const item of cases) {
@@ -74,6 +75,7 @@ test('route families are mounted only under their documented API prefixes', () =
     /app\.use\('\/api\/student', xapiRouter\)/,
     /app\.use\('\/api\/guardian', guardianRouter\)/,
     /app\.use\('\/api\/owner', ownerRouter\)/,
+    /app\.use\('\/api\/finance', financeRouter\)/,
     /app\.use\('\/api', learningRouter\)/,
   ]) assert.match(app, expression);
 });
@@ -88,6 +90,7 @@ test('Admin, Tutor, Student, Guardian and xAPI route inventories remain visible 
     ['backend/src/guardian.ts', 4],
     ['backend/src/auth.ts', 9],
     ['backend/src/owner.ts', 1],
+    ['backend/src/finance.ts', 10],
   ];
   for (const [file, expected] of inventory) {
     assert.equal(routeLines(read(file)).length, expected, file + ' route count changed; update docs/API_ROUTE_SECURITY_MATRIX.md');
