@@ -130,7 +130,7 @@ router.patch('/users/:userId', async (request, response, next) => {
     }
     const updated = await withUserContext(actor(request), async client => {
       const result = await client.query(
-        'UPDATE app_users SET full_name = COALESCE($2, full_name), is_active = COALESCE($3, is_active), password_hash = COALESCE($4, password_hash), updated_at = now() WHERE id = $1 AND role <> 'owner' RETURNING id, email, full_name, role, is_active, created_at',
+        "UPDATE app_users SET full_name = COALESCE($2, full_name), is_active = COALESCE($3, is_active), password_hash = COALESCE($4, password_hash), updated_at = now() WHERE id = $1 AND role <> 'owner' RETURNING id, email, full_name, role, is_active, created_at",
         [userId, fullName, isActive, passwordHash],
       );
       const user = result.rows[0];
