@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.83
+- Versi: 1.84
 - Update dokumentasi: 2026-12-27. CI #939 PASS on exact SHA `0469844257af2ee521c8603c270ec3c4b91422d3`. Neon migrations 001–014 applied atomically to canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, role constraint includes Owner/Guardian, 15 security-definer functions with fixed search_path and no PUBLIC EXECUTE. Pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists. Automated snapshot schedule and branch protection are unavailable on current plan; logical dump and restore drill remain open. H5P active-content isolation remains fail-closed. Local VS Code handoff remains ready; Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
@@ -4060,3 +4060,233 @@ Evidence: `docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md`, `docs/ROLE-RLS-AUDIT.m
 Evidence: `docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md`, `docs/ROLE-RLS-AUDIT.md`, `docs/RLS_TEST_REPORT.md`, `docs/RELEASE_BLOCKER_CLOSURE_RUNBOOK.md`, CI #939.
 
 **Disposition: Neon migration synchronization and RLS catalog baseline COMPLETE. Full production acceptance remains IN PROGRESS.**
+
+## 13.84 — Role-based product scope, dashboard UX, routing, API, backend, frontend, and data contracts (2026-12-27)
+
+> **AUTHORITATIVE PRODUCT/ENGINEERING SCOPE.** This section establishes what each role must be able to do and the system contracts required to support it. It supersedes older high-level role/dashboard descriptions where they conflict. It is a requirements baseline, not evidence that the features are implemented or accepted. Existing source code, API routes, and database migrations must be audited against this matrix before any item is marked DONE.
+
+### 13.84.1 Role model and authority boundaries
+
+| Principal | Product responsibility | Authority boundary |
+|---|---|---|
+| Owner | Business/platform owner; governance, risk, system oversight, privileged approvals | Separate from Admin. May inspect governance aggregates and audit summaries; no unrestricted direct access to learner credentials, Guardian consent tokens, or raw learner records by default. Privileged actions must be explicit, audited and narrowly scoped. |
+| Admin LES | Day-to-day tutoring-centre operations | Manages users, classes, subjects, schedules, enrollment, materials and operational billing workflows. Cannot create, list, edit, deactivate, impersonate or reset Owner identity. Cannot perform Owner-only financial approval. |
+| Tutor/Guru | Teaching delivery for assigned classes | Can access only assigned classes, active rosters, relevant materials, assignments and learner outcomes. Cannot manage platform roles, other tutors' classes, billing governance or unrelated student records. |
+| Student/Siswa | Personal learning journey | Can read own active classes, published materials, own attempts/progress and own permitted billing view. Cannot access another student's data or unpublished content. |
+| Guardian/Wali | Read-only family oversight for explicitly linked students | Only active, consented/verified links; can view linked learner's allowed class/progress/billing summaries and revoke own link. Cannot change grades, attempts, enrollment, materials or student identity. |
+| Finance capability | Billing and payment operations | Current source model assigns payment recording/operational finance to Admin and approval/rejection to Owner. There is no separate finance value in the live app_users role constraint. Do not invent a sixth login role or broaden Admin/Owner privileges. A dedicated Finance principal requires a separately approved role/permission and migration design. |
+
+**Non-negotiable:** UI visibility is not authorization. Every protected action must be checked by backend role/capability middleware, service-layer ownership/scope checks, transaction-local RLS context, and database grants/policies. Never accept user_id, role, class assignment, student identity, or system context from a browser payload as authority.
+
+### 13.84.2 Required dashboard capabilities by role
+
+#### A. Owner Console
+- **Overview:** active/inactive account counts by role, class and material totals, operational health, outstanding governance alerts, and finance approval queue summaries. Use aggregate APIs; show freshness and loading/error/empty states.
+- **Governance:** inspect Admin/Tutor/Student/Guardian account totals and lifecycle status; view role assignment and operational configuration summaries. Owner bootstrap remains one-time and out-of-band; no public self-registration or ordinary Admin-created Owner account.
+- **Finance approvals:** review pending payment records and operational finance requests; verify/reject with mandatory reason, immutable decision history, duplicate/idempotency protection, and clear maker-checker status.
+- **Audit:** searchable/paginated audit summaries with actor, action, entity type, timestamp and outcome; sensitive fields and credential/token material must be redacted.
+- **Security/account:** own profile and password/session controls, active-session/revocation visibility where implemented, security notices, and logout.
+- **UX:** governance-first navigation, clear separation of oversight vs operational Admin tasks, KPI cards with drill-down only to permitted aggregate/detail views, approval queue prioritized by age/status, confirmation for irreversible decisions, and responsive desktop/tablet/mobile layouts.
+- **Acceptance:** Owner can complete each permitted governance/approval task; Admin cannot access Owner endpoints or data; Owner cannot accidentally operate as Admin merely because both see finance-related navigation.
+
+#### B. Admin LES Workspace
+- **Overview:** active students, active tutors, active classes, enrollment/attendance or schedule summary when the underlying feature exists, materials awaiting publication, operational exceptions, and payment entries awaiting Owner decision.
+- **People:** create/invite, view, edit, activate/deactivate and assign allowed roles for Tutors, Students and Guardians; search, filter, paginate, validation, duplicate detection, and audit. Never expose Owner as a manageable user.
+- **Classes:** create/edit/archive classes; level, grade, academic year, capacity/status; assign one or more Tutors; enroll/withdraw students; prevent invalid or duplicate assignments and preserve history.
+- **Subjects/programs:** maintain subject catalogue, grade/program applicability and class-subject mappings.
+- **Schedule/attendance:** timetable, class sessions, attendance register and absence summaries if supported by schema/API; if not yet implemented, mark explicitly as deferred rather than displaying fake controls.
+- **Learning materials:** create/edit drafts, map class and subject, order content, attach supported text/link/video/file/H5P resources, preview safe formats, publish/unpublish with audit and validation. H5P execution remains disabled until isolated-origin gate passes.
+- **Finance operations:** inspect invoice list, record payment with method/reference/evidence metadata, view partial/unpaid/paid/rejected/pending states, and submit for Owner verification. Admin cannot approve/reject own payment entries.
+- **Reports:** operational summaries for users, classes, enrollments, learning activity and payment status; export only after privacy, authorization and audit controls are defined.
+- **UX:** task-oriented sidebar, global search/filter, tables with pagination and bulk actions only where safe, create/edit drawers or focused forms, breadcrumbs, contextual empty states, clear draft/published labels, and destructive-action confirmation.
+- **Acceptance:** complete Admin user/class/subject/material/payment-entry journeys; prove all cross-role denials and Owner-identity isolation.
+
+#### C. Tutor Workspace
+- **Overview:** assigned classes, upcoming sessions (if schedule exists), student counts, materials needing attention, recent learning activity and students who may need follow-up using explainable indicators.
+- **My classes:** only assigned active classes; class details, subjects, roster, class-level announcements if supported.
+- **Student roster:** minimum necessary learner identity and class status; search/filter; no access to unrelated classes or Guardian credentials.
+- **Materials:** create/edit own or authorized class materials, select subject/class, organize sequence, preview, save drafts, publish/unpublish within permitted class scope, and view package/version validation.
+- **H5P authoring handoff:** upload a genuine Lumi-exported .h5p package, validate archive/content-type/library dependencies, view structured validation feedback, checksum/version history, retry failed upload, and preview only after isolated-origin security is accepted. Until then retain fail-closed behavior and clearly explain that execution/preview is unavailable.
+- **Assignments/results:** inspect assigned class attempts, completion, supported scores and progress; filter by class/material/student; distinguish no attempt, in progress, completed and failed/invalid event; do not infer unsupported grades.
+- **UX:** teaching-first class selector, roster and materials tabs, simple material authoring workflow, clear draft/published status, results filters and accessible tables/cards. All views must remain scoped to the selected assigned class.
+- **Acceptance:** Tutor A cannot discover or access Tutor B's class, roster, materials, attempts, H5P package assets or reports; same-class workflow succeeds with authorized data.
+
+#### D. Student Learning Workspace
+- **Home:** enrolled active classes, recently opened materials, next learning tasks if scheduled, progress snapshot and notices.
+- **My classes:** only active enrollments; show class, grade/program, Tutor and subject information permitted for the learner.
+- **Learning materials:** published materials only; organized by class/subject/unit; accessible text, links, video and files with safe handling and clear unavailable states.
+- **H5P activities:** launch only compatible, published packages after isolated-origin gate; preserve attempt lifecycle, supported answer/score/completion events, retry/replay rules and durable progress. Never expose package internals or another learner's state.
+- **Progress:** own attempts, completion, best supported score, recent activity and history; clearly distinguish not started/in progress/completed. Avoid misleading aggregate scores where data is incomplete.
+- **Billing:** own invoice/payment status and payment instructions/receipts only; no other student's billing information.
+- **Account/security:** own profile/password/session and logout.
+- **UX:** learning-first home, clear next action, minimal navigation, subject/class filters, readable content, accessible player states, responsive mobile-first layout and clear feedback after submission.
+- **Acceptance:** Student A sees only active enrollment and published material, can read/write only own permitted progress, and cannot read Student B's profile, attempts, progress, invoice or unpublished package.
+
+#### E. Guardian Workspace
+- **Overview/children:** linked children list with link status and limited class/progress summary.
+- **Invitation:** accept one-time, expiring invitation token; show invalid/expired/already-used feedback without revealing sensitive account existence.
+- **Child detail:** permitted active classes, learning progress, completion and supported score summary; switch child while immediately clearing previously displayed private detail.
+- **Billing:** only permitted invoice/payment summaries for linked children, subject to consent and explicit Guardian finance policy.
+- **Relationship control:** revoke own link and see revoked state; re-link only through a new Admin-verified invitation.
+- **UX:** family-oriented, read-only labels, clear child selector, explicit consent/link status, no grade-edit or material-edit affordances, privacy notice and responsive layout.
+- **Acceptance:** Guardian A sees only linked Student A; revoked/expired links immediately lose access; no write access to grades, enrollment, materials or attempts.
+
+#### F. Finance workflows (capability split, not a new role)
+- Admin Finance workspace: invoice listing, payment recording, references, status and reconciliation queue.
+- Owner Finance workspace: pending approval list, detail, verify/reject with mandatory reason, expense/settings approvals where authorized, immutable audit trail.
+- Student/Guardian billing: own/linked read-only summaries only.
+- All monetary values use integer IDR, server-side calculation, idempotency keys, transactionally consistent status transitions and explicit timezone/date rules.
+- Acceptance: maker cannot approve own submission; rejection preserves the submitted record and reason; retries do not duplicate ledger/payment effects; role boundaries enforced at API and RLS layers.
+
+### 13.84.3 Frontend system architecture and UX standards
+
+**Target composition**
+1. Application bootstrap: configuration, Mantine theme/provider, error boundary, session bootstrap and global notification/accessibility primitives.
+2. Authentication boundary: signed-out, loading, signed-in, expired-session and forbidden states; no role inference from URL or client storage.
+3. Route registry: explicit route definitions, nested role layouts, navigation metadata, breadcrumbs, not-found and forbidden pages.
+4. Role layouts: Owner, Admin, Tutor, Student and Guardian workspaces with separate navigation and landing pages.
+5. Feature modules: people, classes, subjects, schedule, materials, H5P, roster, results, progress, Guardian links, Finance, audit and account security.
+6. Shared UI: accessible forms, tables, filters, pagination, status badges, dialogs, empty/loading/error/success states and responsive primitives.
+7. API client/services: typed request/response contracts, same-origin credentials, consistent error mapping, cancellation/stale-response protection and no direct DB access.
+8. Test layer: component/contract tests, role-route tests, mocked browser journeys, accessibility automation and visual/manual review.
+
+**Routing requirement**
+- Current source uses a single dashboard component with query-string section navigation and popstate; this is a transitional shell, not a complete route system.
+- Replace or formally harden it into a route registry with canonical paths such as /login, /admin, /owner/*, /admin/workspace/*, /tutor/*, /student/*, /guardian/*, and /account/security. Exact route library choice must be based on current dependencies and compatibility; do not add a router dependency without a small architecture decision and CI.
+- On every navigation, resolve the authenticated session from backend state, apply role/capability guard, preserve intended return path safely, and render 401/403/404 states. A hidden menu item is not a security control.
+- Direct URL entry, refresh, browser back/forward, deep links and logout/session expiry must behave consistently. Server fallback must serve the SPA only for frontend paths; unknown API paths remain JSON 404.
+- Do not let the client select another role by changing a path, query parameter, local storage value or request payload.
+
+**Frontend data rules**
+- No production-looking mock data. Fixtures must be visibly marked and isolated to tests/review mode.
+- No business rules or financial calculations that the server does not validate independently.
+- All lists need explicit loading, empty, error, retry, pagination/filter and permission-denied behavior as applicable.
+- Forms need client validation for UX plus server validation as authority; protect against double submission and stale updates.
+- Responsive targets: narrow mobile, tablet and desktop; keyboard-only operation, visible focus, semantic landmarks, labels, contrast, zoom and screen-reader review.
+- Every navigation item must resolve to a real page or be clearly marked unavailable; no dead links or misleading buttons.
+
+### 13.84.4 Backend/API system contracts
+
+**Layering**
+- Express app/middleware: Helmet, body limits, same-origin mutation guard, rate limits, request IDs and sanitized error handling.
+- Authentication: session resolution, login/logout, password lifecycle, bootstrap routes; session identity is server-derived.
+- Authorization: reusable authenticated-role/capability middleware plus resource-scope checks (assigned class, enrollment, active Guardian link, ownership).
+- Routers/controllers: HTTP parsing, validation, status codes and response envelopes only; no duplicated SQL business logic.
+- Services/domain layer: business rules, state transitions, idempotency, audit event creation and orchestration.
+- Repositories/data access: parameterized SQL, transaction boundaries and typed row mapping.
+- Database context: withUserContext for authenticated identity and withSystemUserContext only for narrow trusted backend workflows; runtime role must remain non-BYPASSRLS.
+
+**Required API families and responsibilities**
+| API family | Primary endpoints/capabilities | Authorized actors |
+|---|---|---|
+| /api/auth | login, me/session, logout, password change, permitted bootstrap/recovery | Public for login; authenticated self-service; one-time bootstrap with out-of-band secret |
+| /api/owner | governance overview, audit summary, permitted governance controls | Owner only |
+| /api/admin | users, classes, assignments, enrollments, subjects, class-subjects, material administration | Admin only; explicit exceptions narrowly scoped |
+| /api/teacher | assigned classes, roster, materials, H5P upload/version, results | Tutor only, assigned class scope |
+| /api/student | own classes, published materials/assets, progress, xAPI attempts, own billing read | Student only, own identity/enrollment |
+| /api/guardian | invitations, linked children, child progress, revoke link, permitted billing read | Guardian only, active verified link |
+| /api/finance | invoices, payment submissions, verification/rejection, expense/settings workflows | Admin for maker operations; Owner for approval; Student/Guardian read-only where allowed |
+| /api/health, /api/ready | liveness and readiness without secrets | Public minimal response |
+
+For each endpoint document: method/path, actor/capability, resource scope, request schema, response schema, validation, status/error codes, transaction/idempotency behavior, audit behavior and tests. Maintain an API contract reference (OpenAPI or equivalent) and generate/check types from one source where practical. Never expose raw SQL/database errors, password hashes, session tokens, invitation hashes, internal storage paths or unredacted audit metadata.
+
+### 13.84.5 Database and RLS system contract
+
+**Existing verified baseline (2026-12-27):** migrations 001–014 applied on Neon canonical main; 32/32 public base tables RLS-enabled; 15 FORCE RLS; 78 policies; five identity roles (owner, admin, teacher, student, guardian); 13 Finance-related tables. This is catalog/migration evidence, not full populated-data UAT.
+
+**Logical data domains**
+- Identity/security: app_users, app_sessions, auth_password_resets, role/identity context and bootstrap functions.
+- Academic structure: subjects, classes, class_subjects, class_teachers, class_enrollments.
+- Learning content: learning_materials, H5P package metadata, immutable versions, archive blobs and extracted assets.
+- Learning evidence: activity_attempts, student_progress, H5P per-user content state and event/idempotency identifiers.
+- Family/consent: parent_student_links, invitation hash/expiry, consent verification and revocation metadata.
+- Finance: invoices, invoice lines/periods, payment submissions/records, expenses, settings/approval requests and immutable state transitions as defined by migrations 012–014.
+- Governance: audit_events and schema_migrations.
+
+**Required data invariants**
+- Foreign keys and uniqueness prevent duplicate enrollment, assignment, invoice/payment references and event IDs where appropriate.
+- All mutable business entities carry lifecycle/status and timestamps; sensitive changes emit audit events in the same transaction.
+- Money is stored as integer IDR (or an explicitly documented exact numeric type), never floating-point.
+- Student and Guardian access is identity/link scoped; Tutor access is assignment scoped; Admin cannot cross into Owner identity; Owner governance uses narrow aggregate/security-definer functions.
+- Runtime login role remains backend-only and switches to les_cadas_runtime for request work; runtime role must not have BYPASSRLS or elevated DDL/role creation.
+- Every SECURITY DEFINER function pins search_path, validates caller role/identity, revokes PUBLIC EXECUTE and grants only required execution.
+- RLS policies must be reviewed for permissive-policy OR composition; restrictive guards are required where an additional deny condition must apply to all permissive policies.
+- No browser connection to Neon, no secrets in frontend, no implicit privilege escalation through system context.
+- Any schema gap discovered by the feature audit becomes a numbered additive migration proposal. Do not apply a Production migration without explicit approval for that exact migration and target. Do not create a second database/branch for testing.
+
+### 13.84.6 Feature-to-data-to-API traceability
+
+Every dashboard capability must have a traceable chain:
+
+Role + capability -> route guard -> API contract -> service rule -> repository query/transaction -> RLS/grant -> UI state -> automated test -> acceptance evidence
+
+Create/update the traceability matrix with one row per action, not just per page. Each row must identify:
+- feature/action and role;
+- frontend route/component;
+- API method/path;
+- service/controller and repository;
+- tables/functions/policies involved;
+- allowed and denied cases;
+- audit/idempotency/transaction requirements;
+- unit, API, RLS-contract and browser tests;
+- implementation SHA and acceptance status.
+
+Do not mark a role feature complete if any link in this chain is missing or only mocked.
+
+### 13.84.7 Implementation waves and definition of done
+
+| Wave | Work | Exit criteria |
+|---|---|---|
+| R0 — Inventory & contracts | Audit current components, actual route table, routers, services/repositories, migrations, RLS policies and tests; reconcile stale docs | Per-role action matrix and route/API/data traceability baseline published; no guessed implementation status |
+| R1 — Frontend foundation | App shell, route registry/guards, shared API client, error/loading/empty states, navigation and responsive primitives | Direct route/refresh/back-forward/session expiry tests pass for every role |
+| R2 — Owner & Admin | Complete Owner governance/audit/Finance approvals; Admin people/classes/subjects/enrollments/materials/Finance maker flows | Complete browser/API journeys and explicit cross-role denial matrix |
+| R3 — Tutor | Assigned classes, roster, content authoring, H5P package validation/version workflow, results | Same-class allowed and cross-class denied tests; H5P stays fail-closed until isolated origin |
+| R4 — Student | Learning home, class/material navigation, attempts/progress, billing read | Own-data and enrollment/publication boundary tests |
+| R5 — Guardian | Invitation lifecycle, linked-child progress, billing read, revoke | Active/revoked/expired/foreign-link tests; read-only enforcement |
+| R6 — Backend/data hardening | Service/repository boundaries, endpoint schemas, transaction/audit/idempotency, schema gap proposals, RLS review | Every action traced to DB enforcement and negative-path tests |
+| R7 — Integrated QA/UAT preparation | Mocked browser workflows, contract tests, accessibility, responsive and failure-state tests; local review package | CI green on exact SHA; review guide and screenshots; no Production writes or deployment |
+| R8 — Release acceptance | Authorized live-role UAT, recovery proof, isolated-origin H5P and genuine Lumi compatibility after dashboard is accessible | Explicit operator approval, all release gates and evidence; no autonomous deployment |
+
+**Definition of Done per role**
+- All required navigation destinations exist and work via direct URL, refresh and browser history.
+- All required features use real typed API contracts; mock-only features are not counted as implemented.
+- Backend enforces role and resource scope; database RLS/grants enforce defense in depth.
+- Positive and negative tests cover every state-changing and data-reading action.
+- Audit, idempotency, transaction rollback and duplicate submission behavior are tested where applicable.
+- Loading, empty, error, success, forbidden and expired-session states are usable and accessible.
+- Desktop/tablet/mobile responsive review and keyboard/accessibility checks pass.
+- Evidence is tied to exact commit SHA and CI run; human UAT is not claimed before it occurs.
+
+### 13.84.8 Current implementation facts and constraints at baseline
+
+- Frontend currently has one Dashboard component and role-based navigation sections in frontend/src/App.tsx; navigation uses query parameter section and popstate, not a complete nested route system.
+- Role workspaces already exist in source, including OwnerWorkspace, Admin management/subjects, Tutor/Student learning workspace, Guardian workspace and Finance components. Presence of a component is not proof of complete workflow.
+- Backend mounts separate auth, Admin, Tutor, Guardian, Owner, Finance, xAPI and learning routers in backend/src/app.ts; controller/service/repository separation and complete endpoint coverage must be inventoried, not assumed.
+- Owner aggregate governance and distinct Owner role are implemented in source and migration 011; migrations 001–014 are applied on Neon main. Owner bootstrap/account creation has not been performed.
+- Current database contains no real app users, classes or learning materials; real login/UAT cannot be claimed.
+- No separate finance login role exists; keep current Admin-maker/Owner-approver split unless operator approves a new permission model.
+- H5P delivery/publication remains fail-closed until dedicated isolated content origin, restrictive browser policy and exact-origin/source/schema validation are implemented and accepted.
+- No Vercel deployment, hosting/DNS setup, Production synthetic records, or account bootstrap is authorized by this roadmap update.
+
+### 13.84.9 Immediate next engineering actions
+
+1. Build a repository-grounded role/action inventory from all frontend components, backend routers/services/repositories, API tests, migrations and live RLS evidence.
+2. Compare every current route and endpoint with the role matrix above; classify implemented, partial, missing, unsafe or mock-only.
+3. Publish the route map, API contract inventory and feature-to-table/policy traceability as maintained project documents.
+4. Implement the missing role workflows in dependency order R1–R6; work in parallel only where API/data contracts are stable.
+5. Add positive and negative tests before marking each feature complete; preserve H5P fail-closed behavior.
+6. Run DB-free CI and local frontend review on the single GitHub main. Any Production database mutation, new account provisioning, deployment or external paid service remains separately approval-gated.
+
+### 13.84.10 Session record
+
+- [x] Product requirements by role and authority boundary documented.
+- [x] Required dashboard UX and feature scope documented for Owner, Admin, Tutor, Student, Guardian and Finance capability split.
+- [x] Frontend system, route-system target, API/service layering, backend contracts and database/RLS invariants documented.
+- [x] Implementation waves, per-role Definition of Done and traceability requirements documented.
+- [ ] Code audit against the new matrix.
+- [ ] Role feature implementation and automated acceptance.
+- [ ] Human visual/UAT acceptance.
+- [ ] H5P isolated-origin and genuine Lumi acceptance.
+
+**Disposition:** roadmap requirements update COMPLETE; implementation and role-readiness remain IN PROGRESS / NOT PRODUCTION-READY.
+
