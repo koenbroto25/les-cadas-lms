@@ -1,5 +1,8 @@
 # Security baseline — LES CADAS LMS
 
+> **Current operating boundary — 2026-12-26.** See [Master Roadmap Section 13.60](ROADMAP.md) for authoritative status. Work remains on GitHub `main` only. Neon Production is read-only; H5P isolation is design-only; deployment, hosting/DNS provisioning, and paid trials are not approved. No schema/data/grant/RLS mutation, migration, credential read, or account provisioning is authorized. Current H5P content delivery/publication remains fail-closed pending isolated content-origin implementation. Historical technical evidence in this document does not grant current operational permission or certify live Production behavior.
+
+
 Status: authentication foundation, Origin guard, first-Admin bootstrap, and production-main RLS smoke test are implemented. A separate Owner role, token-protected one-time bootstrap endpoint, and Owner-only aggregate governance API are implemented in GitHub source. Migration 011 limits Owner to aggregate governance via a role-checked SECURITY DEFINER function and restrictive Owner-identity guards; it grants no direct access to learner enrollments, attempts, progress, Guardian links or audit rows. Migration 011 is not applied to Production. Session lookup migration 003 has been applied and verified on Neon production `main`. Admin user/class APIs and screens are implemented; Tutor/Student APIs and an initial Tutor/Student workspace UI are implemented. Admin subject catalogue APIs are implemented. Full feature coverage, integration tests, H5P proof, and UAT remain open.
 
 ## Authentication
