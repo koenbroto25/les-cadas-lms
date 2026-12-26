@@ -201,3 +201,7 @@ This is a frontend routing/API foundation, not backend authorization certificati
 - Frontend manual responsive/accessibility review remains open despite automated selected browser/axe checks.
 - H5P isolated-origin remains fail-closed; genuine Lumi interoperability, backup/restore drill and R3–R8 acceptance remain open.
 - Detailed findings and evidence boundaries: `docs/FULL_APPLICATION_AUDIT_2026-12-27.md`.
+
+
+### CI follow-up
+Migration 015 source privilege assertions were added in commit `abf73dea360f3cd02c9195cf4136973887e0c858`. CI #1005 / run `52014856919` was pending at audit update; CI #998 was cancelled and is not a passing result.
