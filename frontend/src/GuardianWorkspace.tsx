@@ -18,6 +18,17 @@ type ChildDetail = {
   }[];
 };
 
+function formatActivityDate(value: string | null): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('id-ID', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Makassar',
+  }).format(date);
+}
+
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     credentials: 'same-origin',
@@ -146,9 +157,9 @@ export default function GuardianWorkspace() {
         : <p className="management-empty">Belum ada kelas aktif.</p>}
       <h3>Progres materi</h3>
       <div className="management-table-wrap">
-        <Table.ScrollContainer minWidth={680}>
+        <Table.ScrollContainer minWidth={820}>
           <Table striped highlightOnHover className="management-table" aria-label="Progres materi siswa">
-            <Table.Thead><Table.Tr><Table.Th scope="col">Materi</Table.Th><Table.Th scope="col">Status</Table.Th><Table.Th scope="col">Skor terbaik</Table.Th><Table.Th scope="col">Percobaan</Table.Th></Table.Tr></Table.Thead>
+            <Table.Thead><Table.Tr><Table.Th scope="col">Materi</Table.Th><Table.Th scope="col">Status</Table.Th><Table.Th scope="col">Skor terbaik</Table.Th><Table.Th scope="col">Percobaan</Table.Th><Table.Th scope="col">Terakhir dibuka</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
               {detail.progress.map(item => <Table.Tr key={item.material_id}>
                 <Table.Td>{item.title}</Table.Td>

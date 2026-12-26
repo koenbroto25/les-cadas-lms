@@ -46,7 +46,7 @@ test('Guardian accepts a one-time invitation, reads linked progress, and can rev
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
         child: { id: studentId, full_name: 'Siswa Uji' },
         classes: [{ id: 'a0000000-0000-4000-8000-00000000000a', name: 'Matematika SD 5A', school_level: 'SD', grade: 5, academic_year: '2026/2027' }],
-        progress: [{ material_id: 'b0000000-0000-4000-8000-00000000000b', title: 'Pecahan', completion_status: 'completed', best_score: 85, attempts_count: 1, last_accessed_at: null, completed_at: null }],
+        progress: [{ material_id: 'b0000000-0000-4000-8000-00000000000b', title: 'Pecahan', completion_status: 'completed', best_score: 85, attempts_count: 1, last_accessed_at: '2026-12-25T09:00:00.000Z', completed_at: null }],
       }) });
     }
     if (url.pathname === '/api/guardian/children/' + studentId && method === 'DELETE') {
@@ -74,7 +74,7 @@ test('Guardian accepts a one-time invitation, reads linked progress, and can rev
   await expect(page.getByRole('heading', { name: 'Siswa Uji' })).toBeVisible();
   await expect(page.getByText('Matematika SD 5A')).toBeVisible();
   await expect(page.getByText('Pecahan', { exact: true })).toBeVisible();
-  await expect(page.getByRole('cell', { name: '85%' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '85%' })).toBeVisible();\n  await expect(page.getByRole('cell', { name: /25 Des 2026/ })).toBeVisible();
 
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Hentikan tautan' }).click();
