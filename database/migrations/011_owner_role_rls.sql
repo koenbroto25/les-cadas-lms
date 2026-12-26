@@ -109,7 +109,7 @@ BEGIN
   IF p_email IS NULL OR length(trim(p_email)) < 3 OR length(p_email) > 254
      OR p_full_name IS NULL OR length(trim(p_full_name)) NOT BETWEEN 2 AND 160
      OR p_password_hash IS NULL
-     OR p_password_hash !~ '^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}
+     OR p_password_hash !~ '^scrypt\\$[a-f0-9]{32}\\$[a-f0-9]{128}$' THEN
     RAISE EXCEPTION 'invalid Owner bootstrap payload';
   END IF;
 
