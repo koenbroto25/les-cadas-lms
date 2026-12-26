@@ -514,6 +514,9 @@ for (const role of ['admin', 'teacher'] as const) {
 
 test('Owner payment decision refreshes stale approvals instead of showing false success', async ({ page }) => {
   await mockApi(page, 'owner');
+  // Replace the broad login/workspace mock so the focused finance fixture owns
+  // every Owner finance request in this scenario.
+  await page.unroute('**/api/**');
   let approvals = [{
     kind: 'payment', id: '66000000-0000-4000-8000-000000000006',
     requested_by: ids.student, created_at: '2026-12-26T00:00:00.000Z',
