@@ -299,7 +299,7 @@ router.get('/student/materials/:materialId/h5p-content/*', requireRole('student'
         "JOIN class_enrollments ce ON ce.class_id=c.id " +
         "WHERE lm.id=$1 AND lm.content_kind='h5p' AND lm.publication_status='published' " +
         "AND c.is_active=true AND ce.student_id=$2 AND ce.status='active'",
-        [materialId, actor(request).id, actor(request).role],
+        [materialId, actor(request).id],
       );
       return result.rows[0] ?? null;
     });
