@@ -1,4 +1,4 @@
--- LES CADAS LMS migration 011: distinct Owner principal and explicit operational RLS.
+-- LES CADAS LMS migration 011: distinct Owner principal and least-privilege governance.
 -- Repository implementation only. Do NOT apply to Neon Production without separate approval.
 -- Owner is not an alias for Admin LES. No public Owner self-registration is introduced.
 
@@ -8,38 +8,9 @@ ALTER TABLE public.app_users
   ADD CONSTRAINT app_users_role_check
   CHECK (role IN ('owner', 'admin', 'teacher', 'student', 'guardian'));
 
--- Owner can read all account rows, but column-level grants from migration 010
--- continue to prevent direct access to password_hash.
-DROP POLICY IF EXISTS app_users_owner_read ON public.app_users;
-CREATE POLICY app_users_owner_read
-ON public.app_users FOR SELECT
-USING (public.app_current_user_role() = 'owner');
-
--- Owner may provision/manage non-Owner accounts. The only Owner row remains
--- protected from mutation by other principals; no second Owner can be created
--- through ordinary runtime INSERT/UPDATE paths.
-DROP POLICY IF EXISTS app_users_owner_insert ON public.app_users;
-CREATE POLICY app_users_owner_insert
-ON public.app_users FOR INSERT
-WITH CHECK (
-  public.app_current_user_role() = 'owner'
-  AND role <> 'owner'
-);
-
-DROP POLICY IF EXISTS app_users_owner_update ON public.app_users;
-CREATE POLICY app_users_owner_update
-ON public.app_users FOR UPDATE
-USING (
-  public.app_current_user_role() = 'owner'
-  AND role <> 'owner'
-)
-WITH CHECK (
-  public.app_current_user_role() = 'owner'
-  AND role <> 'owner'
-);
-
--- Restrictive guards prevent the legacy permissive Admin policies from
--- exposing or mutating the Owner principal. Owner visibility is explicit.
+-- Restrictive policies neutralize the legacy permissive Admin policies for Owner rows.
+-- Owner may read only its own identity through the pre-existing self-row policy.
+-- Owner cannot be listed or modified by Admin; runtime inserts can never create Owner.
 DROP POLICY IF EXISTS app_users_owner_visibility_guard ON public.app_users;
 CREATE POLICY app_users_owner_visibility_guard
 ON public.app_users AS RESTRICTIVE FOR SELECT TO les_cadas_runtime
@@ -56,69 +27,72 @@ CREATE POLICY app_users_owner_insert_guard
 ON public.app_users AS RESTRICTIVE FOR INSERT TO les_cadas_runtime
 WITH CHECK (role <> 'owner');
 
--- Full operational Owner access is explicit and additive. Do not add policies
--- to app_sessions, schema_migrations, auth_password_resets, or
--- parent_student_links: those remain behind their narrow function/column grants.
-DROP POLICY IF EXISTS subjects_owner_manage ON public.subjects;
-CREATE POLICY subjects_owner_manage ON public.subjects
-FOR ALL USING (public.app_current_user_role() = 'owner')
-WITH CHECK (public.app_current_user_role() = 'owner');
+-- The Owner overview is aggregate-only. SECURITY DEFINER performs the underlying
+-- counts without exposing learner identities, enrollments, attempts, progress,
+-- password hashes, Guardian tokens or consent metadata to the runtime role.
+CREATE OR REPLACE FUNCTION public.app_owner_governance_overview()
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+DECLARE
+  v_overview jsonb;
+BEGIN
+  IF public.app_current_user_role() IS DISTINCT FROM 'owner' THEN
+    RAISE EXCEPTION 'not authorized';
+  END IF;
 
-DROP POLICY IF EXISTS classes_owner_manage ON public.classes;
-CREATE POLICY classes_owner_manage ON public.classes
-FOR ALL USING (public.app_current_user_role() = 'owner')
-WITH CHECK (public.app_current_user_role() = 'owner');
+  SELECT jsonb_build_object(
+    'users', (
+      SELECT jsonb_build_object(
+        'total', count(id)::int,
+        'active_admins', count(id) FILTER (WHERE role = 'admin' AND is_active)::int,
+        'active_tutors', count(id) FILTER (WHERE role = 'teacher' AND is_active)::int,
+        'active_students', count(id) FILTER (WHERE role = 'student' AND is_active)::int,
+        'active_guardians', count(id) FILTER (WHERE role = 'guardian' AND is_active)::int
+      ) FROM public.app_users
+    ),
+    'classes', (
+      SELECT jsonb_build_object(
+        'total', count(id)::int,
+        'active', count(id) FILTER (WHERE is_active)::int
+      ) FROM public.classes
+    ),
+    'materials', (
+      SELECT jsonb_build_object(
+        'total', count(id)::int,
+        'published', count(id) FILTER (WHERE publication_status = 'published')::int
+      ) FROM public.learning_materials
+    ),
+    'recentAudit', COALESCE((
+      SELECT jsonb_agg(
+        jsonb_build_object('action', recent.action, 'entity_type', recent.entity_type, 'created_at', recent.created_at)
+        ORDER BY recent.created_at DESC, recent.id DESC
+      )
+      FROM (
+        SELECT id, action, entity_type, created_at
+        FROM public.audit_events
+        ORDER BY created_at DESC, id DESC
+        LIMIT 8
+      ) AS recent
+    ), '[]'::jsonb)
+  ) INTO v_overview;
 
-DROP POLICY IF EXISTS class_teachers_owner_manage ON public.class_teachers;
-CREATE POLICY class_teachers_owner_manage ON public.class_teachers
-FOR ALL USING (public.app_current_user_role() = 'owner')
-WITH CHECK (public.app_current_user_role() = 'owner');
-
-DROP POLICY IF EXISTS class_enrollments_owner_manage ON public.class_enrollments;
-CREATE POLICY class_enrollments_owner_manage ON public.class_enrollments
-FOR ALL USING (public.app_current_user_role() = 'owner')
-WITH CHECK (public.app_current_user_role() = 'owner');
-
-DROP POLICY IF EXISTS class_subjects_owner_manage ON public.class_subjects;
-CREATE POLICY class_subjects_owner_manage ON public.class_subjects
-FOR ALL USING (public.app_current_user_role() = 'owner')
-WITH CHECK (public.app_current_user_role() = 'owner');
-
-DROP POLICY IF EXISTS learning_materials_owner_manage ON public.learning_materials;
-CREATE POLICY learning_materials_owner_manage ON public.learning_materials
-FOR ALL USING (public.app_current_user_role() = 'owner')
-WITH CHECK (public.app_current_user_role() = 'owner');
-
-DROP POLICY IF EXISTS h5p_packages_owner_manage ON public.h5p_packages;
-CREATE POLICY h5p_packages_owner_manage ON public.h5p_packages
-FOR ALL USING (public.app_current_user_role() = 'owner')
-WITH CHECK (public.app_current_user_role() = 'owner');
-
-DROP POLICY IF EXISTS h5p_package_versions_owner_manage ON public.h5p_package_versions;
-CREATE POLICY h5p_package_versions_owner_manage ON public.h5p_package_versions
-FOR ALL USING (public.app_current_user_role() = 'owner')
-WITH CHECK (public.app_current_user_role() = 'owner');
-
-DROP POLICY IF EXISTS activity_attempts_owner_manage ON public.activity_attempts;
-CREATE POLICY activity_attempts_owner_manage ON public.activity_attempts
-FOR ALL USING (public.app_current_user_role() = 'owner')
-WITH CHECK (public.app_current_user_role() = 'owner');
-
-DROP POLICY IF EXISTS student_progress_owner_manage ON public.student_progress;
-CREATE POLICY student_progress_owner_manage ON public.student_progress
-FOR ALL USING (public.app_current_user_role() = 'owner')
-WITH CHECK (public.app_current_user_role() = 'owner');
-
-DROP POLICY IF EXISTS audit_events_owner_read ON public.audit_events;
-CREATE POLICY audit_events_owner_read ON public.audit_events
-FOR SELECT USING (public.app_current_user_role() = 'owner');
+  RETURN v_overview;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.app_owner_governance_overview() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.app_owner_governance_overview() TO les_cadas_runtime;
 
 -- One-time Owner bootstrap. The application route additionally requires a
--- high-entropy OWNER_BOOTSTRAP_TOKEN; this function itself is atomic and one-shot.
+-- high-entropy OWNER_BOOTSTRAP_TOKEN; this function is atomic and one-shot.
 CREATE OR REPLACE FUNCTION public.app_auth_bootstrap_first_owner(
   p_email text, p_full_name text, p_password_hash text
 ) RETURNS boolean
-LANGUAGE plpgsql SECURITY DEFINER
+LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $function$
 DECLARE
@@ -150,25 +124,6 @@ $function$;
 REVOKE ALL ON FUNCTION public.app_auth_bootstrap_first_owner(text, text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.app_auth_bootstrap_first_owner(text, text, text) TO les_cadas_runtime;
 
-  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('les-cadas-first-owner'));
-  IF EXISTS (SELECT 1 FROM public.app_users WHERE role = 'owner') THEN
-    RETURN false;
-  END IF;
-
-  INSERT INTO public.app_users (email, full_name, password_hash, role, is_active)
-  VALUES (lower(trim(p_email)), trim(p_full_name), p_password_hash, 'owner', true)
-  RETURNING id INTO v_owner_id;
-
-  INSERT INTO public.audit_events (actor_user_id, action, entity_type, entity_id, metadata)
-  VALUES (v_owner_id, 'owner.bootstrap', 'app_user', v_owner_id,
-          jsonb_build_object('source', 'one_time_bootstrap'));
-
-  RETURN true;
-END;
-$function$;
-REVOKE ALL ON FUNCTION public.app_auth_bootstrap_first_owner(text, text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.app_auth_bootstrap_first_owner(text, text, text) TO les_cadas_runtime;
-
 INSERT INTO public.schema_migrations (version, description)
-VALUES ('011_owner_role_rls', 'Distinct Owner role and explicit operational RLS policies')
+VALUES ('011_owner_role_rls', 'Distinct Owner role and least-privilege governance RLS')
 ON CONFLICT (version) DO NOTHING;
