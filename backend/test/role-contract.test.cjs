@@ -16,6 +16,9 @@ test('target role contract preserves least privilege and legacy mapping without 
   assert.match(auth, /role: 'owner' \| 'admin' \| 'teacher' \| 'student' \| 'guardian'/);
   assert.match(admin, /role !== 'teacher' && role !== 'student'/);
   assert.doesNotMatch(admin, /role === 'owner'|role === 'parent'/);
+  assert.match(admin, /AND role <> 'owner'/);
+  assert.match(admin, /WHERE id = \$1 AND role <> 'owner' RETURNING/);
+
 });
 
 test('Owner governance route is mounted separately and has a dedicated role guard', () => {
