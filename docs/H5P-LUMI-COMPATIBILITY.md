@@ -1,7 +1,10 @@
 # H5P / Lumi Desktop Compatibility Acceptance
 
-Date: 2026-12-24  
-Status: **H5P iframe isolation and synthetic playback CI PASS — genuine Lumi export evidence pending after Tutor dashboard access**
+> **Current operating baseline — 2026-12-26.** The authoritative live status is [Master Roadmap](ROADMAP.md). Only GitHub branch `main` is permitted. Before this documentation sync, main was `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS (documentation/static/browser/typecheck/build); latest code-bearing SHA was `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production **read-only**, H5P isolation **design-only**, deployment **not approved**. No Production mutation/migration/credential read, DNS/hosting provisioning, paid trial, or new branch is authorized. H5P preview, Student asset delivery, and publication remain fail-closed pending isolated content-origin implementation. Synthetic fixtures are not genuine Lumi or live Production evidence. Historical records below remain historical.
+
+
+Date: 2026-12-26
+Status: **FAIL-CLOSED — synthetic fixture CI passes; untrusted H5P execution is blocked pending isolated content-origin implementation; genuine Lumi export evidence is pending dashboard access**
 
 ## What is implemented
 
@@ -67,3 +70,12 @@ Implementation SHA: `15a96b3c13aa07869b91ce8fd3e602da6da40741` — [CI #377 PASS
 - Product/release status remains **IN PROGRESS**, not 100% complete.
 
 No deployment, Neon Production query/migration/grant/RLS/data operation, hosting/DNS change or Owner/Admin bootstrap was performed. Genuine Lumi exports remain a later acceptance gate; do not request them before the Tutor dashboard is accessible.
+
+
+## Current security gate — 2026-12-26
+
+- Tutor preview and Student asset delivery fail closed with `h5p_isolated_origin_required` (503); H5P publication returns 409 while isolation readiness is false.
+- Same-origin H5P iframe/assets and same-origin xAPI bridge are not an acceptable security boundary for untrusted executable package content.
+- Required target: dedicated content origin on a separate registrable domain; short-lived read-only package capability; no LMS session cookie; restrictive CSP and iframe sandbox; exact-origin/source/nonce-bound postMessage validation; server-derived learner identity.
+- This target is design-only. No domain, DNS, hosting, storage bucket, or service has been provisioned. Do not enable H5P before implementation and security/browser acceptance.
+- Synthetic fixture playback remains fixture evidence only; it does not certify genuine Lumi compatibility or override the current fail-closed product gate.
