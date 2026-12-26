@@ -140,11 +140,11 @@ test('H5P package uploads are draft-only, including the locked transaction reche
   assert.match(workspace, /Paket yang sudah terbit atau diarsipkan tidak dapat diganti langsung/);
 });
 
-test('CI uses only an isolated ephemeral PostgreSQL service for migration integration tests', () => {
+test('CI never provisions an alternate database or executes migrations', () => {
   const workflow = read('.github/workflows/ci.yml');
-  assert.match(workflow, /services:\s*\n\s+postgres:\s*\n\s+image:\s+postgres:17/i);
-  assert.match(workflow, /DATABASE_URL=postgresql:\/\/les_cadas_app:ci-only-password@localhost:5432\/les_cadas_lms/);
-  assert.match(workflow, /Execute migrations 001-010 and Guardian RLS tests on disposable PostgreSQL/);
+  assert.doesNotMatch(workflow, /^\s{4}services:/m);
+  assert.doesNotMatch(workflow, /postgres:\d|postgresql:\/\//i);
+  assert.doesNotMatch(workflow, /DATABASE_URL|PGPASSWORD|test-postgres-migrations|CREATE DATABASE|CREATE ROLE/i);
   assert.doesNotMatch(workflow, /NEON_DATABASE_URL|NEON_API_KEY|neonctl|vercel deploy/i);
   for (const removed of [
     'backend/scripts/bootstrap-local-db.cjs',
