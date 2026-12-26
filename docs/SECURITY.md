@@ -1,6 +1,6 @@
 # Security baseline — LES CADAS LMS
 
-Status: authentication foundation, Origin guard, first-Admin bootstrap, and production-main RLS smoke test are implemented. Session lookup migration 003 has been applied and verified on Neon production `main`. Admin user/class APIs and screens are implemented; Tutor/Student APIs and an initial Tutor/Student workspace UI are implemented. Admin subject catalogue APIs are implemented. Full feature coverage, integration tests, H5P proof, and UAT remain open.
+Status: authentication foundation, Origin guard, first-Admin bootstrap, and production-main RLS smoke test are implemented. A separate Owner role, token-protected one-time bootstrap endpoint, Owner-only aggregate governance API, and migration 011 are now implemented in GitHub source; migration 011 is not applied to Production. Session lookup migration 003 has been applied and verified on Neon production `main`. Admin user/class APIs and screens are implemented; Tutor/Student APIs and an initial Tutor/Student workspace UI are implemented. Admin subject catalogue APIs are implemented. Full feature coverage, integration tests, H5P proof, and UAT remain open.
 
 ## Authentication
 - Passwords use scrypt with unique random salts; plaintext is never persisted.
@@ -9,6 +9,13 @@ Status: authentication foundation, Origin guard, first-Admin bootstrap, and prod
 - Login limit: 10 requests per IP per 15 minutes.
 - No default/shared password or seeded real student identity exists.
 - Session identity resolution calls `app_auth_lookup_session(text)`. Migration 003 is applied on production `main`; EXECUTE is granted to `les_cadas_runtime` and revoked from PUBLIC. Runtime-role invocation with a dummy token returned zero rows as expected.
+
+## Owner role and bootstrap
+- Owner is a separate governance principal; it is not an alias for Admin LES and does not pass Admin-only route gates.
+- Migration 011 adds the Owner role check and explicit Owner RLS policies for operational tables. Column-level restrictions still prevent direct password_hash access. Session, migration registry, password-reset and Guardian relationship internals remain behind their narrow existing boundaries.
+- POST /api/auth/owner/bootstrap requires a server-only OWNER_BOOTSTRAP_TOKEN of at least 32 characters, constant-time comparison, a rate limit, and valid account data. The database function serializes concurrent requests and refuses to create a second Owner.
+- The bootstrap route creates no session. The Owner signs in through the standard login endpoint. Remove OWNER_BOOTSTRAP_TOKEN from the server environment after the first Owner is provisioned.
+- Migration 011 and the bootstrap function are repository source only. Do not apply them to Neon Production without separate explicit approval naming the migration and target.
 
 ## First Admin bootstrap
 - Run only as a one-time out-of-band operation against existing Neon production database `les_cadas_lms` on branch `main`.
