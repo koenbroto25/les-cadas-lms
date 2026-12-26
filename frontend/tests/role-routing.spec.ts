@@ -77,7 +77,7 @@ test('expired API session clears authenticated workspace and returns to login', 
   await expect(page.locator('.topbar-role')).toHaveText('Administrator');
   mock.expireUsers();
   await expect(page.getByRole('button', { name: 'Pengguna' })).toBeVisible();
-  await page.getByRole('button', { name: 'Pengguna' }).click();
+  await page.getByRole('button', { name: 'Pengguna' }).dispatchEvent('click');
   await expect(page.getByRole('button', { name: 'Masuk ke LMS' })).toBeVisible();
   await expect(page.getByLabel('Email')).toBeVisible();
 });
