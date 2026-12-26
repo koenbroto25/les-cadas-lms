@@ -105,7 +105,7 @@ export function validateFinanceInvoiceDraft(value: unknown): FinanceInvoiceDraft
   return {
     studentId: input.studentId, packageId: input.packageId,
     periodStart: input.periodStart, periodEnd: input.periodEnd, dueAt: input.dueAt,
-    totalAmount: input.totalAmount, discountAmount: input.discountAmount,
+    totalAmount: input.totalAmount as number, discountAmount: input.discountAmount as number,
     idempotencyKey: input.idempotencyKey,
   };
 }
