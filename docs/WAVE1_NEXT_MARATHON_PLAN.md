@@ -1,5 +1,8 @@
 # 🚨🚨🚨 BLOCKER DEPENDENCY — READ THIS BEFORE ASKING THE OPERATOR FOR LUMI EXPORTS 🚨🚨🚨
 
+> **Current-status reconciliation — 2026-12-26.** This document preserves historical implementation/evidence entries; older status statements are not the live project state. Current authority: [Master Roadmap Section 13.60](ROADMAP.md). Main baseline before documentation sync: `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS; latest code-bearing SHA `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production read-only, H5P isolation design-only, deployment prohibited. H5P preview, Student asset delivery and publication remain fail-closed until isolated content origin implementation and security acceptance. No paid hosting/domain/storage trial or DNS/service provisioning is approved. Synthetic fixtures are not genuine Lumi or live Production evidence.
+
+
 > **THE LMS DASHBOARD / TUTOR UX IS NOT YET FINISHED AND IS NOT ACCESSIBLE TO THE OPERATOR. THEREFORE THE OPERATOR CANNOT PROVIDE GENUINE LUMI DESKTOP EXPORTS THROUGH THIS PRODUCT WORKFLOW. DO NOT ASK FOR .h5p EXPORTS NOW. DO NOT ASK AGAIN WHILE THE DASHBOARD IS STILL UNFINISHED OR INACCESSIBLE.**
 >
 > **Correct sequence (mandatory):**
@@ -126,3 +129,8 @@ Lanes B–E can run in parallel with file ownership boundaries; A gates integrat
 - **Wave 1 is NOT 100% complete.** Remaining acceptance work: (1) integrate and verify a genuine Lumi authoring workflow or document the agreed Lumi Desktop import/export boundary; no Lumi authoring/editor package is currently integrated, (2) genuine Lumi package compatibility matrix after the dashboard is accessible, (3) reconcile Owner/Admin LES/Tutor/Student/Parent requirements with legacy admin/teacher/student roles, (4) complete security review of all route families and runtime/storage retention/failure handling, (5) verify actual Production schema/storage configuration only under the existing read-only/approval rules, and (6) product UAT on an accessible approved deployment.
 - Do not claim real Lumi compatibility from synthetic `H5P.LesCadasQuiz` fixtures. Do not request Lumi exports before the dashboard is accessible. Do not deploy, mutate Neon Production, apply migrations, provision accounts, or change DNS without explicit operator approval.
 - Next execution priority: close code-only role/security/runtime gaps with DB-free tests; keep role migration as a proposal until explicit approval; then update this document set and wait for CI on the exact resulting SHA. Genuine Lumi interoperability and deployed product UAT remain acceptance gates, not silently waived items.
+
+
+## Current execution authority — 2026-12-26
+
+Follow Master Roadmap Section 13.60 for current priorities, exact CI baseline, and approved scope. Do not follow any older task wording that implies permission for Production writes/migrations, alternate branches/databases, hosting/DNS provisioning, deployment, or paid trials. Genuine Lumi exports remain deferred until the dashboard is accessible after explicit deployment approval.
