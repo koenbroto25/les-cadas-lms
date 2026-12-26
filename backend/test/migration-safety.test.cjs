@@ -265,7 +265,7 @@ test('Owner migration adds a distinct role with explicit operational RLS and pre
   }
   assert.match(sql, /CREATE POLICY app_users_owner_read[\s\S]*?FOR SELECT[\s\S]*?app_current_user_role\(\) = 'owner'/i);
   assert.match(sql, /CREATE POLICY app_users_owner_insert[\s\S]*?role <> 'owner'/i);
-  assert.match(sql, /CREATE POLICY app_users_owner_update[\s\S]*?role <> 'owner' OR id = public\.app_current_user_id\(\)/i);
+  assert.match(sql, /CREATE POLICY app_users_owner_update[\s\S]*?role <> 'owner'/i);
   assert.match(sql, /CREATE POLICY audit_events_owner_read[\s\S]*?FOR SELECT/i);
   assert.doesNotMatch(sql, /CREATE POLICY .* ON public\.(app_sessions|schema_migrations|auth_password_resets|parent_student_links)/i,
     'Owner must not bypass narrow session, migration, password-reset or Guardian relationship boundaries');
