@@ -164,7 +164,17 @@ export function OwnerFinanceWorkspace() {
         : '/api/finance/owner/settings/' + item.id + '/decision';
     const body = item.kind === 'payment' ? { reason: explanation } : { decision, reason: explanation };
     try {
-      await api(endpoint, { method: 'POST', body: JSON.stringify(body) });
+      const response = await api<{ result?: { applied?: boolean; payment_status?: string } }>(
+        endpoint, { method: 'POST', body: JSON.stringify(body) },
+      );
+      if (item.kind === 'payment' && response.result?.applied === false) {
+        await load();
+        const status = response.result.payment_status ?? 'unknown';
+        setError(status === 'not_found'
+          ? 'Pembayaran tidak ditemukan. Antrean telah diperbarui.'
+          : 'Pembayaran sudah tidak menunggu verifikasi (status: ' + status + '). Antrean telah diperbarui.');
+        return;
+      }
       setNotice('Keputusan berhasil diproses dan dicatat.');
       setReason(current => ({ ...current, [item.id]: '' }));
       await load();
