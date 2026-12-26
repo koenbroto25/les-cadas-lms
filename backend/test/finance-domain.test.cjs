@@ -4,6 +4,7 @@ const {
   calculateInvoiceFinancialState,
   canApproveFinanceRequest,
   canReadStudentFinance,
+  resolveFinanceNotificationRecipients,
 } = require('../dist/finance-domain.js');
 
 const transaction = (id, amountMinor, kind = 'receipt', status = 'verified') => ({
@@ -95,4 +96,32 @@ test('student finance reads are scoped to self and verified guardian links', () 
   assert.equal(canReadStudentFinance({ id: 'guardian-1', role: 'guardian' }, 'student-1', ['student-1']), true);
   assert.equal(canReadStudentFinance({ id: 'guardian-1', role: 'guardian' }, 'student-2', ['student-1']), false);
   assert.equal(canReadStudentFinance({ id: 'teacher-1', role: 'teacher' }, 'student-1', ['student-1']), false);
+});
+
+
+test('payment notifications target the student, verified guardians and Owner without duplicates', () => {
+  assert.deepEqual(resolveFinanceNotificationRecipients('payment_verified', {
+    studentId: 'student-1',
+    verifiedGuardianIds: ['guardian-1', 'guardian-1'],
+    ownerIds: ['owner-1', 'owner-1'],
+  }), ['student-1', 'guardian-1', 'owner-1']);
+});
+
+test('finance proposal notifications go to Owner and decision notices return to requester', () => {
+  assert.deepEqual(resolveFinanceNotificationRecipients('settings_proposed', {
+    ownerIds: ['owner-1'],
+    requesterId: 'admin-1',
+  }), ['owner-1']);
+  assert.deepEqual(resolveFinanceNotificationRecipients('expense_decided', {
+    ownerIds: ['owner-1'],
+    requesterId: 'admin-1',
+  }), ['admin-1']);
+});
+
+test('notification recipient resolution ignores empty identifiers', () => {
+  assert.deepEqual(resolveFinanceNotificationRecipients('invoice_issued', {
+    studentId: '',
+    verifiedGuardianIds: ['guardian-1', ''],
+    ownerIds: ['owner-1'],
+  }), ['guardian-1', 'owner-1']);
 });
