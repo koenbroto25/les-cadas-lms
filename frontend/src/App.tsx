@@ -232,6 +232,6 @@ export default function App() {
   }, []);
   if (window.location.pathname.startsWith('/admin')) return <AdminPortal />;
   if (state === 'loading') return <main className="loading-screen"><BrandLogo className="loading-brand-logo" /><p>Menyiapkan ruang belajar...</p></main>;
-  if (!user) return <Login onLogin={next=>{window.history.replaceState({}, '', roleSectionPath(next.role, roleNavigation[next.role][0]));setUser(next);setState('signed_in');}}/>;
+  if (!user) return <Login onLogin={next=>{window.history.replaceState({}, '', roleSectionPath(next.role, resolveRoleSection(next.role, window.location.pathname, window.location.search)));setUser(next);setState('signed_in');}}/>;
   return <Dashboard user={user} onLogout={()=>{setUser(null);setState('signed_out');}}/>;
 }

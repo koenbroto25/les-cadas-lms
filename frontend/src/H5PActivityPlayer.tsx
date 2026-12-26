@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { H5P } from 'h5p-standalone';
+import { apiGet, apiPost, apiRequest, ApiError } from './services/api-client';
 import {
   completeXapiRegistration,
   createXapiEventQueue,
@@ -132,14 +133,13 @@ export default function H5PActivityPlayer({
 
     const queue = createXapiEventQueue({
       send: async statement => {
-        const response = await fetch('/api/student/materials/' + encodeURIComponent(materialId) + '/xapi', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ statement }),
-        });
-        const data = await response.json().catch(() => ({}));
-        return { ok: response.ok, status: response.status, error: data.error ?? 'Hasil aktivitas gagal disimpan.', data };
+        try {
+          const data = await apiPost<Record<string, unknown>>('/api/student/materials/' + encodeURIComponent(materialId) + '/xapi', { statement });
+          return { ok: true, status: 200, data };
+        } catch (cause) {
+          const error = cause instanceof ApiError ? cause : null;
+          return { ok: false, status: error?.status ?? 0, error: error?.code ?? 'Hasil aktivitas gagal disimpan.', data: {} };
+        }return { ok: response.ok, status: response.status, error: data.error ?? 'Hasil aktivitas gagal disimpan.', data };
       },
       onSuccess: data => {
         if (!disposed) {
@@ -183,12 +183,12 @@ export default function H5PActivityPlayer({
         }
         let contentUserData: ContentUserData[] = [];
         if (!preview) {
-          const response = await fetch('/api/student/materials/' + encodeURIComponent(materialId) + '/h5p-state', {
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json' },
-          });
-          const data = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(data.error ?? 'Status aktivitas sebelumnya gagal dimuat.');
+          let data: { contentUserData: unknown };
+          try {
+            data = await apiGet<{ contentUserData: unknown }>('/api/student/materials/' + encodeURIComponent(materialId) + '/h5p-state');
+          } catch (cause) {
+            throw new Error(cause instanceof ApiError ? cause.code : 'Status aktivitas sebelumnya gagal dimuat.');
+          }
           const normalized = normalizeContentUserData(data.contentUserData);
           if (!normalized) throw new Error('Format status aktivitas tidak valid.');
           contentUserData = normalized;
@@ -231,15 +231,11 @@ export default function H5PActivityPlayer({
       if (serialized === lastPersistedState || serialized === queuedState) return;
       queuedState = serialized;
       stateWrite = stateWrite.then(async () => {
-        const response = await fetch('/api/student/materials/' + encodeURIComponent(materialId) + '/h5p-state', {
+        await apiRequest('/api/student/materials/' + encodeURIComponent(materialId) + '/h5p-state', {
           method: 'PUT',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contentUserData }),
+          body: { contentUserData },
           keepalive: keepalive || undefined,
         });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error ?? 'Status aktivitas gagal disimpan.');
         lastPersistedState = serialized;
         if (!disposed) {
           setError('');
