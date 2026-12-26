@@ -28,7 +28,8 @@ test('finance schema uses integer IDR and immutable transaction records', () => 
 test('all finance tables enable and force row-level security', () => {
   const tables = [
     'finance_packages', 'finance_settings_proposals', 'student_subscriptions',
-    'payment_invoices', 'payment_transactions', 'finance_expenses',
+    'payment_invoices', 'payment_transactions', 'payment_evidence',
+    'finance_notification_preferences', 'finance_expenses',
     'finance_approvals', 'finance_cashbook_entries', 'finance_audit_events',
     'finance_notification_outbox', 'finance_notifications',
   ];
