@@ -298,6 +298,34 @@ CREATE POLICY finance_notification_preferences_update ON public.finance_notifica
 USING (user_id = public.app_current_user_id())
 WITH CHECK (user_id = public.app_current_user_id());
 
+CREATE POLICY payment_evidence_read ON public.payment_evidence FOR SELECT
+USING (
+  public.app_current_user_role() IN ('owner', 'admin')
+  OR EXISTS (
+    SELECT 1 FROM public.payment_transactions transaction_row
+    JOIN public.payment_invoices invoice ON invoice.id = transaction_row.invoice_id
+    WHERE transaction_row.id = payment_evidence.transaction_id
+      AND (
+        (public.app_current_user_role() = 'student' AND invoice.student_id = public.app_current_user_id())
+        OR (public.app_current_user_role() = 'guardian' AND EXISTS (
+          SELECT 1 FROM public.parent_student_links psl
+          WHERE psl.guardian_id = public.app_current_user_id()
+            AND psl.student_id = invoice.student_id AND psl.status = 'active'
+        ))
+      )
+  )
+);
+CREATE POLICY payment_evidence_insert ON public.payment_evidence FOR INSERT
+WITH CHECK (public.app_current_user_role() = 'admin' AND uploaded_by = public.app_current_user_id());
+
+CREATE POLICY finance_notification_preferences_read ON public.finance_notification_preferences FOR SELECT
+USING (user_id = public.app_current_user_id());
+CREATE POLICY finance_notification_preferences_insert ON public.finance_notification_preferences FOR INSERT
+WITH CHECK (user_id = public.app_current_user_id());
+CREATE POLICY finance_notification_preferences_update ON public.finance_notification_preferences FOR UPDATE
+USING (user_id = public.app_current_user_id())
+WITH CHECK (user_id = public.app_current_user_id());
+
 CREATE POLICY finance_expenses_read ON public.finance_expenses FOR SELECT
 USING (public.app_current_user_role() IN ('owner', 'admin'));
 CREATE POLICY finance_expenses_insert ON public.finance_expenses FOR INSERT
@@ -324,12 +352,15 @@ WITH CHECK (recipient_user_id = public.app_current_user_id());
 GRANT SELECT ON public.finance_packages, public.finance_settings_proposals,
   public.student_subscriptions, public.payment_invoices, public.payment_transactions,
   public.finance_expenses, public.finance_approvals, public.finance_cashbook_entries,
+  public.payment_evidence, public.finance_notification_preferences,
   public.finance_notifications TO les_cadas_runtime;
 GRANT INSERT ON public.finance_settings_proposals, public.payment_invoices,
   public.payment_transactions, public.payment_evidence, public.finance_notification_preferences,
   public.finance_expenses, public.finance_approvals
   TO les_cadas_runtime;
 GRANT UPDATE (read_at) ON public.finance_notifications TO les_cadas_runtime;
+GRANT UPDATE (in_app_enabled, email_enabled, updated_at)
+  ON public.finance_notification_preferences TO les_cadas_runtime;
 GRANT UPDATE (in_app_enabled, email_enabled, updated_at)
   ON public.finance_notification_preferences TO les_cadas_runtime;
 
@@ -431,7 +462,8 @@ DECLARE
 BEGIN
   FOREACH table_name IN ARRAY ARRAY[
     'finance_packages', 'finance_settings_proposals', 'student_subscriptions',
-    'payment_invoices', 'payment_transactions', 'finance_expenses',
+    'payment_invoices', 'payment_transactions', 'payment_evidence',
+    'finance_notification_preferences', 'finance_expenses',
     'finance_approvals', 'finance_cashbook_entries', 'finance_audit_events',
     'finance_notification_outbox', 'finance_notifications'
   ] LOOP
@@ -523,7 +555,7 @@ GRANT SELECT ON public.finance_packages, public.finance_settings_proposals,
   public.finance_expenses, public.finance_approvals, public.finance_cashbook_entries,
   public.finance_notifications TO les_cadas_runtime;
 GRANT INSERT ON public.finance_settings_proposals, public.payment_invoices,
-  public.payment_transactions, public.finance_expenses, public.finance_approvals
+  public.payment_transactions, public.payment_evidence, public.finance_expenses, public.finance_approvals
   TO les_cadas_runtime;
 GRANT UPDATE (read_at) ON public.finance_notifications TO les_cadas_runtime;
 
