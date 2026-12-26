@@ -259,32 +259,12 @@ test('request transactions always assume the non-BYPASSRLS runtime role before s
 
 test('Owner migration bootstrap SQL is complete and the migration registry is inserted exactly once', () => {
   const sql = fs.readFileSync(path.join(base, '011_owner_role_rls.sql'), 'utf8');
-  assert.ok(sql.includes("OR p_password_hash !~ '^scrypt\\\\$[a-f0-9]{32}\\\\$[a-f0-9]{128}
-  const sql = fs.readFileSync(path.join(base, '011_owner_role_rls.sql'), 'utf8');
-  assert.match(sql, /CHECK \(role IN \('owner', 'admin', 'teacher', 'student', 'guardian'\)\)/i);
-  for (const table of ['subjects','classes','class_teachers','class_enrollments','class_subjects','learning_materials','h5p_packages','h5p_package_versions','activity_attempts','student_progress']) {
-    assert.match(sql, new RegExp('CREATE POLICY \\w+ ON public\\.' + table + '[\\s\\S]*?FOR ALL USING \\(public\\.app_current_user_role\\(\\) = \'owner\'\\)', 'i'), table + ' must have an explicit Owner RLS policy');
-  }
-  assert.match(sql, /CREATE POLICY app_users_owner_read[\s\S]*?FOR SELECT[\s\S]*?app_current_user_role\(\) = 'owner'/i);
-  assert.match(sql, /CREATE POLICY app_users_owner_insert[\s\S]*?role <> 'owner'/i);
-  assert.match(sql, /CREATE POLICY app_users_owner_update[\s\S]*?role <> 'owner'/i);
-  assert.match(sql, /CREATE POLICY audit_events_owner_read[\s\S]*?FOR SELECT/i);
-  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.app_auth_bootstrap_first_owner/i);
-  assert.match(sql, /pg_advisory_xact_lock/i);
-  assert.match(sql, /IF EXISTS \(SELECT 1 FROM public\.app_users WHERE role = 'owner'\)/i);
-  assert.match(sql, /REVOKE ALL ON FUNCTION public\.app_auth_bootstrap_first_owner\(text, text, text\) FROM PUBLIC/i);
-  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.app_auth_bootstrap_first_owner\(text, text, text\) TO les_cadas_runtime/i);
-  assert.doesNotMatch(sql, /CREATE POLICY .* ON public\.(app_sessions|schema_migrations|auth_password_resets|parent_student_links)/i,
-    'Owner must not bypass narrow session, migration, password-reset or Guardian relationship boundaries');
-  assert.doesNotMatch(sql, /GRANT .*password_hash|ALTER TABLE .* FORCE ROW LEVEL SECURITY/i);
-  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
-});
- THEN"),
-    'scrypt hash validation must be a complete IF condition');
-  assert.equal((sql.match(/INSERT INTO public\\.schema_migrations \\(version, description\\)/g) ?? []).length, 1,
+  const hashCheck = String.raw`OR p_password_hash !~ '^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}$' THEN`;
+  assert.ok(sql.includes(hashCheck), 'scrypt hash validation must be a complete IF condition');
+  assert.equal((sql.match(/INSERT INTO public\.schema_migrations \(version, description\)/g) ?? []).length, 1,
     'the migration registry insert must appear once and outside the bootstrap function');
-  assert.match(sql, /END;\\s*\\$function\\$;[\\s\\S]*?INSERT INTO public\\.schema_migrations/i);
-  assert.doesNotMatch(sql, /ON CONFLICT \\(version\\) DO NOTHING;\\s*THEN/i,
+  assert.match(sql, /END;\s*\$function\$;[\s\S]*?INSERT INTO public\.schema_migrations/i);
+  assert.doesNotMatch(sql, /ON CONFLICT \(version\) DO NOTHING;\s*THEN/i,
     'migration registry SQL must not be spliced into the bootstrap function body');
 });
 
