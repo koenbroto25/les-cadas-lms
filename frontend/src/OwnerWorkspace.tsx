@@ -36,7 +36,7 @@ export default function OwnerWorkspace({ section }: { section: string }) {
     return () => { alive = false; };
   }, [retry]);
 
-  const title = section === 'Audit' ? 'Audit aktivitas' : section === 'Governance' ? 'Governance LES CADAS' : 'Ringkasan Owner';
+  const title = section === 'Audit' ? 'Aktivitas audit terbaru' : section === 'Governance' ? 'Governance LES CADAS' : 'Ringkasan Owner';
 
   return <section className="management owner-workspace" aria-labelledby="owner-workspace-title">
     <Group justify="space-between" align="flex-end" mb="md">
@@ -52,13 +52,14 @@ export default function OwnerWorkspace({ section }: { section: string }) {
         <Text size="xs" c="dimmed" mt={4}>{item.detail}</Text>
       </Card>)}
     </SimpleGrid>}
+    {!loading && data && section === 'Audit' && <Alert color="blue" title="Cakupan audit saat ini">Tampilan ini hanya memuat maksimal 8 aktivitas terbaru dari ringkasan governance. Pencarian, filter, pagination, dan detail aktor belum tersedia; halaman ini bukan audit log lengkap.</Alert>}
     {!loading && data && section === 'Governance' && <Card withBorder mt="lg" radius="md">
       <Title order={3} size="md">Batas kewenangan</Title>
       <Text size="sm" mt="xs">Owner mengawasi konfigurasi dan akun. Admin LES tetap menjalankan operasional kelas dan pengguna. Pembuatan atau perubahan role Owner tidak tersedia melalui form publik maupun Admin.</Text>
       <Text size="sm" mt="xs">Data di bawah adalah agregat; password hash, token undangan, dan data kredensial tidak ditampilkan.</Text>
     </Card>}
     {!loading && data && <Card withBorder mt="lg" radius="md">
-      <Title order={3} size="md" mb="sm">Aktivitas terbaru</Title>
+      <Title order={3} size="md" mb="sm">{section === 'Audit' ? 'Maksimal 8 aktivitas terbaru' : 'Aktivitas terbaru'}</Title>
       {data.recentAudit.length === 0 ? <Text size="sm" c="dimmed">Belum ada aktivitas audit.</Text> : <Table.ScrollContainer minWidth={420}>
         <Table striped highlightOnHover>
           <Table.Thead><Table.Tr><Table.Th>Aksi</Table.Th><Table.Th>Objek</Table.Th><Table.Th>Waktu</Table.Th></Table.Tr></Table.Thead>
