@@ -142,6 +142,9 @@ test('Owner audit workspace filters server-side and paginates without exposing m
   await expect(page.getByText('halaman 2 dari 2')).toBeVisible();
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewport: window.innerWidth }));
+  expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewport);
 });
 
 
