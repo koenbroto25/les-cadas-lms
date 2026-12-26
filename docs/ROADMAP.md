@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.64
-- Update dokumentasi: 2026-12-26. Baseline before this synchronization: `85c652efedfddb4b5461f752bc74e2e01d082e6c`; CI #717 PASS on that exact SHA. Latest code-bearing SHA: `dc9daf5ee90823fe8af549b1a56308d6c948575e`; CI #715 PASS. See Section 13.60 for current scope and verified facts. Release remains IN PROGRESS / NOT READY.
+- Versi: 1.65
+- Update dokumentasi: 2026-12-26. Latest verified `main` SHA: `f97199e0a55d9a1a0719b034e4233d07323d6a6f`; CI #750 PASS on that exact SHA. See Section 13.61 for the current one-session finalization baseline and consolidated blocker register. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
 
@@ -2987,3 +2987,59 @@ Scope authorization received: Neon Production read-only inspection approved; H5P
 - HOSTING_COMPARISON and ROADMAP_VERCEL_PREVIEW_ADDENDUM: research only; no budget/provider/deployment approval.
 - Role/security/API/ERD/migration/RLS docs: technical/history evidence remains; current Production scope is read-only.
 - WAVE1/WAVE2 plans and logs: historical milestone records; current priorities and permissions are governed by this section.
+
+
+---
+
+## 13.61 — One-session finalization baseline and consolidated blocker register — 2026-12-26
+
+### Operating decision
+- The delivery objective is one focused finalization session: audit the complete current state, consolidate all NOT PASS / NOT VERIFIED items into this register, resolve all repository-code items that are permitted, rerun the full canonical CI, and close the session with exact evidence.
+- Do not stop after the first green CI or after fixing only the most recent failure. Do not create a new blocker list document; this section is the single authoritative register.
+- Classify each item as **PASS**, **NOT PASS**, **NOT VERIFIED**, **WAIT / APPROVAL-GATED**, or **DEFERRED**. Never turn missing evidence into PASS.
+- When a repository-code item fails, fix the root cause, add/adjust regression coverage, and rerun relevant tests plus full CI. When an external approval-gated item is reached, record the exact dependency and wait; continue other independent code-only work.
+- Session closeout must report all remaining items, their owners/dependencies, and evidence. A green CI does not equal product release readiness.
+
+### Exact current automated baseline
+- Repository: `koenbroto25/les-cadas-lms`; branch: `main`; current HEAD: `f97199e0a55d9a1a0719b034e4233d07323d6a6f`.
+- CI #750 / run `51913582215`: **SUCCESS** on that exact SHA: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51913582215.
+- Verified job: `Static, browser, typecheck and build verification`; all workflow steps passed.
+- Test evidence from job logs: backend pure contract tests **103/103 PASS**; frontend unit tests **9/9 PASS**; Playwright browser tests **62/62 PASS**; all-workspace typecheck PASS; H5P fixture/archive safety PASS; mocked H5P playback and xAPI forwarding PASS; production build PASS; dependency audit reported **0 vulnerabilities**.
+- This is code/fixture/mock evidence only. It does not establish live Neon behavior, real Lumi interoperability, active-content isolation, backup/restore, human UAT, or deployment readiness.
+
+### Consolidated blocker register — repository/code work
+
+| ID | Item | Current status | Closure evidence |
+|---|---|---|---|
+| CODE-01 | Independent endpoint-by-endpoint Admin/Tutor/Student/Guardian authorization and query-scope audit; add negative tests for cross-role, cross-owner, unassigned-class and malformed-object access | NOT VERIFIED | Route inventory mapped to source; positive/negative contract coverage and exact-SHA CI |
+| CODE-02 | H5P multi-instance lifecycle, documented teardown/remount behavior, failed-load recovery, and complete listener/resource cleanup | NOT VERIFIED | Deterministic browser/unit tests for mount, unmount, remount, failure and duplicate instances |
+| CODE-03 | xAPI replay/conflict/order/concurrency and progress-projection invariants | NOT VERIFIED | Idempotency, same-ID/different-payload conflict, out-of-order and retry tests |
+| CODE-04 | Mantine migration and UX consistency across Owner, Admin LES, Tutor, Student and Guardian workspaces; responsive, accessible loading/empty/error/success states | IN PROGRESS | Component/role inventory, completed implementation, browser regression and accessibility scans |
+| CODE-05 | Tutor and Student end-to-end authoring-to-learning workflows, including draft, upload, validation, preview, publish and Student continuity | PARTIAL / FAIL-CLOSED | Source/API/browser proof for every permitted state; publication and playback remain disabled until isolation gate is met |
+| CODE-06 | H5P package retention/orphan reporting, checksum recovery and failure-path coverage | PARTIAL / NOT VERIFIED | Read-only scanner/report contracts, checksum tests, failure cleanup and recovery verification |
+| CODE-07 | Clean-clone install/start/run instructions and operator-ready local review package | NOT VERIFIED | Clean environment install, start/health smoke, documented safe test account procedure; no deployment |
+
+### Consolidated blocker register — external / approval-gated
+
+| ID | Item | Current status | Dependency / closure |
+|---|---|---|---|
+| EXT-01 | Dedicated active-content origin and browser isolation for untrusted H5P JavaScript | WAIT / DESIGN-ONLY | Separate registrable domain, owner-approved provider/domain/budget and implementation scope, then CSP/sandbox/origin/message security tests. Do not provision now. |
+| EXT-02 | Neon Production schema/storage reconciliation, live role/RLS and transaction proof | WAIT / READ-ONLY ONLY | Existing scope prohibits credentials and writes; any additional Production access requires a separately approved, narrowly defined read-only procedure. No migration or mutation. |
+| EXT-03 | Neon backup coverage, PITR, restore, RPO/RTO and recovery exercise | NOT VERIFIED / WAIT | Need authoritative provider evidence and a separately approved recovery procedure; no alternate Neon branch or database may be created. |
+| EXT-04 | Genuine Lumi Desktop package interoperability | DEFERRED | Only after Tutor/dashboard workflow is accessible through an explicitly approved deployment. Do not request exports before then. |
+| EXT-05 | Human UX/UAT, keyboard-only, NVDA/VoiceOver and physical-device accessibility review | DEFERRED | Requires an accessible runnable review environment and owner-initiated review. |
+| EXT-06 | Hosting, DNS, production Admin bootstrap and deployment | WAIT / NOT APPROVED | Explicit operator approval and cost/provider decision required. No deployment or provisioning. |
+
+### Non-negotiable operating constraints
+- GitHub: existing repository and `main` only; no branches or PR workflow.
+- Neon: existing Production default branch `main`, read-only. No migration, schema/data/grant/RLS mutation, credential read, provisioning, or write smoke.
+- CI: database-free; no alternate/ephemeral PostgreSQL, database service/container, migration or seed.
+- H5P isolation: design-only; no domain/provider/DNS/service provisioning or paid storage.
+- Deployment: not approved; do not deploy.
+- Genuine Lumi exports: do not request before Tutor/dashboard access.
+- Keep this roadmap as the only authoritative blocker register; update this section at each material checkpoint.
+
+### Session closeout rule
+The one-session engineering closeout is achieved only when every CODE item is PASS or explicitly recorded as an unavoidable WAIT with evidence and a clear dependency, and the canonical CI is green on the final exact `main` SHA. External items remain visible and prevent release readiness until their own acceptance gates pass.
+
+**Current release disposition: IN PROGRESS — NOT READY.**
