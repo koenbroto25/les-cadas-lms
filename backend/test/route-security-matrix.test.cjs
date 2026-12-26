@@ -196,13 +196,13 @@ test('Catalog and Guardian mutations use actor-scoped transactions and append au
     ['Catalog', catalog, 3],
     ['Guardian', guardian, 2],
   ]) {
-    const routes = source.split(/(?=router\\.(?:get|post|put|patch|delete)\\()/)
-      .filter(part => /^router\\.(?:get|post|put|patch|delete)\\(/.test(part));
-    const mutations = routes.filter(route => /^router\\.(?:post|put|patch|delete)\\(/.test(route));
+    const routes = source.split(/(?=router\.(?:get|post|put|patch|delete)\()/)
+      .filter(part => /^router\.(?:get|post|put|patch|delete)\(/.test(part));
+    const mutations = routes.filter(route => /^router\.(?:post|put|patch|delete)\(/.test(route));
     assert.equal(mutations.length, expected, name + ' mutation inventory changed; update this audit contract');
     for (const route of mutations) {
-      const routeName = route.split('\\n', 1)[0];
-      assert.match(route, /withUserContext\\(actor\\(/, routeName + ' must run in authenticated actor context');
+      const routeName = route.split('\n', 1)[0];
+      assert.match(route, /withUserContext\(actor\(/, routeName + ' must run in authenticated actor context');
       assert.match(route, /INSERT INTO audit_events/, routeName + ' must append an audit event');
     }
   }
@@ -223,7 +223,7 @@ test('Tutor/Admin learning-material create, upload and update mutations append a
     source.indexOf("router.get('/teacher/results'"),
   );
   for (const [name, route] of [['create', create], ['upload', upload], ['update', update]]) {
-    assert.match(route, /withUserContext\\(actor\\(request\\)/, name + ' must use actor-scoped transaction context');
+    assert.match(route, /withUserContext\(actor\(request\)/, name + ' must use actor-scoped transaction context');
     assert.match(route, /INSERT INTO audit_events/, name + ' must append an audit event');
   }
 });
