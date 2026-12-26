@@ -63,6 +63,37 @@ test('Admin payment recording is atomic, idempotent, balance-bounded and auditab
   assert.match(normalized, /grant execute on function public\.finance_record_payment[\s\S]*?to les_cadas_runtime/);
 });
 
+
+test('invoice issuance uses active server-side package pricing and advisory idempotency lock', () => {
+  assert.match(normalized, /create or replace function public\\.finance_issue_invoice\\(/);
+  assert.match(normalized, /finance_issue_invoice[\\s\\S]*?security definer/);
+  assert.match(normalized, /finance_issue_invoice[\\s\\S]*?app_current_user_role\\(\\) is distinct from 'admin'/);
+  assert.match(normalized, /finance_packages where id=p_package_id and is_active=true for share/);
+  assert.match(normalized, /pg_advisory_xact_lock\\(hashtextextended/);
+  assert.match(normalized, /finance\\.invoice\\.issued/);
+  assert.match(normalized, /grant execute on function public\\.finance_issue_invoice/);
+});
+
+test('package and expense proposals are atomic, idempotent and audited', () => {
+  for (const fn of ['finance_submit_package_proposal','finance_submit_expense']) {
+    assert.match(normalized, new RegExp('create or replace function public\\.' + fn + '\\\\('));
+    assert.match(normalized, new RegExp(fn + '[\\s\\S]*?security definer'));
+    assert.match(normalized, new RegExp(fn + '[\\s\\S]*?app_current_user_role\\(\\) is distinct from \'admin\''));
+    assert.match(normalized, new RegExp(fn + '[\\s\\S]*?pg_advisory_xact_lock'));
+    assert.match(normalized, new RegExp('grant execute on function public\\.' + fn));
+  }
+  assert.match(normalized, /finance\\.package\\.proposed/);
+  assert.match(normalized, /finance\\.expense\\.proposed/);
+});
+
+test('outbox dispatcher locks queued events and materializes recipient-scoped in-app notifications', () => {
+  assert.match(normalized, /create or replace function public\\.finance_dispatch_notification_outbox/);
+  assert.match(normalized, /for update skip locked/);
+  assert.match(normalized, /insert into public\\.finance_notifications/);
+  assert.match(normalized, /in_app_enabled=false/);
+  assert.match(normalized, /grant execute on function public\\.finance_dispatch_notification_outbox/);
+});
+
 test('migration registers version 013 exactly once', () => {
   assert.equal((normalized.match(/insert into public\.schema_migrations/g) ?? []).length, 1);
   assert.match(normalized, /values \('013_finance_transaction_functions'/);
