@@ -108,7 +108,7 @@ BEGIN
   IF public.app_current_user_role() IS DISTINCT FROM 'owner' OR v_actor IS NULL THEN
     RAISE EXCEPTION 'not authorized';
   END IF;
-  IF p_expense_id IS NULL OR p_decision NOT IN ('approved', 'rejected')
+  IF p_expense_id IS NULL OR p_decision IS NULL OR p_decision NOT IN ('approved', 'rejected')
      OR p_reason IS NULL OR length(trim(p_reason)) NOT BETWEEN 3 AND 500 THEN
     RAISE EXCEPTION 'invalid expense decision payload';
   END IF;
@@ -183,7 +183,7 @@ BEGIN
   IF public.app_current_user_role() IS DISTINCT FROM 'owner' OR v_actor IS NULL THEN
     RAISE EXCEPTION 'not authorized';
   END IF;
-  IF p_proposal_id IS NULL OR p_decision NOT IN ('approved', 'rejected', 'changes_requested')
+  IF p_proposal_id IS NULL OR p_decision IS NULL OR p_decision NOT IN ('approved', 'rejected', 'changes_requested')
      OR p_reason IS NULL OR length(trim(p_reason)) NOT BETWEEN 3 AND 500 THEN
     RAISE EXCEPTION 'invalid settings decision payload';
   END IF;
@@ -210,8 +210,8 @@ BEGIN
        OR coalesce(v_proposal.payload ->> 'version', '') !~ '^[1-9][0-9]{0,5}$'
        OR v_code IS NULL OR length(trim(v_code)) NOT BETWEEN 2 AND 40
        OR v_name IS NULL OR length(trim(v_name)) NOT BETWEEN 2 AND 160
-       OR v_program NOT IN ('SD', 'SMP', 'TKA', 'special')
-       OR v_cycle NOT IN ('monthly', 'quarterly', 'custom') THEN
+       OR v_program IS NULL OR v_program NOT IN ('SD', 'SMP', 'TKA', 'special')
+       OR v_cycle IS NULL OR v_cycle NOT IN ('monthly', 'quarterly', 'custom') THEN
       RAISE EXCEPTION 'invalid approved package payload';
     END IF;
     v_amount := (v_proposal.payload ->> 'amount_idr')::bigint;
