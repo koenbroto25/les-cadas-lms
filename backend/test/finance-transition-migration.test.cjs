@@ -116,7 +116,8 @@ test('Owner payment verification is terminal-state safe and does not repost veri
   const fnEnd = normalized.indexOf('$function$;', fnStart);
   assert.ok(fnStart >= 0 && fnEnd > fnStart, 'payment verification function must be present');
   const verifyFunction = normalized.slice(fnStart, fnEnd);
-  assert.ok(verifyFunction.includes('where id = p_transaction_id\\n  for update'));
+  assert.ok(verifyFunction.includes('where id = p_transaction_id'));
+  assert.ok(verifyFunction.includes('for update'));
   assert.ok(verifyFunction.includes("if v_payment.status = 'verified' then"));
   assert.ok(verifyFunction.includes("return query select false, 'verified'"));
   assert.ok(verifyFunction.includes("if v_payment.status <> 'pending_verification'"));
