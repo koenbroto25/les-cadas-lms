@@ -489,13 +489,14 @@ BEGIN
   END IF;
   v_title:=CASE v_row.payload->>'event'
    WHEN 'invoice_issued' THEN 'Tagihan baru' WHEN 'payment_pending_verification' THEN 'Pembayaran menunggu verifikasi'
-   WHEN 'payment_verified' THEN 'Pembayaran terverifikasi' WHEN 'expense_proposed' THEN 'Pengajuan pengeluaran'
+   WHEN 'payment_verified' THEN 'Pembayaran terverifikasi' WHEN 'payment_rejected' THEN 'Pembayaran ditolak' WHEN 'expense_proposed' THEN 'Pengajuan pengeluaran'
    WHEN 'expense_decided' THEN 'Keputusan pengeluaran' WHEN 'package_proposed' THEN 'Pengajuan perubahan paket'
    WHEN 'settings_decided' THEN 'Keputusan perubahan paket' ELSE 'Pembaruan keuangan' END;
   v_message:=CASE v_row.payload->>'event'
    WHEN 'invoice_issued' THEN 'Tagihan '||coalesce(v_row.payload->>'invoice_number','baru')||' telah diterbitkan.'
    WHEN 'payment_pending_verification' THEN 'Ada pembayaran yang menunggu pemeriksaan Owner.'
    WHEN 'payment_verified' THEN 'Pembayaran untuk tagihan Anda telah diverifikasi.'
+   WHEN 'payment_rejected' THEN 'Pembayaran Anda ditolak. Silakan periksa alasan penolakan pada Admin.'
    WHEN 'expense_proposed' THEN 'Admin mengajukan pengeluaran untuk ditinjau.'
    WHEN 'expense_decided' THEN 'Pengajuan pengeluaran telah diputuskan: '||coalesce(v_row.payload->>'status','updated')||'.'
    WHEN 'package_proposed' THEN 'Admin mengajukan perubahan paket untuk ditinjau.'
