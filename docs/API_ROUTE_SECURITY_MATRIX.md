@@ -8,11 +8,11 @@ Branch: `main` only
 
 This is a source-level inventory of Express route registrations and their declared middleware. It is not proof of live database/RLS enforcement, deployed behavior, or a complete penetration test. Automated tests assert route-family middleware ordering, explicit role guards, auth endpoint classification, and route inventory counts. Query-level class/enrollment scope still requires endpoint-by-endpoint review and negative tests.
 
-Runtime roles now include `admin`, `teacher`, `student`, and `guardian`. Guardian role and API are implemented in source; migration 010 is prepared but not applied, so Production cannot yet create or authenticate guardian accounts.
+Runtime roles in source now include `owner`, `admin`, `teacher`, `student`, and `guardian`. Owner is a separate governance principal with its own guarded route and aggregate overview. Migration 011 adds Owner role/RLS support but is not applied to Production. Guardian role/API are implemented in source; migration 010 is prepared but not applied, so Production cannot yet create or authenticate Guardian accounts.
 
 ## Route inventory
 
-The current source inventory contains 44 API route declarations across seven route modules: Auth 8, Admin 11, Catalog 4, Tutor 1, Learning 13, xAPI 3, and Guardian 4.
+The current source inventory contains 46 API route declarations across eight route modules: Auth 9, Owner 1, Admin 11, Catalog 4, Tutor 1, Learning 13, xAPI 3, and Guardian 4.
 
 | Mounted prefix | Method + path | Declared gate | Data-scope review |
 |---|---|---|---|
@@ -20,6 +20,8 @@ The current source inventory contains 44 API route declarations across seven rou
 | `/api/auth` | POST /password/change | requireAuth | Current actor only; session revocation |
 | `/api/auth` | GET /admin/bootstrap/status | Public status | No account data returned |
 | `/api/auth` | POST /admin/bootstrap | Public endpoint; constant-time bootstrap token required | First Admin creation only; operator-controlled |
+| `/api/auth` | POST /owner/bootstrap | Public endpoint; constant-time OWNER_BOOTSTRAP_TOKEN and rate limit | Atomic one-time Owner creation; no session returned |
+| `/api/owner` | GET /overview | requireAuth + owner | Aggregate account/class/material counts and short audit list only |
 | `/api/auth` | POST /admin/password/forgot | Public, rate-limited | Generic response; email delivery token flow |
 | `/api/auth` | POST /admin/password/reset | Public, rate-limited | One-time reset token |
 | `/api/auth` | GET /me | requireAuth | Current session actor |
@@ -66,6 +68,7 @@ The current source inventory contains 44 API route declarations across seven rou
 - Login is intentionally public.
 - Bootstrap status is public and reports only availability.
 - First-Admin bootstrap is protected by a configured high-entropy bootstrap token and rate limit. It is not a user self-registration endpoint and must remain an operator-controlled action.
+- First-Owner bootstrap is protected by a separate server-only OWNER_BOOTSTRAP_TOKEN and rate limit. The database function serializes attempts and refuses a second Owner; the endpoint returns no session. Remove the token after provisioning.
 - Password forgot/reset are token-based public flows and rate-limited.
 - Logout accepts no session as a valid no-op and clears the cookie.
 - Password change and session identity require authentication.
@@ -78,6 +81,7 @@ The current source inventory contains 44 API route declarations across seven rou
 - Learning router installs `requireAuth` globally and each route declares a Tutor or Student role guard.
 - xAPI router installs `requireAuth` and `studentOnly` before route declarations.
 - Guardian router installs `requireAuth` and `guardianOnly` before route declarations; only invitation acceptance and own-link revocation mutate guardian-link state.
+- Owner router installs `requireAuth` and `requireOwner` before route declarations; Owner does not inherit Admin routes.
 - Guardian router installs `requireAuth` and `guardianOnly` before route declarations; all four routes are read-only except explicit invitation acceptance and link revocation.
 - Mutation routes are additionally covered by the application same-origin mutation guard.
 - Login, bootstrap, and password recovery endpoints have rate-limit middleware at application mount.
@@ -87,7 +91,7 @@ The current source inventory contains 44 API route declarations across seven rou
 1. Source-level SQL scope assertions now cover assigned Tutor class/material/roster/results reads, Student active enrollment/published material/progress scope, and xAPI cross-student event replay handling (`backend/test/sql-scope-contract.test.cjs`).
 2. Live negative authorization tests against a database are still pending; CI in this repository is intentionally DB-free and no Neon Production testing is authorized.
 3. Verify RLS policy/grant behavior against the approved Production schema only after explicit permission; do not infer from source.
-4. Guardian role and consent-link migration 010 are prepared as code/schema artifacts; do not apply migration 010 to Production without explicit approval.
+4. Guardian role and consent-link migration 010 and Owner migration 011 are source artifacts; do not apply either to Production without explicit approval.
 5. Treat this matrix as a living artifact: update route counts and tests whenever routes are added, removed or moved.
 
 ## Evidence
