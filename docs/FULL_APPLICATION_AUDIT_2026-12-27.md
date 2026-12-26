@@ -151,3 +151,9 @@ No account bootstrap, synthetic production data, deployment, DNS change or Verce
 - Finance PostgreSQL concurrency, rollback and RLS tests remain open; CI policy prohibits alternate databases and no Production write test is authorized.
 - Full OpenAPI schema coverage and full route-to-RLS traceability remain in progress.
 - No deployment, DNS change, account creation, synthetic Production data or extra branch/database was created.
+
+## 12. API inventory and CI correction — 2026-12-27
+- Added docs/openapi.json (OpenAPI 3.1.0) with 65 source-derived operations across 59 paths, cookie authentication scheme and role annotations. Endpoint request/response schemas are explicitly marked inventory-only; this is not full API contract acceptance.
+- Added source-vs-OpenAPI inventory test to detect missing or extra route declarations.
+- CI #1011 exposed two contract-test assumptions: finance SQL references moved into FinanceRepository, so the SQL inventory test now inspects the repository; the backup runbook assertion now uses case-insensitive matching. The Linux backend suite reported 189 pass / 2 fail before correction. Do not report this run as PASS.
+- Backup script was tightened so credentials are passed through libpq process environment variables and not included in pg_dump command arguments.

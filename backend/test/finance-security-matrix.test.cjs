@@ -69,7 +69,7 @@ test('Every Finance SQL transition invoked by the API exists as a locked-down SE
     read('database/migrations/013_finance_transaction_functions.sql'),
     read('database/migrations/014_finance_payment_rejection.sql'),
   ].join('\n').toLowerCase();
-  const invoked = [...api.matchAll(/public\.(finance_[a-z_]+)\s*\(/gi)]
+  const invoked = [...repository.matchAll(/public\.(finance_[a-z_]+)\s*\(/gi)]
     .map(match => match[1].toLowerCase());
   const functions = [...new Set(invoked)];
 

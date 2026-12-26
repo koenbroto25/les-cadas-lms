@@ -279,3 +279,9 @@ Current catalog evidence: 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 poli
 - This improves source-level layering but does not constitute complete OpenAPI 3.1 coverage or live PostgreSQL/RLS/concurrency proof.
 - H5P content remains fail-closed pending a separately hosted different-registrable-domain origin. See docs/H5P_CONTENT_ISOLATION_ARCHITECTURE.md.
 - Backup procedure: see docs/PRODUCTION_BACKUP_RECOVERY_RUNBOOK.md; logical dump and full restore remain pending.
+
+## OpenAPI route inventory — 2026-12-27
+- Machine-readable inventory: docs/openapi.json, OpenAPI 3.1.0.
+- Coverage: 65 Express route declarations across 59 unique paths, verified against source by backend/test/api-openapi-inventory.test.cjs.
+- Cookie session security and x-required-roles annotations are included.
+- The specification deliberately marks request/response schemas as inventory-only. Endpoint-specific schemas and generated client compatibility remain P1 work.
