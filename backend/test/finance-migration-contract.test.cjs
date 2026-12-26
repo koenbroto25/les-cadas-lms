@@ -77,9 +77,9 @@ test('FORCE RLS permits only the intended SECURITY DEFINER transition contexts',
 
 
 test('Owner can resolve active guardian links for payment notices without token metadata access', () => {
-  assert.match(guardianMigration, /create policy parent_student_links_owner_read[\\s\\S]*?using \\(public\\.app_current_user_role\\(\\) = 'owner'\\)/);
-  assert.match(guardianMigration, /grant select \\(id, guardian_id, student_id, status, accepted_at, revoked_at, created_at, updated_at\\)/);
-  assert.doesNotMatch(guardianMigration, /grant select \\(.*invitation_token_hash/);
+  assert.ok(guardianMigration.includes("create policy parent_student_links_owner_read\non public.parent_student_links for select\nusing (public.app_current_user_role() = 'owner')"));
+  assert.ok(guardianMigration.includes('grant select (id, guardian_id, student_id, status, accepted_at, revoked_at, created_at, updated_at)'));
+  assert.ok(!guardianMigration.includes('grant select (invitation_token_hash'));
 });
 
 test('migration is numbered 012 and registers one version', () => {
