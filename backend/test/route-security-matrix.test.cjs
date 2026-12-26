@@ -187,3 +187,43 @@ test('Student H5P package assets are never cached across account or enrollment c
   assert.match(studentContent, /Cache-Control', 'private, no-store'/);
   assert.doesNotMatch(studentContent, /max-age=/);
 });
+
+
+test('Catalog and Guardian mutations use actor-scoped transactions and append audit events', () => {
+  const catalog = read('backend/src/catalog.ts');
+  const guardian = read('backend/src/guardian.ts');
+  for (const [name, source, expected] of [
+    ['Catalog', catalog, 3],
+    ['Guardian', guardian, 2],
+  ]) {
+    const routes = source.split(/(?=router\\.(?:get|post|put|patch|delete)\\()/)
+      .filter(part => /^router\\.(?:get|post|put|patch|delete)\\(/.test(part));
+    const mutations = routes.filter(route => /^router\\.(?:post|put|patch|delete)\\(/.test(route));
+    assert.equal(mutations.length, expected, name + ' mutation inventory changed; update this audit contract');
+    for (const route of mutations) {
+      const routeName = route.split('\\n', 1)[0];
+      assert.match(route, /withUserContext\\(actor\\(/, routeName + ' must run in authenticated actor context');
+      assert.match(route, /INSERT INTO audit_events/, routeName + ' must append an audit event');
+    }
+  }
+});
+
+test('Tutor/Admin learning-material create, upload and update mutations append audit events', () => {
+  const source = read('backend/src/learning.ts');
+  const create = source.slice(
+    source.indexOf("router.post('/teacher/materials'"),
+    source.indexOf("router.put('/teacher/materials/:materialId/h5p-package'"),
+  );
+  const upload = source.slice(
+    source.indexOf("router.put('/teacher/materials/:materialId/h5p-package'"),
+    source.indexOf("router.get('/teacher/materials/:materialId/h5p-versions'"),
+  );
+  const update = source.slice(
+    source.indexOf("router.patch('/teacher/materials/:materialId'"),
+    source.indexOf("router.get('/teacher/results'"),
+  );
+  for (const [name, route] of [['create', create], ['upload', upload], ['update', update]]) {
+    assert.match(route, /withUserContext\\(actor\\(request\\)/, name + ' must use actor-scoped transaction context');
+    assert.match(route, /INSERT INTO audit_events/, name + ' must append an audit event');
+  }
+});
