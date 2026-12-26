@@ -405,3 +405,5 @@ This note supersedes historical statements in this file that describe disposable
 - No Neon Production migration, grant/RLS/schema/data mutation, credential read, account provisioning, or deployment is authorized by this documentation update.
 
 Current disposition: **IN PROGRESS / NOT READY**.
+
+- Student H5P asset responses use `Cache-Control: private, no-store`; a regression contract protects against browser cache reuse after account/enrollment changes. Neon asset reads recompute and verify SHA-256 before serving bytes.
