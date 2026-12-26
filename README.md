@@ -10,6 +10,10 @@ LMS Basic untuk kegiatan belajar LES CADAS, Balikpapan.
 
 **[Role Feature & System Traceability](docs/ROLE_FEATURE_TRACEABILITY.md)** — inventaris fitur per role, navigasi dashboard, 65 route API, batas database/RLS, serta gap frontend/backend.
 
+**[Backend API Route Security Matrix](docs/API_ROUTE_SECURITY_MATRIX.md)** — seluruh route API, role guard, dan batas data.
+
+**[Frontend API Route Matrix](docs/FRONTEND_API_ROUTE_MATRIX.md)** — pemetaan workspace, endpoint, dan kontrak role.
+
 ## Stack
 
 - Frontend: React 19 + TypeScript + Vite + Mantine v8 (`frontend/`)
