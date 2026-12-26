@@ -28,7 +28,7 @@ Database: PostgreSQL on Neon project `LES-CADAS-LMS`; only the existing Producti
 
 The production adapter in `backend/src/h5p-storage.ts` uses `h5p_package_blobs` and `h5p_package_assets` through the active database transaction. Archive, extracted assets, package metadata and version metadata are intended to persist atomically. The source selects this adapter when `NODE_ENV=production`; local filesystem storage is only selected outside production when `H5P_STORAGE_DIR` is configured.
 
-Migration `006_h5p_neon_durable_storage.sql` defines the BYTEA tables, RLS policies, runtime SELECT/INSERT grants and immutable runtime behavior. **The migration file being present in GitHub does not prove it has been applied to Neon Production.** Production schema state and the runtime connection remain unverified until a separately approved read-only preflight. Do not run migrations or mutate Production from this document update.
+Migration 006 defines the BYTEA tables, RLS policies, runtime SELECT/INSERT grants and immutable runtime behavior; it is applied on Neon Production main as part of the verified 001–014 migration ledger. Current RLS catalog baseline is 32/32 public base tables enabled, 15 FORCE RLS and 78 policies. See ROLE-RLS-AUDIT.md and NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md for the live audit. This does not certify populated-data UAT or H5P isolated-origin readiness.
 
 ## Main relationships
 
