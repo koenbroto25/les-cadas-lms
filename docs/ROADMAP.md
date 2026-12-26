@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.73
+- Versi: 1.74
 - Update dokumentasi: 2026-12-26. CI #776 PASS on exact SHA c3326a5665bd8a65b5627dd6a628dc68c9662eb6. Finance API contracts, static migration draft, and expanded contract tests are recorded in 13.67–13.68; exact latest-SHA CI is pending verification. Neon Production read-only inventory returned exactly one branch main (br-dawn-bird-bi6yp89z); GitHub inventory returned only main. No Neon writes, migration execution, or deployment occurred. A separate Vercel status check reported build-rate-limit; this is not a successful deployment. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
@@ -3569,3 +3569,46 @@ Database invariants:
 5. Keep Production DB and deployment untouched until separate approval.
 
 **Release remains IN PROGRESS — NOT READY.** CI #820 validates the application source at the cited SHA; it does not validate or authorize the unexecuted SQL drafts.
+
+
+---
+
+## 13.71 — Finance payment transaction hardening — 2026-12-26
+
+**Scope:** app/backend implementation only. Single GitHub branch `main`. Neon Production remains read-only; deployment remains explicitly skipped.
+
+### Implemented on `main`
+
+- [x] Added `finance_record_payment(uuid, bigint, text, text, text)` to source-only migration 013 as a narrow `SECURITY DEFINER` function.
+- [x] Enforced Admin identity from transaction-local application context; browser payload cannot choose the actor.
+- [x] Added invoice row locking before balance calculation, preventing concurrent submissions from independently consuming the same remaining balance.
+- [x] Counted non-rejected/non-voided receipt reservations when calculating the remaining invoice balance; overpayment is rejected.
+- [x] Added idempotency replay for identical payloads and conflict rejection when a key is reused with a different payload.
+- [x] Added audit event and Owner-targeted notification outbox entries in the same database transaction as payment recording.
+- [x] Revoked PUBLIC execution and granted the runtime role only the function execution privilege.
+- [x] Changed `POST /api/finance/admin/payments` to call the atomic function rather than directly inserting into `payment_transactions`.
+- [x] Updated route integration fixture to assert the API calls the atomic function; added static migration safeguards for Admin authorization, row locking, balance cap, idempotency, audit, outbox and grants.
+
+### Commit and CI evidence
+
+- Application commits: `11e09c09f77b9f80fd1d4e71db46e1c64b9044bf`, `39d962f5f638feaabed3ea4a5e673e19dacf37b5`, `c4d40ccd6d3968b065bd144ad1fd15fc330f76fd`, final code SHA `c682708572b3b894eb5d9fe8d9fbda46de5b02f6`.
+- CI run **#822 / 51937768571** targets exact SHA `c682708572b3b894eb5d9fe8d9fbda46de5b02f6`. At the time of this roadmap update the run is **IN PROGRESS**; do not claim a pass until GitHub reports completed/success.
+- Previous documentation-only CI #821 (run `51937201480`) completed SUCCESS on SHA `ee0196502de6451c978dd6cb5e80bb919706652c`; this does not validate the later Finance code.
+
+### Remaining work — still open
+
+- [ ] Admin invoice issuance endpoint/UI with server-derived package price and idempotent transaction function.
+- [ ] Package proposal submission API/UI and full Owner review detail.
+- [ ] Expense proposal submission API/UI, evidence metadata and audit detail.
+- [ ] Outbox dispatcher and safe inbox materialization/delivery worker; current inbox read API alone does not deliver events.
+- [ ] Cashbook reconciliation/reporting and refund/reversal workflows.
+- [ ] Broader tests for concurrent Owner decisions, duplicate/replayed transitions, and Student/Guardian cross-account isolation. Current route tests are mocked; static SQL assertions do not prove PostgreSQL execution or RLS behavior.
+- [ ] Full review of migration chain 010–013 and SQL/RLS helper dependencies before any separate Production migration approval.
+
+### Safety and release state
+
+- Migration 013 remains **source-only**. No SQL, schema, data, grants or RLS changes were applied to Neon Production.
+- CI remains database-free; no database service, credential, migration or seed was introduced.
+- No Vercel deployment, deployment retry, DNS/provider provisioning or external service activation occurred.
+- Only GitHub branch `main` exists.
+- Finance remains **IN PROGRESS / NOT PRODUCTION-READY**. This work does not establish real database runtime behavior, UAT or release readiness.
