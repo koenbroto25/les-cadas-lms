@@ -545,7 +545,7 @@ test('Owner payment decision refreshes stale approvals instead of showing false 
   // The Owner workspace may have mounted and fetched its initial queue during login,
   // before this test's focused finance route was registered. Force a fresh read now.
   await page.getByRole('button', { name: 'Muat ulang' }).click();
-  await expect(page.getByText('INV-CI-001')).toBeVisible();
+  await expect(page.getByText('250.000')).toBeVisible();
   await expect(page.getByText('Verifikasi pembayaran')).toBeVisible();
   await page.getByLabel('Alasan / catatan keputusan').fill('Bukti transfer tidak sesuai');
   await page.getByRole('button', { name: 'Tolak pembayaran', exact: true }).click();
