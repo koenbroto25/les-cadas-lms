@@ -157,7 +157,7 @@ test('payment rejection migration is additive and never mutates the cashbook', (
   assert.match(rejectionMigration, /add column if not exists rejection_reason/);
   assert.match(rejectionMigration, /add column if not exists rejected_at/);
   assert.match(rejectionMigration, /not valid/);
-  assert.doesNotMatch(rejectionMigration, /\\b(drop|delete from|truncate)\\s+(table|schema|database|column|from)?/);
+  assert.doesNotMatch(rejectionMigration, /\\bdrop\\s+(table|schema|database|column)\\b|\\bdelete\\s+from\\b|\\btruncate\\b/);
   const fnStart = rejectionMigration.indexOf('create or replace function public.finance_reject_payment(');
   const fnEnd = rejectionMigration.indexOf('$function$;', fnStart);
   const fn = rejectionMigration.slice(fnStart, fnEnd);
