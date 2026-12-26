@@ -300,7 +300,13 @@ for (const role of ['owner', 'admin', 'teacher', 'student', 'guardian'] as const
       await expect(page.getByRole('textbox', { name: 'Kelas' })).toBeVisible();
       await expect(page.getByRole('textbox', { name: 'Mata pelajaran' })).toBeVisible();
       await expect(page.getByRole('textbox', { name: 'Judul' })).toBeVisible();
+      await expect(page.getByLabel('Isi teks')).toBeVisible();
+      await expect(page.getByLabel('URL tautan')).toHaveCount(0);
+      await expect(page.getByLabel('Berkas H5P (.h5p)')).toHaveCount(0);
+      await page.getByLabel('Jenis').click();
+      await page.getByRole('option', { name: 'Paket H5P' }).click();
       await expect(page.getByLabel('Berkas H5P (.h5p)')).toBeVisible();
+      await expect(page.getByLabel('Isi teks')).toHaveCount(0);
     } else if (role === 'student') {
       await page.getByRole('button', { name: 'Materi belajar', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Lihat kembali' })).toBeVisible();
