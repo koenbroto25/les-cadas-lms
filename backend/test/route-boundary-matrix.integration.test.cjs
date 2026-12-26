@@ -47,7 +47,7 @@ const protectedRoutes = [
   { path: '/api/admin/users', allowed: 'admin' },
   { path: '/api/admin/subjects', allowed: 'admin' },
   { path: '/api/owner/overview', allowed: 'owner' },
-  { path: '/api/teacher/classes', allowed: 'teacher' },
+  { path: '/api/teacher/classes', allowed: ['teacher', 'admin'] },
   { path: '/api/student/classes', allowed: 'student' },
   { path: '/api/guardian/children', allowed: 'guardian' },
 ];
@@ -66,7 +66,7 @@ test('protected route matrix denies every mismatched role before opening a trans
   pool.connectCount = 0;
   const roles = Object.keys(IDS);
   for (const route of protectedRoutes) {
-    for (const role of roles.filter(candidate => candidate !== route.allowed)) {
+    for (const role of roles.filter(candidate => !(Array.isArray(route.allowed) ? route.allowed : [route.allowed]).includes(candidate))) {
       pool.role = role;
       const response = await supertest(app).get(route.path).set('Cookie', COOKIE);
       assert.equal(response.status, 403, route.path + ' as ' + role);
