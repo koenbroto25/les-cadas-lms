@@ -3512,3 +3512,60 @@ Database invariants:
 **Branch/production controls rechecked:** GitHub branch inventory contains only `main`. Neon project `orange-sea-38609437` contains only default Production branch `main` (`br-dawn-bird-bi6yp89z`). No SQL, migration, data, grants, or RLS changes were applied to Neon. No deployment was attempted. Vercel build-rate-limit remains an external failed status, not deployment evidence.
 
 **Next execution:** wait for CI #794 on the exact SHA; fix any remaining failure and verify a new exact-SHA run. Then audit the complete migration chain and auth/RLS helper definitions, add SQL transition/transaction contracts and backend mock-route tests, and implement the Admin/Owner and Student/Guardian screens against explicit mock contracts. Only after that review should a separate Production migration approval package be prepared.
+
+
+---
+
+## 13.70 — Finance application development: API, role workspaces and CI — 2026-12-26
+
+**Scope:** application development only. Vercel/deployment work is explicitly skipped. Neon Production remains read-only.
+
+### Implemented on `main`
+
+- [x] Fixed ISO date validation in `backend/src/finance-contract.ts`; valid calendar dates are accepted and impossible dates rejected. Added a valid-date regression assertion.
+- [x] Added `backend/src/finance.ts` and mounted `/api/finance` in `backend/src/app.ts`.
+  - Admin: invoice listing and payment recording with actor-derived identity, idempotency-key replay handling, payload validation and conflict response.
+  - Owner: finance overview, pending approval queue, payment verification, expense decisions and settings proposal decisions.
+  - Student/Guardian: read-only invoice listing, relying on RLS and active guardian-student links.
+  - All authenticated roles: recipient-scoped notification inbox and mark-as-read endpoint.
+  - Missing finance tables/functions fail closed with `503 finance_schema_not_ready`; the API does not pretend the draft schema is installed.
+- [x] Added source-only migration `013_finance_transaction_functions.sql`:
+  - Owner-only payment verification with row locking, maker-checker separation, cashbook entry, audit event and notification outbox.
+  - Owner-only expense and settings-proposal decisions with row locking, self-approval rejection and safe repeated-decision no-op behavior.
+  - Package activation is limited to validated package proposal payloads. Billing-policy activation explicitly remains unimplemented and fails closed.
+- [x] Added migration contract tests for migration 013 and mocked finance API integration tests for role denial, validation, payment recording, read scopes and schema-not-ready behavior.
+- [x] Added Finance route coverage to the route security inventory.
+- [x] Added `frontend/src/FinanceWorkspace.tsx`:
+  - Admin workspace for viewing invoice balances and recording pending payments.
+  - Owner workspace for payment verification and expense/settings decisions.
+  - Student/Guardian read-only billing view.
+- [x] Added Finance navigation for Admin, Owner, Student and Guardian in `frontend/src/App.tsx`.
+- [x] Updated the role contract test for the new Admin Finance navigation.
+
+### Verification
+
+- [x] GitHub Actions CI **#820 PASS** on application commit `ccc2c5bcbacbd791406ac9cd93b1ab1cc69aeda8`.
+- [x] Linux: H5P package checks, typecheck, backend contract/integration tests, frontend tests, H5P browser playback/xAPI forwarding with mocked API, and production build all passed.
+- [x] Windows clean-clone: typecheck, backend tests, frontend tests and production build all passed.
+- [x] CI remains database-free; no database service, secret, migration execution or seed data was introduced.
+- [x] No Vercel deployment or deployment retry was attempted.
+
+### Explicitly not complete
+
+- [ ] Migration 010, 011, 012 and 013 are repository source only; none was applied to Neon Production. Therefore Finance API endpoints that depend on these objects return the documented schema-not-ready response until a separately approved migration rollout.
+- [ ] Admin invoice issuance/package proposal screens and endpoints are not yet implemented. Current Admin Finance UI lists existing invoices and records payments only.
+- [ ] Admin expense proposal and package-change proposal submission APIs remain outstanding.
+- [ ] Notification outbox dispatcher and actual in-app notification creation/delivery worker remain outstanding; inbox/read API is present but does not claim delivery.
+- [ ] Cashbook reconciliation, refunds/reversals, full financial reports and payment-evidence upload/download service remain outstanding.
+- [ ] No live PostgreSQL parser or runtime RLS proof was performed. Migration 012/013 remain source drafts and must receive a complete SQL/RLS review before any Production migration approval.
+- [ ] No UAT or release readiness is claimed.
+
+### Next application priorities
+
+1. Implement Admin invoice issuance and package proposal workflows using server-side package prices and idempotent transaction functions.
+2. Implement expense proposal submission and complete Owner review detail (requester context, evidence metadata and audit trail).
+3. Complete notification outbox dispatcher/inbox creation, then cashbook reconciliation and refund/reversal workflows.
+4. Add broader route integration tests for concurrent decisions, replay, role isolation and Student/Guardian cross-account access.
+5. Keep Production DB and deployment untouched until separate approval.
+
+**Release remains IN PROGRESS — NOT READY.** CI #820 validates the application source at the cited SHA; it does not validate or authorize the unexecuted SQL drafts.
