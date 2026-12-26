@@ -210,7 +210,7 @@ financeRouter.post('/admin/package-proposals', requireRoles(['admin'], 'finance_
       || !['SD','SMP','TKA','special'].includes(payload.program)
       || !['monthly','quarterly','custom'].includes(payload.billingCycle)
       || !Number.isSafeInteger(payload.amountIdr) || payload.amountIdr <= 0
-      || !Number.isSafeInteger(payload.version) || payload.version <= 0
+      || payload.version !== 1
       || reason.length < 3 || reason.length > 1000
       || typeof key !== 'string' || !/^[A-Za-z0-9._:-]{16,128}$/.test(key)) {
       response.status(400).json({ error: 'invalid_package_proposal_payload' }); return;
