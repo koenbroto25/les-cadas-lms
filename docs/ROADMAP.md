@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.62
+- Versi: 1.63
 - Update dokumentasi: 2026-12-25. CI #590 PASS after repairing malformed SQL in migration 010; CI #591 adds a regression assertion against orphan SQL fragments and is pending on exact SHA aba6b2c1504033eea5c0459ae8228ad2a4db83d0. See Section 13.57. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
@@ -29,6 +29,7 @@
 - Semua commit langsung ke `main`. Sebelum menulis, verifikasi HEAD `main`; sesudah menulis, verifikasi commit dan CI pada SHA yang sama.
 - **NeonDB hanya menggunakan project/database production dengan default branch `main`. DILARANG membuat branch NeonDB baru dalam kondisi/alasan apa pun**, termasuk development, preview, migration, testing, query tuning, atau temporary branch.
 - Jangan memakai fitur/tool Neon yang otomatis membuat temporary branch (termasuk prepare migration/query tuning). Validasi SQL dilakukan dengan review statis, transaksi aman, backup/recovery yang tersedia, dan pengujian read-only; perubahan production hanya melalui persetujuan eksplisit dan prosedur terkontrol.
+- **CI dilarang membuat/menggunakan database alternatif** (PostgreSQL service/container, local/ephemeral/temporary database), mengatur `DATABASE_URL`/credential DB, menjalankan migration, atau melakukan seed. CI dibatasi pada static/contract/unit tests, fixture validation, mocked browser tests, typecheck, dan build sampai ada prosedur pengujian database yang secara eksplisit disetujui operator.
 - Project LES CADAS terpisah: `LES-CADAS-LMS` (`orange-sea-38609437`), database `les_cadas_lms`, satu-satunya default branch `main`. Jangan memakai project PKE atau Edu3D.
 - Setiap dokumen, workflow CI, instruksi agent, dan sesi kerja wajib mempertahankan aturan ini. Jika suatu tool/workflow mensyaratkan branch baru, jangan gunakan tool/workflow tersebut.
 
@@ -2795,3 +2796,25 @@ A deeper review of the first Owner RLS draft found that broad Owner policies on 
 - [x] The LMS is the package validation, durable storage, preview, versioning, publishing and Student playback layer; it is not an embedded Lumi editor.
 - [x] The H5P form now explains the Lumi Desktop → .h5p export → upload workflow directly to Admin and Tutor.
 - [ ] A genuine Lumi-generated package must still pass the acceptance test once the review environment is available. Fixture-based browser tests cannot substitute for this evidence.
+
+
+## 13.68 H5P storage integrity + CI database-policy correction — 2026-12-26
+
+### CI policy correction
+- [x] Audit menemukan workflow `.github/workflows/ci.yml` masih membuat PostgreSQL service, membuat role/database CI, dan menjalankan migration 001–010 pada disposable database. Ini bertentangan dengan aturan canonical single-Production-database di README dan APP_READINESS.
+- [x] Menghapus PostgreSQL service, credential CI, database creation, dan migration execution dari workflow. CI sekarang hanya menjalankan validasi fixture/arsip H5P, typecheck, backend pure contract tests, frontend unit tests, browser tests dengan mocked API, dan production build.
+- [x] Menambahkan `backend/test/ci-database-policy.test.cjs` agar workflow tidak dapat diam-diam menambah database service, koneksi DB, role/database creation, atau migration runner.
+- [ ] CI pada exact SHA setelah koreksi workflow + regression guard harus PASS sebelum dinyatakan tervalidasi. Run sebelumnya yang menjalankan disposable PostgreSQL adalah evidence historis dan bukan lagi prosedur CI yang diperbolehkan.
+- [ ] Migration/RLS behavior tidak lagi diuji dengan database alternatif dalam CI. Migration 011 dan seluruh perubahan Production tetap menunggu review source dan persetujuan spesifik; jangan menafsirkan CI green sebagai bukti schema Production.
+
+### H5P storage integrity
+- [x] Neon adapter menyimpan archive dan extracted assets sebagai BYTEA rows; package/version pointer, material update dan audit ditulis dalam transaksi yang sama.
+- [x] Menambahkan pemeriksaan SHA-256 setiap kali asset H5P dibaca dari Neon. Asset yang bytes-nya tidak cocok dengan `asset_sha256` ditolak dengan `h5p_storage_integrity_conflict`, bukan disajikan ke browser.
+- [x] Menambahkan regression contract untuk pemeriksaan checksum pada jalur read.
+- [ ] Belum ada backup/restore acceptance terhadap Neon Production. Backup PostgreSQL harus mencakup `h5p_package_blobs`, `h5p_package_assets`, `h5p_package_versions`, `h5p_packages`, dan relasi material; restore harus diverifikasi dengan checksum archive dan seluruh assets. Tidak membuat database/branch alternatif untuk menguji ini.
+- [ ] Belum ada bukti konfigurasi retention, PITR, RPO/RTO, monitoring ukuran BYTEA, atau prosedur pemulihan yang diotorisasi. Storage provider eksternal tidak dipilih/diprovision.
+- [ ] H5P assets masih disajikan dari origin aplikasi yang sama. Lakukan security review khusus terhadap isolasi eksekusi konten aktif sebelum Production/UAT; route authorization dan `nosniff` saja tidak membuktikan isolasi terhadap JavaScript paket.
+- [ ] Genuine Lumi package acceptance tetap dilakukan setelah dashboard dapat diakses; jangan meminta export sekarang.
+- [ ] Manual accessibility, live role UAT, dan deployment tetap approval-gated.
+
+**Status:** CI policy correction dan checksum-on-read telah diimplementasikan di source. Exact-SHA CI dan review lebih lanjut masih diperlukan. Product tetap **IN PROGRESS / NOT READY**; tidak ada Neon Production mutation atau deployment.
