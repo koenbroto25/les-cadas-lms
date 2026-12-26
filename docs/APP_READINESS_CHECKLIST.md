@@ -388,3 +388,20 @@ CI: #317 / run 51726800561 — SUCCESS (https://github.com/koenbroto25/les-cadas
 - [ ] Approved Production operations and deployment; these remain explicit operator approval gates.
 
 Current disposition: engineering baseline is green, but application finalization is IN PROGRESS. CI #317 uses synthetic fixtures and mocked APIs. It is not a production database test, genuine Lumi certification, human UAT, or deployment.
+
+
+---
+
+## Authoritative CI and H5P storage correction — 2026-12-26
+
+This note supersedes historical statements in this file that describe disposable PostgreSQL migration or backup/restore tests as an acceptable current CI workflow.
+
+- The project permits only the existing Neon Production default branch `main`; CI must not provision PostgreSQL services/containers, local/ephemeral/temporary databases, database roles, or database credentials, and must not execute migrations.
+- The CI workflow was corrected to run fixture/archive validation, typecheck, pure backend contract tests, frontend unit tests, mocked browser journeys, and production build only. A dedicated regression test prevents alternate-database provisioning from returning unnoticed.
+- The Neon H5P storage adapter persists package archives and extracted assets in PostgreSQL BYTEA rows. Asset reads now recompute SHA-256 and fail closed on mismatch.
+- A successful source/CI run does not prove Neon Production schema readiness, backup coverage, PITR, restore, RPO/RTO, or live package delivery. Those remain read-only evidence/explicit-approval gates; do not create an alternate database to simulate restore.
+- H5P content is currently served from the application origin. Dedicated active-content isolation review remains P0 before production acceptance; authorization and `nosniff` headers alone are not sufficient proof.
+- Genuine Lumi Desktop export testing remains after the approved dashboard is accessible. Do not request exports before that point.
+- No Neon Production migration, grant/RLS/schema/data mutation, credential read, account provisioning, or deployment is authorized by this documentation update.
+
+Current disposition: **IN PROGRESS / NOT READY**.
