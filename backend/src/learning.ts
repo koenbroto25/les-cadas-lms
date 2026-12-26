@@ -315,7 +315,7 @@ router.get('/student/materials/:materialId/h5p-content/*', requireRole('student'
     if (!asset) { response.status(404).json({ error: 'h5p_asset_not_found' }); return; }
     response.setHeader('Content-Type', asset.contentType);
     response.setHeader('X-Content-Type-Options', 'nosniff');
-    response.setHeader('Cache-Control', 'private, max-age=300');
+    response.setHeader('Cache-Control', 'private, no-store');
     response.status(200).send(asset.bytes);
   } catch (error) { next(error); }
 });
