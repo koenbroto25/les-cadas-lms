@@ -1,10 +1,13 @@
 # LES CADAS LMS — Final Release Acceptance Tracker
 
+> **Current operating baseline — 2026-12-26.** The authoritative live status is [Master Roadmap](ROADMAP.md). Only GitHub branch `main` is permitted. Before this documentation sync, main was `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS (documentation/static/browser/typecheck/build); latest code-bearing SHA was `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production **read-only**, H5P isolation **design-only**, deployment **not approved**. No Production mutation/migration/credential read, DNS/hosting provisioning, paid trial, or new branch is authorized. H5P preview, Student asset delivery, and publication remain fail-closed pending isolated content-origin implementation. Synthetic fixtures are not genuine Lumi or live Production evidence. Historical records below remain historical.
+
+
 Date: 2026-12-25
 Repository: koenbroto25/les-cadas-lms
 Branch: main
-Latest implementation SHA: 15a96b3c13aa07869b91ce8fd3e602da6da40741 — CI #377 PASS
-Latest implementation CI #377: SUCCESS — https://github.com/koenbroto25/les-cadas-lms/actions/runs/51758592174
+Latest code-bearing SHA: dc9daf5ee90823fe8af549b1a56308d6c948575e — CI #715 PASS. Latest documentation baseline before this sync: 85c652efedfddb4b5461f752bc74e2e01d082e6c — CI #717 PASS.
+Latest code-bearing CI #715: SUCCESS. Latest documentation CI #717: SUCCESS — https://github.com/koenbroto25/les-cadas-lms/actions/runs/51907673294.
 
 ## Acceptance matrix
 
@@ -330,3 +333,14 @@ This is the current release decision and supersedes older checkpoint summaries i
 - Do not request genuine Lumi exports before the dashboard is accessible.
 
 **Final disposition: IN PROGRESS — NOT READY.**
+
+
+## Current release disposition — 2026-12-26
+
+- Release remains **IN PROGRESS — NOT READY**. CI #717 is documentation/static/browser/typecheck/build verification on documentation SHA `85c652efedfddb4b5461f752bc74e2e01d082e6c`, not new application behavior.
+- Latest code-bearing SHA recorded here: `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS.
+- H5P preview, Student asset delivery and publication are fail-closed pending isolated content-origin implementation. Do not claim the Tutor-to-Student H5P journey is currently available.
+- Neon Production read-only inspection found zero H5P package/blob/version/asset/material records; no Production writes, migration, grants/RLS changes, or restore test occurred.
+- History retention metadata is 6 hours and no snapshots were listed; backup/restore, PITR, RPO/RTO remain NOT VERIFIED.
+- H5P isolation is design-only; deployment is not approved; no hosting budget/provider/domain/DNS provisioning is approved.
+- Genuine Lumi compatibility, human UAT, live Production transaction/RLS behavior, durable recovery drill, and deployment remain NOT VERIFIED / NOT RUN.
