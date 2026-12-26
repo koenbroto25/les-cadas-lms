@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.71
-- Update dokumentasi: 2026-12-26. Latest full verified code/test checkpoint before the finance foundation work: `c5b82239f6424dbb00a9746e4a6c85a3956e4020`; CI #760 PASS on that exact SHA. Finance backend foundation checkpoint: `bf50c372e51b6dcf5cbdc148aeb96953de3aac3f`. Frontend finance contract checkpoint: `661bd6f495750b3ade09f5cc44cdd93df0d4bfbc`; CI #775 was triggered and is being verified. Section 13.63 records the implementation closeout evidence and remaining approval-gated blockers. Release remains IN PROGRESS / NOT READY.
+- Versi: 1.72
+- Update dokumentasi: 2026-12-26. Finance checkpoint: backend domain helpers and frontend contract/badge are recorded in 13.65–13.66; CI #776 PASS on exact SHA c3326a5665bd8a65b5627dd6a628dc68c9662eb6. Latest finance API contract and migration-draft work is recorded in 13.67; CI for that follow-up is pending. Neon Production branch inventory was checked read-only: exactly one branch main (br-dawn-bird-bi6yp89z). GitHub branch inventory also returned only main. No database writes or deployment occurred. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
 
@@ -3407,5 +3407,49 @@ Database invariants:
 5. Implement transactional notification outbox and in-app inbox after the schema/API contract is stable.
 6. Add parent/student finance views after verified guardian/student access paths are tested.
 7. Reconcile cashbook, reports and refund/reversal accounting; run canonical Linux and Windows CI on the final exact SHA.
+
+**Release remains IN PROGRESS — NOT READY.**
+
+
+---
+
+## 13.67 — Finance API contracts and additive schema draft — 2026-12-26
+
+### Delivered on GitHub main
+- [x] Added backend/src/finance-contract.ts with explicit role-permission contracts separating Admin maker actions from Owner checker actions; Tutor has no finance permission, while Student/Guardian have own-record read permission only.
+- [x] Added one-way approval state transitions. Approved, rejected and changes-requested states are terminal; a new proposal is required rather than mutating a decided record.
+- [x] Added runtime validators for invoice drafts, manual payment records and approval decisions. Validators reject malformed UUIDs, non-integer IDR values, invalid periods, over-discounting, unsupported payment methods, missing reasons and malformed idempotency keys.
+- [x] Added backend/test/finance-contract.test.cjs with deterministic tests for permission separation, terminal approval states, payload validation, integer IDR and idempotency requirements.
+- [x] Added source-only database/migrations/012_finance_core.sql as an additive schema draft. It defines packages, settings proposals, student subscriptions, immutable invoice/payment records, expenses, approvals, cashbook, finance audit, notification outbox and in-app notifications.
+- [x] Draft schema uses integer IDR, foreign keys, unique idempotency scopes, status checks, indexes, RLS enabled + forced for every finance table, explicit role/ownership policies, and no direct runtime UPDATE/DELETE grant on transaction/ledger/workflow tables.
+- [x] Added backend/test/finance-migration-contract.test.cjs for static migration safety, RLS table coverage, role boundaries, maker-checker and migration registry assertions.
+- [x] Changes committed sequentially directly to main; no branch/PR workflow used:
+  - API contracts: c4d26a4.
+  - API contract tests: bc7e35e.
+  - Migration draft: 2c881ca.
+  - Migration static tests: 9ecb7e8, refined in fbc4010 and b76f918.
+
+### Important implementation boundary
+- [x] Neon branch inventory checked read-only for project orange-sea-38609437: exactly one non-deleted branch was returned, main (br-dawn-bird-bi6yp89z), marked primary and default.
+- [x] GitHub branch inventory checked: only main returned; the follow-up page was empty.
+- [x] No Neon SQL/query, schema/data/grant/RLS mutation, migration execution, seed, temporary database, branch creation, or deployment was performed.
+- [!] Migration 012 is a source-only proposal, not production-ready or database-validated. The next backend milestone must add narrowly scoped SECURITY DEFINER transition functions for package activation, Owner decisions, payment verification/reversal, expense approval and transactional outbox insertion/dispatch. Direct ledger/workflow mutation remains intentionally ungranted.
+- [!] API contracts are not yet mounted as Express routes; no real finance persistence or live invoice/payment action is available.
+- [!] Admin Finance, Owner Approval Center, Guardian/Student billing screens and reports are not yet integrated. Existing shared frontend contract/badge remain foundation only.
+- [!] Migration 012 must be statically reconciled against the full existing migration sequence and source RLS helpers before it can be considered ready for separate review. It must never be applied without separate explicit approval.
+
+### Verification
+- [x] CI #776 PASS on exact prior checkpoint c3326a5665bd8a65b5627dd6a628dc68c9662eb6: Linux static/browser/typecheck/backend/frontend/build and Windows clean-clone/typecheck/backend/frontend/build all succeeded.
+- [ ] New CI on the latest finance implementation commit must pass on the exact final SHA before these changes are treated as CI-verified.
+- [ ] Static SQL checks do not replace PostgreSQL parser/live RLS proof; CI must remain database-free.
+
+### Next parallel execution
+1. Reconcile migration 012 with all current numbered migrations and verify every RLS helper, role grant and schema dependency.
+2. Add backend route/service layer and transaction-safe SECURITY DEFINER state-transition functions in source; write mocked contract tests without a database.
+3. Implement Admin Finance and Owner Approval Center against the agreed API contracts, with explicit loading/empty/error states and no fabricated balances.
+4. Implement transactional notification outbox/inbox and server-only audience resolution.
+5. Implement Guardian/Student read-only invoice/history views and cross-account negative tests.
+6. Add reconciliation/report contracts and exact-SHA Linux + Windows CI.
+7. Keep release NOT READY until deployment approval, accessible UAT and genuine Lumi interoperability gates are satisfied.
 
 **Release remains IN PROGRESS — NOT READY.**
