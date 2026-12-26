@@ -40,6 +40,6 @@ test('Admin can author and manage H5P materials while Tutor remains class-scoped
   assert.match(learning, /\(\$3 = 'admin' OR ct\.teacher_id = \$2\)/);
   assert.match(learning, /\(\$9 = 'admin' OR ct\.teacher_id = \$2\)/);
   assert.match(workspace, /type Role = 'admin' \| 'teacher' \| 'student'/);
-  assert.match(app, /'Mata pelajaran', 'Materi', 'Keamanan akun'/);
+  assert.match(app, /'Mata pelajaran', 'Materi', 'Keuangan', 'Keamanan akun'/);
   assert.match(app, /user\.role === 'admin' && active === 'Materi'/);
 });
