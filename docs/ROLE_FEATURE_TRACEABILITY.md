@@ -8,8 +8,8 @@
 
 | Area | Current source evidence | Assessment |
 |---|---|---|
-| Owner | Owner workspace, aggregate governance endpoint, Owner Finance approvals/reconciliation | Partial; governance mostly aggregate; only one Owner route outside Finance; no live Owner UAT. |
-| Admin | People/classes, subject catalogue, materials, Finance maker workflows | Partial; broad operational coverage, but schedule/attendance and dedicated reports are not evidenced. |
+| Owner | Aggregate governance, Owner Finance approvals/reconciliation, filtered/paginated audit read model and Owner-only audit workspace | R2 source implementation complete; live Neon audit UAT remains pending separately authorized migration 015 and explicit Production approval. |
+| Admin | People/classes, subject catalogue, enrollments, Guardian invitations, materials and Finance maker workflows | R2 source implementation and mocked browser acceptance complete; scheduling/attendance/dedicated reports are outside the R2 acceptance slice and remain future scope. |
 | Tutor | Assigned classes, roster, materials/H5P upload/version, results | Partial; H5P execution remains security-gated; live data journeys unverified. |
 | Student | Classes, published materials, open/progress, xAPI, H5P state, billing read | Partial; H5P delivery fail-closed; live learner journey unverified. |
 | Guardian | Invitation acceptance, linked children, progress, own-link revoke, billing read | Partial; populated-data lifecycle UAT outstanding. |
@@ -164,3 +164,23 @@ The sections above preserve the R0 source inventory baseline. R1 has since imple
 - CI evidence: run [#52008536502](https://github.com/koenbroto25/les-cadas-lms/actions/runs/52008536502), SUCCESS at `9c7b8735bb2c9eaed0250c52fee7c90d463cf6c9`.
 
 This is a frontend routing/API foundation, not backend authorization certification. The browser route guard does not grant access; the server remains authoritative. Live Neon RLS UAT, real-account acceptance, human visual UAT, and H5P isolated-origin acceptance remain open.
+
+
+## 10. R2 Owner & Admin workspace implementation (2026-12-27)
+
+### Delivered on GitHub main
+- [x] Owner audit endpoint `GET /api/owner/audit`: Owner-only middleware, strict query validation, page-size cap 100, action/entity/date filters and stable newest-first ordering.
+- [x] Additive migration proposal `database/migrations/015_owner_audit_read_model.sql`: SECURITY DEFINER function checks `app_current_user_role() = 'owner'`, returns actor display name/role and event identifiers, and deliberately excludes free-form `audit_events.metadata`. PUBLIC execute is revoked; runtime receives function execute only.
+- [x] Owner Audit workspace: filter controls, date range, server-side pagination, actor/role and entity details, loading/error/empty states.
+- [x] Owner audit API tests cover allowed Owner request, missing session, Admin/Tutor denial, malformed pagination/filter values and no transaction on denied/invalid requests.
+- [x] Route-boundary matrix includes the new Owner audit endpoint; route-security inventory now records 65 API routes (Owner 2).
+- [x] Browser test exercises filter application, pagination, actor rendering and automated axe accessibility scan.
+- [x] Admin scope cross-checked against existing browser journeys for user/class/subject management, tutor assignment, enrollment changes, Tutor/Student workspace isolation and Finance maker workflows. Owner Finance approval/rejection and reconciliation remain covered by Finance route/browser tests.
+
+### Verification boundaries
+- Migration 015 is committed as source only. It has **not** been applied to Neon Production. Until a separately approved application, the audit endpoint returns `503 owner_audit_schema_not_ready` on a database that does not yet contain the function.
+- DB-free CI and mocked API tests do not prove live RLS, SECURITY DEFINER ownership, actual populated audit data or production account behavior.
+- Admin scheduling, attendance and dedicated operational reports are not in the explicit R2 acceptance definition; keep them as later scope rather than fabricate empty screens or tables.
+- No Neon Production mutation, bootstrap/account creation, synthetic Production data, or deployment was performed.
+
+**Disposition:** R2 source implementation is complete pending exact-SHA CI and separately authorized application of migration 015 for live audit functionality. Whole LMS remains not production-ready; H5P isolation/Lumi, real-account UAT and remaining role waves are separate gates.
