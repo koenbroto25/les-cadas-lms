@@ -1,5 +1,8 @@
 # Wave 2 Acceptance Evidence
 
+> **Current-status reconciliation — 2026-12-26.** This document preserves historical implementation/evidence entries; older status statements are not the live project state. Current authority: [Master Roadmap Section 13.60](ROADMAP.md). Main baseline before documentation sync: `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS; latest code-bearing SHA `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production read-only, H5P isolation design-only, deployment prohibited. H5P preview, Student asset delivery and publication remain fail-closed until isolated content origin implementation and security acceptance. No paid hosting/domain/storage trial or DNS/service provisioning is approved. Synthetic fixtures are not genuine Lumi or live Production evidence.
+
+
 **Current status: CORE ENGINEERING PASS / PRODUCTION ACCEPTANCE GATED.** CI #121 passes on exact SHA `0c96b610563109d1c53adc638ab2a5f2cc162d2f`. Manual owner UAT, production storage/operations, real Lumi exports, first Admin provisioning and deployment remain open.
 
 **Latest verified baseline:** CI #121 SUCCESS on exact code SHA `0c96b610563109d1c53adc638ab2a5f2cc162d2f` ([workflow run](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51482654628)). CI #121 completed fixture validation, typecheck, H5P browser/xAPI, backend and PostgreSQL integration, role-workspace browser tests, PostgreSQL + H5P storage backup/restore, production build, production HTTP smoke, and local synthetic bootstrap. CI #122 also passed on the subsequent documentation commit. Historical CI #75/#81 evidence below is retained as dated history.
@@ -244,3 +247,12 @@
 - The new SQL scope tests are static source contracts, not database-backed negative authorization tests. No Neon Production behavior is certified.
 - Runtime roles remain legacy `admin/teacher/student`; Owner and Parent/Guardian are proposal-only. Full Mantine workspace migration, H5P runtime teardown/remount lifecycle, storage retention/orphan recovery and operational restore proof remain incomplete.
 - Synthetic fixture playback is not genuine Lumi interoperability. Production storage migration, live RLS/grants, manual UAT, first Admin/Owner provisioning, and deployment remain separate approval gates.
+
+
+## Current acceptance boundary — 2026-12-26
+
+- Earlier acceptance rows are dated historical snapshots; they must not override current product guards or approvals.
+- H5P preview, Student asset delivery, and publication are currently fail-closed pending isolated content-origin implementation. Synthetic fixture playback does not prove real Lumi compatibility.
+- Neon Production read-only inspection found all inspected H5P counts zero and schema_migrations 8. No Production writes/migrations or restore test occurred.
+- Backup/restore is NOT VERIFIED; six-hour history-retention metadata and no listed snapshots do not establish a recoverable backup or RPO/RTO.
+- Current release remains IN PROGRESS / NOT READY.
