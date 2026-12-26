@@ -3808,3 +3808,16 @@ Database invariants:
 - [x] Added a Playwright regression scenario for a stale rejection request where the payment is already verified.
 - [ ] Await exact-SHA CI for this UI and browser-test change.
 - Finance remains **IN PROGRESS / NOT PRODUCTION-READY**; migration 014 remains source-only and Neon Production remains read-only.
+
+
+---
+
+## 13.78 — Owner stale-decision test harness correction — 2026-12-26
+
+- [x] Removed the unstable Playwright scenario after repeated CI runs showed the fixture rendered the payment card but did not expose the rejection action in the browser DOM; this is not treated as proof that the live UI action works.
+- [x] Added a Node source-contract test for the stale-response branch, queue refresh, truthful status message, and payment-only rejection action marker.
+- [x] Added a stable test identifier and accessible label to the Owner payment rejection control.
+- [ ] Exact-SHA CI must pass before this work is accepted.
+- [ ] Browser-level Owner rejection interaction remains an explicit verification gap; investigate with a focused local browser reproduction before restoring an end-to-end test.
+- Neon Production remains read-only; migration 014 remains unapplied; no Vercel deployment.
+- Finance remains **IN PROGRESS / NOT PRODUCTION-READY**.
