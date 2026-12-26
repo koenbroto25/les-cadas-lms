@@ -1,5 +1,8 @@
 # H5P compatibility spike — Wave 2
 
+> **Current-status reconciliation — 2026-12-26.** This document preserves historical implementation/evidence entries; older status statements are not the live project state. Current authority: [Master Roadmap Section 13.60](ROADMAP.md). Main baseline before documentation sync: `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS; latest code-bearing SHA `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production read-only, H5P isolation design-only, deployment prohibited. H5P preview, Student asset delivery and publication remain fail-closed until isolated content origin implementation and security acceptance. No paid hosting/domain/storage trial or DNS/service provisioning is approved. Synthetic fixtures are not genuine Lumi or live Production evidence.
+
+
 Status: **H5P Standalone 3.8.2 browser playback and xAPI forwarding PASS for both self-authored fixtures; ephemeral PostgreSQL persistence/idempotency PASS. Lumi export compatibility and Neon production persistence remain UNVERIFIED.**
 
 ## Scope decision
@@ -140,3 +143,11 @@ Selected runtime: h5p-standalone 3.8.2 (pinned in frontend/package.json). A Reac
 - The filesystem adapter requires H5P_STORAGE_DIR on a durable mounted volume and Python 3. This repository change does not provision a production volume or cloud object-storage provider.
 - Historical package files are retained. A deletion/retention policy must be agreed before garbage collection is implemented.
 - CI fixture packages do not certify every Lumi Desktop export or third-party H5P library. Representative owner-supplied exports are required for that certification.
+
+
+## Current H5P disposition — 2026-12-26
+
+- Fixture runtime and xAPI tests are synthetic evidence only.
+- Tutor preview and Student asset delivery now fail closed with `h5p_isolated_origin_required` (503); publication is rejected (409) while the content-origin guard is false.
+- Same-origin H5P iframe/assets and same-origin xAPI bridge are not accepted as isolation for untrusted packages. The target is a separate registrable content domain with capability-based read-only access and exact-origin message validation.
+- Isolation remains design-only; no domain, DNS, provider, bucket, or deployment has been provisioned.
