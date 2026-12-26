@@ -233,6 +233,13 @@ const responsiveViewports = [
 ] as const;
 
 for (const viewport of responsiveViewports) {
+  test(`Owner workspace has no page-level horizontal overflow at ${viewport.name}`, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await mockApi(page, 'owner');
+    await expect(page.getByRole('heading', { name: 'Ringkasan Owner' })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    expect(overflow, `page overflows at ${viewport.width}px`).toBe(false);
+  });
   test(`Admin workspace has no page-level horizontal overflow at ${viewport.name}`, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await mockApi(page, 'admin');
@@ -405,7 +412,7 @@ for (const role of ['owner', 'admin', 'teacher', 'student', 'guardian'] as const
 }
 
 
-for (const role of ['admin', 'teacher', 'student', 'guardian'] as const) {
+for (const role of ['owner', 'admin', 'teacher', 'student', 'guardian'] as const) {
   test(role + ' mobile workspace keeps account identity and logout reachable', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await mockApi(page, role);
