@@ -249,6 +249,7 @@ test('Owner audit migration grants only the non-BYPASSRLS runtime role and exclu
   assert.match(migration, /SECURITY DEFINER/);
   assert.match(migration, /SET search_path = pg_catalog, public/);
   assert.match(migration, /app_current_user_role\(\) IS DISTINCT FROM 'owner'/);
+  assert.match(migration, /p_page_size IS NULL OR p_page_size NOT BETWEEN 1 AND 100/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.app_owner_audit_page[\s\S]*TO les_cadas_runtime/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.app_owner_audit_page[\s\S]*FROM PUBLIC/);
   assert.doesNotMatch(migration, /GRANT EXECUTE ON FUNCTION public\.app_owner_audit_page[\s\S]*TO les_cadas_app/);
