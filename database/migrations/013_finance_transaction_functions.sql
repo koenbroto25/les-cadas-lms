@@ -217,7 +217,8 @@ BEGIN
     v_name := v_proposal.payload ->> 'name';
     v_program := v_proposal.payload ->> 'program';
     v_cycle := v_proposal.payload ->> 'billing_cycle';
-    IF coalesce(v_proposal.payload ->> 'amount_idr', '') !~ '^[1-9][0-9]{0,11}
+    IF coalesce(v_proposal.payload ->> 'amount_idr', '') !~ '^[1-9][0-9]{0,11}$'
+       OR coalesce(v_proposal.payload ->> 'version', '') <> '1'
        OR v_code IS NULL OR length(trim(v_code)) NOT BETWEEN 2 AND 40
        OR v_name IS NULL OR length(trim(v_name)) NOT BETWEEN 2 AND 160
        OR v_program IS NULL OR v_program NOT IN ('SD', 'SMP', 'TKA', 'special')
@@ -406,7 +407,8 @@ BEGIN
      OR p_idempotency_key IS NULL OR length(p_idempotency_key) NOT BETWEEN 16 AND 128 THEN
     RAISE EXCEPTION 'invalid package proposal';
   END IF;
-  IF coalesce(p_payload ->> 'amount_idr', '') !~ '^[1-9][0-9]{0,11}
+  IF coalesce(p_payload ->> 'amount_idr', '') !~ '^[1-9][0-9]{0,11}$'
+     OR coalesce(p_payload ->> 'version', '') <> '1'
      OR length(trim(coalesce(p_payload ->> 'code', ''))) NOT BETWEEN 2 AND 40
      OR length(trim(coalesce(p_payload ->> 'name', ''))) NOT BETWEEN 2 AND 160
      OR coalesce(p_payload ->> 'program', '') NOT IN ('SD', 'SMP', 'TKA', 'special')
