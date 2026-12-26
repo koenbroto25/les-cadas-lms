@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.75
+- Versi: 1.76
 - Update dokumentasi: 2026-12-26. CI #776 PASS on exact SHA c3326a5665bd8a65b5627dd6a628dc68c9662eb6. Finance API contracts, static migration draft, and expanded contract tests are recorded in 13.67–13.68; exact latest-SHA CI is pending verification. Neon Production read-only inventory returned exactly one branch main (br-dawn-bird-bi6yp89z); GitHub inventory returned only main. No Neon writes, migration execution, or deployment occurred. A separate Vercel status check reported build-rate-limit; this is not a successful deployment. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
@@ -3656,3 +3656,45 @@ Database invariants:
 - Neon Production remains read-only; no SQL, migration, schema, data, grant or RLS operation was executed.
 - No Vercel deployment or retry was attempted.
 - Finance remains **IN PROGRESS / NOT PRODUCTION-READY** pending SQL/RLS review, approved migration rollout and live acceptance.
+
+
+---
+
+## 13.73 — Finance route inventory reconciliation and follow-up security gates — 2026-12-26
+
+**Scope:** repository-only documentation and audit. Single branch `main`; Neon Production remains read-only; no deployment.
+
+### Completed in this checkpoint
+
+- [x] Reconciled `docs/API_ROUTE_SECURITY_MATRIX.md` from a stale 46-route/eight-module inventory to 63 route declarations across nine route modules, including Finance's 17 routes.
+- [x] Added Finance route-role and transaction-function inventory to the security matrix.
+- [x] Verified latest application commit `7589708fdf5a336cab924bba51011fe96eed5ed8` passed CI #859, including Linux/browser and Windows clean-clone jobs.
+- [x] Verified current documentation HEAD before this update `b1c5d8e9ea251e359ad0a2413030658e64c21ae3` passed CI #860; both jobs passed. CI #822 remains CANCELLED and CI #823 SUCCESS only validates the earlier documentation commit.
+- [x] Reconfirmed GitHub branch inventory contains only `main`.
+
+### Audit findings — keep open
+
+- [ ] Finance route and migration tests are deterministic fake-Pool and static source contracts. They do not prove PostgreSQL parser acceptance, FORCE RLS behavior, SECURITY DEFINER owner/BYPASSRLS semantics, grants, rollback/isolation, advisory lock behavior, or true concurrent double-submit safety.
+- [ ] Migration chain 010–013 has not been applied. Its dependencies and effective policies must be reviewed as one ordered chain before any future, separately approved Production rollout.
+- [ ] Admin package-proposal UI currently labels the feature as package changes but submits `package_create` only. The Owner activation path inserts package rows for both create/update kinds; a true update workflow needs explicit target package identity and a reviewed immutable-version strategy. Do not use the existing UI for an update until that contract exists.
+- [ ] Package proposal approval needs concurrency serialization by package code to prevent parallel proposals from activating conflicting versions; add transaction-level tests and enforce with database locking/constraints in a later reviewed migration.
+- [ ] Payment recording reserves pending receipts when calculating the remaining invoice balance. This is a sensible overpayment guard, but it may block replacement/retry after a pending receipt is rejected/voided only when status is appropriately updated; add concurrency/rejection regression cases against real PostgreSQL later.
+- [ ] Expense attachment metadata exists in the schema, but upload/storage, safe download authorization, malware/content validation and retention lifecycle are not implemented.
+- [ ] Outbox dispatch remains Owner-triggered. It is not a scheduled worker and has no external email delivery. The current dispatcher marks preference-disabled events as sent/skipped; any retry/dead-letter operational semantics must be explicit before adding unattended dispatch.
+- [ ] Reconciliation is read-only and compares income and expenses separately; refunds/reversals, financial close and correction posting remain absent.
+
+### Next source-only work
+
+1. Add API/UI tests for Admin invoice form validation, deterministic payload, package create vs update labeling, and safe error/replay presentation.
+2. Define package-update proposal semantics before implementation: immutable package versions, target package ID, monotonic version rules, one active version per package code, and a serialized approval path.
+3. Extend security contracts for every Finance route and the exact grant/policy/function relationship across migrations 010–013.
+4. Add state-transition tests for concurrent Owner decisions, idempotent replay, rejected/voided payment reservations, and duplicate notification dispatch; retain explicit fake-DB classification.
+5. Prepare a PostgreSQL migration parser and isolated transaction/RLS verification plan only when an approved database environment is explicitly authorized. Do not use Neon Production for experiments.
+6. Add evidence storage and refund/reversal design only after the immutable ledger and attachment threat model is reviewed.
+
+### Safety and release state
+
+- Migrations 010–013 remain source-only. No SQL, schema, data, grants or RLS operation was executed against Neon Production.
+- CI remains database-free. No database credentials, service container, migration execution or seed data were introduced.
+- No Vercel deployment or retry was attempted; latest observed Vercel status was the external build-rate-limit failure.
+- Finance remains **IN PROGRESS / NOT PRODUCTION-READY**. CI success validates source contracts and builds, not live PostgreSQL behavior, UAT or Production readiness.
