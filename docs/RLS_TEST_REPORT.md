@@ -1,5 +1,8 @@
 # Neon production-main RLS smoke-test report
 
+> **Current operating boundary — 2026-12-26.** See [Master Roadmap Section 13.60](ROADMAP.md) for authoritative status. Work remains on GitHub `main` only. Neon Production is read-only; H5P isolation is design-only; deployment, hosting/DNS provisioning, and paid trials are not approved. No schema/data/grant/RLS mutation, migration, credential read, or account provisioning is authorized. Current H5P content delivery/publication remains fail-closed pending isolated content-origin implementation. Historical technical evidence in this document does not grant current operational permission or certify live Production behavior.
+
+
 Date: 23 December 2026  
 Project: `LES-CADAS-LMS` (`orange-sea-38609437`)  
 Database: `les_cadas_lms`  
@@ -43,3 +46,8 @@ Production data counts remain zero for real users, classes, subjects, and learni
 **PASS — initial student/teacher/admin read isolation and trusted activity/progress write path.**
 
 This is a focused smoke test, not complete security certification. Remaining work includes broader negative tests for every CRUD operation, session expiry/revocation tests against a populated auth fixture, admin bootstrap, CSRF/Origin protection, API-level authorization, H5P upload validation, and full UAT. Do not load real student data until the F3/F6 exit gates pass.
+
+
+## Current operational scope note — 2026-12-26
+
+This report is historical evidence and is not a current authorization to query or mutate Neon Production. The latest approved Production activity was read-only catalog/count inspection only. No new RLS smoke, write test, migration, grant change, or credential inspection is authorized. Consult Master Roadmap Section 13.60 for current verified facts and approval boundaries.
