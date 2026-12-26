@@ -7,8 +7,8 @@ const migration = readFileSync(
   resolve(__dirname, '../../database/migrations/012_finance_core.sql'),
   'utf8',
 );
-const normalized = migration.toLowerCase();
-const guardianMigration = readFileSync(resolve(__dirname, '../../database/migrations/010_guardian_student_links.sql'), 'utf8').toLowerCase();
+const normalized = migration.toLowerCase().replace(/\r/g, '');
+const guardianMigration = readFileSync(resolve(__dirname, '../../database/migrations/010_guardian_student_links.sql'), 'utf8').toLowerCase().replace(/\r/g, '');
 
 test('finance migration is source-only additive and does not destroy existing data', () => {
   assert.match(normalized, /source-only draft/);
