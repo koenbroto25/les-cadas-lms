@@ -1,0 +1,152 @@
+# LES CADAS LMS — Role Feature and System Traceability
+
+**Audit date:** 2026-12-27  
+**Source baseline:** GitHub main, roadmap commit d226f34adaedd1d6b42744be6bad58be9850b211  
+**Purpose:** repository-grounded R0 inventory for roadmap Section 13.84. This is a source-code audit, not proof of live Production behavior or human UAT.
+
+## 1. Executive assessment
+
+| Area | Current source evidence | Assessment |
+|---|---|---|
+| Owner | Owner workspace, aggregate governance endpoint, Owner Finance approvals/reconciliation | Partial; governance mostly aggregate; only one Owner route outside Finance; no live Owner UAT. |
+| Admin | People/classes, subject catalogue, materials, Finance maker workflows | Partial; broad operational coverage, but schedule/attendance and dedicated reports are not evidenced. |
+| Tutor | Assigned classes, roster, materials/H5P upload/version, results | Partial; H5P execution remains security-gated; live data journeys unverified. |
+| Student | Classes, published materials, open/progress, xAPI, H5P state, billing read | Partial; H5P delivery fail-closed; live learner journey unverified. |
+| Guardian | Invitation acceptance, linked children, progress, own-link revoke, billing read | Partial; populated-data lifecycle UAT outstanding. |
+| Finance | Admin records payment; Owner approves/rejects; Student/Guardian scoped invoice read | Source workflows exist; Finance is a capability split, not a distinct login role. |
+| Frontend routing | One Dashboard with query-string section navigation; dedicated /admin portal | Incomplete route system; no nested route registry or role layout system evidenced. |
+| Frontend API layer | Repeated component-local fetch wrappers | Incomplete shared typed API client/service layer. |
+| Backend architecture | Express domain routers; SQL/business logic largely in handlers | Domain routers exist; consistent controller/service/repository layering not evidenced. |
+| Database | Migrations 001–014; 32/32 tables RLS-enabled; 15 FORCE RLS; 78 policies | Catalog baseline complete; populated-data authorization and full role UAT outstanding. |
+
+## 2. Role navigation and screens
+
+Navigation is defined in frontend/src/App.tsx.
+
+| Role | Current navigation | Rendered modules |
+|---|---|---|
+| Owner | Ringkasan, Governance, Keuangan, Audit, Keamanan akun | OwnerWorkspace, OwnerFinanceWorkspace, OwnerFinanceOperationsWorkspace, AccountSecurity |
+| Admin | Ringkasan, Pengguna, Kelas, Mata pelajaran, Materi, Keuangan, Keamanan akun | AdminManagement, AdminSubjects, LearningWorkspace, AdminFinanceWorkspace, AdminFinanceOperationsWorkspace, AccountSecurity |
+| Tutor | Ringkasan, Kelas saya, Daftar siswa, Materi, Hasil belajar, Keamanan akun | LearningWorkspace, TeacherClassInsights, AccountSecurity |
+| Student | Beranda, Kelas saya, Materi belajar, Progres, Tagihan, Keamanan akun | LearningWorkspace, StudentGuardianBillingWorkspace, AccountSecurity |
+| Guardian | Ringkasan, Anak saya, Tagihan, Keamanan akun | GuardianWorkspace, StudentGuardianBillingWorkspace, AccountSecurity |
+
+### Frontend findings
+- All authenticated roles share one Dashboard component and app shell.
+- Non-Admin navigation changes query parameter section and listens to popstate; URL paths do not identify nested role pages. This is transitional navigation, not a complete route system.
+- /admin is a dedicated Admin portal; the normal sign-in is shared for Owner, Tutor, Student and Guardian.
+- No central route registry declares route metadata, required role/capability, layout, breadcrumbs and fallback.
+- Feature components repeat fetch/JSON/error helpers; a shared typed API client is not evidenced.
+- LearningWorkspace is shared by Admin, Tutor and Student; role-specific capability and state acceptance must remain explicit.
+- Owner governance is aggregate-first. Searchable audit and broader governance controls are not evidenced as complete.
+
+## 3. Backend route inventory
+
+The source contains 64 route declarations across nine route modules. This is a source inventory, not proof of live behavior.
+
+| Module and mount | Count | Routes |
+|---|---:|---|
+| Auth /api/auth | 9 | POST login; POST password/change; GET admin/bootstrap/status; POST admin/bootstrap; POST owner/bootstrap; POST admin/password/forgot; POST admin/password/reset; GET me; POST logout |
+| Owner /api/owner | 1 | GET overview |
+| Admin /api/admin | 11 | GET/POST users; PATCH users/:userId; GET/POST classes; PATCH classes/:classId; POST classes/:classId/teachers; POST classes/:classId/students; DELETE classes/:classId/teachers/:teacherId; PATCH classes/:classId/students/:studentId; POST guardians/:guardianId/invitations |
+| Catalog /api/admin | 4 | GET/POST subjects; PATCH subjects/:subjectId; POST classes/:classId/subjects |
+| Tutor /api/teacher | 1 | GET classes/:classId/students |
+| Learning /api | 13 | GET teacher/classes; GET teacher/classes/:classId/materials; POST teacher/materials; PUT teacher/materials/:materialId/h5p-package; GET teacher/materials/:materialId/h5p-versions; GET teacher/materials/:materialId/h5p-preview/*; PATCH teacher/materials/:materialId; GET teacher/results; GET student/classes; POST student/materials/:materialId/open; GET student/materials; GET student/progress; GET student/materials/:materialId/h5p-content/* |
+| xAPI /api/student | 3 | POST materials/:materialId/xapi; GET materials/:materialId/h5p-state; PUT materials/:materialId/h5p-state |
+| Guardian /api/guardian | 4 | GET children; GET children/:studentId; POST invitations/accept; DELETE children/:studentId |
+| Finance /api/finance | 18 | GET billing/invoices; GET admin/invoices; POST admin/payments; GET admin/students; GET admin/packages; POST admin/invoices; POST admin/package-proposals; POST admin/expenses; GET owner/reconciliation; POST owner/notifications/dispatch; GET owner/overview; GET owner/approvals; POST owner/payments/:id/verify; POST owner/payments/:id/reject; POST owner/expenses/:id/decision; POST owner/settings/:id/decision; GET notifications; POST notifications/:id/read |
+
+Public operational endpoints also exist: GET /api/health and GET /api/ready.
+
+## 4. Role feature coverage and gaps
+
+| Role | Existing feature/API evidence | Missing or unaccepted scope |
+|---|---|---|
+| Owner | Aggregate overview; Finance approval/rejection, expense/settings decisions and reconciliation | Dedicated searchable/paginated audit API; full governance control centre; populated Owner account/session UAT; transaction concurrency/rollback acceptance |
+| Admin | User CRUD; classes and Tutor/Student assignments; subject catalogue; material authoring; Finance invoice/payment maker | Schedule/attendance; dedicated operational reports/export; complete lifecycle/audit/pagination acceptance |
+| Tutor | Assigned class list; roster; materials and H5P upload/version/preview endpoints; results | Complete class detail UX; results filters; populated same-class/cross-class UAT; H5P isolated-origin acceptance |
+| Student | Own classes/materials/open/progress; xAPI; H5P state; invoice read | Live progress persistence/replay; full learning journey; H5P delivery gate; populated enrollment UAT |
+| Guardian | Invitation accept; linked children/detail; revoke own link; invoice read | Real invitation/consent/expiry/revocation UAT; full linked-child billing scope proof |
+| Finance capability | Admin invoice/payment submission; Owner approval; Student/Guardian read-only invoice endpoint | Live transaction and ledger tests; concurrency, duplicate/idempotency and maker-checker proof against populated data |
+
+Schedule/attendance and dedicated operational reports are not evidenced in inspected frontend/backend source. They must not appear as functional controls until schema/API/UI are implemented, or be explicitly deferred.
+
+## 5. Backend architecture assessment
+
+### Exists
+- Express app mounts Auth, Admin, Catalog, Tutor, Learning, xAPI, Guardian, Owner and Finance routers.
+- Shared authorization helper exists; protected routes apply role middleware.
+- User-scoped SQL uses withUserContext; narrow trusted workflows use withSystemUserContext.
+- Finance has finance-contract and finance-domain modules.
+- Security middleware includes Helmet, same-origin mutation guard, rate limits and request body limits.
+
+### Incomplete
+- Several routers contain SQL and domain state transitions directly inside route handlers.
+- A consistent per-domain service/repository module structure is not evidenced.
+- Validation and response/error envelopes are implemented inline and are not yet a uniform API contract.
+- Audit coverage, transaction boundaries and idempotency must be traced action by action.
+
+**Target:** thin routers; domain rules in services; parameterized SQL and transaction logic in repositories; shared request/response schemas; consistent sanitized errors.
+
+## 6. Database and RLS baseline
+
+Live Neon audit dated 2026-12-27 confirms:
+- Migrations 001–014 are present in the production schema_migrations ledger.
+- 32 public base tables; RLS enabled on 32/32; 15 also FORCE RLS; 78 policies.
+- Five identity roles: owner, admin, teacher, student, guardian.
+- 13 Finance-related tables.
+- les_cadas_runtime has BYPASSRLS=false and no role/database creation privileges; it cannot read password_hash or Guardian invitation token hashes.
+- Fifteen relevant Guardian/Owner/Finance/bootstrap security-definer functions have fixed search paths, no PUBLIC EXECUTE, and explicit runtime grants.
+- No real users, classes or learning materials were present at audit time. Read-only negative checks used a reserved non-existent identity and do not prove populated relationship behavior.
+
+| Data domain | Main tables/functions | Access principle |
+|---|---|---|
+| Identity/session | app_users, app_sessions, auth_password_resets, auth functions | Self identity; session/token data backend-only; Admin cannot manage Owner identity |
+| Academic structure | classes, subjects, class_subjects, class_teachers, class_enrollments | Admin manages; Tutor assigned-class scope; Student own active enrollment |
+| Learning content | learning_materials, H5P package metadata, versions, blobs and assets | Admin operational management; Tutor assignment scope; Student published/enrolled only |
+| Learning evidence | activity_attempts, student_progress, H5P per-user state | Student own; Tutor assigned class; Guardian linked read-only; Owner aggregate only |
+| Family/consent | parent_student_links and transition functions | Admin verifies/issues invitation; Guardian accepts/revokes own link; token metadata protected |
+| Finance | migrations 012–014 finance tables/functions | Admin maker; Owner approver; Student/Guardian scoped read |
+| Governance | audit_events, schema_migrations, Owner overview function | Audited actions; Owner aggregate summary; schema ledger not runtime-facing |
+
+RLS enabled on all tables does not alone prove correct per-role access. Review permissive-policy OR composition, restrictive policies, grants, function ownership, transaction-local context and populated relationship cases. No Production mutation is authorized by this inventory.
+
+## 7. Frontend and routing gaps
+
+| Concern | Current state | Required work |
+|---|---|---|
+| Routing | Dashboard sections use query parameter; /admin portal separate | Canonical route registry, nested role layouts, backend-derived role guards, 401/403/404, refresh/back/forward |
+| API client | Repeated local fetch wrappers | Shared typed client, consistent credentials/errors, cancellation and response contracts |
+| Navigation | Role arrays in App.tsx | Single route metadata source for navigation, guards, breadcrumbs and active state |
+| Forms | Local Mantine forms and validation | Shared validation conventions, server error mapping, duplicate-submit protection |
+| Accessibility | Automated tests cover selected journeys | Complete route coverage plus manual keyboard/screen-reader/zoom review |
+| Responsive | Automated selected viewport checks | Manual review of all role workspaces on mobile/tablet/desktop |
+
+## 8. Existing test inventory and limits
+
+Backend tests include authorization, route-security-matrix, route-boundary-matrix, Teacher, Guardian, Finance, xAPI and H5P isolation suites. Frontend browser tests include role-workspaces, Tutor/Student journey, Guardian workspace, Admin portal/invitations, Owner Finance rejection and H5P player.
+
+Mocked browser tests and source/contract tests prove selected UI and code contracts, not live Neon behavior or human acceptance. The exact test set and current CI run must be checked for each new commit.
+
+## 9. Prioritized gaps
+
+| Priority | Gap | Outcome |
+|---|---|---|
+| P0 | No complete route registry/role layout system | Deep links and route refresh/history with server-derived guards |
+| P0 | H5P execution isolation not accepted | Keep delivery fail-closed until dedicated origin and browser policy pass |
+| P0 | Real accounts and role UAT unavailable | Do not claim production readiness; account provisioning needs explicit approval |
+| P1 | Shared typed frontend API client absent | Centralized request, response and error handling |
+| P1 | Backend service/repository boundaries incomplete | Incremental refactor with unit/transaction contracts |
+| P1 | Owner audit/governance details limited | Dedicated scoped APIs and UI with redaction |
+| P1 | Admin schedule/attendance and reports absent from inspected source | Explicit scope decision; implement schema/API/UI only if approved |
+| P1 | Action-level route/API/RLS traceability incomplete | Matrix row per action and positive/negative tests |
+| P2 | Manual accessibility/responsive acceptance open | Review every role workspace |
+| P2 | Canonical API schema documentation incomplete | OpenAPI or equivalent |
+
+## 10. R0 conclusion and next wave
+
+R0 source inventory is complete enough to identify the current shape and material gaps. The audit does not certify every SQL predicate, every RLS policy, live account behavior or human usability.
+
+Next implementation order: R1 route registry/shared API client; R2 Owner/Admin; R3 Tutor; R4 Student; R5 Guardian; R6 backend/data hardening; R7 automated/accessibility/local review; R8 explicitly authorized live UAT, H5P isolated-origin and genuine Lumi acceptance.
+
+No new GitHub branch, Neon branch/database, synthetic Production data, account bootstrap, Production migration, Vercel deployment or paid service is implied or authorized by this document.
