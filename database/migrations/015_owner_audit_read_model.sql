@@ -1,5 +1,6 @@
 -- LES CADAS LMS migration 015: bounded, filtered Owner audit read model.
--- Additive only. Repository implementation; do not apply to Neon Production without explicit approval.
+-- Additive only. Production-applied on Neon canonical main on 2026-12-27.
+-- Runtime grant is aligned with the actual Production role: les_cadas_app.
 
 CREATE OR REPLACE FUNCTION public.app_owner_audit_page(
   p_page integer DEFAULT 1,
@@ -18,7 +19,7 @@ DECLARE
   v_result jsonb;
 BEGIN
   IF public.app_current_user_role() IS DISTINCT FROM 'owner' THEN
-    RAISE EXCEPTION 'not authorized';
+    RAISE EXCEPTION 'not authorized' USING ERRCODE = '42501';
   END IF;
 
   IF p_page IS NULL OR p_page < 1
@@ -26,7 +27,7 @@ BEGIN
      OR (p_action IS NOT NULL AND length(p_action) NOT BETWEEN 1 AND 120)
      OR (p_entity_type IS NOT NULL AND length(p_entity_type) NOT BETWEEN 1 AND 80)
      OR (p_from IS NOT NULL AND p_to IS NOT NULL AND p_from > p_to) THEN
-    RAISE EXCEPTION 'invalid audit page parameters';
+    RAISE EXCEPTION 'invalid audit page parameters' USING ERRCODE = '22023';
   END IF;
 
   WITH filtered AS (
@@ -71,7 +72,7 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.app_owner_audit_page(integer, integer, text, text, date, date) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.app_owner_audit_page(integer, integer, text, text, date, date) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.app_owner_audit_page(integer, integer, text, text, date, date) TO les_cadas_app;
 
 INSERT INTO public.schema_migrations (version, description)
 VALUES ('015_owner_audit_read_model', 'Bounded filtered Owner audit read model')
