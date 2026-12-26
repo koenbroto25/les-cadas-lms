@@ -250,3 +250,140 @@ export function StudentGuardianBillingWorkspace() {
       })}</Stack>}
   </section>;
 }
+
+
+type FinancePackage = { id: string; code: string; name: string; program: string; billing_cycle: string; amount_idr: string | number; version: number };
+
+export function AdminFinanceOperationsWorkspace() {
+  const [packages, setPackages] = useState<FinancePackage[]>([]);
+  const [studentId, setStudentId] = useState('');
+  const [packageId, setPackageId] = useState('');
+  const [periodStart, setPeriodStart] = useState('');
+  const [periodEnd, setPeriodEnd] = useState('');
+  const [dueAt, setDueAt] = useState('');
+  const [discount, setDiscount] = useState<number | string>(0);
+  const [packageDraft, setPackageDraft] = useState({ code: '', name: '', program: 'SMP', billingCycle: 'quarterly', amountIdr: 0, version: 1, reason: '' });
+  const [expense, setExpense] = useState({ category: '', description: '', amountIdr: 0, expenseDate: '', payee: '' });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const loadPackages = useCallback(async () => {
+    try {
+      const result = await api<{ packages: FinancePackage[] }>('/api/finance/admin/packages');
+      setPackages(result.packages);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Paket tidak dapat dimuat.'); }
+  }, []);
+  useEffect(() => { void loadPackages(); }, [loadPackages]);
+
+  async function submit(url: string, body: Record<string, unknown>, success: string) {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await api(url, { method: 'POST', body: JSON.stringify({ ...body, idempotencyKey: 'finance-' + crypto.randomUUID() }) });
+      setNotice(success);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Pengajuan gagal.'); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="management finance-workspace">
+    <Title order={3}>Operasional keuangan Admin</Title>
+    <Text size="sm" c="dimmed">Penerbitan invoice memakai harga paket aktif dari server. Pengajuan paket dan pengeluaran memerlukan keputusan Owner.</Text>
+    {error && <Alert color="red" role="alert">{error}</Alert>}
+    {notice && <Alert color="green" role="status">{notice}</Alert>}
+    <Card withBorder>
+      <Title order={4}>Terbitkan invoice</Title>
+      <Stack gap="sm" mt="sm">
+        <TextInput label="ID akun siswa" value={studentId} onChange={e => setStudentId(e.currentTarget.value)} placeholder="UUID siswa"/>
+        <Select label="Paket aktif" data={packages.map(item => ({ value: item.id, label: item.code + ' · ' + item.name + ' · ' + formatRupiah(Number(item.amount_idr)) }))} value={packageId} onChange={value => setPackageId(value ?? '')}/>
+        <Group grow>
+          <TextInput type="date" label="Periode mulai" value={periodStart} onChange={e => setPeriodStart(e.currentTarget.value)}/>
+          <TextInput type="date" label="Periode akhir" value={periodEnd} onChange={e => setPeriodEnd(e.currentTarget.value)}/>
+          <TextInput type="date" label="Jatuh tempo" value={dueAt} onChange={e => setDueAt(e.currentTarget.value)}/>
+        </Group>
+        <NumberInput label="Diskon (IDR)" min={0} allowDecimal={false} value={discount} onChange={setDiscount}/>
+        {packageId && <Text size="sm">Harga paket: {formatRupiah(Number(packages.find(item => item.id === packageId)?.amount_idr ?? 0))}. Harga ditentukan server, bukan dari browser.</Text>}
+        <Button loading={busy} disabled={!studentId || !packageId || !periodStart || !periodEnd || !dueAt}
+          onClick={() => void submit('/api/finance/admin/invoices', { studentId, packageId, periodStart, periodEnd, dueAt, discountAmount: Number(discount) || 0 }, 'Invoice berhasil diterbitkan atau permintaan dikenali sebagai pengulangan.')}>Terbitkan invoice</Button>
+      </Stack>
+    </Card>
+    <Card withBorder>
+      <Title order={4}>Ajukan paket / perubahan harga</Title>
+      <Stack gap="sm" mt="sm">
+        <TextInput label="Kode paket" value={packageDraft.code} onChange={e => setPackageDraft(v => ({...v,code:e.currentTarget.value}))}/>
+        <TextInput label="Nama paket" value={packageDraft.name} onChange={e => setPackageDraft(v => ({...v,name:e.currentTarget.value}))}/>
+        <Group grow>
+          <Select label="Program" data={['SD','SMP','TKA','special']} value={packageDraft.program} onChange={v => setPackageDraft(d => ({...d,program:v ?? 'SMP'}))}/>
+          <Select label="Siklus" data={[{value:'monthly',label:'Bulanan'},{value:'quarterly',label:'3 bulanan'},{value:'custom',label:'Khusus'}]} value={packageDraft.billingCycle} onChange={v => setPackageDraft(d => ({...d,billingCycle:v ?? 'quarterly'}))}/>
+        </Group>
+        <Group grow>
+          <NumberInput label="Harga IDR" min={1} allowDecimal={false} value={packageDraft.amountIdr} onChange={v => setPackageDraft(d => ({...d,amountIdr:Number(v)||0}))}/>
+          <NumberInput label="Versi" min={1} allowDecimal={false} value={packageDraft.version} onChange={v => setPackageDraft(d => ({...d,version:Number(v)||1}))}/>
+        </Group>
+        <TextInput label="Alasan pengajuan" value={packageDraft.reason} onChange={e => setPackageDraft(v => ({...v,reason:e.currentTarget.value}))}/>
+        <Button loading={busy} disabled={!packageDraft.code || !packageDraft.name || packageDraft.amountIdr <= 0 || packageDraft.reason.trim().length < 3}
+          onClick={() => void submit('/api/finance/admin/package-proposals', { proposalKind:'package_create', package:{...packageDraft,reason:undefined}, reason:packageDraft.reason }, 'Pengajuan paket dikirim ke Owner.')}>Ajukan paket</Button>
+      </Stack>
+    </Card>
+    <Card withBorder>
+      <Title order={4}>Ajukan pengeluaran</Title>
+      <Stack gap="sm" mt="sm">
+        <TextInput label="Kategori" value={expense.category} onChange={e => setExpense(v => ({...v,category:e.currentTarget.value}))}/>
+        <TextInput label="Deskripsi" value={expense.description} onChange={e => setExpense(v => ({...v,description:e.currentTarget.value}))}/>
+        <Group grow>
+          <NumberInput label="Nominal IDR" min={1} allowDecimal={false} value={expense.amountIdr} onChange={v => setExpense(d => ({...d,amountIdr:Number(v)||0}))}/>
+          <TextInput type="date" label="Tanggal pengeluaran" value={expense.expenseDate} onChange={e => setExpense(v => ({...v,expenseDate:e.currentTarget.value}))}/>
+        </Group>
+        <TextInput label="Penerima (opsional)" value={expense.payee} onChange={e => setExpense(v => ({...v,payee:e.currentTarget.value}))}/>
+        <Button loading={busy} disabled={!expense.category || !expense.description || expense.amountIdr<=0 || !expense.expenseDate}
+          onClick={() => void submit('/api/finance/admin/expenses', expense, 'Pengajuan pengeluaran dikirim ke Owner.')}>Ajukan pengeluaran</Button>
+      </Stack>
+    </Card>
+  </section>;
+}
+
+export function OwnerFinanceOperationsWorkspace() {
+  const [report, setReport] = useState<Record<string, string | number> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  async function reconcile() {
+    setBusy(true); setError('');
+    try {
+      const result = await api<{ reconciliation: Record<string,string|number>; balanced: boolean }>('/api/finance/owner/reconciliation');
+      setReport(result.reconciliation);
+      setNotice(result.balanced ? 'Cashbook cocok dengan transaksi sumber.' : 'Ditemukan selisih. Periksa rincian sebelum melakukan koreksi.');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Rekonsiliasi gagal dimuat.'); }
+    finally { setBusy(false); }
+  }
+  async function dispatch() {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const result = await api<{dispatch:{processed:number;delivered:number;failed:number}}>('/api/finance/owner/notifications/dispatch',{method:'POST',body:JSON.stringify({limit:100})});
+      setNotice('Outbox diproses: ' + result.dispatch.processed + ', notifikasi dibuat: ' + result.dispatch.delivered + ', gagal: ' + result.dispatch.failed + '.');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Dispatcher gagal.'); }
+    finally { setBusy(false); }
+  }
+  return <section className="management finance-workspace">
+    <Title order={3}>Rekonsiliasi dan notifikasi</Title>
+    <Group>
+      <Button loading={busy} onClick={() => void dispatch()}>Proses outbox (maks. 100)</Button>
+      <Button variant="light" loading={busy} onClick={() => void reconcile()}>Periksa rekonsiliasi</Button>
+    </Group>
+    {error && <Alert color="red" role="alert">{error}</Alert>}
+    {notice && <Alert color="blue" role="status">{notice}</Alert>}
+    {report && <Card withBorder>
+      <Title order={4}>Cashbook vs sumber transaksi</Title>
+      <Table>
+        <Table.Tbody>
+          <Table.Tr><Table.Td>Saldo pemasukan cashbook</Table.Td><Table.Td ta="right">{formatRupiah(Number(report.ledger_income_idr))}</Table.Td></Table.Tr>
+          <Table.Tr><Table.Td>Pembayaran terverifikasi</Table.Td><Table.Td ta="right">{formatRupiah(Number(report.verified_payment_income_idr))}</Table.Td></Table.Tr>
+          <Table.Tr><Table.Td>Selisih pemasukan</Table.Td><Table.Td ta="right">{formatRupiah(Number(report.income_difference_idr))}</Table.Td></Table.Tr>
+          <Table.Tr><Table.Td>Pengeluaran cashbook</Table.Td><Table.Td ta="right">{formatRupiah(Number(report.ledger_expense_idr))}</Table.Td></Table.Tr>
+          <Table.Tr><Table.Td>Pengeluaran disetujui</Table.Td><Table.Td ta="right">{formatRupiah(Number(report.approved_expense_idr))}</Table.Td></Table.Tr>
+          <Table.Tr><Table.Td>Selisih pengeluaran</Table.Td><Table.Td ta="right">{formatRupiah(Number(report.expense_difference_idr))}</Table.Td></Table.Tr>
+        </Table.Tbody>
+      </Table>
+    </Card>}
+  </section>;
+}
+
