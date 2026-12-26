@@ -151,6 +151,21 @@ test('Owner payment rejection is atomic, reasoned, self-reject protected and aud
   assert.ok(rejectionMigration.includes("values ('014_finance_payment_rejection'"));
 });
 
+
+test('payment rejection migration is additive and never mutates the cashbook', () => {
+  assert.match(rejectionMigration, /add column if not exists rejected_by/);
+  assert.match(rejectionMigration, /add column if not exists rejection_reason/);
+  assert.match(rejectionMigration, /add column if not exists rejected_at/);
+  assert.match(rejectionMigration, /not valid/);
+  assert.doesNotMatch(rejectionMigration, /\\b(drop|delete from|truncate)\\s+(table|schema|database|column|from)?/);
+  const fnStart = rejectionMigration.indexOf('create or replace function public.finance_reject_payment(');
+  const fnEnd = rejectionMigration.indexOf('$function$;', fnStart);
+  const fn = rejectionMigration.slice(fnStart, fnEnd);
+  assert.doesNotMatch(fn, /finance_cashbook_entries/);
+  assert.match(fn, /finance\\.payment\\.rejected/);
+  assert.match(fn, /parent_student_links/);
+});
+
 test('migration registers version 013 exactly once', () => {
   assert.equal((normalized.match(/insert into public\.schema_migrations/g) ?? []).length, 1);
   assert.match(normalized, /values \('013_finance_transaction_functions'/);
