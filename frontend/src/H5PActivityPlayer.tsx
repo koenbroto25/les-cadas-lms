@@ -167,6 +167,20 @@ export default function H5PActivityPlayer({
     if (!initialization || initialization.key !== initializationKey) {
       const promise = (async () => {
         mount.replaceChildren();
+        if (packageAvailable) {
+          const availability = await fetch(assetRoot + '/h5p.json', {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { Accept: 'application/json' },
+          });
+          if (!availability.ok) {
+            const details = await availability.json().catch(() => ({})) as { error?: string };
+            if (details.error === 'h5p_isolated_origin_required') {
+              throw new Error('Paket H5P unggahan sementara dinonaktifkan demi keamanan. Konten akan tersedia kembali setelah origin H5P terisolasi siap.');
+            }
+            throw new Error('Paket H5P belum dapat dimuat. Periksa akses dan status paket, lalu coba lagi.');
+          }
+        }
         let contentUserData: ContentUserData[] = [];
         if (!preview) {
           const response = await fetch('/api/student/materials/' + encodeURIComponent(materialId) + '/h5p-state', {
