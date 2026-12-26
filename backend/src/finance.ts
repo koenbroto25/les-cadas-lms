@@ -132,6 +132,182 @@ financeRouter.post('/admin/payments', requireRoles(['admin'], 'finance_payment_r
   }
 });
 
+
+const validDate = (value: unknown): value is string => {
+  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00.000Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
+
+financeRouter.get('/admin/packages', requireRoles(['admin'], 'finance_read_forbidden'), async (request, response, next) => {
+  try {
+    const packages = await withUserContext(request.authUser!, async client => {
+      const result = await client.query(
+        `SELECT id,code,name,program,billing_cycle,amount_idr,version
+           FROM public.finance_packages WHERE is_active=true ORDER BY program,name`,
+      );
+      return result.rows;
+    });
+    response.json({ packages });
+  } catch (error) { handleFinanceError(error, response, next); }
+});
+
+financeRouter.post('/admin/invoices', requireRoles(['admin'], 'finance_invoice_issue_forbidden'), async (request, response, next) => {
+  try {
+    const body = request.body ?? {};
+    const studentId = body.studentId;
+    const packageId = body.packageId;
+    const discount = body.discountAmount ?? 0;
+    if (typeof studentId !== 'string' || !uuidPattern.test(studentId)
+      || typeof packageId !== 'string' || !uuidPattern.test(packageId)
+      || !validDate(body.periodStart) || !validDate(body.periodEnd) || !validDate(body.dueAt)
+      || body.periodEnd < body.periodStart || !Number.isSafeInteger(discount) || discount < 0
+      || typeof body.idempotencyKey !== 'string' || !/^[A-Za-z0-9._:-]{16,128}$/.test(body.idempotencyKey)) {
+      response.status(400).json({ error: 'invalid_invoice_payload' }); return;
+    }
+    const result = await withUserContext(request.authUser!, async client => {
+      const issued = await client.query(
+        'SELECT * FROM public.finance_issue_invoice($1,$2,$3,$4,$5,$6,$7)',
+        [studentId, packageId, body.periodStart, body.periodEnd, body.dueAt, discount, body.idempotencyKey],
+      );
+      return issued.rows[0];
+    });
+    response.status(result?.replay ? 200 : 201).json({ invoice: result, replay: Boolean(result?.replay) });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('idempotency conflict')) {
+      response.status(409).json({ error: 'idempotency_key_reused_with_different_payload' }); return;
+    }
+    if (error instanceof Error && (error.message.includes('active package not found') || error.message.includes('student not found'))) {
+      response.status(404).json({ error: 'invoice_reference_not_found' }); return;
+    }
+    handleFinanceError(error, response, next);
+  }
+});
+
+financeRouter.post('/admin/package-proposals', requireRoles(['admin'], 'finance_package_proposal_forbidden'), async (request, response, next) => {
+  try {
+    const body = request.body ?? {};
+    const payload = body.package;
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    const key = body.idempotencyKey;
+    if (!['package_create', 'package_update'].includes(body.proposalKind)
+      || !payload || typeof payload !== 'object' || Array.isArray(payload)
+      || typeof payload.code !== 'string' || payload.code.trim().length < 2 || payload.code.trim().length > 40
+      || typeof payload.name !== 'string' || payload.name.trim().length < 2 || payload.name.trim().length > 160
+      || !['SD','SMP','TKA','special'].includes(payload.program)
+      || !['monthly','quarterly','custom'].includes(payload.billingCycle)
+      || !Number.isSafeInteger(payload.amountIdr) || payload.amountIdr <= 0
+      || !Number.isSafeInteger(payload.version) || payload.version <= 0
+      || reason.length < 3 || reason.length > 1000
+      || typeof key !== 'string' || !/^[A-Za-z0-9._:-]{16,128}$/.test(key)) {
+      response.status(400).json({ error: 'invalid_package_proposal_payload' }); return;
+    }
+    const normalized = {
+      code: payload.code.trim(), name: payload.name.trim(), program: payload.program,
+      billing_cycle: payload.billingCycle, amount_idr: String(payload.amountIdr), version: String(payload.version),
+    };
+    const result = await withUserContext(request.authUser!, async client => {
+      const submitted = await client.query(
+        'SELECT * FROM public.finance_submit_package_proposal($1,$2::jsonb,$3,$4)',
+        ['package_create' === body.proposalKind ? 'package_create' : 'package_update', JSON.stringify(normalized), reason, key],
+      );
+      return submitted.rows[0];
+    });
+    response.status(result?.replay ? 200 : 201).json({ proposal: result, replay: Boolean(result?.replay) });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('idempotency conflict')) {
+      response.status(409).json({ error: 'idempotency_key_reused_with_different_payload' }); return;
+    }
+    handleFinanceError(error, response, next);
+  }
+});
+
+financeRouter.post('/admin/expenses', requireRoles(['admin'], 'finance_expense_proposal_forbidden'), async (request, response, next) => {
+  try {
+    const body = request.body ?? {};
+    const category = typeof body.category === 'string' ? body.category.trim() : '';
+    const description = typeof body.description === 'string' ? body.description.trim() : '';
+    const payee = body.payee === undefined || body.payee === null ? null : typeof body.payee === 'string' ? body.payee.trim() : undefined;
+    const key = body.idempotencyKey;
+    if (category.length < 2 || category.length > 80 || description.length < 3 || description.length > 500
+      || !Number.isSafeInteger(body.amountIdr) || body.amountIdr <= 0 || !validDate(body.expenseDate)
+      || payee === undefined || (payee !== null && payee.length > 160)
+      || typeof key !== 'string' || !/^[A-Za-z0-9._:-]{16,128}$/.test(key)) {
+      response.status(400).json({ error: 'invalid_expense_payload' }); return;
+    }
+    const result = await withUserContext(request.authUser!, async client => {
+      const submitted = await client.query(
+        'SELECT * FROM public.finance_submit_expense($1,$2,$3,$4,$5,$6)',
+        [category, description, body.amountIdr, body.expenseDate, payee, key],
+      );
+      return submitted.rows[0];
+    });
+    response.status(result?.replay ? 200 : 201).json({ expense: result, replay: Boolean(result?.replay) });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('idempotency conflict')) {
+      response.status(409).json({ error: 'idempotency_key_reused_with_different_payload' }); return;
+    }
+    handleFinanceError(error, response, next);
+  }
+});
+
+financeRouter.get('/owner/reconciliation', requireRoles(['owner'], 'owner_required'), async (request, response, next) => {
+  try {
+    const from = request.query.from;
+    const to = request.query.to;
+    if ((from !== undefined && !validDate(from)) || (to !== undefined && !validDate(to)) || (typeof from === 'string' && typeof to === 'string' && from > to)) {
+      response.status(400).json({ error: 'invalid_reconciliation_period' }); return;
+    }
+    const report = await withUserContext(request.authUser!, async client => {
+      const result = await client.query(
+        `WITH ledger AS (
+           SELECT COALESCE(sum(amount_idr) FILTER (WHERE entry_kind='income'),0)::bigint AS income,
+                  COALESCE(sum(amount_idr) FILTER (WHERE entry_kind='expense'),0)::bigint AS expense,
+                  count(*)::int AS entry_count
+           FROM public.finance_cashbook_entries
+           WHERE ($1::date IS NULL OR effective_at::date >= $1)
+             AND ($2::date IS NULL OR effective_at::date <= $2)
+         ), source AS (
+           SELECT COALESCE(sum(p.amount_idr),0)::bigint AS income
+           FROM public.payment_transactions p
+           WHERE p.status='verified' AND p.transaction_kind='receipt'
+             AND ($1::date IS NULL OR p.verified_at::date >= $1)
+             AND ($2::date IS NULL OR p.verified_at::date <= $2)
+         ), costs AS (
+           SELECT COALESCE(sum(e.amount_idr),0)::bigint AS expense
+           FROM public.finance_expenses e
+           WHERE e.status='approved'
+             AND ($1::date IS NULL OR e.expense_date >= $1)
+             AND ($2::date IS NULL OR e.expense_date <= $2)
+         )
+         SELECT ledger.income AS ledger_income_idr, source.income AS verified_payment_income_idr,
+                ledger.expense AS ledger_expense_idr, costs.expense AS approved_expense_idr,
+                ledger.entry_count,
+                (ledger.income-source.income)::bigint AS income_difference_idr,
+                (ledger.expense-costs.expense)::bigint AS expense_difference_idr
+         FROM ledger CROSS JOIN source CROSS JOIN costs`,
+        [from ?? null, to ?? null],
+      );
+      return result.rows[0];
+    });
+    response.json({ reconciliation: report, balanced: Number(report.income_difference_idr) === 0 && Number(report.expense_difference_idr) === 0 });
+  } catch (error) { handleFinanceError(error, response, next); }
+});
+
+financeRouter.post('/owner/notifications/dispatch', requireRoles(['owner'], 'owner_required'), async (request, response, next) => {
+  try {
+    const limit = request.body?.limit === undefined ? 100 : request.body.limit;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 500) {
+      response.status(400).json({ error: 'invalid_outbox_batch_size' }); return;
+    }
+    const result = await withUserContext(request.authUser!, async client => {
+      const dispatched = await client.query('SELECT * FROM public.finance_dispatch_notification_outbox($1)', [limit]);
+      return dispatched.rows[0];
+    });
+    response.json({ dispatch: result });
+  } catch (error) { handleFinanceError(error, response, next); }
+});
+
 financeRouter.get('/owner/overview', requireRoles(['owner'], 'owner_required'), async (request, response, next) => {
   try {
     const overview = await withUserContext(request.authUser!, async client => {
