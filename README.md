@@ -44,7 +44,7 @@ Perintah `npm run dev` menjalankan frontend Vite dan backend API secara bersamaa
 - Password menggunakan scrypt dengan salt unik.
 - Cookie session HttpOnly, SameSite=Lax, Secure pada production.
 - Login dibatasi 10 percobaan per 15 menit per IP.
-- Akun admin pertama harus diprovisikan melalui prosedur out-of-band yang disetujui; tidak ada kredensial default.
+- Owner adalah role governance terpisah dari Admin LES. Bootstrap Owner hanya sekali melalui endpoint yang memerlukan `OWNER_BOOTSTRAP_TOKEN` (minimum 32 karakter), dan token hanya disimpan pada environment backend. Admin pertama tetap menggunakan `ADMIN_BOOTSTRAP_TOKEN`. Tidak ada kredensial default atau pendaftaran Owner mandiri.
 - Migration 002 menambahkan RLS. Setiap query data pengguna harus berjalan melalui transaction-local `app.user_id` dan `app.user_role` (helper `withUserContext`).
 
 ## Branch/database policy
