@@ -121,8 +121,12 @@ BEGIN
     RETURN QUERY SELECT false, 'not_found'::text;
     RETURN;
   END IF;
-  IF v_expense.status <> 'pending' OR v_expense.requested_by = v_actor THEN
-    RAISE EXCEPTION 'expense cannot be decided';
+  IF v_expense.status <> 'pending' THEN
+    RETURN QUERY SELECT false, v_expense.status;
+    RETURN;
+  END IF;
+  IF v_expense.requested_by = v_actor THEN
+    RAISE EXCEPTION 'self approval is not permitted';
   END IF;
 
   UPDATE public.finance_expenses
@@ -196,8 +200,12 @@ BEGIN
     RETURN QUERY SELECT false, 'not_found'::text;
     RETURN;
   END IF;
-  IF v_proposal.status <> 'pending' OR v_proposal.requested_by = v_actor THEN
-    RAISE EXCEPTION 'settings proposal cannot be decided';
+  IF v_proposal.status <> 'pending' THEN
+    RETURN QUERY SELECT false, v_proposal.status;
+    RETURN;
+  END IF;
+  IF v_proposal.requested_by = v_actor THEN
+    RAISE EXCEPTION 'self approval is not permitted';
   END IF;
 
   IF p_decision = 'approved' AND v_proposal.proposal_kind IN ('package_create', 'package_update') THEN
