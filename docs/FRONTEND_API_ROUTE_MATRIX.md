@@ -52,3 +52,8 @@ The backend route matrix records 65 declarations across Auth (9), Owner (2), Adm
 - Backend role-contract tests verify route/navigation source alignment.
 - Owner audit endpoint and browser workspace are implemented in source; migration `015_owner_audit_read_model.sql` is pending separately approved application to the single Neon Production `main` database.
 - Live Neon UAT, real-account provisioning, H5P isolated-origin deployment, and Vercel deployment remain separate gates requiring explicit authorization where applicable.
+
+
+## Neon Production migration 015 status — 2026-12-27
+
+Migration 015 has been applied to the canonical Neon Production `main`. The Owner audit function is verified with a bounded Owner smoke call; Admin is denied; PUBLIC and privileged login role `les_cadas_app` do not have EXECUTE; only non-BYPASSRLS `les_cadas_runtime` has EXECUTE. Historical statements above that describe migration 015 as pending are superseded by this update. Full audit findings: `docs/FULL_APPLICATION_AUDIT_2026-12-27.md`.
