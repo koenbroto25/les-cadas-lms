@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.72
-- Update dokumentasi: 2026-12-26. Finance checkpoint: backend domain helpers and frontend contract/badge are recorded in 13.65–13.66; CI #776 PASS on exact SHA c3326a5665bd8a65b5627dd6a628dc68c9662eb6. Latest finance API contract and migration-draft work is recorded in 13.67; CI for that follow-up is pending. Neon Production branch inventory was checked read-only: exactly one branch main (br-dawn-bird-bi6yp89z). GitHub branch inventory also returned only main. No database writes or deployment occurred. Release remains IN PROGRESS / NOT READY.
+- Versi: 1.73
+- Update dokumentasi: 2026-12-26. CI #776 PASS on exact SHA c3326a5665bd8a65b5627dd6a628dc68c9662eb6. Finance API contracts, static migration draft, and expanded contract tests are recorded in 13.67–13.68; exact latest-SHA CI is pending verification. Neon Production read-only inventory returned exactly one branch main (br-dawn-bird-bi6yp89z); GitHub inventory returned only main. No Neon writes, migration execution, or deployment occurred. A separate Vercel status check reported build-rate-limit; this is not a successful deployment. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
 
@@ -3451,5 +3451,41 @@ Database invariants:
 5. Implement Guardian/Student read-only invoice/history views and cross-account negative tests.
 6. Add reconciliation/report contracts and exact-SHA Linux + Windows CI.
 7. Keep release NOT READY until deployment approval, accessible UAT and genuine Lumi interoperability gates are satisfied.
+
+**Release remains IN PROGRESS — NOT READY.**
+
+
+---
+
+## 13.68 — Finance schema hardening and branch inventory recheck — 2026-12-26
+
+### Additional implementation
+- [x] Hardened invoice date validation to reject impossible calendar dates such as 2026-02-31, not merely strings accepted by permissive JavaScript date parsing.
+- [x] Extended migration 012 with private payment evidence metadata (private object key, MIME allowlist, size bound and SHA-256) and per-user in-app/email notification preferences. Email notifications remain disabled by default.
+- [x] Added RLS policies and narrowly scoped runtime grants for evidence reads/inserts and a user's own notification preferences. Evidence access is scoped to Owner/Admin or the Student/verified Guardian relationship; evidence bytes are not stored in public paths.
+- [x] Migration 012 explicitly records dependencies on prepared migrations 010 (Guardian links) and 011 (Owner role/RLS). Those dependencies remain unapplied to Production, so migration 012 is not executable against current Production state.
+- [x] Expanded the static migration contract test to assert exact table coverage in the RLS loop and evidence/preferences policies.
+- [x] Latest implementation commits:
+  - Strict date validation: 5f68c6f.
+  - Impossible-date regression test: 664e30d.
+  - Evidence and notification preference schema: 6440aa0 and 606d538.
+  - Duplicate grant cleanup: d20044a.
+  - Exact RLS coverage test: b5d4b73.
+
+### Verification and constraints
+- [x] GitHub branch inventory: main only; follow-up page empty.
+- [x] Neon Production branch inventory: exactly one non-deleted branch, main, primary/default, ID br-dawn-bird-bi6yp89z.
+- [x] No Neon query or mutation, no schema/data/grant/RLS change, no migration execution, no temporary DB, no branch creation, and no deployment.
+- [~] CI #789 for intermediate commit d20044a was cancelled by a subsequent main push. At the time of this update, no completed CI run was available for the latest implementation SHA. Do not treat CI #776 as validating these later changes.
+- [!] The separate Vercel commit status reports failure with target reason build-rate-limit. This is not a successful deployment and does not authorize retrying deployment.
+- [!] Static migration tests cannot prove PostgreSQL syntax or runtime RLS behavior. Migration 012 remains a review draft, especially because migrations 010 and 011 are still unapplied and transition/outbox SECURITY DEFINER functions remain outstanding.
+
+### Remaining priority work
+1. Complete and statically test transaction-safe Owner decision, payment verification/reversal, expense approval, package activation and notification outbox functions.
+2. Implement API routes only after their SQL function contracts are finalized; test role denials, idempotency, retry and concurrent transitions with mocked clients.
+3. Integrate Admin Finance, Owner Approval Center and read-only Student/Guardian billing UI against those API contracts.
+4. Add private evidence upload/read service boundaries and notification inbox delivery without enabling external providers.
+5. Add cashbook reconciliation and reports; then run full CI on the exact final main SHA.
+6. Keep Neon Production read-only and deployment disabled.
 
 **Release remains IN PROGRESS — NOT READY.**
