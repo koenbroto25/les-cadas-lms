@@ -2669,3 +2669,41 @@ Release remains **IN PROGRESS**.
 - [ ] Semua perubahan UX diuji pada exact SHA CI; tidak ada deployment atau Production DB mutation tanpa persetujuan eksplisit.
 
 **Status audit:** source-level audit selesai; implementasi perbaikan UX belum dinyatakan selesai. **Product UX = IN PROGRESS / NOT READY.** Temuan P0/P1 di atas menjadi urutan prioritas berikutnya.
+
+
+## 13.62 UX rebuild + Owner/RLS implementation wave — 2026-12-26
+
+**Execution order:** parallel workstreams with explicit file ownership; merge all accepted changes directly to main. Do not create branches or PRs.
+
+### Workstream A — app shell/mobile (P1)
+- [x] Restore account identity and logout controls in the mobile sidebar at <=760px; the previous CSS hid .sidebar-bottom, removing the visible logout action.
+- [x] Add Playwright assertions for visible/enabled logout on 375px across Admin, Tutor, Student, and Guardian.
+- [ ] Verify CI on the exact resulting SHA and fix any regression before continuing.
+
+### Workstream B — Owner identity, authorization and database/RLS (P0)
+- [~] Define Owner as a separate principal, never an alias for Admin LES. Owner provisioning must be explicit and out-of-band; ordinary Admin endpoints must not create, elevate, or deactivate Owner accounts.
+- [ ] Add an additive numbered migration after 010 that expands the app_users.role constraint to include owner, adds explicit Owner policies to every protected application table, and preserves column-level restrictions on app_users.password_hash and Guardian invitation/consent metadata.
+- [ ] Add narrowly scoped Owner bootstrap/provisioning and audit semantics; no public self-registration and no browser-supplied role elevation.
+- [ ] Update AuthUser, session role contract, authorization middleware, route matrix, and tests. Owner must have dedicated /api/owner/* routes; do not grant access to Admin routes merely by changing a frontend role check.
+- [ ] Add static migration-safety contracts and role-denial/least-privilege tests. Database-backed CI must follow the owner-approved CI database policy; no alternate Neon branch/database is allowed.
+- [ ] Keep the migration unapplied to Neon Production until a separate, explicit approval names the migration and confirms the target/procedure. This work request authorizes repository implementation/review, not Production execution.
+
+### Workstream C — role dashboards and page UX (P1)
+- [ ] Owner governance dashboard: system health, account/role governance, audit visibility and configuration status; no learner personal data beyond an explicit business need.
+- [ ] Admin LES: operational user/class/subject management; separate high-impact operations and reduce inline action density.
+- [ ] Tutor: contextual class overview, dynamic material form by content kind, H5P draft/upload/validate/preview/publish lifecycle.
+- [ ] Student: continue-learning primary action, class/subject grouping, clear progress/replay/player-failure recovery.
+- [ ] Parent/Guardian: verified linked-child overview, clear invitation/consent/revoke states, read-only progress.
+- [ ] Shared shell: consistent page title, breadcrumbs/active navigation, account controls, loading/empty/error/success states, Mantine controls and mobile navigation.
+
+### Workstream D — quality and acceptance (P1/P2)
+- [ ] Expand Playwright coverage to Owner and every route/page, including 320/375/768/1024/desktop viewports, navigation history, logout, keyboard, axe, and denied-route checks.
+- [ ] Add database migration/RLS regression tests without mutating Neon Production.
+- [ ] Manual screen-reader, keyboard-only, zoom/reflow, reduced-motion and physical-device review remains an explicit human acceptance gate.
+
+### Current implementation evidence
+- Mobile sidebar fix committed to frontend/src/styles.css: mobile no longer hides .sidebar-bottom; identity and logout are visible.
+- Added four Playwright cases in frontend/tests/role-workspaces.spec.ts for Admin, Tutor, Student and Guardian at 375px.
+- These changes are committed on main; exact-SHA CI is required before marking the fix validated.
+- No Neon Production schema, grant, RLS, data or migration operation; no deployment; no credential read; no account provisioning.
+- Product remains **IN PROGRESS / NOT READY**. Owner role, database/RLS migration, and role-specific dashboard rebuild are still implementation work.
