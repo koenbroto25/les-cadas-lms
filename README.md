@@ -13,7 +13,7 @@ LMS Basic untuk kegiatan belajar LES CADAS, Balikpapan.
 - Frontend: React 19 + TypeScript + Vite + Mantine v8 (`frontend/`)
 - Backend: Node.js + Express + TypeScript (`backend/`)
 - DB: NeonDB PostgreSQL (`les_cadas_lms`)
-- H5P: H5P Standalone Player 3.8.2; Admin and Tutor can create drafts, upload validated Lumi Desktop `.h5p` exports, preview, version, and publish; genuine Lumi export compatibility remains an acceptance gate
+- H5P: H5P Standalone Player 3.8.2; Tutor preview, Student asset delivery, and publication are currently fail-closed pending isolated content-origin implementation. Do not describe H5P authoring/upload/playback as production-ready; genuine Lumi compatibility remains unverified.
 - CI: GitHub Actions pada push ke `main`
 
 ## Menjalankan lokal
@@ -69,5 +69,8 @@ Production schema/data/grant changes, account provisioning, secrets configuratio
 Use only the committed original logo: [CADAS Cara Cerdas Logo-1.png](CADAS%20Cara%20Cerdas%20Logo-1.png). The frontend references the same Git blob through `frontend/public/brand/CADAS Cara Cerdas Logo-1.png` so Vite can serve it. Do not substitute images from web search or third-party brands.
 
 ## Current verification boundary
+
+> **Current operating baseline — 2026-12-26.** The authoritative live status is [Master Roadmap](ROADMAP.md). Only GitHub branch `main` is permitted. Before this documentation sync, main was `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS (documentation/static/browser/typecheck/build); latest code-bearing SHA was `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production **read-only**, H5P isolation **design-only**, deployment **not approved**. No Production mutation/migration/credential read, DNS/hosting provisioning, paid trial, or new branch is authorized. H5P preview, Student asset delivery, and publication remain fail-closed pending isolated content-origin implementation. Synthetic fixtures are not genuine Lumi or live Production evidence. Historical records below remain historical.
+
 
 See [Master Roadmap](docs/ROADMAP.md) and [Application Engineering Readiness](docs/APP_READINESS_CHECKLIST.md) for exact-SHA CI status, implementation evidence, and external acceptance gates. A successful CI run is not evidence of live Neon connectivity, real account role acceptance, genuine Lumi interoperability, or production deployment.
