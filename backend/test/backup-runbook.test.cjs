@@ -6,6 +6,8 @@ const root = path.resolve(__dirname, '../..');
 test('Production backup script validates archive metadata without destructive restore commands', () => {
  const script = fs.readFileSync(path.join(root, 'scripts/backup-neon.ps1'), 'utf8');
  assert.match(script, /DATABASE_URL/);
+ assert.match(script, /PGPASSWORD/);
+ assert.doesNotMatch(script, /--dbname \$env:DATABASE_URL/);
  assert.match(script, /--no-owner --no-acl --format=custom/);
  assert.match(script, /pgRestore\.Source --list/);
  assert.match(script, /Get-FileHash .*SHA256/);
