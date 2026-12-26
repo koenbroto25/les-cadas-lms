@@ -16,7 +16,7 @@ const requireOwner: RequestHandler = (request, response, next) => {
 
 ownerRouter.use(requireAuth, requireOwner);
 
-/** Aggregate-only governance overview. No password hashes, invitation tokens or learner-level records are returned. */
+/** Aggregate-only governance overview; SQL is isolated behind a role-checked SECURITY DEFINER function. */
 ownerRouter.get('/overview', async (request, response, next) => {
   try {
     if (!request.authUser) {
@@ -24,32 +24,10 @@ ownerRouter.get('/overview', async (request, response, next) => {
       return;
     }
     const overview = await withUserContext(request.authUser, async client => {
-      const users = await client.query(
-        `SELECT count(id)::int AS total,
-          count(id) FILTER (WHERE role = 'admin' AND is_active)::int AS active_admins,
-          count(id) FILTER (WHERE role = 'teacher' AND is_active)::int AS active_tutors,
-          count(id) FILTER (WHERE role = 'student' AND is_active)::int AS active_students,
-          count(id) FILTER (WHERE role = 'guardian' AND is_active)::int AS active_guardians
-         FROM public.app_users`,
+      const result = await client.query(
+        'SELECT public.app_owner_governance_overview() AS overview',
       );
-      const classes = await client.query(
-        'SELECT count(id)::int AS total, count(id) FILTER (WHERE is_active)::int AS active FROM public.classes',
-      );
-      const materials = await client.query(
-        "SELECT count(id)::int AS total, count(id) FILTER (WHERE publication_status = 'published')::int AS published FROM public.learning_materials",
-      );
-      const audit = await client.query(
-        `SELECT action, entity_type, created_at
-         FROM public.audit_events
-         ORDER BY created_at DESC, id DESC
-         LIMIT 8`,
-      );
-      return {
-        users: users.rows[0],
-        classes: classes.rows[0],
-        materials: materials.rows[0],
-        recentAudit: audit.rows,
-      };
+      return result.rows[0]?.overview;
     });
     response.json({ overview });
   } catch (error) {
