@@ -546,7 +546,7 @@ test('Owner payment decision refreshes stale approvals instead of showing false 
   // before this test's focused finance route was registered. Force a fresh read now.
   await page.getByRole('button', { name: 'Muat ulang' }).click();
   await expect(page.getByText('250.000')).toBeVisible();
-  await expect(page.getByText('Verifikasi pembayaran')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Verifikasi pembayaran', exact: true })).toBeVisible();
   await page.getByLabel('Alasan / catatan keputusan').fill('Bukti transfer tidak sesuai');
   await page.getByRole('button', { name: 'Tolak pembayaran', exact: true }).click();
 
