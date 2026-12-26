@@ -361,8 +361,6 @@ GRANT INSERT ON public.finance_settings_proposals, public.payment_invoices,
 GRANT UPDATE (read_at) ON public.finance_notifications TO les_cadas_runtime;
 GRANT UPDATE (in_app_enabled, email_enabled, updated_at)
   ON public.finance_notification_preferences TO les_cadas_runtime;
-GRANT UPDATE (in_app_enabled, email_enabled, updated_at)
-  ON public.finance_notification_preferences TO les_cadas_runtime;
 
 INSERT INTO public.schema_migrations (version, description)
 VALUES ('012_finance_core', 'Finance packages, invoices, manual payment records, approvals, cashbook, audit and notification foundations')
