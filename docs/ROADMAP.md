@@ -2820,3 +2820,35 @@ A deeper review of the first Owner RLS draft found that broad Owner policies on 
 - [ ] Manual accessibility, live role UAT, dan deployment tetap approval-gated.
 
 **Status:** CI policy correction dan checksum-on-read telah diimplementasikan di source. Exact-SHA CI dan review lebih lanjut masih diperlukan. Product tetap **IN PROGRESS / NOT READY**; tidak ada Neon Production mutation atau deployment.
+
+
+## 13.69 P0/P1 closeout execution — 2026-12-26
+
+### Verified implementation baseline
+- [x] Re-verified current `main` CI #705 / run 51896776836: SUCCESS on documentation SHA `944907498b6db16b97783ce414a6e479ccbe2f48`. Its single job completed fixture/archive validation, dependency installation, Chromium setup, all-workspace typecheck, backend pure contracts, frontend unit tests, mocked H5P/xAPI browser tests, and production build.
+- [x] Re-verified CI #704 / run 51896542345: SUCCESS on implementation SHA `9cb86a638e5624d4d3a57af8478a3b37234d5b40`. This is the exact-SHA code evidence for the CI database-policy and H5P checksum changes.
+- [x] Confirmed current workflow has no PostgreSQL service, database URL/credentials, database/role creation, or migration runner. `backend/test/ci-database-policy.test.cjs` protects this boundary.
+- [x] Confirmed Neon storage source persists immutable archive and extracted assets with SHA-256 metadata; asset reads recompute SHA-256 and fail closed on mismatch.
+- [x] Confirmed Student asset response cache policy is `private, no-store`.
+- [x] Confirmed report-only storage reconciliation exists: bounded paginated scanner requires PostgreSQL `transaction_read_only=on`, reports orphan/missing references and archive/asset checksum failures, and retention planner emits review-only candidates. Unit contracts cover read-only refusal, paging, corruption, missing assets and reference-aware retention.
+- [x] Confirmed H5P player uses the pinned library's iframe embed mode; parent validates both same-origin and exact iframe `contentWindow`, filters message source/type/verb/material, and removes parent listeners/frame on unmount.
+- [x] Confirmed automated role accessibility and responsive coverage exists in the repository's prior role-specific browser journeys; this does not replace manual screen-reader/device review.
+
+### P0/P1 disposition — do not overstate closure
+- [ ] **P0 active-content isolation is NOT CLOSED.** H5P package JavaScript executes in a same-origin application iframe. The current origin/contentWindow checks protect the xAPI message bridge, not the browser security boundary. A separate content origin (or equivalently strong independently verified isolation architecture) is required before production acceptance. Do not add `allow-same-origin` sandbox flags as a purported fix; that would not provide the required isolation.
+- [ ] **P0 Production backup/restore is NOT CLOSED.** Source-level BYTEA co-location and checksum tooling do not prove Neon backup coverage, PITR retention, restore capability, RPO/RTO or successful recovery. No alternate database/branch may be created for a rehearsal under the single-Production-database rule. Obtain provider/operator evidence and a separately approved recovery exercise.
+- [ ] **P0 Production schema/storage reconciliation is NOT RUN.** The scanner is implemented but cannot be run against Neon Production without the approved read-only procedure and explicit authorization. Do not infer schema readiness from source.
+- [ ] **P1 Admin/Tutor/Student live integration UAT is NOT CLOSED.** CI browser journeys use mocked APIs/fixtures; live role, PostgreSQL transaction/RLS, and account-isolation evidence is still absent.
+- [ ] **P1 manual accessibility is NOT CLOSED.** Automated axe/keyboard/responsive checks are not equivalent to NVDA/VoiceOver and real-device review.
+- [ ] Genuine Lumi export acceptance remains deferred until the dashboard is accessible; do not request an export before that point.
+
+### Required next actions and safety boundary
+1. Implement a dedicated untrusted-content origin and a narrowly scoped, authenticated asset delivery design; verify cookie isolation, CSP, frame policy, navigation/pop-up behavior, and xAPI bridge origin before enabling uploaded H5P.
+2. Obtain Neon provider backup/PITR configuration evidence and define numeric RPO/RTO with the operator. Any restore drill requires separate explicit approval and must not introduce a second project database/branch.
+3. Run the existing reconciliation scanner only through a documented read-only Production session after explicit authorization; preserve the report without mutating data.
+4. Complete role UAT and manual accessibility against an approved review environment; record tester, browser, viewport, assistive technology, date and evidence.
+5. Require exact-SHA CI for every subsequent source change.
+
+No Neon Production access/query, migration, schema/data/grant/RLS mutation, credential read, account provisioning, deployment, hosting or DNS change is authorized by this roadmap entry.
+
+**Current release decision: IN PROGRESS — NOT READY.** P0/P1 code-level controls have been audited and the available CI evidence is green, but the active-content security boundary and operational/user acceptance gates remain open.
