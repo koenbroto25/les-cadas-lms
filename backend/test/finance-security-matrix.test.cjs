@@ -132,3 +132,8 @@ test('Finance schema keeps ledger writes behind transition functions and recipie
   assert.match(schema, /finance_notifications_recipient_update[\s\S]*?recipient_user_id = public\.app_current_user_id\(\)/);
   assert.match(rejection, /finance_reject_payment[\s\S]*?for update[\s\S]*?finance\.payment\.rejected/);
 });
+
+test('Admin package proposal API accepts only initial version one', () => {
+  const source = read('backend/src/finance.ts');
+  assert.match(source, /Number\.isSafeInteger\(payload\.amountIdr\)[\s\S]*?payload\.version !== 1/);
+});
