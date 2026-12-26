@@ -48,6 +48,7 @@ class FinanceRoutePool {
         if (sql.includes('finance_submit_expense')) return { rows: [{ expense_id: '99000000-0000-4000-8000-000000000009', expense_status: 'pending', replay: false }], rowCount: 1 };
         if (sql.includes('finance_dispatch_notification_outbox')) return { rows: [{ processed: 3, delivered: 3, failed: 0 }], rowCount: 1 };
         if (sql.includes('WITH ledger AS')) return { rows: [{ ledger_income_idr: '100', verified_payment_income_idr: '100', ledger_expense_idr: '50', approved_expense_idr: '50', entry_count: 2, income_difference_idr: '0', expense_difference_idr: '0' }], rowCount: 1 };
+        if (sql.includes("FROM public.app_users WHERE role='student'")) return { rows: [{ id: USERS.student.id, full_name: 'Student Fixture', email: 'student@example.invalid' }], rowCount: 1 };
         if (sql.includes('FROM public.finance_packages')) return { rows: [{ id: 'aa000000-0000-4000-8000-00000000000a', code: 'SMP-Q', name: 'SMP Quarter', program: 'SMP', billing_cycle: 'quarterly', amount_idr: '300000', version: 1 }], rowCount: 1 };
         if (sql.includes('finance_record_payment')) {
           return { rows: [{ payment_id: '66000000-0000-4000-8000-000000000006',
@@ -202,4 +203,10 @@ test('Owner can dispatch private in-app outbox and read reconciliation differenc
   assert.equal(reconciliation.status, 200);
   assert.equal(reconciliation.body.balanced, true);
   assert.equal(reconciliation.body.reconciliation.income_difference_idr, '0');
+});
+
+test('Admin student lookup returns only active student records', async () => {
+  const response = await requestAs('admin', 'get', '/api/finance/admin/students');
+  assert.equal(response.status, 200);
+  assert.equal(response.body.students[0].id, USERS.student.id);
 });
