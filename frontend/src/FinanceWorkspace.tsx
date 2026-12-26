@@ -158,7 +158,7 @@ export function OwnerFinanceWorkspace() {
     if (explanation.length < 3) { setError('Alasan keputusan minimal 3 karakter.'); return; }
     setBusyId(item.id); setError(''); setNotice('');
     const endpoint = item.kind === 'payment'
-      ? '/api/finance/owner/payments/' + item.id + '/verify'
+      ? '/api/finance/owner/payments/' + item.id + (decision === 'rejected' ? '/reject' : '/verify')
       : item.kind === 'expense'
         ? '/api/finance/owner/expenses/' + item.id + '/decision'
         : '/api/finance/owner/settings/' + item.id + '/decision';
@@ -201,7 +201,8 @@ export function OwnerFinanceWorkspace() {
           maxLength={500} placeholder="Tuliskan alasan keputusan"/>
         <Group mt="sm">
           {item.kind === 'payment'
-            ? <Button loading={busyId === item.id} onClick={() => void decide(item, 'approved')}>Verifikasi pembayaran</Button>
+            ? <><Button loading={busyId === item.id} onClick={() => void decide(item, 'approved')}>Verifikasi pembayaran</Button>
+              <Button variant="light" color="red" loading={busyId === item.id} onClick={() => void decide(item, 'rejected')}>Tolak pembayaran</Button></>
             : <><Button loading={busyId === item.id} onClick={() => void decide(item, 'approved')}>Setujui</Button>
               <Button variant="light" color="red" loading={busyId === item.id} onClick={() => void decide(item, 'rejected')}>Tolak</Button>
               {item.kind === 'settings' && <Button variant="default" loading={busyId === item.id} onClick={() => void decide(item, 'changes_requested')}>Minta revisi</Button>}</>}
