@@ -207,7 +207,7 @@ export function OwnerFinanceWorkspace() {
           <Badge color="yellow">Menunggu</Badge>
         </Group>
         <TextInput mt="sm" label="Alasan / catatan keputusan" value={reason[item.id] ?? ''}
-          onChange={event => setReason(current => ({ ...current, [item.id]: event.currentTarget.value }))}
+          onChange={event => { const value = event.currentTarget.value; setReason(current => ({ ...current, [item.id]: value })); }}
           maxLength={500} placeholder="Tuliskan alasan keputusan"/>
         <Group mt="sm">
           {item.kind === 'payment'
