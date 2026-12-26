@@ -277,6 +277,10 @@ test('Owner migration adds a distinct role with explicit operational RLS and pre
   assert.match(sql, /CREATE POLICY app_users_owner_read[\s\S]*?FOR SELECT[\s\S]*?app_current_user_role\(\) = 'owner'/i);
   assert.match(sql, /CREATE POLICY app_users_owner_insert[\s\S]*?role <> 'owner'/i);
   assert.match(sql, /CREATE POLICY app_users_owner_update[\s\S]*?role <> 'owner'/i);
+  assert.match(sql, /CREATE POLICY app_users_owner_visibility_guard[\s\S]*?AS RESTRICTIVE FOR SELECT[\s\S]*?role <> 'owner'/i);
+  assert.match(sql, /CREATE POLICY app_users_owner_update_guard[\s\S]*?AS RESTRICTIVE FOR UPDATE[\s\S]*?role <> 'owner'/i);
+  assert.match(sql, /CREATE POLICY app_users_owner_insert_guard[\s\S]*?AS RESTRICTIVE FOR INSERT[\s\S]*?role <> 'owner'/i);
+
   assert.match(sql, /CREATE POLICY audit_events_owner_read[\s\S]*?FOR SELECT/i);
   assert.match(sql, /CREATE OR REPLACE FUNCTION public\.app_auth_bootstrap_first_owner/i);
   assert.match(sql, /pg_advisory_xact_lock/i);
