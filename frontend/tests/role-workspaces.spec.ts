@@ -370,7 +370,7 @@ test('Tutor navigation keeps one current page and visible controls expose access
 test('Tutor workspace section is deep-linkable and restores browser history', async ({ page }) => {
   await mockApi(page, 'teacher');
   await page.getByRole('button', { name: 'Materi', exact: true }).click();
-  await expect(page).toHaveURL(/section=Materi/);
+  await expect(page).toHaveURL(/\/workspace\/teacher\/materials$/);
   await page.route('**/api/auth/me', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: ids.tutor, email: 'teacher@example.invalid', fullName: 'Tutor CI', role: 'teacher' } }) }));
   await page.reload();
   const nav = page.getByRole('navigation', { name: 'Navigasi utama' });

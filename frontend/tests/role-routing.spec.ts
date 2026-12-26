@@ -63,6 +63,7 @@ test('legacy section query migrates to canonical path and browser history restor
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   await expect(page).toHaveURL(/\/workspace\/admin\/users$/);
   await expect(page.getByRole('button', { name: 'Pengguna' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('button', { name: 'Kelas', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Kelas', exact: true }).click();
   await expect(page).toHaveURL(/\/workspace\/admin\/classes$/);
   await page.goBack();
@@ -75,6 +76,7 @@ test('expired API session clears authenticated workspace and returns to login', 
   await mock.login();
   await expect(page.locator('.topbar-role')).toHaveText('Administrator');
   mock.expireUsers();
+  await expect(page.getByRole('button', { name: 'Pengguna' })).toBeVisible();
   await page.getByRole('button', { name: 'Pengguna' }).click();
   await expect(page.getByRole('button', { name: 'Masuk ke LMS' })).toBeVisible();
   await expect(page.getByLabel('Email')).toBeVisible();

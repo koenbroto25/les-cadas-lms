@@ -70,7 +70,7 @@ test('Owner Finance opens from query navigation and handles a stale payment reje
     response.url().includes('/api/finance/owner/approvals') && response.request().method() === 'GET',
   );
   await page.getByRole('button', { name: 'Keuangan', exact: true }).click();
-  await expect(page).toHaveURL(/\?section=Keuangan$/);
+  await expect(page).toHaveURL(/\/workspace\/owner\/finance$/);
   await expect(page.getByRole('heading', { name: 'Pusat verifikasi dan persetujuan' })).toBeVisible();
 
   const approvals = await approvalsResponse;

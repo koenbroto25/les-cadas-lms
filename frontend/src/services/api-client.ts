@@ -38,7 +38,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     : await response.text().catch(() => '');
 
   if (!response.ok) {
-    if (response.status === 401 && path !== '/api/auth/login') window.dispatchEvent(new Event('lescadas:unauthorized'));
+    if (response.status === 401 && path !== '/api/auth/login' && path !== '/api/auth/me') window.dispatchEvent(new Event('lescadas:unauthorized'));
     const record = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
     const code = typeof record.error === 'string' ? record.error : `http_${response.status}`;
     throw new ApiError(response.status, code, record.details ?? payload);
