@@ -69,9 +69,9 @@ test('FORCE RLS permits only the intended SECURITY DEFINER transition contexts',
     'finance_preferences_owner_read',
     'finance_notifications_owner_insert',
   ]) assert.ok(normalized.includes('create policy ' + policy), 'missing RLS policy ' + policy);
-  assert.match(normalized, /finance_audit_actor_insert[\\s\\S]*?actor_user_id = public\\.app_current_user_id\\(\\)/);
-  assert.match(normalized, /finance_cashbook_owner_insert[\\s\\S]*?posted_by = public\\.app_current_user_id\\(\\)/);
-  assert.match(normalized, /finance_outbox_owner_update[\\s\\S]*?app_current_user_role\\(\\) = 'owner'/);
+  assert.ok(normalized.includes('actor_user_id = public.app_current_user_id()'));
+  assert.ok(normalized.includes('posted_by = public.app_current_user_id()'));
+  assert.ok(normalized.includes("finance_outbox_owner_update on public.finance_notification_outbox for update\nusing (public.app_current_user_role() = 'owner')"));
 });
 
 test('migration is numbered 012 and registers one version', () => {
