@@ -299,3 +299,34 @@ No Neon Production query, migration, schema/data/grant/RLS mutation, deployment,
 - Migration contract coverage now asserts that no runtime DML privilege or Guardian UPDATE policy exists and checks the Admin-only SECURITY DEFINER creation function.
 - This is source hardening, **not live database proof**. Migration 010 remains unapplied; PostgreSQL grants, policy interaction with the existing policies, function owner/BYPASSRLS posture and live denial cases must still be validated after explicit Production approval.
 - No Neon Production access/change, deployment, hosting or DNS operation was performed.
+
+
+---
+
+## P0/P1 release-gate reconciliation — 2026-12-26
+
+This is the current release decision and supersedes older checkpoint summaries in this document.
+
+### Evidence verified
+- CI #704 PASS on exact implementation SHA `9cb86a638e5624d4d3a57af8478a3b37234d5b40`.
+- CI #705 SUCCESS on documentation SHA `944907498b6db16b97783ce414a6e479ccbe2f48`; the run has one completed job with successful fixture validation, Chromium setup, typecheck, backend/frontend tests, mocked H5P/xAPI browser tests and build.
+- Current CI is database-free. It must remain so under the project's single-Neon-Production-main policy.
+- H5P checksum-on-read, private/no-store Student asset caching, read-only storage reconciliation, review-only retention planning and iframe message-source checks are present in source.
+
+### P0 blockers — not accepted
+1. **Untrusted H5P execution isolation:** same-origin iframe and postMessage validation do not isolate package JavaScript from the application origin. A dedicated content origin and a verified restrictive browser policy are required.
+2. **Backup/recovery:** no current evidence for Neon backup inclusion of H5P BYTEA tables, PITR, restore, RPO/RTO or a successful authorized recovery exercise.
+3. **Production schema/storage:** source scanner exists but has not been run against Neon Production. No claim of Production readiness is made.
+
+### P1 blockers — not accepted
+1. Live Admin/Tutor/Student integration and authorization UAT are pending; CI uses fixtures/mocked APIs.
+2. Manual keyboard, screen-reader and physical-device accessibility acceptance is pending.
+3. Genuine Lumi interoperability remains deferred until the dashboard is accessible.
+
+### Acceptance policy
+- CI PASS is exact-SHA source evidence, not live database, backup, security-isolation or human UAT evidence.
+- Do not create a second database/branch or use disposable PostgreSQL to simulate recovery.
+- No Neon Production query, migration, data/schema/grant/RLS change, credential read, deployment or DNS/hosting change without separate explicit approval.
+- Do not request genuine Lumi exports before the dashboard is accessible.
+
+**Final disposition: IN PROGRESS — NOT READY.**
