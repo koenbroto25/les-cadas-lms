@@ -1,6 +1,9 @@
 # ADR-006 — Durable H5P package storage in canonical Neon Production
 
-- Status: **Source adapter implemented; Production migration/application and operational acceptance unverified**
+> **Current operating baseline — 2026-12-26.** The authoritative live status is [Master Roadmap](ROADMAP.md). Only GitHub branch `main` is permitted. Before this documentation sync, main was `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS (documentation/static/browser/typecheck/build); latest code-bearing SHA was `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production **read-only**, H5P isolation **design-only**, deployment **not approved**. No Production mutation/migration/credential read, DNS/hosting provisioning, paid trial, or new branch is authorized. H5P preview, Student asset delivery, and publication remain fail-closed pending isolated content-origin implementation. Synthetic fixtures are not genuine Lumi or live Production evidence. Historical records below remain historical.
+
+
+- Status: **Neon BYTEA source adapter implemented; Production H5P tables are present and empty; H5P delivery remains fail-closed pending isolated content-origin acceptance**
 - Date: 2026-12-24
 - Scope: LES CADAS LMS H5P package archive, version history, and asset delivery.
 - Constraints: exactly one GitHub repository branch (`main`) and one Neon Production database branch (`main`); no new external storage service, local DB, staging DB, disposable DB, or preview environment.
@@ -44,3 +47,12 @@ Tables prepared by migration 006:
 ## Known limitation
 
 A real Lumi Desktop export is still required to certify compatibility. Generated fixture archives validate the parser/runtime contract only; they are not evidence of Lumi Desktop interoperability.
+
+
+## Current reconciliation — 2026-12-26
+
+- Read-only Production inspection confirmed H5P metadata/blob/version/asset tables exist and inspected H5P counts are zero; `schema_migrations=8`. No Production mutation or migration was performed.
+- Neon Object Storage is enabled at provider level but no bucket exists on Production `main`; reviewed application source uses PostgreSQL BYTEA tables, not Neon Object Storage.
+- Keep BYTEA as the initial architecture. Do not create a bucket, switch providers, or migrate storage under current read-only/design-only approval.
+- Tutor preview and Student asset delivery fail closed; publication is rejected until isolated content-origin readiness is implemented. Adapter existence and empty tables do not mean H5P is operationally accepted.
+- History retention metadata is 6 hours and no snapshots were listed. Backup/restore remains **NOT VERIFIED**; no restore exercise or RPO/RTO certification has occurred.
