@@ -20,7 +20,7 @@
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
 - Versi: 1.82
-- Update dokumentasi: 2026-12-27. CI #927 PASS on exact SHA `7d63d3b1c81f9bc3c50740622a0037b3ee6dfd34`; Guardian role-denial, malformed input, and cross-origin mutation regressions passed on Linux/browser and Windows clean-clone jobs. Guardian/Owner/Admin lifecycle audit and new negative-path coverage are recorded in 13.81. Earlier Finance hardening remains in 13.80 and Owner Finance browser/migration source review in 13.79. Neon Production remains read-only; no migration execution or deployment occurred. GitHub branch remains main only. Release remains IN PROGRESS / NOT PRODUCTION-READY.
+- Update dokumentasi: 2026-12-27. Latest source CI #936 PASS on exact SHA `bf75113753acf5f9cf801bf753e5d217d86c69f0` (Linux static/browser and Windows clean-clone). Documentation reconciliation is now at `351943909b10c45552f059b2a1cce42e72448c73` with its own CI run pending. Fresh read-only Neon audit confirms only migrations 001–008 applied; 009–014 pending; live role constraint excludes Guardian/Owner; Finance and durable H5P user-state schema are absent. Only Neon main branch exists; branch is not protected, no snapshots or automatic snapshot schedule were listed, and history-retention metadata is six hours. No Neon writes/migrations/restore, Vercel deployment or hosting/DNS operation performed. Local VS Code handoff and preview plan recorded in `docs/LOCAL_DEVELOPMENT_HANDOFF.md`. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
 

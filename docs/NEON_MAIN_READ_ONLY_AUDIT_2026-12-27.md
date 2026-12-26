@@ -48,7 +48,8 @@ The live `app_users_role_check` currently permits only `admin`, `teacher`, and `
 ## Branch protection and recovery metadata
 
 - Neon reports only the canonical `main` branch; it is not marked protected.
-- No snapshots were returned by the Neon snapshot listing.
+- No snapshots were returned by the Neon snapshot listing, and the automatic snapshot schedule is empty.
+- The canonical branch is not marked protected.
 - Project metadata reports `history_retention_seconds=21600` (six hours). This metadata is **not** sufficient evidence of backup coverage, PITR entitlement, restore capability, or a successful recovery drill.
 - No restore or snapshot was attempted.
 
