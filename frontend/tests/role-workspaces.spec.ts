@@ -27,9 +27,10 @@ async function mockApi(page: Page, role: 'owner' | 'admin' | 'teacher' | 'studen
     if (url.pathname === '/api/owner/overview') return json(route, { overview: { users: { total: 4, active_admins: 1, active_tutors: 1, active_students: 1, active_guardians: 1 }, classes: { total: 1, active: 1 }, materials: { total: 2, published: 1 }, recentAudit: [{ action: 'user.created', entity_type: 'app_user', created_at: '2026-12-26T00:00:00.000Z' }] } });
     if (url.pathname === '/api/owner/audit') {
       const page = Number(url.searchParams.get('page') ?? 1);
+      const action = url.searchParams.get('action');
       return json(route, { audit: {
         events: [{ id: page, actor_user_id: ids.guardian, actor_name: 'Owner CI', actor_role: 'owner',
-          action: page === 1 ? 'user.created' : 'user.updated', entity_type: 'app_user', entity_id: ids.tutor,
+          action: action || (page === 1 ? 'user.created' : 'user.updated'), entity_type: 'app_user', entity_id: ids.tutor,
           created_at: '2026-12-26T00:00:00.000Z' }],
         pagination: { page, pageSize: 25, total: 26, totalPages: 2 },
       } });
