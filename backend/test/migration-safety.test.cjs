@@ -287,3 +287,20 @@ test('Owner migration keeps learner data private and exposes aggregate governanc
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.app_auth_bootstrap_first_owner\(text, text, text\) TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /GRANT .*password_hash|ALTER TABLE .* FORCE ROW LEVEL SECURITY|\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
+
+
+test('repository CI never provisions or applies migrations to a disposable PostgreSQL database', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  assert.doesNotMatch(workflow, /services:\s*\n\s+postgres:/i);
+  assert.doesNotMatch(workflow, /test-postgres-migrations\.sh|guardian-postgres\.integration\.sql|DATABASE_URL/i);
+  assert.equal(
+    fs.existsSync(path.join(__dirname, '../scripts/test-postgres-migrations.sh')),
+    false,
+    'legacy disposable-PostgreSQL migration harness must not be present in this single-Production-database project',
+  );
+  assert.equal(
+    fs.existsSync(path.join(__dirname, '../scripts/guardian-postgres.integration.sql')),
+    false,
+    'legacy disposable-PostgreSQL integration fixture must not be present',
+  );
+});
