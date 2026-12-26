@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.61
+- Versi: 1.62
 - Update dokumentasi: 2026-12-25. CI #590 PASS after repairing malformed SQL in migration 010; CI #591 adds a regression assertion against orphan SQL fragments and is pending on exact SHA aba6b2c1504033eea5c0459ae8228ad2a4db83d0. See Section 13.57. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
@@ -2784,10 +2784,10 @@ A deeper review of the first Owner RLS draft found that broad Owner policies on 
 - [x] Expanded the material-management API role gate to Admin and Tutor. Admin can list active classes, create drafts, upload H5P packages, inspect versions, preview, edit, publish and archive across classes; Tutor remains limited to assigned classes.
 - [x] H5P upload, validation, storage, version history, preview and publication gates remain shared. H5P content cannot be published until a validated package exists.
 - [x] Added browser journeys for Admin and Tutor creating an H5P draft, uploading a Lumi-exported .h5p package, seeing the validation result and publishing.
-- [ ] Exact-SHA CI validation pending for this implementation. Browser mock proves role workflow and request sequence only; it does not prove actual package compatibility.
+- [x] **CI #692 / run 51893562520 — PASS** on exact SHA `d350d3c047e3fcd67a48de1bddea6826e7566b50`. Migrations 001–010 + Guardian RLS, all workspace typechecks, backend contract tests, frontend unit tests, 58 browser journeys including Admin/Tutor H5P authoring and H5P playback/xAPI, and production build passed.
 - [ ] Genuine Lumi Desktop package interoperability remains an internal acceptance gate after dashboard accessibility. Do not request exports before deployment approval and access.
 - [ ] Production migration 011, Neon Production mutation and deployment remain unexecuted; separate explicit approval is required.
-- Product remains **IN PROGRESS / NOT READY** pending CI, full H5P storage/restore evidence, genuine Lumi package acceptance, manual accessibility and live UAT.
+- Product remains **IN PROGRESS / NOT READY** despite CI #692 PASS. CI mocks validate the browser request flow; genuine Lumi package acceptance, Neon Production storage/restore verification, manual accessibility and live UAT remain open.
 
 
 ### Lumi authoring workflow clarification — 2026-12-26
