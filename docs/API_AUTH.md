@@ -8,6 +8,13 @@ All endpoints are same-origin. State-changing requests pass the global Origin gu
 - GET /api/auth/me — returns the current session identity using app_auth_lookup_session(text), added by migration 003.
 - POST /api/auth/logout — revokes the session and clears the cookie.
 
+## Owner bootstrap and governance
+
+- POST /api/auth/owner/bootstrap — one-time Owner provisioning. Requires OWNER_BOOTSTRAP_TOKEN configured server-side (minimum 32 characters) plus email, fullName and password (12–256 characters). The database function serializes concurrent requests and refuses creation after an Owner exists. The endpoint is rate-limited and returns no session; the new Owner signs in through POST /api/auth/login.
+- GET /api/owner/overview — Owner-only aggregate account/class/material counts and a short audit activity list. It does not return password hashes, invitation tokens or learner-level records.
+- Owner is not an alias for Admin LES. Owner routes require the owner role; Admin routes continue to require admin. Owner accounts cannot be created or elevated through Admin user management.
+- Keep OWNER_BOOTSTRAP_TOKEN only in the backend environment. After the first Owner is created, remove the bootstrap token from the runtime environment.
+
 ## Admin users
 
 - GET /api/admin/users — paginated user summaries (`page`, `pageSize` 1–100, optional `search` by name/email); returns `pagination` and aggregate `summary`; password hashes are never selected.
