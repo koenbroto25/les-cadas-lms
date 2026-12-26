@@ -331,17 +331,22 @@ financeRouter.get('/owner/approvals', requireRoles(['owner'], 'owner_required'),
     const approvals = await withUserContext(request.authUser!, async client => {
       const result = await client.query(
         `SELECT * FROM (
-           SELECT 'payment'::text AS kind, id, recorded_by AS requested_by, created_at,
-                  amount_idr::text AS amount_idr, status, invoice_id::text AS reference_id
-             FROM public.payment_transactions WHERE status = 'pending_verification'
+           SELECT 'payment'::text AS kind, p.id, p.recorded_by AS requested_by, p.created_at,
+                  p.amount_idr::text AS amount_idr, p.status, p.invoice_id::text AS reference_id,
+                  jsonb_build_object('method',p.method,'external_reference',p.external_reference,
+                    'evidence_count',(SELECT count(*) FROM public.payment_evidence ev WHERE ev.transaction_id=p.id)) AS details
+             FROM public.payment_transactions p WHERE p.status = 'pending_verification'
            UNION ALL
-           SELECT 'expense', id, requested_by, created_at,
-                  amount_idr::text, status, NULL::text
-             FROM public.finance_expenses WHERE status = 'pending'
+           SELECT 'expense', e.id, e.requested_by, e.created_at,
+                  e.amount_idr::text, e.status, NULL::text,
+                  jsonb_build_object('category',e.category,'description',e.description,'expense_date',e.expense_date,
+                    'payee',e.payee) AS details
+             FROM public.finance_expenses e WHERE e.status = 'pending'
            UNION ALL
-           SELECT 'settings', id, requested_by, created_at,
-                  NULL::text, status, proposal_kind
-             FROM public.finance_settings_proposals WHERE status = 'pending'
+           SELECT 'settings', s.id, s.requested_by, s.created_at,
+                  NULL::text, s.status, s.proposal_kind,
+                  jsonb_build_object('payload',s.payload,'reason',s.reason) AS details
+             FROM public.finance_settings_proposals s WHERE s.status = 'pending'
          ) pending
          ORDER BY created_at ASC
          LIMIT 200`,
