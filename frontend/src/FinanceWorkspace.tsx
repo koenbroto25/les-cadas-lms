@@ -24,6 +24,7 @@ type Approval = {
   amount_idr: string | null;
   status: string;
   reference_id: string | null;
+  details?: Record<string, unknown>;
 };
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -185,7 +186,14 @@ export function OwnerFinanceWorkspace() {
         <Group justify="space-between">
           <div><Badge variant="light">{item.kind === 'payment' ? 'Verifikasi pembayaran' : item.kind === 'expense' ? 'Persetujuan pengeluaran' : 'Perubahan paket'}</Badge>
             <Text fw={700} mt={6}>{item.amount_idr ? formatRupiah(Number(item.amount_idr)) : item.reference_id ?? 'Pengajuan pengaturan'}</Text>
-            <Text size="xs" c="dimmed">Diajukan {new Date(item.created_at).toLocaleString('id-ID')}</Text></div>
+            <Text size="xs" c="dimmed">Diajukan {new Date(item.created_at).toLocaleString('id-ID')}</Text>
+            <Text size="sm" mt={6}>{item.kind === 'expense'
+              ? String(item.details?.category ?? 'Pengeluaran') + ' · ' + String(item.details?.description ?? '') + ' · ' + String(item.details?.expense_date ?? '')
+              : item.kind === 'settings'
+                ? String(item.details?.reason ?? 'Pengajuan perubahan paket')
+                : 'Metode: ' + String(item.details?.method ?? '-') + ' · Bukti: ' + String(item.details?.evidence_count ?? 0)}</Text>
+            {item.kind === 'settings' && <Text size="xs" c="dimmed">{JSON.stringify(item.details?.payload ?? {})}</Text>}
+          </div>
           <Badge color="yellow">Menunggu</Badge>
         </Group>
         <TextInput mt="sm" label="Alasan / catatan keputusan" value={reason[item.id] ?? ''}
