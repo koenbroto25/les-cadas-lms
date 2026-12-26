@@ -4337,7 +4337,7 @@ Do not mark a role feature complete if any link in this chain is missing or only
 
 ## 13.87 — R2 Owner & Admin workspace implementation (2026-12-27)
 
-**Status: R2 SOURCE IMPLEMENTATION COMPLETE; exact-SHA CI and separately approved Production migration remain gates.**
+**Status: R2 SOURCE IMPLEMENTATION COMPLETE; CI #993 PASS; separately approved Production migration remains a live-audit gate.**
 
 ### Delivered
 - [x] Owner-only `GET /api/owner/audit` with strict pagination/filter/date validation, maximum page size 100, and deterministic ordering.
@@ -4346,6 +4346,7 @@ Do not mark a role feature complete if any link in this chain is missing or only
 - [x] Backend route integration tests cover Owner success, missing session, Admin/Tutor denial, invalid pagination/filter rejection before transaction, and route-boundary cross-role matrix.
 - [x] Browser acceptance covers filter application, pagination and axe accessibility scan.
 - [x] Route inventory reconciled to 65 declarations across nine routers; Owner routes now 2.
+- [x] GitHub Actions [CI #993](https://github.com/koenbroto25/les-cadas-lms/actions/runs/52012373149) SUCCESS on exact code SHA `abbab6c1537686e4232584081e85cb5f1aa1883a`; Linux Playwright **68 passed**, typecheck/backend/frontend/build PASS; Windows clean-clone typecheck/tests/build PASS.
 - [x] Existing Admin browser journeys cover people, classes, subject catalog, tutor assignment, enrollment state, materials and finance maker workflows; existing Finance tests cover Owner approval/rejection/reconciliation and role denials.
 
 ### Explicit boundaries
@@ -4354,4 +4355,4 @@ Do not mark a role feature complete if any link in this chain is missing or only
 - Admin scheduling, attendance and dedicated reports are not part of the defined R2 acceptance slice and remain later scope.
 - No Neon Production mutation, account bootstrap, synthetic data, deployment, DNS change or Vercel deployment was performed.
 
-**Disposition:** R2 implementation is source-complete pending exact-SHA CI and migration approval/application. The LMS is not declared production-ready; R3–R8, H5P isolated-origin and genuine Lumi acceptance remain separate.
+**Disposition:** R2 source implementation and DB-free exact-SHA CI are COMPLETE. Migration approval/application and live audit UAT remain separate gates. The LMS is not declared production-ready; R3–R8, H5P isolated-origin and genuine Lumi acceptance remain separate.
