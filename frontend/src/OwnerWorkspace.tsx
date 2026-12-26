@@ -45,7 +45,7 @@ export default function OwnerWorkspace({ section }: { section: string }) {
   return <section className="management owner-workspace" aria-labelledby="owner-workspace-title">
     <Group justify="space-between" align="flex-end" mb="md">
       <div><Text className="eyebrow">OWNER CONSOLE</Text><Title order={2} id="owner-workspace-title">{title}</Title></div>
-      <Badge color="blue" variant="light">Akses Owner</Badge>
+      <Badge color="dark" variant="light">Akses Owner</Badge>
     </Group>
     {error && <Alert color="red" title="Data belum tersedia" role="alert">{error}<Button variant="subtle" size="compact-sm" onClick={() => setRetry(value => value + 1)}>Coba lagi</Button></Alert>}
     {loading && <Text role="status">Memuat ringkasan governance…</Text>}
