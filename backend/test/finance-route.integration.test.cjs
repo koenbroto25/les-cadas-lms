@@ -46,7 +46,7 @@ class FinanceRoutePool {
         if (sql.includes('finance_issue_invoice')) return { rows: [{ invoice_id: '77000000-0000-4000-8000-000000000007', invoice_number: 'LC-20261226-AB12CD34', total_amount_idr: 300000, replay: false }], rowCount: 1 };
         if (sql.includes('finance_submit_package_proposal')) return { rows: [{ proposal_id: '88000000-0000-4000-8000-000000000008', proposal_status: 'pending', replay: false }], rowCount: 1 };
         if (sql.includes('finance_submit_expense')) return { rows: [{ expense_id: '99000000-0000-4000-8000-000000000009', expense_status: 'pending', replay: false }], rowCount: 1 };
-        if (sql.includes('finance_dispatch_notification_outbox')) return { rows: [{ processed: 3, delivered: 3, failed: 0 }], rowCount: 1 };
+        if (sql.includes('finance_dispatch_notification_outbox')) return { rows: [{ processed: 3, delivered: 2, skipped: 1 }], rowCount: 1 };
         if (sql.includes('WITH ledger AS')) return { rows: [{ ledger_income_idr: '100', verified_payment_income_idr: '100', ledger_expense_idr: '50', approved_expense_idr: '50', entry_count: 2, income_difference_idr: '0', expense_difference_idr: '0' }], rowCount: 1 };
         if (sql.includes("FROM public.app_users WHERE role='student'")) return { rows: [{ id: USERS.student.id, full_name: 'Student Fixture', email: 'student@example.invalid' }], rowCount: 1 };
         if (sql.includes('FROM public.finance_packages')) return { rows: [{ id: 'aa000000-0000-4000-8000-00000000000a', code: 'SMP-Q', name: 'SMP Quarter', program: 'SMP', billing_cycle: 'quarterly', amount_idr: '300000', version: 1 }], rowCount: 1 };
@@ -196,7 +196,7 @@ test('Admin package and expense proposals call atomic transaction functions', as
 test('Owner can dispatch private in-app outbox and read reconciliation differences', async () => {
   const dispatch = await requestAs('owner', 'post', '/api/finance/owner/notifications/dispatch', { limit: 50 });
   assert.equal(dispatch.status, 200);
-  assert.equal(dispatch.body.dispatch.delivered, 3);
+  assert.equal(dispatch.body.dispatch.delivered, 2);
   assert.ok(pool.calls.some(item => item.sql.includes('finance_dispatch_notification_outbox')));
 
   const reconciliation = await requestAs('owner', 'get', '/api/finance/owner/reconciliation');
