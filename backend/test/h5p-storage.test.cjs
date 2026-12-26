@@ -62,3 +62,13 @@ test('Neon H5P blobs, assets, package versions, active pointer and audit share o
   assert.match(storageSource, /JSON\.parse\(finalLine\)/);
   assert.match(storageSource, /h5p_package_invalid:' \+ code/);
 });
+
+
+test('Neon asset reads verify the stored SHA-256 before serving bytes', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../src/h5p-storage.ts'), 'utf8');
+  const readAsset = source.slice(source.indexOf('async readAsset('), source.indexOf('// Neon storage rows'));
+  assert.match(readAsset, /asset_bytes, a\.content_type, a\.asset_sha256/);
+  assert.match(readAsset, /createHash\('sha256'\)\.update\(row\.asset_bytes\)\.digest\('hex'\)/);
+  assert.match(readAsset, /actualSha256 !== row\.asset_sha256/);
+  assert.match(readAsset, /h5p_storage_integrity_conflict/);
+});
