@@ -51,3 +51,19 @@ This is a focused smoke test, not complete security certification. Remaining wor
 ## Current operational scope note — 2026-12-26
 
 This report is historical evidence and is not a current authorization to query or mutate Neon Production. The latest approved Production activity was read-only catalog/count inspection only. No new RLS smoke, write test, migration, grant change, or credential inspection is authorized. Consult Master Roadmap Section 13.60 for current verified facts and approval boundaries.
+
+
+## Current live migration/RLS verification — 2026-12-27
+
+The historic smoke-test section above records an earlier test. Current post-migration verification is documented separately and supersedes its operational status:
+
+- Migrations 001–014 are present in the live `schema_migrations` ledger.
+- All 32 public base tables have RLS enabled; 15 also FORCE RLS; 78 policies are present.
+- Runtime role `les_cadas_runtime` has BYPASSRLS=false and no role/database creation privileges.
+- Runtime cannot read `app_users.password_hash` or `parent_student_links.invitation_token_hash`.
+- No table without policies has direct runtime table/column privileges.
+- All 15 relevant Guardian/Owner/Finance/bootstrap security-definer functions pin `search_path=pg_catalog, public`, grant no EXECUTE to PUBLIC, and explicitly grant runtime execution.
+- Read-only negative checks with a reserved non-existent identity returned zero visible records for Student, Guardian and Admin contexts in the tested sensitive tables. No synthetic data was inserted.
+- A pre-migration manual snapshot exists: `snap-raspy-mouse-bizsbaiw`. Automated snapshot scheduling and branch protection are unavailable on the current Neon plan; no logical dump or restore drill was performed.
+
+See [Neon migration/RLS audit](NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md) and [route/RLS audit](ROLE-RLS-AUDIT.md). Live real-account journeys, transaction concurrency/rollback and recovery certification remain open.

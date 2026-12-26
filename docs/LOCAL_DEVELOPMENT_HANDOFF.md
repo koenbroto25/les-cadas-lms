@@ -7,7 +7,7 @@ This checklist prepares the repository for local preview and human review on the
 - Repository: `koenbroto25/les-cadas-lms`
 - Branch: `main` only
 - Last verified source SHA before this handoff update: `bf75113753acf5f9cf801bf753e5d217d86c69f0`
-- Current CI at that SHA: [#936 PASS](https://github.com/koenbroto25/les-cadas-lms/actions/runs/52003002031)
+- Current CI: [#939 PASS](https://github.com/koenbroto25/les-cadas-lms/actions/runs/52004060107) on exact SHA `0469844257af2ee521c8603c270ec3c4b91422d3`
 - Neon target: project `LES-CADAS-LMS`, database `les_cadas_lms`, branch `main` only.
 
 ## Laptop prerequisites
@@ -101,7 +101,7 @@ The repository's standing policy permits only the canonical Neon Production `mai
 
 - Frontend preview, static checks, unit/contract tests, fixtures and mocked browser tests can run locally without a database.
 - Do not run database-backed user journeys against Production with synthetic users, enrollments, attempts, Finance records, or H5P packages.
-- The live database currently has migrations 001–008 only; migrations 009–014 are pending. See [Neon read-only audit](NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md).
+- The live database has migrations 001–014 applied. All 32 public base tables have RLS enabled. See [Neon migration/RLS audit](NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md).
 - A local PostgreSQL database would change the existing single-database policy. If local DB-backed UAT is desired, the operator must explicitly authorize that policy change before one is provisioned.
 - Do not claim live authentication, role authorization, Guardian/Owner/Finance, or transaction behavior has passed based only on mocked tests.
 
@@ -124,6 +124,6 @@ Genuine Lumi interoperability remains a later acceptance step after the Tutor UX
 ## Explicitly out of scope here
 
 - No Vercel deploy, preview, promotion or quota-consuming operation.
-- No Neon migration, schema/grant/RLS/data write, account bootstrap or credential retrieval.
+- No further Neon migration, schema/grant/RLS/data write, account bootstrap or credential retrieval without separate approval.
 - No alternate GitHub or Neon branch.
 - No declaration of Production readiness until live DB, recovery, H5P isolation and human acceptance gates have real evidence.

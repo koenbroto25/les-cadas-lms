@@ -1,73 +1,80 @@
-# Neon Production main — Read-only Audit (2026-12-27)
+# LES CADAS LMS — Neon Production Migration & RLS Audit
 
-**Scope:** read-only catalog, role, grant, policy, and migration-ledger inspection. No SQL writes, migration execution, credential retrieval, account provisioning, branch creation, or restore operation was performed.
+**Evidence date:** 2026-12-27  
+**Target:** Neon project `LES-CADAS-LMS` (`orange-sea-38609437`), database `les_cadas_lms`, canonical branch `main` (`br-dawn-bird-bi6yp89z`).  
+**Source:** GitHub `main`, pre-documentation source SHA `0469844257af2ee521c8603c270ec3c4b91422d3`.  
+**CI:** [#939 PASS](https://github.com/koenbroto25/les-cadas-lms/actions/runs/52004060107), exact SHA above.
 
-## Target identity
+## 1. Migration execution
 
-- Neon project: `LES-CADAS-LMS`
-- Project ID: `orange-sea-38609437`
-- Database: `les_cadas_lms`
-- Only branch returned by Neon: `main` (`br-dawn-bird-bi6yp89z`), default and primary.
-- PostgreSQL: 17.12
-- GitHub source inspected: `main` at `bf75113753acf5f9cf801bf753e5d217d86c69f0`
-- Current CI: [#936 PASS](https://github.com/koenbroto25/les-cadas-lms/actions/runs/52003002031), exact SHA above.
+Migrations 009–014 were reviewed from repository `main` and applied to the canonical Neon `main` in one database transaction containing 155 SQL statements. The transaction completed successfully.
 
-## Migration ledger and schema drift
+A manual pre-migration Neon snapshot was created before execution:
 
-The live `public.schema_migrations` ledger contains exactly eight entries:
+- Snapshot: `pre-migrations-009-014-2026-12-27`
+- Snapshot ID: `snap-raspy-mouse-bizsbaiw`
+- Source branch: canonical `main`
+- Created: `2026-12-26T20:30:00Z`
+- Snapshot LSN: `0/1D5C4D8`
 
-1. `001_initial_lms_schema`
-2. `002_auth_sessions_rls`
-3. `003_auth_session_lookup`
-4. `004_self_service_password_change`
-5. `005_h5p_package_versions`
-6. `006_h5p_neon_durable_storage`
-7. `007_auth_session_table_isolation`
-8. `008_admin_online_bootstrap_and_password_recovery`
+Postflight ledger contains all 14 expected versions, from `001_initial_lms_schema` through `014_finance_payment_rejection`. Migrations 009–014 have matching descriptions and applied timestamps.
 
-Repository `main` contains migrations 001–014. Migrations **009–014 are not recorded as applied**. The following expected objects are absent from the live schema:
+## 2. Live schema inventory
 
-- `h5p_content_user_data` (009)
-- `parent_student_links` (010)
-- Finance tables, including `payment_invoices` and `payment_transactions` (012)
-- Owner role migration effects (011)
+- Public base tables: **32**
+- RLS enabled: **32 / 32**
+- RLS disabled: **0**
+- FORCE ROW LEVEL SECURITY: **15 tables**
+- Public RLS policies: **78**
+- Finance-related base tables: **13**
+- Role constraint: `owner`, `admin`, `teacher`, `student`, `guardian`
 
-The live `app_users_role_check` currently permits only `admin`, `teacher`, and `student`. Guardian and Owner roles are therefore not enabled in this database. Do not treat Guardian, Owner, or Finance source features as live Production functionality yet.
+`schema_migrations`, `app_sessions`, and `auth_password_resets` have RLS enabled and no direct runtime grants. They intentionally have no row policies; no runtime direct table or column privileges were found for those tables. The runtime role has no direct privileges on `finance_notification_outbox`; its narrow operations are performed through security-definer functions.
 
-## RLS and database roles
+## 3. Runtime role, column grants and function safety
 
-- 17 public base tables were listed.
-- RLS is enabled on 16 of 17 tables. `schema_migrations` is the only public base table observed with RLS disabled.
-- 31 policies were returned by `pg_policies`.
-- Runtime role `les_cadas_runtime`: `BYPASSRLS=false`, `CREATEROLE=false`, `CREATEDB=false`.
-- Login role `les_cadas_app`: `BYPASSRLS=true`, `CREATEROLE=true`, `CREATEDB=true`, and is a member of `les_cadas_runtime`.
-- Source `backend/src/db.ts` confirms request-scoped work executes `SET LOCAL ROLE les_cadas_runtime` before setting transaction-local user identity.
-- Direct runtime privileges on `app_sessions` and `schema_migrations` were confirmed absent. `app_sessions` has RLS enabled; `schema_migrations` has RLS disabled but no direct runtime grants.
-- The RLS inventory is catalog evidence, not proof that every role/route/function combination is safe. Live transaction and negative-path tests remain outstanding.
+- `les_cadas_runtime`: `BYPASSRLS=false`, `CREATEROLE=false`, `CREATEDB=false`.
+- `les_cadas_app`: `BYPASSRLS=true`, `CREATEROLE=true`, `CREATEDB=true`; backend source confirms request-scoped queries switch to `SET LOCAL ROLE les_cadas_runtime`.
+- Runtime cannot SELECT `app_users.password_hash`.
+- Runtime cannot SELECT `parent_student_links.invitation_token_hash`; approved relationship status columns are available through column grants.
+- 15 Guardian/Owner/Finance/bootstrap security-definer functions were inventoried. All 15 have fixed `search_path=pg_catalog, public`; none grants EXECUTE to PUBLIC; all are executable by `les_cadas_runtime`.
+- No table with zero row policies was found to have direct runtime table or column privileges.
 
-## Branch protection and recovery metadata
+The login role's BYPASSRLS and elevated role/database creation attributes are an important trust boundary. They are acceptable only while application requests reliably switch to the non-BYPASSRLS runtime role; never expose the privileged login connection to browser code or untrusted users.
 
-- Neon reports only the canonical `main` branch; it is not marked protected.
-- No snapshots were returned by the Neon snapshot listing, and the automatic snapshot schedule is empty.
-- The canonical branch is not marked protected.
-- Project metadata reports `history_retention_seconds=21600` (six hours). This metadata is **not** sufficient evidence of backup coverage, PITR entitlement, restore capability, or a successful recovery drill.
-- No restore or snapshot was attempted.
+## 4. Read-only negative-path checks
 
-## Security/release interpretation
+Using the `les_cadas_runtime` role and transaction-local identity settings with a reserved non-existent UUID (no fixture rows were inserted), read checks returned zero visible rows for:
 
-1. The repository is ahead of Production by six migrations. This is the principal database synchronization blocker.
-2. Do not apply migrations 009–014 as one unreviewed batch. Review each exact SQL file, dependency, role/function ownership, grants, RLS behavior, and rollback/forward-fix path first.
-3. The project rule remains one Neon project/database and one `main` branch. Do not use Neon migration tools that create temporary branches, and do not create a local/alternate database unless the operator explicitly changes that policy.
-4. H5P active-content isolation remains fail-closed in source: `isH5PContentIsolationReady()` returns `false`. Local preview alone does not prove a separate registrable-domain security boundary.
-5. CI #936 verifies DB-free source contracts, fixture/archive validation, mocked H5P/xAPI browser behavior, typecheck and build. It does not verify live PostgreSQL transactions, real account authorization, backups, H5P isolation on a dedicated origin, or human UAT.
+- Student context: app users, H5P user state, payment invoices, finance notifications.
+- Guardian context: guardian links and linked student accounts.
+- Admin context: Owner accounts.
 
-## Next controlled actions
+These checks demonstrate expected deny behavior for a non-existent identity. They do not replace tests with real linked accounts, real Owner/Guardian sessions, transaction rollback, concurrent requests or application-level UAT.
 
-- Complete source review and static SQL checks for migrations 009–014.
-- Obtain explicit approval for the exact migration set and target `LES-CADAS-LMS / les_cadas_lms / main` before any Production write.
-- Before applying anything, confirm a supported recovery path and record the preflight ledger/schema snapshot. Stop if the live schema differs from this audit.
-- After approved migrations, perform read-only postflight verification of the ledger, constraints, functions, function owners/search_path, grants, RLS policies, and table RLS flags.
-- Keep H5P preview, publication and Student content delivery disabled until the player and all executable package resources are proven isolated on a dedicated content origin.
-- Defer Vercel operations. Continue local preview and human review after the repository is transferred to the operator's laptop, using only an explicitly approved data/testing strategy.
+## 5. Backup and branch controls
 
-**Disposition:** database synchronization is **NOT COMPLETE**; production readiness remains **NOT ACCEPTED**.
+- The pre-migration manual snapshot exists and is listed by Neon.
+- Automatic snapshot schedule is empty. Enabling a schedule returned that backup schedule creation is not enabled for this project.
+- Neon branch protection is not available on the current plan; attempting to protect `main` returned the provider's plan limitation.
+- Project history-retention metadata is six hours; this is not proof of PITR entitlement or a restore drill.
+- No logical `pg_dump` artifact or restore drill was produced in this session. The manual snapshot is a pre-change recovery point, but a complete recovery certification is still open.
+
+No Neon branch other than canonical `main` was created. No Vercel deployment, account bootstrap, or synthetic production data insertion was performed.
+
+## 6. Remaining database acceptance
+
+**Migration synchronization and RLS catalog baseline: COMPLETE.**
+
+Still open:
+1. Provider-supported logical backup/export and a verified restore procedure that does not violate the one-canonical-branch rule.
+2. RPO/RTO confirmation and recovery drill.
+3. Real account/session acceptance for Admin, Tutor, Student, Guardian, Owner and Finance.
+4. Application-level transaction, rollback, locking and concurrency tests using an explicitly approved safe test plan. No synthetic test records were written to Production.
+5. Periodic review of privileged `les_cadas_app` credentials and assurance that only backend code uses the login role before switching to `les_cadas_runtime`.
+
+## 7. H5P boundary
+
+H5P active-content isolation remains fail-closed in source: `isH5PContentIsolationReady()` returns `false`. Migration 009 now provides durable per-student content state, but this does not make package execution safe. Preview, publication and Student delivery remain disabled until the player document and every executable package resource run on a dedicated isolated origin with strict origin/source/schema validation.
+
+**Disposition:** migrations 001–014 are synchronized and all 32 public tables have RLS enabled. Database/RLS catalog baseline is complete; backup/recovery, real-user transaction acceptance and H5P isolation remain release gates.

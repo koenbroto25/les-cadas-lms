@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.82
-- Update dokumentasi: 2026-12-27. Latest source CI #936 PASS on exact SHA `bf75113753acf5f9cf801bf753e5d217d86c69f0` (Linux static/browser and Windows clean-clone). Documentation reconciliation is now at `351943909b10c45552f059b2a1cce42e72448c73` with its own CI run pending. Fresh read-only Neon audit confirms only migrations 001–008 applied; 009–014 pending; live role constraint excludes Guardian/Owner; Finance and durable H5P user-state schema are absent. Only Neon main branch exists; branch is not protected, no snapshots or automatic snapshot schedule were listed, and history-retention metadata is six hours. No Neon writes/migrations/restore, Vercel deployment or hosting/DNS operation performed. Local VS Code handoff and preview plan recorded in `docs/LOCAL_DEVELOPMENT_HANDOFF.md`. Release remains IN PROGRESS / NOT PRODUCTION-READY.
+- Versi: 1.83
+- Update dokumentasi: 2026-12-27. CI #939 PASS on exact SHA `0469844257af2ee521c8603c270ec3c4b91422d3`. Neon migrations 001–014 applied atomically to canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, role constraint includes Owner/Guardian, 15 security-definer functions with fixed search_path and no PUBLIC EXECUTE. Pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists. Automated snapshot schedule and branch protection are unavailable on current plan; logical dump and restore drill remain open. H5P active-content isolation remains fail-closed. Local VS Code handoff remains ready; Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
 
@@ -4037,3 +4037,26 @@ This entry consolidates the current engineering evidence and supersedes older st
 Evidence: `docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md`, `docs/ROLE-RLS-AUDIT.md`, `docs/RELEASE_BLOCKER_CLOSURE_RUNBOOK.md`, and CI #936.
 
 **Disposition: repository CI green; Neon synchronization and P0/P1 release acceptance remain open.**
+
+
+## 13.83 — Neon migrations 009–014 and complete RLS enablement (2026-12-27)
+
+- [x] Operator explicitly approved migrations 009–014 on `LES-CADAS-LMS / les_cadas_lms / main`.
+- [x] Created and verified pre-migration manual snapshot `pre-migrations-009-014-2026-12-27` (`snap-raspy-mouse-bizsbaiw`).
+- [x] Applied all 155 SQL statements from migrations 009–014 in one transaction; transaction completed successfully.
+- [x] Ledger now contains 001–014.
+- [x] Live schema now has 32 public base tables, RLS enabled on 32/32, 15 with FORCE RLS, and 78 policies.
+- [x] Live role constraint now includes `owner`, `admin`, `teacher`, `student`, `guardian`.
+- [x] 13 Finance-related base tables exist; H5P per-student durable state table exists.
+- [x] Runtime role has BYPASSRLS=false, no role/database creation privileges, no password_hash/invitation-token column access, and no direct grants to policy-less system tables.
+- [x] 15 relevant Guardian/Owner/Finance/bootstrap SECURITY DEFINER functions pin `search_path=pg_catalog, public`; PUBLIC EXECUTE is false; runtime EXECUTE is explicitly granted.
+- [x] Read-only negative checks using a reserved non-existent identity returned zero rows in the tested Student/Guardian/Admin sensitive scopes; no synthetic records inserted.
+- [x] CI #939 PASS on exact source SHA `0469844257af2ee521c8603c270ec3c4b91422d3` (Windows and Linux jobs).
+- [!] Automated snapshot schedule is not enabled for this Neon project; branch protection is unavailable on the current plan. Logical export, restore drill and RPO/RTO remain unverified.
+- [!] Live real-user journeys, transaction rollback/locking/concurrency and Owner/Guardian/Finance acceptance remain outstanding.
+- [!] H5P active-content isolation remains fail-closed; local preview is not an isolated-origin security proof.
+- [x] Vercel deployment remains excluded; no hosting/DNS operation or account bootstrap performed.
+
+Evidence: `docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md`, `docs/ROLE-RLS-AUDIT.md`, `docs/RLS_TEST_REPORT.md`, `docs/RELEASE_BLOCKER_CLOSURE_RUNBOOK.md`, CI #939.
+
+**Disposition: Neon migration synchronization and RLS catalog baseline COMPLETE. Full production acceptance remains IN PROGRESS.**

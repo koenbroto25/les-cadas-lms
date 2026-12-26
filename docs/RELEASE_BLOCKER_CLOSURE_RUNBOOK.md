@@ -1,6 +1,6 @@
 # Release Blocker Closure Runbook
 
-**Status:** engineering runbook only — no production operation or deployment is authorized by this document.  
+**Status:** migration 009–014 applied to Neon Production main on 2026-12-27 after explicit operator approval; Vercel deployment remains excluded.  
 **Canonical code line:** GitHub `main`.  
 **Data boundary:** one canonical Neon Production `main`; no disposable database, alternate branch, or staging database.
 
@@ -40,7 +40,7 @@ Google's security guidance recommends sandbox domains for untrusted active user 
 
 ### Current evidence boundary
 
-A fresh read-only Neon catalog inspection on 2026-12-27 confirms the live ledger contains migrations 001–008 only; repository migrations 009–014 are pending. The database currently has 17 public base tables, 16 with RLS enabled, 31 policies, and the live role constraint permits only `admin`, `teacher`, and `student`. Guardian, Owner and Finance schema/features are not Production-enabled. See [Neon read-only audit](NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md) and [Role/RLS audit](ROLE-RLS-AUDIT.md). No schema/data write or migration was performed.
+Migrations 009–014 were applied to the canonical Neon `main` in one transaction of 155 SQL statements after explicit operator approval. The ledger now contains 001–014. The live database has 32 public base tables, all 32 with RLS enabled, 15 with FORCE RLS, 78 policies, 13 Finance-related tables, and a role constraint permitting Owner, Admin, Teacher, Student and Guardian. See [Neon migration/RLS audit](NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md) and [Role/RLS audit](ROLE-RLS-AUDIT.md).
 
 ### Required controlled sequence
 
@@ -51,7 +51,7 @@ A fresh read-only Neon catalog inspection on 2026-12-27 confirms the live ledger
 5. Perform approved read-only postflight checks for migration ledger, grants, policies, function owners/search_path, and table constraints.
 6. Live transaction/locking/concurrency tests require a separately approved safe execution plan and test data. Do not create a disposable PostgreSQL instance or another Neon branch to simulate Production.
 
-**Current gate:** no Production query, migration, grant, RLS, schema or data operation is performed without the specific approval above.
+**Migration gate:** migration synchronization and RLS catalog baseline are complete. Live real-account journeys, rollback/locking/concurrency tests and operational transaction acceptance remain open; do not insert synthetic test records into Production.
 
 ## 4. P0 — Backup, PITR and recovery proof
 
@@ -62,7 +62,7 @@ A fresh read-only Neon catalog inspection on 2026-12-27 confirms the live ledger
 5. For an authorized restore, verify schema/migration ledger, row counts, archive byte lengths, SHA-256 for every archive and asset, active/version references, and an application-level read test before declaring recovery successful.
 6. Preserve the restore evidence, timestamps, operator, source restore point, measured RPO/RTO, discrepancies and sign-off.
 
-**Current gate:** backup coverage, PITR, restore, RPO/RTO and recovery drill remain NOT VERIFIED. No restore was attempted.
+**Current gate:** a manual pre-migration snapshot exists (`snap-raspy-mouse-bizsbaiw`). Automatic snapshot scheduling is not enabled for this project; branch protection is unavailable on the current plan. No logical `pg_dump`, restore drill, or measured RPO/RTO was produced. Recovery certification remains NOT VERIFIED.
 
 ## 5. P1 — Deployment and human acceptance
 
@@ -77,8 +77,11 @@ After the operator explicitly resumes deployment and an approved environment is 
 
 ## 6. Actions completed in this blocker review
 
-- CI #936 was checked and confirmed PASS on exact SHA `bf75113753acf5f9cf801bf753e5d217d86c69f0`.
-- A fresh read-only Neon audit reconciled the live 001–008 migration ledger, 17 public tables, 16 RLS-enabled tables, 31 policies, runtime grants and role constraint against repository migrations 001–014.
+- CI #939 was checked and confirmed PASS on exact SHA `0469844257af2ee521c8603c270ec3c4b91422d3`.
+- Migrations 009–014 were applied atomically to Neon Production `main`; postflight ledger confirms 001–014.
+- Postflight catalog confirms 32/32 public tables with RLS enabled, 15 FORCE RLS tables, 78 policies, 13 Finance-related tables, sensitive column restrictions and 15 fixed-search-path security-definer functions.
+- Read-only negative checks for reserved non-existent Student, Guardian and Admin identities returned zero rows in the sensitive scopes tested.
+- Manual pre-migration snapshot `snap-raspy-mouse-bizsbaiw` was created and verified.
 - A legacy script that provisioned a disposable PostgreSQL database and applied migrations was identified as inconsistent with the single-Production-database rule. It is removed in the accompanying repository change, with a regression test preventing its return.
 - H5P delivery remains deliberately disabled.
 - No Vercel deployment, Neon Production access, migration, restore, hosting/DNS provisioning or credential access was performed.

@@ -35,7 +35,7 @@ Perintah `npm run dev` menjalankan frontend Vite dan backend API secara bersamaa
 ## Local review and database audit
 
 - [Local Development Handoff](docs/LOCAL_DEVELOPMENT_HANDOFF.md)
-- [Neon Production main read-only audit — 2026-12-27](docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md)
+- [Neon Production migration & RLS audit — 2026-12-27](docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md)
 
 ## Security and API reference
 
@@ -75,7 +75,7 @@ Use only the committed original logo: [CADAS Cara Cerdas Logo-1.png](CADAS%20Car
 
 ## Current verification boundary
 
-> **Current operating baseline — 2026-12-27.** GitHub `main` is at `351943909b10c45552f059b2a1cce42e72448c73` (documentation reconciliation commit). CI #936 PASS applies to its parent source SHA `bf75113753acf5f9cf801bf753e5d217d86c69f0`; the documentation commit has its own CI run in progress. A fresh read-only Neon audit confirms migrations 001–008 are applied and 009–014 remain pending; Guardian, Owner and Finance are not enabled in Production. H5P delivery/publication remains fail-closed. No Neon write, migration, credential retrieval, restore, Vercel deployment or DNS/hosting change was performed. See the [Neon audit](docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md) and [local handoff](docs/LOCAL_DEVELOPMENT_HANDOFF.md).
+> **Current operating baseline — 2026-12-27.** GitHub `main` source SHA `0469844257af2ee521c8603c270ec3c4b91422d3` passed CI #939 (Linux and Windows). Neon migrations 001–014 are applied on canonical `main`; all 32 public tables have RLS enabled, with 78 policies and role support for Owner/Guardian. A pre-migration manual snapshot exists. Automated snapshots, branch protection, logical export and restore drill remain unverified/unavailable on the current plan. H5P delivery/publication remains fail-closed pending isolated content-origin proof. Vercel deployment remains excluded. See the [Neon migration/RLS audit](docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md) and [local handoff](docs/LOCAL_DEVELOPMENT_HANDOFF.md).
 
 
 See [Master Roadmap](docs/ROADMAP.md) and [Application Engineering Readiness](docs/APP_READINESS_CHECKLIST.md) for exact-SHA CI status, implementation evidence, and external acceptance gates. A successful CI run is not evidence of live Neon connectivity, real account role acceptance, genuine Lumi interoperability, or production deployment.

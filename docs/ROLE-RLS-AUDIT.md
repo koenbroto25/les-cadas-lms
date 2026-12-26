@@ -1,8 +1,6 @@
 # LES CADAS LMS — Route Authorization & RLS Audit
 
-> **Current evidence snapshot: 2026-12-27.** This document combines repository route/source review with a read-only catalog inspection of Neon Production. No database write, migration, account provisioning, credential retrieval, or restore operation was performed. See [Neon main read-only audit](NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md) for exact migration ledger and database facts.
-
-Targets: GitHub `main`; Neon project `LES-CADAS-LMS`, database `les_cadas_lms`, branch `main`.
+**Evidence date:** 2026-12-27. Target: Neon Production `LES-CADAS-LMS / les_cadas_lms / main`. GitHub source `main`; CI #939 PASS on `0469844257af2ee521c8603c270ec3c4b91422d3`.
 
 ## 1. API route authorization matrix
 
@@ -12,54 +10,62 @@ Targets: GitHub `main`; Neon project `LES-CADAS-LMS`, database `les_cadas_lms`, 
 | `/api/auth/login` | Public credentials | All active roles | Account lookup | Rate-limited |
 | `/api/auth/me`, `/api/auth/password/change` | Session | Any authenticated role | Self account only | Password function identity-bound |
 | `/api/auth/logout` | Session cookie if present | Any | Own token hash | Session deletion through narrow function |
-| `/api/admin/*` user/class/catalog management | Required | Admin only | Admin workspace | Router-level role guards |
+| `/api/admin/*` | Required | Admin only | Admin workspace | Router-level role guards |
 | `/api/teacher/*` | Required | Teacher only | Assigned class via `class_teachers` | Router-level role guards and scoped SQL |
 | `/api/teacher/materials/:id/h5p-package` | Required | Teacher only | Assigned class material | Upload authorization scoped; content delivery remains fail-closed |
-| `/api/student/*` learning/progress/assets | Required | Student only | Active enrollment, active class, published material | Scoped in SQL |
-| `/api/student/materials/:id/xapi` | Required | Student only | Exact published material and active enrollment | Server normalizes actor; event identity and transaction controls are tested with mocks |
+| `/api/student/*` | Required | Student only | Active enrollment, active class, published material | Scoped in SQL |
+| `/api/student/materials/:id/xapi` | Required | Student only | Exact published material and active enrollment | Server normalizes actor; browser contract covered in CI |
 
-Admin H5P upload is not exposed by the current route; upload remains Teacher-only. Do not infer route permissions from SQL policy definitions alone.
+Guardian routes remain consent/link scoped. Owner governance is a separate role, not an Admin alias. Finance operations use narrow security-definer transition functions; do not infer permissions from the presence of a table alone.
 
-## 2. Live Production catalog snapshot (read-only, 2026-12-27)
+## 2. Live Production RLS inventory
 
-- 17 public base tables were listed.
-- RLS is enabled on 16 tables. `schema_migrations` is the only public base table observed with RLS disabled.
-- 31 policies were returned by `pg_policies`.
-- Runtime role `les_cadas_runtime` has `BYPASSRLS=false`, `CREATEROLE=false`, and `CREATEDB=false`.
-- Login role `les_cadas_app` has `BYPASSRLS=true` and is a member of `les_cadas_runtime`. Backend source confirms each request transaction switches to `SET LOCAL ROLE les_cadas_runtime` before executing request-scoped queries.
-- Direct runtime SELECT/INSERT/UPDATE/DELETE privileges on `app_sessions` and `schema_migrations` were confirmed absent.
-- This is catalog evidence only. It does not prove every route, function, transaction or role combination is safe.
+- 32 public base tables; RLS enabled on **32/32**.
+- 15 tables also use FORCE ROW LEVEL SECURITY.
+- 78 policies exist in `pg_policies`.
+- No table with zero policies has direct runtime table or column privileges.
+- Runtime role `les_cadas_runtime`: BYPASSRLS=false, CREATEROLE=false, CREATEDB=false.
+- Login role `les_cadas_app`: BYPASSRLS=true and elevated create privileges. Backend source switches request-scoped SQL to `SET LOCAL ROLE les_cadas_runtime`.
+- `app_users.password_hash` and `parent_student_links.invitation_token_hash` are not readable by the runtime role.
+- `app_sessions`, `auth_password_resets`, and `schema_migrations` have RLS enabled but no direct runtime privileges.
 
-## 3. Migration and role drift
+## 3. Migration and role status
 
-The live migration ledger contains 001–008. Repository `main` contains 001–014. Migrations 009–014 are not applied.
-
-Observed live role constraint:
+The live ledger now contains **001–014**, matching repository migration source. The live role constraint permits:
 
 ```sql
-CHECK (role IN ('admin', 'teacher', 'student'))
+CHECK (role IN ('owner', 'admin', 'teacher', 'student', 'guardian'))
 ```
 
-Consequences:
-- Guardian and Owner roles are not enabled in Production.
-- Guardian relationship/invitation schema from migration 010 is absent.
-- Owner role/governance functions from migration 011 are absent.
-- Finance schema and workflow functions from migrations 012–014 are absent.
-- Durable H5P per-student `contentUserData` storage from migration 009 is absent.
+Migration 009 created durable H5P per-student state. Migration 010 created Guardian invitation/link schema and read-only linked-student policies. Migration 011 enabled the distinct Owner role and governance function. Migrations 012–014 created Finance tables, transaction functions and Owner payment rejection.
 
-Do not mark these features Production-enabled. Migration application requires explicit approval for the exact set and target, after SQL/dependency/recovery review.
+## 4. Security-definer function inventory
 
-## 4. H5P security boundary
+15 relevant Guardian/Owner/Finance/bootstrap functions were verified:
+- All are SECURITY DEFINER.
+- All pin `search_path=pg_catalog, public`.
+- PUBLIC has no EXECUTE privilege.
+- `les_cadas_runtime` has EXECUTE only through explicit grants.
+- Functions use role/identity checks in their definitions; real authenticated-session acceptance remains outstanding.
 
-H5P packages contain executable HTML/JavaScript. The current implementation deliberately keeps `isH5PContentIsolationReady()` false. Same-origin iframe tests, mocked player tests, or serving only package assets from a different URL do not prove isolation. The player document and every executable package resource must execute on a dedicated content origin, with no LMS session cookies and strict CSP/message validation. Preview, publication and Student delivery remain fail-closed.
+## 5. Live read-only negative checks
 
-## 5. Evidence classification
+With runtime role and a reserved non-existent identity:
+- Student context could not see app users, H5P state, invoices or Finance notifications.
+- Guardian context could not see linked relationships or student accounts.
+- Admin context could not see Owner accounts.
 
-- Route/source review and DB-free automated tests: **implemented / CI verified** at the exact SHA noted by the relevant CI run.
-- Production table, policy, role and grant inventory: **verified read-only** on 2026-12-27.
-- Migrations 009–014: **not applied**.
-- Guardian, Owner and Finance live role behavior: **not available / not verified** until migrations and approved live acceptance are complete.
-- Full PostgreSQL transaction, locking, concurrency and cross-role negative tests: **not verified**.
-- Human UAT, screen-reader/device review, genuine Lumi interoperability, H5P isolated-origin acceptance, backup/PITR/restore: **not verified**.
+No synthetic rows or test accounts were inserted. These checks do not prove behavior for populated real relationships, real sessions, concurrency or all API routes.
 
-**Disposition: NOT PRODUCTION-READY.**
+## 6. Evidence classification
+
+- Migrations 001–014: **applied and ledger-verified**.
+- RLS catalog: **32/32 enabled; 78 policies**.
+- Runtime role and sensitive column grants: **catalog-verified**.
+- Security-definer functions: **15 fixed-search-path functions; no PUBLIC EXECUTE**.
+- RLS negative-path checks: **read-only checks passed for reserved non-existent identity**.
+- Live real-user journeys, concurrency/rollback/locking: **not yet verified**.
+- Backup/PITR/restore/RPO/RTO: **partially verified**; pre-migration snapshot exists, but no logical dump, scheduled snapshots or restore drill.
+- H5P isolated-origin acceptance: **not complete; delivery remains fail-closed**.
+
+**Disposition: database migration and RLS catalog baseline COMPLETE; overall release NOT PRODUCTION-READY.**
