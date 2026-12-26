@@ -1,5 +1,8 @@
 # LES CADAS LMS — Open-Source Development & Brand Experience Guide
 
+> **Current operating boundary — 2026-12-26.** See [Master Roadmap Section 13.60](ROADMAP.md) for authoritative status. Work remains on GitHub `main` only. Neon Production is read-only; H5P isolation is design-only; deployment, hosting/DNS provisioning, and paid trials are not approved. No schema/data/grant/RLS mutation, migration, credential read, or account provisioning is authorized. Current H5P content delivery/publication remains fail-closed pending isolated content-origin implementation. Historical technical evidence in this document does not grant current operational permission or certify live Production behavior.
+
+
 **Status:** Approved reference / staged adoption  
 **Purpose:** One controlled reference for development ideas that are intentionally held until the current LMS basic workflows are mature and proven. Mantine UI is the sole exception: its adoption is authorized as the immediate UI foundation, subject to compatibility and regression gates.  
 **Applies to:** `koenbroto25/les-cadas-lms`, GitHub `main`, and the existing LES CADAS Production topology.  
