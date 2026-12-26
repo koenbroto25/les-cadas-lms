@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.67
-- Update dokumentasi: 2026-12-26. Latest verified `main` SHA: `0242d2cfbdad0b313dc8a7cbd7e881c4c9a86b04`; CI #752 PASS on that exact SHA. Section 13.62 defines the single finalization session and the complete acceptance gate before operator manual testing and genuine Lumi package generation. Release remains IN PROGRESS / NOT READY.
+- Versi: 1.68
+- Update dokumentasi: 2026-12-26. Latest verified code/test checkpoint before this documentation update: `c5b82239f6424dbb00a9746e4a6c85a3956e4020`; CI #760 PASS on that exact SHA. Section 13.63 records the implementation closeout evidence and remaining approval-gated blockers. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
 
@@ -3102,3 +3102,59 @@ Satu sesi finalisasi engineering yang terkoordinasi, dengan pekerjaan repository
 - A green CI, synthetic fixture, mocked API or source-regex test alone never satisfies the later stages.
 
 **Current state at v1.67:** CI #752 PASS; CODE-02/CODE-03/CODE-06 pass within fixture/mock/read-only scope. PRE-01/PRE-02/PRE-03/PRE-04/PRE-05/PRE-07/PRE-08 are not yet evidenced as complete; PRE-06 has partial deterministic evidence. Release remains **IN PROGRESS — NOT READY**.
+
+
+---
+
+## 13.63 — One-session implementation checkpoint and final pre-UAT status — 2026-12-26
+
+### Verified exact-SHA CI
+- Repository: `koenbroto25/les-cadas-lms`; branch: `main`.
+- Code/test checkpoint: `c5b82239f6424dbb00a9746e4a6c85a3956e4020`.
+- CI #760: **SUCCESS** on that exact SHA: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51917749080.
+- Ubuntu verification job: H5P fixture/archive validation PASS; workspace typecheck PASS; backend pure contracts **108/108 PASS**; frontend unit tests **9/9 PASS**; Playwright browser tests **62/62 PASS**; H5P fixture playback/xAPI mocked flow PASS; production build PASS.
+- Windows clean-clone job: dependency installation PASS; all-workspace typecheck PASS; backend pure contract tests PASS; frontend unit tests PASS; production build PASS.
+- CI remains database-free. Windows validation is a clean GitHub-hosted checkout/build contract, not a local-machine or live database test.
+
+### Changes delivered in this session
+1. **Draft material audit trail:** Tutor/Admin material creation now inserts `material.created` into `audit_events` inside the same actor-scoped transaction. Previously the draft-create route lacked the audit insert; upload/update routes already recorded audit events.
+2. **Role boundary regression matrix:** added dynamic tests for missing session and every mismatched role across Owner, Admin, Tutor, Student and Guardian protected route families. The shared Tutor-class listing correctly allows Admin and Tutor. Added malformed object-ID rejection checks before transaction creation for Admin, Tutor and Student routes.
+3. **Mutation audit contracts:** static contracts now verify actor-scoped transaction + audit-event coverage for Admin, Catalog, Guardian and Tutor/Admin learning-material create/upload/update mutations.
+4. **H5P fail-closed user feedback:** Tutor/Admin receive an understandable Indonesian message when the server returns `h5p_isolated_origin_required`. Browser regression asserts that fixture upload does not imply publication; the material remains draft when isolation is not verified.
+5. **Windows CI:** added a Windows 2022 clean-clone job covering install, typecheck, backend pure tests, frontend unit tests and production build. It passed in CI #760.
+6. **CI queue behavior:** `cancel-in-progress: true` prioritizes the latest `main` verification run so stale in-progress checks do not indefinitely block the current commit.
+
+### Updated engineering blocker disposition
+| ID | Current disposition | Evidence and remaining limit |
+|---|---|---|
+| CODE-01 | PARTIAL — stronger automated evidence | CI #760 passes the 108-test backend suite. Runtime role matrix covers unauthenticated and mismatched-role denials before transactions across six protected route families; malformed-ID checks cover Admin/Tutor/Student route handlers; audit contracts cover Admin/Catalog/Guardian/Tutor material mutations. Full endpoint-by-endpoint ownership/query-scope review and live PostgreSQL/RLS proof are still not complete. |
+| CODE-02 | PASS — fixture/browser scope | H5P multi-instance, listener teardown/remount, retry and resume tests pass. This is not proof of safe execution of untrusted third-party content. |
+| CODE-03 | PASS — mocked transaction-contract scope | Replay/conflict, concurrent events, logical attempt grouping, monotonic progress and rollback tests pass. Not live Neon transaction/RLS evidence. |
+| CODE-04 | AUTOMATED BASELINE PASS / VISUAL UAT WAIT | CI #760 passes 62 browser tests, including role workspaces, responsive checks, automated axe scans and H5P fail-closed UI. Complete Mantine consistency and human desktop/tablet/mobile/assistive-technology review are not certified by mocks. |
+| CODE-05 | PARTIAL / FAIL-CLOSED | Tutor/Student authoring and learning fixture journeys are tested with mocked APIs. UI now explicitly shows the H5P isolation gate and keeps the package draft. Real H5P preview, publication, asset delivery and genuine Lumi interoperability remain unavailable until isolated content origin is implemented and verified. |
+| CODE-06 | PASS — pure/read-only contract scope | Orphan/retention/checksum/reconciliation and failure-path tests pass; no live Production scan, deletion, or restore drill occurred. |
+| CODE-07 | PARTIAL — Windows clean-clone build verified | Windows CI #760 proves install, typecheck, backend/frontend tests and build from a clean checkout. Local operator start/health check and accessible review environment are not yet verified. |
+
+### Final pre-UAT acceptance gates — current status
+- **PRE-01 Security/authorization:** PARTIAL. Automated role-denial and malformed-ID matrix expanded; complete endpoint-by-endpoint ownership review and live RLS acceptance remain open.
+- **PRE-02 H5P isolation:** WAIT / DESIGN-ONLY. Separate registrable domain, provider/DNS/budget approval, implementation and security acceptance are still required. Fail-closed guard remains mandatory.
+- **PRE-03 Tutor authoring:** PARTIAL. Draft/upload validation/retry and fail-closed feedback are covered by fixture/mocked tests. Real isolated preview and publish remain gated.
+- **PRE-04 Student learning:** PARTIAL. Fixture learning, resume, xAPI and progress flows pass; real published H5P cannot be delivered while isolation is disabled.
+- **PRE-05 Role UX/accessibility:** AUTOMATED BASELINE PASS. 62 browser tests and axe scans pass for role workspaces; manual screen-reader, keyboard and physical-device review remains deferred to accessible UAT.
+- **PRE-06 Storage/reliability:** PASS for deterministic pure/read-only contracts; live recovery/restore remains WAIT.
+- **PRE-07 Operator handoff:** PARTIAL. Windows clean-clone/typecheck/test/build passes; local runtime health smoke and actual accessible environment remain unverified.
+- **PRE-08 Release/security evidence:** PARTIAL. Exact-SHA Linux+Windows CI passes. This does not substitute for separate production security review, provider backup evidence, secret/bootstrap review or release signoff.
+
+### Remaining external blockers — cannot be honestly marked ALL DONE in this session
+1. **Dedicated H5P content origin:** requires a separate registrable domain and owner-approved provider/domain/budget. Current scope is design-only. Do not enable `isH5PContentIsolationReady()`, preview, publication or asset delivery without real implementation and browser/security acceptance.
+2. **Deployment and dashboard access:** explicit operator approval is required for hosting, domain, cost, secure secrets/bootstrap and deployment. No deployment has been performed.
+3. **Neon Production:** current authorization is read-only. Do not perform migrations, schema/data/grant/RLS writes, credential reads, provisioning, or write smoke. Live role/RLS and transaction proof needs a separately approved procedure.
+4. **Backup/recovery:** provider evidence for PITR, retention, snapshots, restore, RPO and RTO remains unverified. No restore drill was run.
+5. **Genuine Lumi interoperability:** deferred until the approved dashboard/Tutor workflow is accessible. Do not ask for genuine `.h5p` exports before that.
+6. **Human UAT:** requires an accessible approved review environment and human testing of Owner/Admin/Tutor/Student/Guardian, keyboard, screen reader and physical devices.
+
+### Session closeout decision
+- Repository work in this checkpoint has a green exact-SHA CI on Linux and Windows, with the code-level fixes and regression coverage listed above.
+- **Engineering pre-UAT is NOT ALL DONE** because PRE-01, PRE-02, PRE-03, PRE-04, PRE-07 and PRE-08 still have open acceptance criteria.
+- **Manual UAT / genuine Lumi readiness is NOT ALL DONE** because isolated content origin, approved deployment and dashboard accessibility are not available.
+- **Release remains IN PROGRESS — NOT READY.** Do not ask the operator to create Lumi packages yet.
