@@ -96,7 +96,14 @@ router.post('/teacher/materials', requireRole('teacher', 'admin'), async (reques
          RETURNING id, class_subject_id, title, description, content_kind, content_data, publication_status, created_at`,
         [classSubjectId, actor(request).id, actor(request).role, title.trim(), description ?? null, contentKind, JSON.stringify(contentData ?? {}), publicationStatus ?? 'draft'],
       );
-      return result.rows[0] ?? null;
+      const material = result.rows[0] ?? null;
+      if (!material) return null;
+      await client.query(
+        'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
+        [actor(request).id, 'material.created', 'learning_material', material.id,
+          JSON.stringify({ classSubjectId, contentKind, publicationStatus: 'draft' })],
+      );
+      return material;
     });
     if (!created) { response.status(404).json({ error: 'assigned_class_subject_not_found' }); return; }
     response.status(201).json({ material: created });
