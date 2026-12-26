@@ -21,7 +21,7 @@ The current source inventory contains 46 API route declarations across eight rou
 | `/api/auth` | GET /admin/bootstrap/status | Public status | No account data returned |
 | `/api/auth` | POST /admin/bootstrap | Public endpoint; constant-time bootstrap token required | First Admin creation only; operator-controlled |
 | `/api/auth` | POST /owner/bootstrap | Public endpoint; constant-time OWNER_BOOTSTRAP_TOKEN and rate limit | Atomic one-time Owner creation; no session returned |
-| `/api/owner` | GET /overview | requireAuth + owner | Aggregate account/class/material counts and short audit list only |
+| `/api/owner` | GET /overview | requireAuth + owner | Role-checked SECURITY DEFINER aggregate function; no direct learner identity, enrollment, attempt, progress, Guardian-link or audit-row access |
 | `/api/auth` | POST /admin/password/forgot | Public, rate-limited | Generic response; email delivery token flow |
 | `/api/auth` | POST /admin/password/reset | Public, rate-limited | One-time reset token |
 | `/api/auth` | GET /me | requireAuth | Current session actor |
@@ -81,7 +81,7 @@ The current source inventory contains 46 API route declarations across eight rou
 - Learning router installs `requireAuth` globally and each route declares a Tutor or Student role guard.
 - xAPI router installs `requireAuth` and `studentOnly` before route declarations.
 - Guardian router installs `requireAuth` and `guardianOnly` before route declarations; only invitation acceptance and own-link revocation mutate guardian-link state.
-- Owner router installs `requireAuth` and `requireOwner` before route declarations; Owner does not inherit Admin routes.
+- Owner router installs `requireAuth` and `requireOwner` before route declarations; Owner does not inherit Admin routes. The overview calls only the aggregate governance function and does not query learner-level tables directly.
 - Guardian router installs `requireAuth` and `guardianOnly` before route declarations; all four routes are read-only except explicit invitation acceptance and link revocation.
 - Mutation routes are additionally covered by the application same-origin mutation guard.
 - Login, bootstrap, and password recovery endpoints have rate-limit middleware at application mount.
