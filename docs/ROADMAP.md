@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.74
+- Versi: 1.75
 - Update dokumentasi: 2026-12-26. CI #776 PASS on exact SHA c3326a5665bd8a65b5627dd6a628dc68c9662eb6. Finance API contracts, static migration draft, and expanded contract tests are recorded in 13.67–13.68; exact latest-SHA CI is pending verification. Neon Production read-only inventory returned exactly one branch main (br-dawn-bird-bi6yp89z); GitHub inventory returned only main. No Neon writes, migration execution, or deployment occurred. A separate Vercel status check reported build-rate-limit; this is not a successful deployment. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
@@ -3612,3 +3612,47 @@ Database invariants:
 - No Vercel deployment, deployment retry, DNS/provider provisioning or external service activation occurred.
 - Only GitHub branch `main` exists.
 - Finance remains **IN PROGRESS / NOT PRODUCTION-READY**. This work does not establish real database runtime behavior, UAT or release readiness.
+
+
+---
+
+## 13.72 — Finance issuance, proposals, outbox and reconciliation — 2026-12-26
+
+**Scope:** repository-only app development on `main`. No deployment and no Neon Production writes.
+
+### Implemented
+
+- [x] **Invoice issuance:** Admin can choose an active student and active package. The invoice transaction function reads the package price from the database (the browser cannot set the invoice total), snapshots package identity/version/price, validates discount and dates, issues a unique invoice number, and writes audit plus student outbox event atomically.
+- [x] **Invoice retry safety:** invoice issuance uses a transaction-scoped advisory lock for the actor/idempotency key and returns the prior invoice for an identical replay; changed payload under the same key is rejected.
+- [x] **Package proposals:** Admin proposal API validates package code/name/program/cycle/price/version and reason, stores a pending proposal, and writes audit plus Owner notification outbox event atomically. Existing Owner approval function activates a new immutable package version after validation.
+- [x] **Expense proposals:** Admin submission API creates a pending expense with actor-derived identity, idempotency replay/conflict checks, audit event and Owner outbox event. Existing Owner approval/rejection function remains the only decision path and posts an approved expense to the cashbook.
+- [x] **Owner review context:** approval queue now includes expense category/description/date/payee, package proposal payload/reason, and payment method/evidence count; Owner workspace displays the relevant detail before a decision.
+- [x] **In-app outbox dispatch:** Owner can process a bounded batch (1–500) using `FOR UPDATE SKIP LOCKED`. Events are materialized into recipient-scoped in-app notifications, respecting each recipient's in-app preference. The response distinguishes delivered and skipped notifications.
+- [x] **Read-only reconciliation:** Owner can compare cashbook income with verified receipt transactions and cashbook expenses with approved expenses, with optional date bounds and explicit difference totals. No automatic journal adjustment is performed.
+- [x] **RLS completion for transition paths:** migration 012 adds narrowly scoped Owner/Admin policies needed by SECURITY DEFINER functions while FORCE RLS is enabled (payments, packages, settings, expenses, cashbook, audit, outbox, preferences and inbox). Migration 010 adds Owner SELECT for accepted guardian links used for verified-payment notification fan-out; invitation token/expiry/consent metadata remain excluded from runtime column grants.
+- [x] **Route and test inventory:** Finance API route inventory updated to 17 routes; `docs/API_ROUTE_SECURITY_MATRIX.md` records the new Finance role/transaction boundaries. Mock route tests and static migration contracts cover invoice issuance, proposals, outbox dispatch, reconciliation and the FORCE RLS policy contracts.
+
+### Exact CI evidence
+
+- **CI #822 / run 51937768571:** CANCELLED on SHA `c682708572b3b894eb5d9fe8d9fbda46de5b02f6`; partial typecheck and tests had passed, but it did not complete.
+- **CI #823 / run 51937872416:** SUCCESS on SHA `a22408b106d9de0f1136c0f021789d9f02160b2f`; this validates the then-current documentation commit, not the later Finance changes.
+- Interim CI runs #853 and #858 failed while identifying/fixing the over-escaped date validator, duplicated migration fragments, and test assertion issues. These failures are retained as history, not represented as passes.
+- **Final application CI #859 / run 51939648367: SUCCESS** on exact application SHA `7589708fdf5a336cab924bba51011fe96eed5ed8`.
+  - Windows clean-clone: typecheck, backend contract/integration tests, frontend tests and production build PASS.
+  - Linux: H5P package safety, typecheck, backend contract/integration tests, frontend tests, H5P browser playback/xAPI forwarding with mocked API, and production build PASS.
+  - CI remains database-free; no database service, credential, migration or seed data was added.
+
+### Remaining boundaries
+
+- [ ] Migration 010, 011, 012 and 013 remain source-only. No PostgreSQL parser or live RLS/transaction/concurrency test was run; static contracts do not prove actual PostgreSQL behavior or function-owner/BYPASSRLS assumptions.
+- [ ] Outbox dispatch is currently an Owner-triggered in-app batch operation. No scheduled worker, email provider, or external notification service is enabled.
+- [ ] Reconciliation is a read-only comparison report. No automatic adjustment, refund/reversal workflow or financial close process is implemented.
+- [ ] Expense evidence upload/storage remains unimplemented; payment evidence is currently represented only by existing metadata.
+- [ ] Genuine Lumi interoperability, live UAT and approved deployment remain separate acceptance gates.
+
+### Safety and release state
+
+- GitHub branch inventory contains only `main`.
+- Neon Production remains read-only; no SQL, migration, schema, data, grant or RLS operation was executed.
+- No Vercel deployment or retry was attempted.
+- Finance remains **IN PROGRESS / NOT PRODUCTION-READY** pending SQL/RLS review, approved migration rollout and live acceptance.
