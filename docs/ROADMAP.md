@@ -2762,3 +2762,17 @@ This checkpoint records source changes after Section 13.62. Status is implementa
 - [ ] Do not claim migration 011 is database-validated: the existing CI migration runner executes 001–010 only. Extending it to 011 requires resolving the documented project policy conflict about disposable PostgreSQL in CI.
 - [ ] Neon Production migration 011, role grants/RLS and Owner account provisioning remain unexecuted pending separate explicit approval.
 - No deployment, Neon Production mutation, secret read, account creation, DNS/hosting change or Lumi export request occurred. Product remains **IN PROGRESS / NOT READY**.
+
+
+## 13.66 Owner least-privilege correction — 2026-12-26
+
+A deeper review of the first Owner RLS draft found that broad Owner policies on enrollments, attempts and progress would expose learner-level records, contrary to the governance-only boundary. The implementation has been narrowed before Production use.
+
+- [x] Removed direct Owner RLS policies for operational and learner-level tables. Owner does not receive direct SELECT/DML access to enrollments, activity attempts, student progress, Guardian links or audit rows.
+- [x] Added app_owner_governance_overview() as a SECURITY DEFINER function with a fixed search path and an explicit app.user_role='owner' check. It returns only aggregate account/class/material counts and a short audit summary containing action, entity type and timestamp.
+- [x] Revoked PUBLIC execution and granted the aggregate function only to les_cadas_runtime.
+- [x] Kept restrictive RLS guards on app_users so Admin cannot see or mutate Owner identity and runtime INSERT cannot create another Owner. Bootstrap remains the only one-time Owner creation path.
+- [x] Admin user list, counts and PATCH now explicitly exclude Owner accounts; role contracts cover the separation.
+- [x] Updated static tests and documentation to assert aggregate-only access and least privilege.
+- [ ] CI must validate the latest exact SHA. No migration 011 database execution has occurred; disposable-PostgreSQL policy conflict remains unresolved.
+- No Neon Production mutation, migration application, deployment, account provisioning or secret read occurred. Product remains **IN PROGRESS / NOT READY**.
