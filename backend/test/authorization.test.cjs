@@ -12,6 +12,12 @@ test('role authorization rejects unauthenticated requests with 401', () => {
 });
 
 test('role authorization rejects cross-role access with 403 and route-specific error codes', () => {
+  assert.deepEqual(authorizeRole('owner', ['admin'], 'admin_required'), {
+    allowed: false, status: 403, error: 'admin_required',
+  });
+  assert.deepEqual(authorizeRole('admin', ['owner'], 'owner_required'), {
+    allowed: false, status: 403, error: 'owner_required',
+  });
   assert.deepEqual(authorizeRole('student', ['admin'], 'admin_required'), {
     allowed: false, status: 403, error: 'admin_required',
   });
@@ -24,6 +30,7 @@ test('role authorization rejects cross-role access with 403 and route-specific e
 });
 
 test('role authorization allows only explicitly listed roles', () => {
+  assert.deepEqual(authorizeRole('owner', ['owner']), { allowed: true });
   assert.deepEqual(authorizeRole('admin', ['admin']), { allowed: true });
   assert.deepEqual(authorizeRole('teacher', ['teacher']), { allowed: true });
   assert.deepEqual(authorizeRole('student', ['student']), { allowed: true });
