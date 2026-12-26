@@ -150,3 +150,17 @@ R0 source inventory is complete enough to identify the current shape and materia
 Next implementation order: R1 route registry/shared API client; R2 Owner/Admin; R3 Tutor; R4 Student; R5 Guardian; R6 backend/data hardening; R7 automated/accessibility/local review; R8 explicitly authorized live UAT, H5P isolated-origin and genuine Lumi acceptance.
 
 No new GitHub branch, Neon branch/database, synthetic Production data, account bootstrap, Production migration, Vercel deployment or paid service is implied or authorized by this document.
+
+## 9. R1 follow-up — current frontend routing and API integration (2026-12-27)
+
+The sections above preserve the R0 source inventory baseline. R1 has since implemented the frontend foundation:
+
+- Route source of truth: `frontend/src/routing/role-routes.ts`; role route metadata includes role, section, canonical path, label, workspace layout, authenticated access marker and capability key.
+- App behavior: canonical `/workspace/:role/:section` deep links, role mismatch/unknown path fallback, active nav state, browser history, and legacy `?section=` compatibility.
+- Shared transport: `frontend/src/services/api-client.ts`; all workspace application API calls are migrated. The H5P player package manifest/resource request remains separate from API transport.
+- Session handling: protected API 401 clears the authenticated UI; initial `/api/auth/me` 401 remains a normal signed-out bootstrap result and does not trigger an expired-session event.
+- Test coverage: `frontend/tests/role-routing.spec.ts`, existing `role-workspaces.spec.ts`, and Owner Finance navigation tests cover route compatibility, deep links, history, cross-role paths, session expiry and API errors.
+- Endpoint mapping: see `docs/FRONTEND_API_ROUTE_MATRIX.md`; backend `docs/API_ROUTE_SECURITY_MATRIX.md` remains the full endpoint/authorization inventory.
+- CI evidence: run [#52008536502](https://github.com/koenbroto25/les-cadas-lms/actions/runs/52008536502), SUCCESS at `9c7b8735bb2c9eaed0250c52fee7c90d463cf6c9`.
+
+This is a frontend routing/API foundation, not backend authorization certification. The browser route guard does not grant access; the server remains authoritative. Live Neon RLS UAT, real-account acceptance, human visual UAT, and H5P isolated-origin acceptance remain open.

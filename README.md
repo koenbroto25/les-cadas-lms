@@ -81,3 +81,8 @@ Use only the committed original logo: [CADAS Cara Cerdas Logo-1.png](CADAS%20Car
 
 
 See [Master Roadmap](docs/ROADMAP.md) and [Application Engineering Readiness](docs/APP_READINESS_CHECKLIST.md) for exact-SHA CI status, implementation evidence, and external acceptance gates. A successful CI run is not evidence of live Neon connectivity, real account role acceptance, genuine Lumi interoperability, or production deployment.
+
+
+## Engineering references
+
+- [Frontend API and Role Route Matrix](docs/FRONTEND_API_ROUTE_MATRIX.md)

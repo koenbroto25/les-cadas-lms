@@ -4303,3 +4303,33 @@ Do not mark a role feature complete if any link in this chain is missing or only
 - [ ] R1 implementation: route registry, role layouts/guards, shared typed API client and route-level tests.
 
 **Disposition:** R0 source inventory COMPLETE; implementation remains IN PROGRESS. No Production database changes, account bootstrap, deployment or new branch was performed.
+
+
+## 13.86 — R1 frontend routing, API client, and browser acceptance (2026-12-27)
+
+**Status: R1 IMPLEMENTATION COMPLETE; role product readiness remains IN PROGRESS.**
+
+### Delivered
+- [x] Central role route registry in `frontend/src/routing/role-routes.ts`: five roles, canonical path mapping, route metadata, authenticated access marker, layout and capability keys.
+- [x] Role-aware route guard behavior: unknown/cross-role workspace paths fall back to the signed-in role's default route; backend authorization remains authoritative.
+- [x] Canonical deep links, browser back/forward restoration, active navigation state, and legacy `?section=` compatibility/migration.
+- [x] Shared frontend transport in `frontend/src/services/api-client.ts`: typed GET/POST/PUT/PATCH/DELETE helpers, same-origin credentials, JSON/text response parsing, 204/205 handling, structured `ApiError`, raw File/Blob support, and expired-session handling.
+- [x] Migrated App login/session/dashboard/logout, AdminPortal, AccountSecurity, AdminManagement, AdminSubjects, FinanceWorkspace, GuardianWorkspace, LearningWorkspace, OwnerWorkspace, TeacherClassInsights, and H5PActivityPlayer application API calls to the shared client. The H5P player manifest/resource fetch remains a content-resource fetch, not an application API call.
+- [x] Added browser coverage for cross-role route tampering, deep-link reload, legacy URL migration, history navigation, expired protected API session, and structured API error handling.
+- [x] Added `docs/FRONTEND_API_ROUTE_MATRIX.md` to map frontend modules, endpoint families and expected role authorization; backend `docs/API_ROUTE_SECURITY_MATRIX.md` remains the authoritative full route inventory.
+- [x] Updated backend role-contract test to read role navigation from the central route registry.
+
+### Verification evidence
+- GitHub Actions run [#52008536502](https://github.com/koenbroto25/les-cadas-lms/actions/runs/52008536502) — **SUCCESS** on commit `9c7b8735bb2c9eaed0250c52fee7c90d463cf6c9`.
+- Windows clean-clone: typecheck, backend pure contract tests, frontend unit tests, production build — PASS.
+- Linux: typecheck, backend typecheck/pure contract tests, frontend unit tests, Playwright browser suite (including H5P playback/xAPI), production build — PASS.
+- CI is DB-free. This does not certify populated-data RLS, live Neon UAT, role-account lifecycle or human visual acceptance.
+
+### Remaining gates
+- Capability keys in the route registry are UI metadata only; server middleware, service ownership checks, transaction-local RLS context and database grants/policies remain the security boundary.
+- Full controller/service/repository separation is a later backend workstream; R1 did not claim to complete that architecture.
+- Owner audit search/pagination, Admin scheduling/attendance and dedicated reports, real-account UAT, Guardian consent lifecycle UAT, and all feature-specific acceptance remain open where documented.
+- H5P publication/player delivery remains fail-closed pending isolated content origin and accepted exact-origin/source/schema controls.
+- No Neon Production mutation, account bootstrap, synthetic data, deployment, DNS change or Vercel deployment was performed.
+
+**Disposition:** R1 routing/API foundation and DB-free automated acceptance COMPLETE. Continue with R2 role-workspace completion and backend contract/service hardening; do not mark the whole LMS production-ready.
