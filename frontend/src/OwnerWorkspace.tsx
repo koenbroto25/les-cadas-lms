@@ -102,12 +102,12 @@ export default function OwnerWorkspace({ section }: { section: string }) {
     {!loading && section === 'Audit' && <Card withBorder mt="lg" radius="md">
       <Title order={3} size="md" mb="sm">Audit log</Title>
       <Group grow align="flex-end" wrap="wrap">
-        <TextInput label="Filter aksi" placeholder="Contoh: user.created" maxLength={120} value={draftFilters.action} onChange={event => setDraftFilters(value => ({ ...value, action: event.currentTarget.value }))} />
-        <TextInput label="Jenis objek" placeholder="app_user" maxLength={80} value={draftFilters.entityType} onChange={event => setDraftFilters(value => ({ ...value, entityType: event.currentTarget.value }))} />
+        <TextInput label="Filter aksi" placeholder="Contoh: user.created" maxLength={120} value={draftFilters.action} onChange={event => { const value = event.currentTarget.value; setDraftFilters(previous => ({ ...previous, action: value })); }} />
+        <TextInput label="Jenis objek" placeholder="app_user" maxLength={80} value={draftFilters.entityType} onChange={event => { const value = event.currentTarget.value; setDraftFilters(previous => ({ ...previous, entityType: value })); }} />
       </Group>
       <Group grow align="flex-end" mt="sm" wrap="wrap">
-        <TextInput type="date" label="Dari tanggal" value={draftFilters.from} onChange={event => setDraftFilters(value => ({ ...value, from: event.currentTarget.value }))} />
-        <TextInput type="date" label="Sampai tanggal" value={draftFilters.to} onChange={event => setDraftFilters(value => ({ ...value, to: event.currentTarget.value }))} />
+        <TextInput type="date" label="Dari tanggal" value={draftFilters.from} onChange={event => { const value = event.currentTarget.value; setDraftFilters(previous => ({ ...previous, from: value })); }} />
+        <TextInput type="date" label="Sampai tanggal" value={draftFilters.to} onChange={event => { const value = event.currentTarget.value; setDraftFilters(previous => ({ ...previous, to: value })); }} />
         <Button onClick={() => { setAuditPage(1); setAppliedFilters(draftFilters); }}>Terapkan filter</Button>
         <Button variant="default" onClick={() => { const empty = { action: '', entityType: '', from: '', to: '' }; setDraftFilters(empty); setAppliedFilters(empty); setAuditPage(1); }}>Reset</Button>
       </Group>
