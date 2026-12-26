@@ -1,5 +1,8 @@
 # H5P Storage Reconciliation & Operations Preflight
 
+> **Current-status reconciliation — 2026-12-26.** This document preserves historical implementation/evidence entries; older status statements are not the live project state. Current authority: [Master Roadmap Section 13.60](ROADMAP.md). Main baseline before documentation sync: `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS; latest code-bearing SHA `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production read-only, H5P isolation design-only, deployment prohibited. H5P preview, Student asset delivery and publication remain fail-closed until isolated content origin implementation and security acceptance. No paid hosting/domain/storage trial or DNS/service provisioning is approved. Synthetic fixtures are not genuine Lumi or live Production evidence.
+
+
 Status: SOURCE REVIEW / PRODUCTION UNVERIFIED.  
 Date: 2026-12-25. No Production query, write, migration, grant, or RLS change performed.
 
@@ -57,3 +60,11 @@ This is only a source review. **Do not infer that migration 006 is applied in Ne
 ## Approval boundary
 
 No Neon Production access, migration execution, schema/grant/RLS mutation, package cleanup, account provisioning, deployment or DNS change is authorized by this document.
+
+
+## Production read-only reconciliation — 2026-12-26
+
+- H5P Production counts: packages 0, blobs 0, versions 0, assets 0, H5P learning materials 0, published H5P materials 0; schema_migrations 8.
+- Application source uses PostgreSQL BYTEA archive/asset storage. Neon Object Storage is enabled but no bucket exists and the app does not use it.
+- No data write, migration, grant/RLS change, or recovery operation was performed. There were no H5P records to reconcile.
+- BYTEA remains the initial design; delivery remains fail-closed pending isolated content-origin acceptance. Backup/restore remains unverified.
