@@ -1,5 +1,8 @@
 # LES CADAS LMS — Target Role Contract (Proposal)
 
+> **Current operating boundary — 2026-12-26.** See [Master Roadmap Section 13.60](ROADMAP.md) for authoritative status. Work remains on GitHub `main` only. Neon Production is read-only; H5P isolation is design-only; deployment, hosting/DNS provisioning, and paid trials are not approved. No schema/data/grant/RLS mutation, migration, credential read, or account provisioning is authorized. Current H5P content delivery/publication remains fail-closed pending isolated content-origin implementation. Historical technical evidence in this document does not grant current operational permission or certify live Production behavior.
+
+
 Status: PARTIAL IMPLEMENTATION — Owner is a distinct source-level governance role with dedicated guarded API, aggregate-only governance workspace, one-time token bootstrap and migration 011. Owner does not receive direct learner-level table access; the overview is served by a role-checked SECURITY DEFINER function. Migration 011 is not Production-enabled. Guardian role/API/UI and migration 010 proposal exist in source but are not Production-enabled; transition functions are SECURITY DEFINER with scoped execution grants and the runtime has no direct UPDATE grant on relationship rows.  
 Date: 2026-12-25. Canonical code branch: `main`.
 
