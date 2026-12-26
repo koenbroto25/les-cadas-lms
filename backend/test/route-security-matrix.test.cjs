@@ -33,7 +33,12 @@ test('every learning route has an explicit legacy role guard in addition to rout
   const routes = source.split(/(?=router\.(?:get|post|put|patch|delete)\()/).filter(part => /^router\.(?:get|post|put|patch|delete)\(/.test(part));
   assert.equal(routes.length, 13, 'update the route matrix when learning routes change');
   for (const route of routes) {
-    assert.match(route.split('\n', 1)[0], /requireRole\('(teacher|student)'\)/, route.split('\n', 1)[0]);
+    const header = route.split('\n', 1)[0];
+    if (/\/teacher\/(?:classes|materials)/.test(header)) {
+      assert.match(header, /requireRole\('teacher', 'admin'\)/, header);
+    } else {
+      assert.match(header, /requireRole\('(teacher|student)'\)/, header);
+    }
   }
 });
 
@@ -95,8 +100,8 @@ test('Tutor H5P preview is restricted to assigned draft packages', () => {
     source.indexOf("router.get('/teacher/materials/:materialId/h5p-preview/*'"),
     source.indexOf("router.get('/student/materials/:materialId/h5p-content/*'"),
   );
-  assert.match(preview, /requireRole\('teacher'\)/);
-  assert.match(preview, /ct\.teacher_id=\$2/);
+  assert.match(preview, /requireRole\('teacher', 'admin'\)/);
+  assert.match(preview, /\$3.*admin.*OR ct\.teacher_id=\$2/);
   const normalizedPreview = preview.replace(/\\'/g, "'");
   assert.match(normalizedPreview, /lm\.publication_status='draft'/);
   assert.match(normalizedPreview, /lm\.content_kind='h5p'/);
@@ -113,8 +118,8 @@ test('teacher and student data queries are constrained to assigned classes and a
   const teacherCreate = learning.slice(learning.indexOf("router.post('/teacher/materials'"), learning.indexOf("router.put('/teacher/materials/:materialId/h5p-package'"));
   const teacherStudents = teacher.slice(teacher.indexOf("router.get('/classes/:classId/students'"));
   assert.match(teacherClassList, /ct\.teacher_id = \$1/);
-  assert.match(teacherMaterials, /cs\.class_id = \$1 AND ct\.teacher_id = \$2/);
-  assert.match(teacherCreate, /cs\.id = \$1 AND ct\.teacher_id = \$2/);
+  assert.match(teacherMaterials, /cs\.class_id = \$1 AND \(\$3.*admin.*OR ct\.teacher_id = \$2\)/);
+  assert.match(teacherCreate, /cs\.id = \$1 AND \(\$3.*admin.*OR ct\.teacher_id = \$2\)/);
   assert.match(teacherStudents, /ct\.class_id = \$1 AND ct\.teacher_id = \$2/);
   assert.match(teacherStudents, /ce\.status = 'active'/);
 

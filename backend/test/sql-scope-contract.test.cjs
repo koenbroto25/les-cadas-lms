@@ -10,10 +10,10 @@ test('Tutor reads and writes are constrained to classes assigned to the session 
   const learning = read('backend/src/learning.ts');
   const teacher = read('backend/src/teacher.ts');
   // Class listing binds the actor as $1; class/material mutations bind it as $2.
-  assert.match(learning, /WHERE ct\.teacher_id = \$1 AND c\.is_active = true/);
-  assert.match(learning, /WHERE cs\.class_id = \$1 AND ct\.teacher_id = \$2/);
-  assert.match(learning, /WHERE cs\.id = \$1 AND ct\.teacher_id = \$2/);
-  assert.match(learning, /WHERE lm\.id=\$1 AND ct\.teacher_id=\$2/);
+  assert.match(learning, /WHERE c\.is_active = true AND \(\$2.*admin.*OR ct\.teacher_id = \$1\)/);
+  assert.match(learning, /WHERE cs\.class_id = \$1 AND \(\$3.*admin.*OR ct\.teacher_id = \$2\)/);
+  assert.match(learning, /WHERE cs\.id = \$1 AND \(\$3.*admin.*OR ct\.teacher_id = \$2\)/);
+  assert.match(learning, /WHERE lm\.id=\$1 AND \(\$3.*admin.*OR ct\.teacher_id=\$2\)/);
   assert.match(teacher, /WHERE ct\.class_id = \$1 AND ct\.teacher_id = \$2/);
   assert.match(learning, /FOR UPDATE OF lm/);
 });
@@ -83,8 +83,8 @@ test('negative scope contracts exclude unassigned classes, other students, and i
   const xapi = read('backend/src/xapi.ts');
 
   // A Tutor cannot enumerate another Tutor's class materials or results.
-  assert.match(tutorMaterials, /WHERE cs\.class_id = \$1 AND ct\.teacher_id = \$2/);
-  assert.match(tutorMaterials, /\[classId, actor\(request\)\.id\]/);
+  assert.match(tutorMaterials, /WHERE cs\.class_id = \$1 AND \(\$3.*admin.*OR ct\.teacher_id = \$2\)/);
+  assert.match(tutorMaterials, /\[classId, actor\(request\)\.id, actor\(request\)\.role\]/);
   assert.match(tutorResults, /WHERE ct\.class_id = \$1 AND ct\.teacher_id = \$2/);
   assert.match(tutorResults, /\[classId, actor\(request\)\.id\]/);
 

@@ -318,6 +318,7 @@ for (const role of ['owner', 'admin', 'teacher', 'student', 'guardian'] as const
       await expect(page.getByLabel('Berkas H5P (.h5p)')).toHaveCount(0);
       await page.getByRole('textbox', { name: 'Jenis' }).click();
       await page.getByRole('option', { name: 'Paket H5P' }).click();
+    await expect(page.getByText(/Buat aktivitas di Lumi Desktop/)).toBeVisible();
       await expect(page.getByLabel('Berkas H5P (.h5p)')).toBeVisible();
       await expect(page.getByLabel('Isi teks')).toHaveCount(0);
     } else if (role === 'student') {

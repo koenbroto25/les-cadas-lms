@@ -2788,3 +2788,10 @@ A deeper review of the first Owner RLS draft found that broad Owner policies on 
 - [ ] Genuine Lumi Desktop package interoperability remains an internal acceptance gate after dashboard accessibility. Do not request exports before deployment approval and access.
 - [ ] Production migration 011, Neon Production mutation and deployment remain unexecuted; separate explicit approval is required.
 - Product remains **IN PROGRESS / NOT READY** pending CI, full H5P storage/restore evidence, genuine Lumi package acceptance, manual accessibility and live UAT.
+
+
+### Lumi authoring workflow clarification — 2026-12-26
+- [x] Admin and Tutor author H5P content in Lumi Desktop (external authoring app), export the package as .h5p, then upload it through the LMS authoring form.
+- [x] The LMS is the package validation, durable storage, preview, versioning, publishing and Student playback layer; it is not an embedded Lumi editor.
+- [x] The H5P form now explains the Lumi Desktop → .h5p export → upload workflow directly to Admin and Tutor.
+- [ ] A genuine Lumi-generated package must still pass the acceptance test once the review environment is available. Fixture-based browser tests cannot substitute for this evidence.

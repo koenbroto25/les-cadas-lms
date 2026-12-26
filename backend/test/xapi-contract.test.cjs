@@ -82,7 +82,7 @@ test('Tutor package version history is scoped to assigned classes and omits stor
     learning.indexOf("router.get('/teacher/materials/:materialId/h5p-versions'"),
     learning.indexOf("router.get('/teacher/materials/:materialId/h5p-preview/*'"),
   );
-  assert.match(route, /requireRole\('teacher'\)/);
+  assert.match(route, /requireRole\('teacher', 'admin'\)/);
   assert.match(route, /JOIN class_teachers ct ON ct\.class_id = cs\.class_id/);
   assert.match(route, /ct\.teacher_id\s*=\s*\$2/);
   assert.match(route, /ORDER BY hpv\.version_number DESC/);
@@ -96,7 +96,7 @@ test('Tutor draft preview assets require assigned Tutor access and remain separa
     learning.indexOf("router.get('/teacher/materials/:materialId/h5p-preview/*'"),
     learning.indexOf("router.get('/student/materials/:materialId/h5p-content/*'"),
   );
-  assert.match(route, /requireRole\('teacher'\)/);
+  assert.match(route, /requireRole\('teacher', 'admin'\)/);
   assert.match(route, /ct\.teacher_id\s*=\s*\$2/);
   assert.match(route, /storage\.readAsset\(packageRow\.storage_key, relativePath, actor\(request\)\)/);
   assert.match(route, /Cache-Control', 'private, no-store'/);
