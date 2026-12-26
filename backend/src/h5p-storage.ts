@@ -182,13 +182,16 @@ export class NeonH5PPackageStorage implements H5PPackageStorage {
     const assetPath = normalizeH5PAssetPath(relativePath);
     return withUserContext(actor, async client => {
       const result = await client.query(
-        'SELECT a.asset_bytes, a.content_type FROM h5p_package_assets a ' +
+        'SELECT a.asset_bytes, a.content_type, a.asset_sha256 FROM h5p_package_assets a ' +
         'JOIN h5p_package_blobs b ON b.storage_key=a.storage_key ' +
         'WHERE a.storage_key=$1 AND a.asset_path=$2',
         [storageKey, assetPath],
       );
-      const row = result.rows[0] as { asset_bytes: Buffer; content_type: string } | undefined;
-      return row ? { bytes: row.asset_bytes, contentType: row.content_type } : null;
+      const row = result.rows[0] as { asset_bytes: Buffer; content_type: string; asset_sha256: string } | undefined;
+      if (!row) return null;
+      const actualSha256 = createHash('sha256').update(row.asset_bytes).digest('hex');
+      if (actualSha256 !== row.asset_sha256) throw new Error('h5p_storage_integrity_conflict');
+      return { bytes: row.asset_bytes, contentType: row.content_type };
     });
   }
 
