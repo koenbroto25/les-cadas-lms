@@ -90,11 +90,11 @@ export default function OwnerWorkspace({ section }: { section: string }) {
     </Card>}
     {!loading && section === 'Audit' && <Card withBorder mt="lg" radius="md">
       <Title order={3} size="md" mb="sm">Audit log</Title>
-      <Group grow align="flex-end">
+      <Group grow align="flex-end" wrap="wrap">
         <TextInput label="Filter aksi" placeholder="Contoh: user.created" maxLength={120} value={draftFilters.action} onChange={event => setDraftFilters(value => ({ ...value, action: event.currentTarget.value }))} />
         <TextInput label="Jenis objek" placeholder="app_user" maxLength={80} value={draftFilters.entityType} onChange={event => setDraftFilters(value => ({ ...value, entityType: event.currentTarget.value }))} />
       </Group>
-      <Group grow align="flex-end" mt="sm">
+      <Group grow align="flex-end" mt="sm" wrap="wrap">
         <TextInput type="date" label="Dari tanggal" value={draftFilters.from} onChange={event => setDraftFilters(value => ({ ...value, from: event.currentTarget.value }))} />
         <TextInput type="date" label="Sampai tanggal" value={draftFilters.to} onChange={event => setDraftFilters(value => ({ ...value, to: event.currentTarget.value }))} />
         <Button onClick={() => { setAuditPage(1); setAppliedFilters(draftFilters); }}>Terapkan filter</Button>
