@@ -51,18 +51,18 @@ router.get('/users', async (request, response, next) => {
       const rows = await client.query(
         "SELECT id, email, full_name, role, is_active, created_at FROM app_users " +
         "WHERE ($1 = '' OR full_name ILIKE '%' || $1 || '%' OR email ILIKE '%' || $1 || '%') " +
-        "AND ($2::text IS NULL OR role=$2) AND ($3::boolean IS NULL OR is_active=$3) " +
+        "AND role <> 'owner' AND ($2::text IS NULL OR role=$2) AND ($3::boolean IS NULL OR is_active=$3) " +
         "ORDER BY created_at DESC, id LIMIT $4 OFFSET $5", values,
       );
       const count = await client.query(
         "SELECT count(*)::int AS total FROM app_users WHERE ($1 = '' OR full_name ILIKE '%' || $1 || '%' OR email ILIKE '%' || $1 || '%') " +
-        "AND ($2::text IS NULL OR role=$2) AND ($3::boolean IS NULL OR is_active=$3)",
+        "AND role <> 'owner' AND ($2::text IS NULL OR role=$2) AND ($3::boolean IS NULL OR is_active=$3)",
         [query.search, query.role, query.isActive],
       );
       const summary = await client.query(
         "SELECT count(*)::int AS total, count(*) FILTER (WHERE is_active)::int AS active, " +
         "count(*) FILTER (WHERE role='student' AND is_active)::int AS active_students, " +
-        "count(*) FILTER (WHERE role='teacher' AND is_active)::int AS active_teachers FROM app_users",
+        "count(*) FILTER (WHERE role='teacher' AND is_active)::int AS active_teachers FROM app_users WHERE role <> 'owner'",
       );
       return { rows: rows.rows, total: count.rows[0].total, summary: summary.rows[0] };
     });
@@ -130,7 +130,7 @@ router.patch('/users/:userId', async (request, response, next) => {
     }
     const updated = await withUserContext(actor(request), async client => {
       const result = await client.query(
-        'UPDATE app_users SET full_name = COALESCE($2, full_name), is_active = COALESCE($3, is_active), password_hash = COALESCE($4, password_hash), updated_at = now() WHERE id = $1 RETURNING id, email, full_name, role, is_active, created_at',
+        'UPDATE app_users SET full_name = COALESCE($2, full_name), is_active = COALESCE($3, is_active), password_hash = COALESCE($4, password_hash), updated_at = now() WHERE id = $1 AND role <> 'owner' RETURNING id, email, full_name, role, is_active, created_at',
         [userId, fullName, isActive, passwordHash],
       );
       const user = result.rows[0];
