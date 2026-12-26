@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { apiGet } from './services/api-client';
 import { Alert, Badge, Button, Card, Group, SimpleGrid, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 
-type OwnerAuditEvent = { id: number; actor_user_id: string | null; actor_name: string | null; actor_role: string | null; action: string; entity_type: string; entity_id: string | null; created_at: string };\ntype OwnerAuditData = { events: OwnerAuditEvent[]; pagination: { page: number; pageSize: number; total: number; totalPages: number } };\ntype AuditFilters = { action: string; entityType: string; from: string; to: string };\n\ntype OwnerOverviewData = {
+type OwnerAuditEvent = { id: number; actor_user_id: string | null; actor_name: string | null; actor_role: string | null; action: string; entity_type: string; entity_id: string | null; created_at: string };
+type OwnerAuditData = { events: OwnerAuditEvent[]; pagination: { page: number; pageSize: number; total: number; totalPages: number } };
+type AuditFilters = { action: string; entityType: string; from: string; to: string };
+
+type OwnerOverviewData = {
   users: { total: number; active_admins: number; active_tutors: number; active_students: number; active_guardians: number };
   classes: { total: number; active: number };
   materials: { total: number; published: number };
@@ -23,7 +27,14 @@ export default function OwnerWorkspace({ section }: { section: string }) {
   const [data, setData] = useState<OwnerOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [retry, setRetry] = useState(0);\n  const [auditData, setAuditData] = useState<OwnerAuditData | null>(null);\n  const [auditLoading, setAuditLoading] = useState(false);\n  const [auditError, setAuditError] = useState('');\n  const [auditPage, setAuditPage] = useState(1);\n  const [auditRetry, setAuditRetry] = useState(0);\n  const [draftFilters, setDraftFilters] = useState<AuditFilters>({ action: '', entityType: '', from: '', to: '' });\n  const [appliedFilters, setAppliedFilters] = useState<AuditFilters>({ action: '', entityType: '', from: '', to: '' });
+  const [retry, setRetry] = useState(0);
+  const [auditData, setAuditData] = useState<OwnerAuditData | null>(null);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditError, setAuditError] = useState('');
+  const [auditPage, setAuditPage] = useState(1);
+  const [auditRetry, setAuditRetry] = useState(0);
+  const [draftFilters, setDraftFilters] = useState<AuditFilters>({ action: '', entityType: '', from: '', to: '' });
+  const [appliedFilters, setAppliedFilters] = useState<AuditFilters>({ action: '', entityType: '', from: '', to: '' });
 
   useEffect(() => {
     let alive = true;
