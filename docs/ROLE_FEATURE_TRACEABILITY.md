@@ -191,3 +191,13 @@ This is a frontend routing/API foundation, not backend authorization certificati
 - Linux: typecheck, backend pure contract/integration tests, frontend unit tests, Playwright browser suite (**68 passed**), production build — PASS.
 - Windows clean-clone: typecheck, backend pure contract/integration tests, frontend unit tests and production build — PASS.
 - CI remains DB-free; migration 015 has not been applied to Neon Production.
+
+## 11. Full application audit update — 2026-12-27
+
+- Neon Production now records migrations 001–015. Migration 015 Owner audit function is present and smoke-tested; runtime grant is only to `les_cadas_runtime` (non-BYPASSRLS), PUBLIC and privileged login `les_cadas_app` have no EXECUTE.
+- Live catalog postflight: 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 26 SECURITY DEFINER functions.
+- R1 route registry/shared API transport and R2 Owner/Admin workspaces are present in source. R2 CI #993 passed on its exact code SHA; follow-up CI #998 for migration source alignment was running at audit capture.
+- Backend service/repository layering, exhaustive action-to-RLS traceability, OpenAPI completeness, populated-data authorization tests and real role UAT remain incomplete.
+- Frontend manual responsive/accessibility review remains open despite automated selected browser/axe checks.
+- H5P isolated-origin remains fail-closed; genuine Lumi interoperability, backup/restore drill and R3–R8 acceptance remain open.
+- Detailed findings and evidence boundaries: `docs/FULL_APPLICATION_AUDIT_2026-12-27.md`.
