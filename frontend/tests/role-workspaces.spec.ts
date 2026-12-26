@@ -25,6 +25,15 @@ async function mockApi(page: Page, role: 'owner' | 'admin' | 'teacher' | 'studen
     const method = request.method();
     if (url.pathname === '/api/auth/me') return json(route, { error: 'unauthorized' }, 401);
     if (url.pathname === '/api/owner/overview') return json(route, { overview: { users: { total: 4, active_admins: 1, active_tutors: 1, active_students: 1, active_guardians: 1 }, classes: { total: 1, active: 1 }, materials: { total: 2, published: 1 }, recentAudit: [{ action: 'user.created', entity_type: 'app_user', created_at: '2026-12-26T00:00:00.000Z' }] } });
+    if (url.pathname === '/api/owner/audit') {
+      const page = Number(url.searchParams.get('page') ?? 1);
+      return json(route, { audit: {
+        events: [{ id: page, actor_user_id: ids.guardian, actor_name: 'Owner CI', actor_role: 'owner',
+          action: page === 1 ? 'user.created' : 'user.updated', entity_type: 'app_user', entity_id: ids.tutor,
+          created_at: '2026-12-26T00:00:00.000Z' }],
+        pagination: { page, pageSize: 25, total: 26, totalPages: 2 },
+      } });
+    }
     if (url.pathname === '/api/auth/login') return json(route, { user });
     if (url.pathname === '/api/auth/logout') return json(route, {}, 204);
     if (url.pathname === `/api/student/materials/${ids.material}/open` && method === 'POST') return json(route, { status: 'opened', progress: { material_id: ids.material, completion_status: 'in_progress' } });
@@ -115,14 +124,21 @@ async function mockApi(page: Page, role: 'owner' | 'admin' | 'teacher' | 'studen
 }
 
 
-test('Owner audit navigation clearly discloses the limited recent-activity scope', async ({ page }) => {
+test('Owner audit workspace filters server-side and paginates without exposing metadata', async ({ page }) => {
   await mockApi(page, 'owner');
   await page.getByRole('button', { name: 'Audit', exact: true }).click();
   await expect(page).toHaveURL(/\/workspace\/owner\/audit$/);
   await expect(page.getByRole('heading', { name: 'Aktivitas audit terbaru' })).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText('maksimal 8 aktivitas terbaru');
-  await expect(page.getByRole('heading', { name: 'Maksimal 8 aktivitas terbaru' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible();
   await expect(page.getByText('user.created')).toBeVisible();
+  await page.getByLabel('Filter aksi').fill('user.updated');
+  await page.getByLabel('Jenis objek').fill('app_user');
+  await page.getByRole('button', { name: 'Terapkan filter' }).click();
+  await expect(page.getByText('user.created')).toBeVisible();
+  await expect(page.getByText('Owner CI', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Berikutnya' }).click();
+  await expect(page.getByText('user.updated')).toBeVisible();
+  await expect(page.getByText('halaman 2 dari 2')).toBeVisible();
 });
 
 
