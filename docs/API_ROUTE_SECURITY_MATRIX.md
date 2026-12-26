@@ -11,7 +11,7 @@ Branch: `main` only
 
 This is a source-level inventory of Express route registrations and their declared middleware. It is not proof of live database/RLS enforcement, deployed behavior, or a complete penetration test. Automated tests assert route-family middleware ordering, explicit role guards, auth endpoint classification, and route inventory counts. Query-level class/enrollment scope still requires endpoint-by-endpoint review and negative tests.
 
-Runtime roles in source now include `owner`, `admin`, `teacher`, `student`, and `guardian`. Owner is a separate governance principal with its own guarded route and aggregate overview. Migration 011 adds Owner role/RLS support but is not applied to Production. Guardian role/API are implemented in source; migration 010 is prepared but not applied, so Production cannot yet create or authenticate Guardian accounts.
+Runtime roles in Production now include `owner`, `admin`, `teacher`, `student`, and `guardian`. Migrations 010 and 011 are applied on canonical Neon Production `main`; Guardian link policies and distinct Owner identity guards are live. See `docs/ROLE-RLS-AUDIT.md` and `docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md` for verified catalog and negative-check evidence. Real linked-account UAT remains open.
 
 ## Route inventory
 
@@ -117,7 +117,7 @@ Finance routes are mounted at `/api/finance` and install `requireAuth` before ro
 1. Source-level SQL scope assertions now cover assigned Tutor class/material/roster/results reads, Student active enrollment/published material/progress scope, and xAPI cross-student event replay handling (`backend/test/sql-scope-contract.test.cjs`).
 2. Live negative authorization tests against a database are still pending; CI in this repository is intentionally DB-free and no Neon Production testing is authorized.
 3. Verify RLS policy/grant behavior against the approved Production schema only after explicit permission; do not infer from source.
-4. Guardian role and consent-link migration 010 and Owner migration 011 are source artifacts; do not apply either to Production without explicit approval.
+4. Guardian migration 010 and Owner migration 011 are already applied to canonical Production `main`. Do not reapply them. Any future migration still requires explicit approval for its exact operation and target.
 5. Treat this matrix as a living artifact: update route counts and tests whenever routes are added, removed or moved.
 
 ## Evidence
