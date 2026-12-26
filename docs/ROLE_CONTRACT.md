@@ -1,6 +1,6 @@
 # LES CADAS LMS — Target Role Contract (Proposal)
 
-Status: PARTIAL IMPLEMENTATION — Owner is now a distinct source-level role with dedicated guarded API, aggregate governance workspace, one-time token bootstrap and migration 011 RLS policies. Migration 011 is not Production-enabled. Guardian role/API/UI and migration 010 proposal exist in source but are not Production-enabled; transition functions are SECURITY DEFINER with scoped execution grants and the runtime has no direct UPDATE grant on relationship rows.  
+Status: PARTIAL IMPLEMENTATION — Owner is a distinct source-level governance role with dedicated guarded API, aggregate-only governance workspace, one-time token bootstrap and migration 011. Owner does not receive direct learner-level table access; the overview is served by a role-checked SECURITY DEFINER function. Migration 011 is not Production-enabled. Guardian role/API/UI and migration 010 proposal exist in source but are not Production-enabled; transition functions are SECURITY DEFINER with scoped execution grants and the runtime has no direct UPDATE grant on relationship rows.  
 Date: 2026-12-25. Canonical code branch: `main`.
 
 ## Goals and invariants
@@ -23,13 +23,13 @@ The target model separates platform ownership from day-to-day LES operations. A 
 | `guardian` (source role; DB check requires migration 010) | Parent/Guardian | Admin verifies guardian authority, issues a one-time hashed invitation; authenticated guardian acceptance activates a read-only linked-student relationship |
 | No legacy equivalent | Owner | Provision only through the separate one-time token-protected Owner bootstrap, never bootstrap-first-Admin |
 
-The application `AuthUser` type recognizes Owner and Guardian. Owner route/bootstrap/dashboard and migration 011 are implemented in source; migration 011 must be separately approved and applied before Owner sign-in/provisioning can work against Production. Guardian migration 010 also remains unapplied. No Production rollout is authorized by this document.
+The application `AuthUser` type recognizes Owner and Guardian. Owner route/bootstrap/dashboard and migration 011 are implemented in source; migration 011 must be separately approved and applied before Owner sign-in/provisioning can work against Production. Owner overview is aggregate-only; Admin LES remains responsible for operational user/class management. Guardian migration 010 also remains unapplied. No Production rollout is authorized by this document.
 
 ## Authorization contract
 
 1. Deny by default; server session is the sole source of actor ID and role.
 2. Every API operation checks authentication, role, tenant, and resource relationship server-side.
-3. Admin LES access is tenant-bound. Owner authority is a distinct capability, not a synonym for Admin.
+3. Admin LES access is tenant-bound. Owner authority is a distinct governance capability, not a synonym for Admin; Owner overview returns aggregate counts and limited audit metadata only, not learner identities, enrollments, attempts or progress.
 4. Tutor resource access requires an active class assignment at query time.
 5. Student access requires an active enrollment and published/active class/material.
 6. Parent access requires a verified, active guardian-student link for each requested student; revoked links deny immediately.
