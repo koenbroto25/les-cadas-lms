@@ -75,6 +75,7 @@ test('expired API session clears authenticated workspace and returns to login', 
   const mock = await setup(page, 'admin');
   await mock.login();
   await expect(page.locator('.topbar-role')).toHaveText('Administrator');
+  await page.waitForLoadState('networkidle');
   mock.expireUsers();
   await expect(page.getByRole('button', { name: 'Pengguna' })).toBeVisible();
   await page.getByRole('button', { name: 'Pengguna' }).dispatchEvent('click');
