@@ -53,6 +53,27 @@ test('maker-checker and guardian/student visibility are explicit in RLS policies
   assert.match(normalized, /recipient_user_id = public\.app_current_user_id\(\)/);
 });
 
+
+test('FORCE RLS permits only the intended SECURITY DEFINER transition contexts', () => {
+  for (const policy of [
+    'payment_transactions_owner_update',
+    'finance_packages_owner_insert',
+    'finance_packages_owner_update',
+    'finance_settings_proposals_owner_update',
+    'finance_expenses_owner_update',
+    'finance_cashbook_owner_insert',
+    'finance_audit_actor_insert',
+    'finance_outbox_actor_insert',
+    'finance_outbox_owner_read',
+    'finance_outbox_owner_update',
+    'finance_preferences_owner_read',
+    'finance_notifications_owner_insert',
+  ]) assert.ok(normalized.includes('create policy ' + policy), 'missing RLS policy ' + policy);
+  assert.match(normalized, /finance_audit_actor_insert[\\s\\S]*?actor_user_id = public\\.app_current_user_id\\(\\)/);
+  assert.match(normalized, /finance_cashbook_owner_insert[\\s\\S]*?posted_by = public\\.app_current_user_id\\(\\)/);
+  assert.match(normalized, /finance_outbox_owner_update[\\s\\S]*?app_current_user_role\\(\\) = 'owner'/);
+});
+
 test('migration is numbered 012 and registers one version', () => {
   assert.equal((normalized.match(/insert into public\.schema_migrations/g) ?? []).length, 1);
   assert.match(normalized, /values \('012_finance_core'/);
