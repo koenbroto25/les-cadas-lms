@@ -1,6 +1,6 @@
 # LES CADAS LMS — Target Role Contract (Proposal)
 
-Status: PARTIAL IMPLEMENTATION — Owner/Admin LES split remains a design proposal; Guardian role/API/UI and migration 010 proposal exists in source but is not Production-enabled; transition functions are SECURITY DEFINER with scoped execution grants and the runtime has no direct UPDATE grant on relationship rows.  
+Status: PARTIAL IMPLEMENTATION — Owner is now a distinct source-level role with dedicated guarded API, aggregate governance workspace, one-time token bootstrap and migration 011 RLS policies. Migration 011 is not Production-enabled. Guardian role/API/UI and migration 010 proposal exist in source but are not Production-enabled; transition functions are SECURITY DEFINER with scoped execution grants and the runtime has no direct UPDATE grant on relationship rows.  
 Date: 2026-12-25. Canonical code branch: `main`.
 
 ## Goals and invariants
@@ -21,9 +21,9 @@ The target model separates platform ownership from day-to-day LES operations. A 
 | `teacher` | Tutor | Preserve identity and assigned-class relationships |
 | `student` | Student | Preserve identity and active enrollment relationships |
 | `guardian` (source role; DB check requires migration 010) | Parent/Guardian | Admin verifies guardian authority, issues a one-time hashed invitation; authenticated guardian acceptance activates a read-only linked-student relationship |
-| No legacy equivalent | Owner | Provision only by a separate operator-controlled process, never bootstrap-first-Admin |
+| No legacy equivalent | Owner | Provision only through the separate one-time token-protected Owner bootstrap, never bootstrap-first-Admin |
 
-The application `AuthUser` type and Admin UI now recognize `guardian`; the database role constraint still requires prepared migration 010 before guardian accounts can be created or authenticated in Production. Owner remains a separate capability proposal and is not implemented. No migration or Production rollout is authorized by this document.
+The application `AuthUser` type recognizes Owner and Guardian. Owner route/bootstrap/dashboard and migration 011 are implemented in source; migration 011 must be separately approved and applied before Owner sign-in/provisioning can work against Production. Guardian migration 010 also remains unapplied. No Production rollout is authorized by this document.
 
 ## Authorization contract
 
@@ -42,10 +42,10 @@ The application `AuthUser` type and Admin UI now recognize `guardian`; the datab
 ## Proposed migration sequence (not executed)
 
 - **M0 inventory:** inspect current role constraints, auth functions, RLS policies, bootstrap functions, seed assumptions, API guards, UI navigation and audit events.
-- **M1 additive schema proposal:** define Owner identity/capability separately; guardian-link table with verified/active/revoked state, audit metadata, uniqueness constraints and scoped RLS is drafted in `database/migrations/010_guardian_student_links.sql` (not applied). Admin LES role split remains proposal.
+- **M1 additive schema:** migration `010_guardian_student_links.sql` defines Guardian relationship support and migration `011_owner_role_rls.sql` adds a distinct Owner role and operational RLS (both source-only and not applied).
 - **M2 compatibility layer:** translate legacy `admin/teacher/student` sessions to the target authorization contract without granting extra privilege; feature-flag only after tests.
 - **M3 RLS and API rollout:** implement tenant/resource scopes, negative cross-tenant/class/student tests, and session invalidation.
-- **M4 operator transition:** operator creates/validates Owner out of band; existing Admin remains Admin LES. No automatic Owner promotion.
+- **M4 operator transition:** provision the first Owner through the separate one-time token-protected endpoint after migration 011 is approved/applied; existing Admin remains Admin LES. No automatic Owner promotion.
 - **M5 Parent rollout:** Guardian invitation/verification, acceptance, revocation, safe reissue, anti-enumeration and read-only API/UI are implemented in source and passed security-hardened CI #516 (87 backend, 9 frontend unit, 43 browser tests). Production rollout still requires migration 010 approval/application and live PostgreSQL/RLS/function-privilege verification.
 - **M6 cleanup:** remove legacy aliases only after data reconciliation, rollback window and exact-SHA acceptance.
 
