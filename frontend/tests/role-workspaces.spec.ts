@@ -140,6 +140,8 @@ test('Owner audit workspace filters server-side and paginates without exposing m
   await page.getByRole('button', { name: 'Berikutnya' }).click();
   await expect(page.getByText('user.updated')).toBeVisible();
   await expect(page.getByText('halaman 2 dari 2')).toBeVisible();
+  const accessibility = await new AxeBuilder({ page }).analyze();
+  expect(accessibility.violations).toEqual([]);
 });
 
 
