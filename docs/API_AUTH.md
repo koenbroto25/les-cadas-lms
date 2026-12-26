@@ -1,5 +1,8 @@
 # Authentication and Admin API contract
 
+> **Current operating boundary — 2026-12-26.** See [Master Roadmap Section 13.60](ROADMAP.md) for authoritative status. Work remains on GitHub `main` only. Neon Production is read-only; H5P isolation is design-only; deployment, hosting/DNS provisioning, and paid trials are not approved. No schema/data/grant/RLS mutation, migration, credential read, or account provisioning is authorized. Current H5P content delivery/publication remains fail-closed pending isolated content-origin implementation. Historical technical evidence in this document does not grant current operational permission or certify live Production behavior.
+
+
 All endpoints are same-origin. State-changing requests pass the global Origin guard. The browser must send credentials with same-origin requests. Admin endpoints require a valid session and the Admin role; the actor ID is always derived from the server session.
 
 ## Authentication
