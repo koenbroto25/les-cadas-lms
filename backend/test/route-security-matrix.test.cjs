@@ -241,3 +241,18 @@ test('the full API route inventory contains 65 declarations across nine routers'
   const total = files.reduce((count, file) => count + routeLines(read(file)).length, 0);
   assert.equal(total, 65, 'update docs/API_ROUTE_SECURITY_MATRIX.md when the API route inventory changes');
 });
+
+
+test('Owner audit migration grants only the non-BYPASSRLS runtime role and excludes free-form metadata', () => {
+  const migration = read('database/migrations/015_owner_audit_read_model.sql');
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.app_owner_audit_page/);
+  assert.match(migration, /SECURITY DEFINER/);
+  assert.match(migration, /SET search_path = pg_catalog, public/);
+  assert.match(migration, /app_current_user_role\(\) IS DISTINCT FROM 'owner'/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.app_owner_audit_page[\s\S]*TO les_cadas_runtime/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.app_owner_audit_page[\s\S]*FROM PUBLIC/);
+  assert.doesNotMatch(migration, /GRANT EXECUTE ON FUNCTION public\.app_owner_audit_page[\s\S]*TO les_cadas_app/);
+  const projection = migration.slice(migration.indexOf('WITH filtered AS'), migration.indexOf('), page_rows AS'));
+  assert.match(projection, /ae\.created_at/);
+  assert.doesNotMatch(projection, /ae\.metadata/);
+});
