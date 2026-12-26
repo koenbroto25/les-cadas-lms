@@ -272,7 +272,7 @@ export function AdminFinanceOperationsWorkspace() {
   const [periodEnd, setPeriodEnd] = useState('');
   const [dueAt, setDueAt] = useState('');
   const [discount, setDiscount] = useState<number | string>(0);
-  const [packageDraft, setPackageDraft] = useState({ code: '', name: '', program: 'SMP', billingCycle: 'quarterly', amountIdr: 0, version: 1, reason: '' });
+  const [packageDraft, setPackageDraft] = useState({ code: '', name: '', program: 'SMP', billingCycle: 'quarterly', amountIdr: 0, reason: '' });
   const [expense, setExpense] = useState({ category: '', description: '', amountIdr: 0, expenseDate: '', payee: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -321,7 +321,8 @@ export function AdminFinanceOperationsWorkspace() {
       </Stack>
     </Card>
     <Card withBorder>
-      <Title order={4}>Ajukan paket / perubahan harga</Title>
+      <Title order={4}>Ajukan paket baru</Title>
+      <Text size="sm" c="dimmed">Pengajuan ini hanya membuat paket baru. Perubahan harga atau detail paket yang sudah aktif dinonaktifkan sampai alur versioning dan target paket tersedia.</Text>
       <Stack gap="sm" mt="sm">
         <TextInput label="Kode paket" value={packageDraft.code} onChange={e => setPackageDraft(v => ({...v,code:e.currentTarget.value}))}/>
         <TextInput label="Nama paket" value={packageDraft.name} onChange={e => setPackageDraft(v => ({...v,name:e.currentTarget.value}))}/>
@@ -329,13 +330,10 @@ export function AdminFinanceOperationsWorkspace() {
           <Select label="Program" data={['SD','SMP','TKA','special']} value={packageDraft.program} onChange={v => setPackageDraft(d => ({...d,program:v ?? 'SMP'}))}/>
           <Select label="Siklus" data={[{value:'monthly',label:'Bulanan'},{value:'quarterly',label:'3 bulanan'},{value:'custom',label:'Khusus'}]} value={packageDraft.billingCycle} onChange={v => setPackageDraft(d => ({...d,billingCycle:v ?? 'quarterly'}))}/>
         </Group>
-        <Group grow>
-          <NumberInput label="Harga IDR" min={1} allowDecimal={false} value={packageDraft.amountIdr} onChange={v => setPackageDraft(d => ({...d,amountIdr:Number(v)||0}))}/>
-          <NumberInput label="Versi" min={1} allowDecimal={false} value={packageDraft.version} onChange={v => setPackageDraft(d => ({...d,version:Number(v)||1}))}/>
-        </Group>
+        <NumberInput label="Harga IDR" min={1} allowDecimal={false} value={packageDraft.amountIdr} onChange={v => setPackageDraft(d => ({...d,amountIdr:Number(v)||0}))}/>
         <TextInput label="Alasan pengajuan" value={packageDraft.reason} onChange={e => setPackageDraft(v => ({...v,reason:e.currentTarget.value}))}/>
         <Button loading={busy} disabled={!packageDraft.code || !packageDraft.name || packageDraft.amountIdr <= 0 || packageDraft.reason.trim().length < 3}
-          onClick={() => void submit('/api/finance/admin/package-proposals', { proposalKind:'package_create', package:{...packageDraft,reason:undefined}, reason:packageDraft.reason }, 'Pengajuan paket dikirim ke Owner.')}>Ajukan paket</Button>
+          onClick={() => void submit('/api/finance/admin/package-proposals', { proposalKind:'package_create', package:{...packageDraft,version:1}, reason:packageDraft.reason }, 'Pengajuan paket dikirim ke Owner.')}>Ajukan paket baru</Button>
       </Stack>
     </Card>
     <Card withBorder>
