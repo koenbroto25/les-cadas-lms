@@ -203,7 +203,7 @@ financeRouter.post('/admin/package-proposals', requireRoles(['admin'], 'finance_
     const payload = body.package;
     const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
     const key = body.idempotencyKey;
-    if (!['package_create', 'package_update'].includes(body.proposalKind)
+    if (body.proposalKind !== 'package_create'
       || !payload || typeof payload !== 'object' || Array.isArray(payload)
       || typeof payload.code !== 'string' || payload.code.trim().length < 2 || payload.code.trim().length > 40
       || typeof payload.name !== 'string' || payload.name.trim().length < 2 || payload.name.trim().length > 160
