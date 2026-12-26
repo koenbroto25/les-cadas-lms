@@ -32,6 +32,11 @@ Salin `.env.example` menjadi `.env` untuk backend. `DATABASE_URL` hanya boleh di
 
 Perintah `npm run dev` menjalankan frontend Vite dan backend API secara bersamaan; tekan Ctrl+C untuk menghentikan keduanya. Frontend Vite meneruskan request `/api` ke backend lokal port 3001. Backend membutuhkan `DATABASE_URL`; jangan pernah menggunakan Neon Production credentials dari perangkat lokal. Di bawah kebijakan saat ini tidak ada database alternatif/local yang diizinkan, sehingga jangan menjalankan alur backend yang membutuhkan database sampai ada persetujuan dan target pengujian yang sah. Frontend/build dan tes DB-free tetap dapat dijalankan. Pada `NODE_ENV=production`, server memvalidasi `PORT` dan `DATABASE_URL`, lalu menyajikan hasil build frontend dari `frontend/dist` bersama API pada origin yang sama.
 
+## Local review and database audit
+
+- [Local Development Handoff](docs/LOCAL_DEVELOPMENT_HANDOFF.md)
+- [Neon Production main read-only audit — 2026-12-27](docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md)
+
 ## Security and API reference
 
 - [Security baseline](docs/SECURITY.md)

@@ -6,9 +6,9 @@
 
 ## 1. Current CI baseline
 
-- CI #935: **PASS** on exact SHA `4dce1328a960d824ca97afe3a8b8f88449cf5c5d`.
-- Linux and Windows clean-clone jobs passed.
-- Evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/52002283993
+- CI #936: **PASS** on exact SHA `bf75113753acf5f9cf801bf753e5d217d86c69f0`.
+- Linux static/browser and Windows clean-clone jobs passed, including typecheck, backend/frontend tests, H5P fixture validation, mocked H5P/xAPI browser playback and production build.
+- Evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/52003002031
 - This verifies repository tests, fixtures, mocked browser flows, typecheck and builds. It does not prove live PostgreSQL, production hosting, H5P isolation, backup restoration or human acceptance.
 
 ## 2. P0 — H5P active-content isolation
@@ -40,7 +40,7 @@ Google's security guidance recommends sandbox domains for untrusted active user 
 
 ### Current evidence boundary
 
-Migration files 009–014 are repository source artifacts. The last documented read-only Production snapshot recorded eight migration-ledger entries on 2026-12-26; that historical observation is not a fresh check and must not be treated as today's live ledger. No current Production query or migration was performed in this session.
+A fresh read-only Neon catalog inspection on 2026-12-27 confirms the live ledger contains migrations 001–008 only; repository migrations 009–014 are pending. The database currently has 17 public base tables, 16 with RLS enabled, 31 policies, and the live role constraint permits only `admin`, `teacher`, and `student`. Guardian, Owner and Finance schema/features are not Production-enabled. See [Neon read-only audit](NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md) and [Role/RLS audit](ROLE-RLS-AUDIT.md). No schema/data write or migration was performed.
 
 ### Required controlled sequence
 
@@ -77,9 +77,23 @@ After the operator explicitly resumes deployment and an approved environment is 
 
 ## 6. Actions completed in this blocker review
 
-- CI #935 was checked and confirmed PASS on exact SHA `4dce1328a960d824ca97afe3a8b8f88449cf5c5d`.
+- CI #936 was checked and confirmed PASS on exact SHA `bf75113753acf5f9cf801bf753e5d217d86c69f0`.
+- A fresh read-only Neon audit reconciled the live 001–008 migration ledger, 17 public tables, 16 RLS-enabled tables, 31 policies, runtime grants and role constraint against repository migrations 001–014.
 - A legacy script that provisioned a disposable PostgreSQL database and applied migrations was identified as inconsistent with the single-Production-database rule. It is removed in the accompanying repository change, with a regression test preventing its return.
 - H5P delivery remains deliberately disabled.
 - No Vercel deployment, Neon Production access, migration, restore, hosting/DNS provisioning or credential access was performed.
 
 **Release disposition: NOT PRODUCTION-READY.** The repository-level disposable-database hazard can be closed in source. The remaining P0/P1 gates require approved infrastructure/data operations and real acceptance evidence.
+
+
+## 7. Current laptop-transfer checkpoint — 2026-12-27
+
+- The operator intends to move the repository to a Windows laptop and use VS Code for local preview and human review. Vercel work remains explicitly excluded.
+- CI #936 is PASS on exact SHA `bf75113753acf5f9cf801bf753e5d217d86c69f0`.
+- Neon read-only audit confirms only migrations 001–008 are applied; 009–014 are pending. The live role constraint still excludes Guardian and Owner; Finance and durable H5P user-state tables are absent.
+- The canonical Neon `main` branch is the only branch. It is currently reported as unprotected. No snapshots were listed; project metadata reports six-hour history retention, which does not prove backup/PITR/restore capability.
+- No Neon migration, write, restore, credential read, account bootstrap, Vercel deployment, DNS or hosting operation was performed.
+- Local frontend preview, static checks, mocked tests and fixture-backed review can proceed. Database-backed local UAT requires an explicitly approved data target; current policy still prohibits alternate/local databases and synthetic writes to Production.
+- H5P execution remains fail-closed until the player document and all executable package resources are isolated on a dedicated content origin. Local preview is not itself proof of that security boundary.
+
+**Current disposition: CI GREEN; repository handoff can be prepared, but Neon schema synchronization and release blockers are NOT COMPLETE.**

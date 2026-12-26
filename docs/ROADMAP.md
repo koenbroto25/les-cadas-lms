@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.81
+- Versi: 1.82
 - Update dokumentasi: 2026-12-27. CI #927 PASS on exact SHA `7d63d3b1c81f9bc3c50740622a0037b3ee6dfd34`; Guardian role-denial, malformed input, and cross-origin mutation regressions passed on Linux/browser and Windows clean-clone jobs. Guardian/Owner/Admin lifecycle audit and new negative-path coverage are recorded in 13.81. Earlier Finance hardening remains in 13.80 and Owner Finance browser/migration source review in 13.79. Neon Production remains read-only; no migration execution or deployment occurred. GitHub branch remains main only. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
@@ -4019,3 +4019,21 @@ This entry consolidates the current engineering evidence and supersedes older st
 5. Human role UAT, genuine Lumi package acceptance and manual accessibility review start only after an approved accessible environment exists.
 
 **Disposition: repository engineering and automated verification are substantially implemented; release remains IN PROGRESS / NOT PRODUCTION-READY because security isolation, live data, recovery and human acceptance are real dependencies.**
+
+
+## 13.82 — Exact-SHA CI and fresh Neon read-only audit (2026-12-27)
+
+- [x] CI #936 PASS on exact SHA `bf75113753acf5f9cf801bf753e5d217d86c69f0`: Windows clean-clone typecheck/backend/frontend tests/build and Linux static/browser/typecheck/tests/H5P fixture/mock playback/build all passed.
+- [x] Neon project/database/branch identity verified read-only: `LES-CADAS-LMS / les_cadas_lms / main`; only one branch exists.
+- [x] Live migration ledger reconciled: 001–008 applied; 009–014 pending.
+- [x] Live catalog snapshot: 17 public base tables, 16 RLS enabled, 31 policies; `schema_migrations` is RLS-disabled but has no runtime grants; `app_sessions` has RLS enabled and no runtime grants.
+- [x] Runtime role `les_cadas_runtime` has BYPASSRLS=false and no role/database creation privileges; backend switches to it for request-scoped SQL. Login role `les_cadas_app` has BYPASSRLS=true and membership in runtime role.
+- [!] Guardian/Owner/Finance and H5P durable state are not Production-enabled; the live role constraint remains admin/teacher/student.
+- [!] Neon main is not marked protected; no snapshots were listed; six-hour history-retention metadata is not backup/restore proof.
+- [!] H5P active-content isolation remains fail-closed. Local browser preview does not replace dedicated-origin security acceptance.
+- [x] Local Windows/VS Code handoff procedure added in `docs/LOCAL_DEVELOPMENT_HANDOFF.md`.
+- [!] Vercel deployment excluded. No Neon migration/write/restore, credential retrieval, account bootstrap, DNS or hosting operation performed.
+
+Evidence: `docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md`, `docs/ROLE-RLS-AUDIT.md`, `docs/RELEASE_BLOCKER_CLOSURE_RUNBOOK.md`, and CI #936.
+
+**Disposition: repository CI green; Neon synchronization and P0/P1 release acceptance remain open.**
