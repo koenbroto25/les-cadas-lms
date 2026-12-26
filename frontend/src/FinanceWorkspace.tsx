@@ -212,7 +212,7 @@ export function OwnerFinanceWorkspace() {
         <Group mt="sm">
           {item.kind === 'payment'
             ? <><Button loading={busyId === item.id} onClick={() => void decide(item, 'approved')}>Verifikasi pembayaran</Button>
-              <Button variant="light" color="red" loading={busyId === item.id} onClick={() => void decide(item, 'rejected')}>Tolak pembayaran</Button></>
+              <Button data-testid="owner-payment-reject" aria-label="Tolak pembayaran" variant="light" color="red" loading={busyId === item.id} onClick={() => void decide(item, 'rejected')}>Tolak pembayaran</Button></>
             : <><Button loading={busyId === item.id} onClick={() => void decide(item, 'approved')}>Setujui</Button>
               <Button variant="light" color="red" loading={busyId === item.id} onClick={() => void decide(item, 'rejected')}>Tolak</Button>
               {item.kind === 'settings' && <Button variant="default" loading={busyId === item.id} onClick={() => void decide(item, 'changes_requested')}>Minta revisi</Button>}</>}
