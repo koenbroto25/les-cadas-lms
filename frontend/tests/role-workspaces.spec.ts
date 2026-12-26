@@ -524,7 +524,7 @@ test('Owner payment decision refreshes stale approvals instead of showing false 
     reference_id: 'INV-CI-001',
     details: { method: 'bank_transfer', evidence_count: 1 },
   }];
-  await page.route('**/api/finance/owner/**', async route => {
+  await page.route('**/api/**', async route => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
     if (pathname === '/api/finance/owner/approvals' && request.method() === 'GET') {
@@ -534,7 +534,10 @@ test('Owner payment decision refreshes stale approvals instead of showing false 
       approvals = [];
       return json(route, { result: { applied: false, payment_status: 'verified' } });
     }
-    return json(route, { error: 'unmocked_finance_' + pathname }, 500);
+    if (pathname.startsWith('/api/finance/owner/')) {
+      return json(route, { error: 'unmocked_finance_' + pathname }, 500);
+    }
+    return route.fallback();
   });
 
   await page.getByRole('button', { name: 'Keuangan', exact: true }).click();
