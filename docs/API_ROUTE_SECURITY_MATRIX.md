@@ -1,6 +1,6 @@
 # API Route Security Matrix
 
-Updated: 2026-12-25  
+Updated: 2026-12-26  
 Repository: `koenbroto25/les-cadas-lms`  
 Branch: `main` only
 
@@ -42,13 +42,13 @@ The current source inventory contains 46 API route declarations across eight rou
 | `/api/admin` | PATCH /subjects/:subjectId | requireAuth + admin | Catalog update |
 | `/api/admin` | POST /classes/:classId/subjects | requireAuth + admin | Class-subject assignment |
 | `/api/teacher` | GET /classes/:classId/students | requireAuth + teacher | Query filters assigned class by current teacher |
-| `/api` | GET /teacher/classes | requireAuth + teacher | Query filters class assignment by current teacher |
-| `/api` | GET /teacher/classes/:classId/materials | requireAuth + teacher | Query filters class assignment by current teacher |
-| `/api` | POST /teacher/materials | requireAuth + teacher | Insert-select requires assigned class subject |
-| `/api` | PUT /teacher/materials/:materialId/h5p-package | requireAuth + teacher | Assignment check plus locked draft recheck |
-| `/api` | GET /teacher/materials/:materialId/h5p-versions | requireAuth + teacher | Query filters assigned class |
-| `/api` | GET /teacher/materials/:materialId/h5p-preview/* | requireAuth + teacher | Query filters assigned class; private/no-store |
-| `/api` | PATCH /teacher/materials/:materialId | requireAuth + teacher | Assignment and publication gate require deeper review |
+| `/api` | GET /teacher/classes | requireAuth + teacher or admin | Admin sees active classes; Tutor is filtered to assigned classes |
+| `/api` | GET /teacher/classes/:classId/materials | requireAuth + teacher or admin | Admin can view materials in active classes; Tutor only assigned class |
+| `/api` | POST /teacher/materials | requireAuth + teacher or admin | Admin can create across active classes; Tutor insert-select requires assigned class subject |
+| `/api` | PUT /teacher/materials/:materialId/h5p-package | requireAuth + teacher or admin | Admin can upload across active classes; Tutor assignment check plus locked draft recheck |
+| `/api` | GET /teacher/materials/:materialId/h5p-versions | requireAuth + teacher or admin | Admin can inspect all active-class versions; Tutor sees assigned class only |
+| `/api` | GET /teacher/materials/:materialId/h5p-preview/* | requireAuth + teacher or admin | Admin/Tutor draft-package scope; private/no-store |
+| `/api` | PATCH /teacher/materials/:materialId | requireAuth + teacher or admin | Admin can edit/publish/archive across active classes; Tutor remains assignment-scoped |
 | `/api` | GET /teacher/results | requireAuth + teacher | Tutor assignment scope requires deeper review |
 | `/api` | GET /student/materials/:materialId/h5p-content/* | requireAuth + student | Published/enrollment gate |
 | `/api` | GET /student/classes | requireAuth + student | Current student enrollment scope |
@@ -78,7 +78,7 @@ The current source inventory contains 46 API route declarations across eight rou
 - Admin router installs `requireAuth` and `requireAdmin` before route declarations.
 - Catalog router installs `requireAuth` and `adminOnly` before route declarations.
 - Tutor router installs `requireAuth` and `teacherOnly` before route declarations.
-- Learning router installs `requireAuth` globally and each route declares a Tutor or Student role guard.
+- Learning router installs `requireAuth` globally; shared material-authoring routes allow Admin or Tutor, with Admin-wide active-class scope and Tutor assignment scope. Student routes remain Student-only; results remain Tutor-only.
 - xAPI router installs `requireAuth` and `studentOnly` before route declarations.
 - Guardian router installs `requireAuth` and `guardianOnly` before route declarations; only invitation acceptance and own-link revocation mutate guardian-link state.
 - Owner router installs `requireAuth` and `requireOwner` before route declarations; Owner does not inherit Admin routes. The overview calls only the aggregate governance function and does not query learner-level tables directly.

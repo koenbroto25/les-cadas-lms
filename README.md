@@ -13,7 +13,7 @@ LMS Basic untuk kegiatan belajar LES CADAS, Balikpapan.
 - Frontend: React 19 + TypeScript + Vite + Mantine v8 (`frontend/`)
 - Backend: Node.js + Express + TypeScript (`backend/`)
 - DB: NeonDB PostgreSQL (`les_cadas_lms`)
-- H5P: H5P Standalone Player 3.8.2; genuine Lumi export compatibility remains unverified
+- H5P: H5P Standalone Player 3.8.2; Admin and Tutor can create drafts, upload validated Lumi Desktop `.h5p` exports, preview, version, and publish; genuine Lumi export compatibility remains an acceptance gate
 - CI: GitHub Actions pada push ke `main`
 
 ## Menjalankan lokal

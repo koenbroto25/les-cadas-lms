@@ -49,13 +49,20 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 - POST /api/admin/subjects — creates an SD/SMP/TKA subject with a unique code.
 - POST /api/admin/classes/:classId/subjects — attaches an active subject to a class; optional leadTeacherId must be an active Tutor already assigned to that class.
 
-## Tutor APIs
+## Shared Admin/Tutor material authoring APIs
 
-- GET /api/teacher/classes — assigned active classes with active student and material counts.
-- GET /api/teacher/classes/:classId/materials — materials for a class assigned to the authenticated Tutor.
-- POST /api/teacher/materials — creates a text/link/video/file material as draft by default; H5P package upload is excluded until compatibility and secure storage are proven.
-- PATCH /api/teacher/materials/:materialId — updates assigned material metadata/content and publication state.
-- GET /api/teacher/results?classId=... — aggregated activity attempts for students in the authenticated Tutor's class.
+The shared authoring route family currently retains the historical `/api/teacher/*` prefix. These material routes accept authenticated **Admin LES or Tutor** sessions. Admin can author across active classes; Tutor access is checked against the current Tutor's class assignments in the SQL query and RLS context.
+
+- GET /api/teacher/classes — Admin receives active classes; Tutor receives assigned active classes, with active student/material counts and subject choices.
+- GET /api/teacher/classes/:classId/materials — Admin can list materials in active classes; Tutor only in an assigned class.
+- POST /api/teacher/materials — creates text/link/video/file/H5P materials as draft. The actor is derived from the session.
+- PUT /api/teacher/materials/:materialId/h5p-package — uploads and validates a .h5p package for a draft; Admin or assigned Tutor only.
+- GET /api/teacher/materials/:materialId/h5p-versions — reads version metadata without exposing storage internals.
+- GET /api/teacher/materials/:materialId/h5p-preview/* — serves draft package assets privately for Admin/Tutor preview.
+- PATCH /api/teacher/materials/:materialId — edits, publishes or archives material. H5P publication is rejected until a validated package exists.
+- GET /api/teacher/results?classId=... — remains Tutor-only and returns aggregated attempts for students in the Tutor's assigned class.
+
+**Lumi workflow:** author the interactive content in Lumi Desktop, export it as a `.h5p` file, then upload it in the LMS. The LMS validates the archive, stores it durably, tracks versions, supports preview, publishes the material, and serves it to enrolled Students. The LMS does not embed the Lumi Desktop editor.
 
 ## Student APIs
 
@@ -67,11 +74,11 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 
 - Tutor endpoints require the `teacher` role and verify class assignment in the query as well as RLS context.
 - Student endpoints require the `student` role and derive student identity exclusively from the server session.
-- H5P package upload/storage is not enabled. The Student Workspace includes a pinned h5p-standalone 3.8.2 player for the two self-authored fixtures; browser playback remains unverified. Lumi Desktop export testing is supplementary, not a blocker for unrelated LMS development.
+- H5P package upload/storage and the h5p-standalone 3.8.2 player are implemented in source. CI validates synthetic H5P packages and exercises Admin/Tutor authoring flows with mocked API responses. This does not certify genuine Lumi Desktop exports; a real exported package remains an acceptance gate.
 - POST /api/student/materials/:materialId/xapi accepts only authenticated Student sessions. The backend derives student_id from the session, requires a published H5P material and active enrollment, validates UUID event ID, answered verb, LES CADAS H5P object ID, finite score bounds and completion boolean, and discards browser-supplied actor identity.
 - Event insertion uses withSystemUserContext, a transaction-scoped advisory lock per student/material, unique event_id conflict handling, and an upsert to student_progress. Supported payload fields only (verb, object ID, raw/max score, success, completion) are retained; raw answer data and browser actor are not stored.
 - xAPI normalization unit tests cover valid payloads, forged actor stripping, invalid identifiers/verbs/objects, score bounds, and completion types. This is not yet a database integration test. End-to-end playback, xAPI event forwarding, Neon persistence, and duplicate retry behavior remain acceptance gates.
-- Teacher-created materials are limited to `text`, `link`, `video`, and `file` content kinds. Publishing is explicit; new materials default to draft.
+- Admin and Tutor can create `text`, `link`, `video`, `file`, and `h5p` content kinds. Publishing is explicit; new materials default to draft. H5P publishing requires a validated package.
 
 
 ## Tutor class insights
@@ -88,8 +95,9 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 - Persistence is verified in the ephemeral CI database: one activity attempt and one student progress row are created; replaying the same event ID returns duplicate without incrementing attempt/progress counts.
 - The test verifies `les_cadas_runtime` is not a superuser and does not have BYPASSRLS; runtime-role data verification runs under transaction-scoped RLS context.
 - CI uses synthetic accounts and an ephemeral PostgreSQL 16 service. These results do not constitute a Neon production write/read smoke test. No production data was created or changed.
-- Browser playback/xAPI forwarding for both self-authored H5P fixtures passed in CI #69. This does not certify arbitrary Lumi exports.
-- Manual UX/UAT, Neon production runtime smoke test, first Admin bootstrap, secure H5P package upload/storage, and hosting/deployment remain open.
+- Browser playback/xAPI forwarding for both self-authored H5P fixtures passed in earlier CI; CI #682 also passed the complete H5P browser smoke path. This does not certify arbitrary Lumi exports.
+- Admin/Tutor authoring browser journeys are now included in the latest pending CI. They use mocked API responses and do not prove real Neon storage or genuine Lumi package interoperability.
+- Manual UX/UAT, Neon production runtime smoke test, secure H5P storage verification, genuine Lumi export acceptance, and hosting/deployment remain open.
 
 
 ## Browser workspace smoke coverage — CI #75
@@ -98,7 +106,7 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 - These three role-workspace smoke tests use mocked API responses. They prove basic browser navigation/rendering, not complete live database UAT.
 - CI #75 passed all five browser tests (two H5P playback/xAPI forwarding and three role-workspace smoke tests), all 19 backend tests including ephemeral PostgreSQL integration, typecheck, and production build on code SHA `8701f8f142871c7a349897cdabeb3dd0af6ea193`.
 - CI checks out the triggering commit SHA using `${{ github.sha }}` to avoid testing a moving branch head.
-- Manual responsive UX/UAT, Neon production runtime smoke test, first Admin bootstrap, secure H5P package upload/storage, and production hosting remain open.
+- Manual responsive UX/UAT, Neon production runtime smoke test, first Admin bootstrap, genuine Lumi export acceptance, secure H5P storage verification, and production hosting remain open.
 
 
 ## Self-service password lifecycle
@@ -110,9 +118,9 @@ The one-time first Admin CLI is documented in docs/API_AUTH.md and docs/SECURITY
 
 ## H5P package endpoints
 
-- PUT /api/teacher/materials/:materialId/h5p-package — authenticated assigned Tutor only; accepts application/octet-stream, max 20 MiB. Requires H5P_STORAGE_DIR and Python 3. Validates archive, computes SHA-256, extracts package, records current metadata plus version history and audit event. Returns version and checksum.
+- PUT /api/teacher/materials/:materialId/h5p-package — authenticated Admin or assigned Tutor; accepts application/octet-stream, max 20 MiB. Production uses the Neon durable-storage adapter; non-production local storage requires H5P_STORAGE_DIR. Package validation uses the Python validator, computes SHA-256, stores archive/assets and records metadata, version history and audit event. Returns structured validation, version and checksum.
 - GET /api/student/materials/:materialId/h5p-content/* — authenticated Student only; serves one extracted package asset only when the material is published, its class is active, and the Student has an active enrollment.
-- POST/PATCH material creation accepts contentKind=h5p, but publishing is rejected until a validated package has been uploaded.
+- POST/PATCH material creation accepts contentKind=h5p; publishing is rejected until a validated package has been uploaded. The same draft-only rule applies to Admin and Tutor.
 - Package assets are not placed in the public frontend static directory. Storage keys are opaque material/checksum paths and are never accepted from browser input.
 
 ## Dedicated Admin portal and recovery — implementation
