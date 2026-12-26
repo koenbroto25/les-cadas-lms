@@ -48,6 +48,13 @@ ON public.parent_student_links FOR ALL
 USING (public.app_current_user_role() = 'admin')
 WITH CHECK (public.app_current_user_role() = 'admin');
 
+
+-- Owner-only read is required by the payment-verification outbox fan-out.
+-- Column grants above still exclude invitation hashes, expiry and consent metadata.
+CREATE POLICY parent_student_links_owner_read
+ON public.parent_student_links FOR SELECT
+USING (public.app_current_user_role() = 'owner');
+
 CREATE POLICY parent_student_links_guardian_read
 ON public.parent_student_links FOR SELECT
 USING (
