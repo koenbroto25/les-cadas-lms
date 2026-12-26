@@ -394,3 +394,15 @@ for (const role of ['admin', 'teacher', 'student', 'guardian'] as const) {
     ).toEqual([]);
   });
 }
+
+
+for (const role of ['admin', 'teacher', 'student', 'guardian'] as const) {
+  test(role + ' mobile workspace keeps account identity and logout reachable', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await mockApi(page, role);
+    await expect(page.getByText(role === 'admin' ? 'Administrator' : role === 'teacher' ? 'Tutor' : role === 'student' ? 'Siswa' : 'Wali Siswa').first()).toBeVisible();
+    const logout = page.getByRole('button', { name: 'Keluar' });
+    await expect(logout).toBeVisible();
+    await expect(logout).toBeEnabled();
+  });
+}
