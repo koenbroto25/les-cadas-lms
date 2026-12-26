@@ -93,7 +93,7 @@ test('Every Finance SQL transition invoked by the API exists as a locked-down SE
     assert.ok(match, name + ' must be declared in the ordered Finance migrations');
     const body = match[0];
     assert.match(body, /security definer/, name + ' must use SECURITY DEFINER');
-    assert.match(body, /set search_path\\s*=\\s*pg_catalog\\s*,\\s*public/, name + ' must pin search_path');
+    assert.match(body, /set search_path\s*=\s*pg_catalog\s*,\s*public/, name + ' must pin search_path');
     assert.match(migrations, new RegExp('revoke all on function public\\.' + name + '\\([^;]*?\\) from public'));
     assert.match(migrations, new RegExp('grant execute on function public\\.' + name + '\\([^;]*?\\) to les_cadas_runtime'));
   }
@@ -103,7 +103,7 @@ test('Finance schema keeps ledger writes behind transition functions and recipie
   const schema = read('database/migrations/012_finance_core.sql').toLowerCase();
   const rejection = read('database/migrations/014_finance_payment_rejection.sql').toLowerCase();
 
-  const rlsBlock = schema.match(/foreach table_name in array array\\[([\\s\\S]*?)\\] loop/);
+  const rlsBlock = schema.match(/foreach table_name in array array\[([\s\S]*?)\] loop/);
   assert.ok(rlsBlock, 'Finance tables must be processed by the common RLS block');
   for (const table of [
     'finance_packages',
@@ -122,9 +122,9 @@ test('Finance schema keeps ledger writes behind transition functions and recipie
   ]) {
     assert.ok(rlsBlock[1].includes("'" + table + "'"), table + ' must be included in the RLS block');
   }
-  assert.match(schema, /alter table public\\.%i enable row level security/);
-  assert.match(schema, /alter table public\\.%i force row level security/);
-  assert.match(schema, /revoke all on table public\\.%i from les_cadas_runtime/);
+  assert.match(schema, /alter table public\.%i enable row level security/);
+  assert.match(schema, /alter table public\.%i force row level security/);
+  assert.match(schema, /revoke all on table public\.%i from les_cadas_runtime/);
 
   assert.doesNotMatch(schema, /grant update\s+on public\.payment_transactions/);
   assert.doesNotMatch(schema, /grant delete\s+on public\.(payment_transactions|finance_cashbook_entries)/);
