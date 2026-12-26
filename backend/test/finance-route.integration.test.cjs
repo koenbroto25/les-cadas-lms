@@ -55,6 +55,7 @@ class FinanceRoutePool {
             payment_status: 'pending_verification', replay: false }], rowCount: 1 };
         }
         if (sql.includes('finance_verify_payment')) return { rows: [{ applied: true, payment_status: 'verified' }], rowCount: 1 };
+        if (sql.includes('finance_reject_payment')) return { rows: [{ applied: true, payment_status: 'rejected' }], rowCount: 1 };
         if (sql.includes('finance_decide_expense')) return { rows: [{ applied: true, expense_status: 'approved' }], rowCount: 1 };
         if (sql.includes('finance_decide_settings_proposal')) return { rows: [{ applied: true, proposal_status: 'approved' }], rowCount: 1 };
         if (sql.includes('FROM public.payment_invoices invoice') && sql.includes('student.full_name')) return { rows: [], rowCount: 0 };
@@ -191,6 +192,32 @@ test('Admin package and expense proposals call atomic transaction functions', as
   });
   assert.equal(expenseResponse.status, 201);
   assert.ok(pool.calls.some(item => item.sql.includes('finance_submit_expense')));
+});
+
+test('Owner can reject a pending payment with a reason through the atomic transition function', async () => {
+  pool.calls = [];
+  const response = await requestAs('owner', 'post',
+    '/api/finance/owner/payments/66000000-0000-4000-8000-000000000006/reject',
+    { reason: 'Bukti transfer tidak sesuai' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.result, { applied: true, payment_status: 'rejected' });
+  const call = pool.calls.find(item => item.sql.includes('finance_reject_payment'));
+  assert.ok(call, 'Owner rejection must use the database transition function');
+  assert.deepEqual(call.params, ['66000000-0000-4000-8000-000000000006', 'Bukti transfer tidak sesuai']);
+});
+
+test('non-Owner and malformed payment rejection fail before opening a transaction', async () => {
+  pool.connectCount = 0;
+  const denied = await requestAs('admin', 'post',
+    '/api/finance/owner/payments/66000000-0000-4000-8000-000000000006/reject',
+    { reason: 'Bukti tidak sesuai' });
+  assert.equal(denied.status, 403);
+  assert.equal(pool.connectCount, 0);
+
+  const malformed = await requestAs('owner', 'post',
+    '/api/finance/owner/payments/not-a-uuid/reject', { reason: 'Tidak sesuai' });
+  assert.equal(malformed.status, 400);
+  assert.equal(pool.connectCount, 0);
 });
 
 test('Owner can dispatch private in-app outbox and read reconciliation differences', async () => {
