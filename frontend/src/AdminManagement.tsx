@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { apiRequest } from './services/api-client';
 import { Alert, Button, Checkbox, NumberInput, Select, Table, TextInput, Textarea } from '@mantine/core';
 import PasswordInput from './PasswordInput';
 
@@ -7,12 +8,7 @@ type AdminUser = { id: string; email: string; full_name: string; role: 'admin' |
 type PageInfo = { page: number; pageSize: number; total: number; totalPages: number };
 type AdminClass = { id: string; name: string; school_level: 'SD' | 'SMP'; grade: number; academic_year: string; description: string | null; is_active: boolean; student_count: number; teachers: { id: string; fullName: string }[]; students: { id: string; fullName: string; status: 'active' | 'suspended' | 'completed' }[] };
 
-async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, { credentials: 'same-origin', ...init, headers: { ...(init?.headers ?? {}), ...(init?.body ? { 'Content-Type': 'application/json' } : {}) } });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? 'Permintaan tidak dapat diproses.');
-  return data as T;
-}
+function api<T>(url: string, init?: RequestInit): Promise<T> { return apiRequest<T>(url, init); }
 
 export default function AdminManagement({ section }: { section: Section }) {
   const [users, setUsers] = useState<AdminUser[]>([]);

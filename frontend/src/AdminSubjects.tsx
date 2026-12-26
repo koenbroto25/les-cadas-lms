@@ -1,14 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { apiRequest } from './services/api-client';
 import { Alert, Button, Select, Table, TextInput } from '@mantine/core';
 
 type Subject = { id: string; code: string; name: string; school_level: 'SD' | 'SMP' | 'TKA'; is_active: boolean };
 type ClassItem = { id: string; name: string; school_level: string; grade: number; academic_year: string };
-async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, { credentials: 'same-origin', ...init, headers: { ...(init?.headers ?? {}), ...(init?.body ? { 'Content-Type': 'application/json' } : {}) } });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? 'Permintaan tidak dapat diproses.');
-  return data as T;
-}
+function api<T>(url: string, init?: RequestInit): Promise<T> { return apiRequest<T>(url, init); }
 export default function AdminSubjects() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [classes, setClasses] = useState<ClassItem[]>([]);

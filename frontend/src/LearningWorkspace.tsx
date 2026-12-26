@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import H5PActivityPlayer from './H5PActivityPlayer';
+import { apiRequest, ApiError } from './services/api-client';
 import { Alert, Button, Paper, Select, TextInput, Textarea } from '@mantine/core';
 
 type Role = 'admin' | 'teacher' | 'student';
@@ -10,9 +11,19 @@ type Progress = { material_id: string; title: string; completion_status: string;
 type H5PVersion = { version_number: number; package_name: string; package_version: string; content_type: string; package_sha256: string; library_metadata: Record<string, unknown>; created_at: string; uploaded_by_name: string };
 type H5PUploadReport = { status: 'valid'; version: number; sha256: string; validation: { mainLibrary: string; libraryCount: number; fileCount: number; uncompressedBytes: number } };
 const noop = () => undefined;
+function explainApiError(cause: unknown): string {
+ const error = cause instanceof ApiError ? cause : null;
+ if (!error) return cause instanceof Error ? cause.message : 'Gagal memuat data.';
+ if (error.code === 'h5p_isolated_origin_required') return 'Publikasi dan pemutaran H5P masih dikunci sampai isolasi keamanan konten diaktifkan dan diverifikasi.';
+ if (error.code === 'h5p_storage_not_configured') return 'Penyimpanan paket H5P belum dikonfigurasi.';
+ const details = error.details && typeof error.details === 'object' ? error.details as Record<string, unknown> : {};
+ const validation = details.validation && typeof details.validation === 'object' ? details.validation as Record<string, unknown> : {};
+ if (typeof validation.code === 'string') return String(details.message ?? error.code) + ' (' + validation.code + ')';
+ return typeof details.message === 'string' ? details.message : error.code;
+}
 async function get<T>(url: string, init?: RequestInit): Promise<T> {
- const r=await fetch(url,{credentials:'same-origin',...init,headers:{...(init?.headers??{}),...(init?.body?{'Content-Type':'application/json'}:{})}});
- const d=await r.json().catch(()=>({})); if(!r.ok) { const message=d.error==='h5p_isolated_origin_required'?'Publikasi dan pemutaran H5P masih dikunci sampai isolasi keamanan konten diaktifkan dan diverifikasi.':d.error==='h5p_storage_not_configured'?'Penyimpanan paket H5P belum dikonfigurasi.':typeof d.validation?.code==='string'?(d.message??d.error??'Validasi gagal.')+' ('+d.validation.code+')':d.message??d.error??'Gagal memuat data.'; throw new Error(message); } return d as T;
+ try { return await apiRequest<T>(url, init); }
+ catch (cause) { throw new Error(explainApiError(cause)); }
 }
 export default function LearningWorkspace({role,section}:{role:Role;section:string}) {
  const [classes,setClasses]=useState<ClassItem[]>([]),[selected,setSelected]=useState(''),[draftKind,setDraftKind]=useState('text'),[materials,setMaterials]=useState<Material[]>([]),[progress,setProgress]=useState<Progress[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false),[editingId,setEditingId]=useState(''),[reloadKey,setReloadKey]=useState(0),[openedIds,setOpenedIds]=useState<string[]>([]),[versions,setVersions]=useState<Record<string,H5PVersion[]>>({}),[versionsLoaded,setVersionsLoaded]=useState<string[]>([]),[previewId,setPreviewId]=useState(''),[uploadReports,setUploadReports]=useState<Record<string,H5PUploadReport['validation']>>({})
@@ -36,12 +47,12 @@ export default function LearningWorkspace({role,section}:{role:Role;section:stri
     })});
     createdMaterialId = created.material.id;
     if(kind==='h5p'){
-      const response=await fetch('/api/teacher/materials/'+created.material.id+'/h5p-package',{
-        method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream'},body:packageFile
-      });
-      const data=await response.json().catch(()=>({}));
-      if(!response.ok) throw new Error(typeof data.validation?.code==='string'?(data.message??data.error??'Paket H5P gagal diunggah.')+' ('+data.validation.code+')':data.message??data.error??'Paket H5P gagal diunggah.');
-      const report=data as H5PUploadReport;
+      let report: H5PUploadReport;
+      try {
+        report = await apiRequest<H5PUploadReport>('/api/teacher/materials/'+created.material.id+'/h5p-package', {
+          method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: packageFile as File,
+        });
+      } catch (cause) { throw new Error(explainApiError(cause)); }
       if(report.status!=='valid'||!report.validation) throw new Error('Server tidak mengembalikan laporan validasi paket.');
       setUploadReports(current=>({...current,[created.material.id]:report.validation}));
     }
@@ -56,10 +67,12 @@ export default function LearningWorkspace({role,section}:{role:Role;section:stri
  async function uploadPackage(id:string,file:File){
   setBusy(true);setError('');
   try{
-   const response=await fetch('/api/teacher/materials/'+id+'/h5p-package',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/octet-stream'},body:file});
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok) throw new Error(typeof data.validation?.code==='string'?(data.message??data.error??'Paket H5P gagal diunggah.')+' ('+data.validation.code+')':data.message??data.error??'Paket H5P gagal diunggah.');
-   const report=data as H5PUploadReport;
+   let report: H5PUploadReport;
+   try {
+    report = await apiRequest<H5PUploadReport>('/api/teacher/materials/'+id+'/h5p-package', {
+      method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: file,
+    });
+   } catch (cause) { throw new Error(explainApiError(cause)); }
    if(report.status!=='valid'||!report.validation) throw new Error('Server tidak mengembalikan laporan validasi paket.');
    setUploadReports(current=>({...current,[id]:report.validation}));
    await loadTeacherMaterials();

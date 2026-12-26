@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { apiRequest } from './services/api-client';
 import { Alert, Button, Table, Text, TextInput } from '@mantine/core';
 
 type GuardianChild = {
@@ -29,16 +30,7 @@ function formatActivityDate(value: string | null): string {
   }).format(date);
 }
 
-async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    credentials: 'same-origin',
-    ...init,
-    headers: { ...(init?.headers ?? {}), ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? 'Permintaan tidak dapat diproses.');
-  return data as T;
-}
+function api<T>(url: string, init?: RequestInit): Promise<T> { return apiRequest<T>(url, init); }
 
 export default function GuardianWorkspace() {
   const [children, setChildren] = useState<GuardianChild[]>([]);

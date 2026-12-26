@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { apiRequest } from './services/api-client';
 import { Alert, Badge, Button, Card, Group, NumberInput, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import FinanceStatusBadge from './FinanceStatusBadge';
 import { formatRupiah, type FinancePaymentStatus } from './finance-contract';
@@ -27,16 +28,7 @@ type Approval = {
   details?: Record<string, unknown>;
 };
 
-async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    credentials: 'same-origin',
-    ...init,
-    headers: { ...(init?.headers ?? {}), ...(init?.body ? { 'Content-Type': 'application/json' } : {}) },
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? 'Permintaan Finance belum dapat diproses.');
-  return data as T;
-}
+function api<T>(url: string, init?: RequestInit): Promise<T> { return apiRequest<T>(url, init); }
 
 function invoiceState(invoice: Invoice): { due: number; status: FinancePaymentStatus; overdue: boolean } {
   const total = Number(invoice.total_amount_idr);
