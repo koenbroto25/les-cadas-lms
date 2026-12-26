@@ -1,5 +1,8 @@
 # Wave 2 external acceptance runbook
 
+> **Current operating baseline — 2026-12-26.** The authoritative live status is [Master Roadmap](ROADMAP.md). Only GitHub branch `main` is permitted. Before this documentation sync, main was `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS (documentation/static/browser/typecheck/build); latest code-bearing SHA was `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production **read-only**, H5P isolation **design-only**, deployment **not approved**. No Production mutation/migration/credential read, DNS/hosting provisioning, paid trial, or new branch is authorized. H5P preview, Student asset delivery, and publication remain fail-closed pending isolated content-origin implementation. Synthetic fixtures are not genuine Lumi or live Production evidence. Historical records below remain historical.
+
+
 **Purpose:** close the remaining Wave 2 gates with reproducible evidence. A green CI run alone does not complete Wave 2.
 
 ## 1. Responsive browser matrix
@@ -21,16 +24,16 @@ Required input: at least one genuine package exported by the currently supported
 - [ ] Record unsupported libraries/content types and reject them explicitly at upload time.
 - Evidence: package SHA-256, sanitized manifest/dependency report, browser test output, xAPI assertion, and compatibility decision. Never commit private/student content.
 
-## 3. Durable private H5P package storage
+## 3. Durable private H5P package storage — Neon BYTEA baseline
 
-Current state: upload is intentionally disabled. The database has an `h5p_packages` metadata table, but a production storage provider and durable private object store are not configured.
+Current decision: retain the existing Neon PostgreSQL BYTEA archive/asset adapter as the initial storage design. Read-only Production inspection on 2026-12-26 found the H5P tables present but empty; Neon Object Storage has no bucket and is not used by the reviewed application source. Production H5P delivery remains fail-closed pending isolated content-origin implementation.
 
-- [ ] Select an object-storage provider and region; confirm data residency, retention, backup, encryption, and cost.
-- [ ] Configure backend-only credentials in the runtime secret store; never expose them to Vite/browser variables.
-- [ ] Implement private object write/read/delete, checksum verification, immutable version keys, and orphan cleanup.
+- [ ] Verify the existing BYTEA adapter against the approved Production schema only after separate explicit write/migration approval; current scope is read-only and does not permit this.
+- [ ] Preserve archive/asset checksums, immutable version keys, path/MIME/size validation, and report-only orphan/recovery checks.
+- [ ] Do not provision a separate object-storage provider or bucket unless a later owner-approved capacity/cost decision changes ADR-006.
 - [ ] Integrate authenticated Admin/Tutor upload with strict size/file-count/compression-ratio limits and full archive validation before storage.
 - [ ] Enforce class assignment and material publication/enrollment authorization before package delivery.
-- [ ] Serve package assets through short-lived authorized delivery or an authenticated same-origin route; bucket must not be public.
+- [ ] Serve package assets only from the approved isolated content origin using short-lived read-only capabilities; never expose the LMS session cookie or use same-origin delivery as the isolation boundary.
 - [ ] Add integration tests for malformed archives, unauthorized uploader, cross-class access, package replacement/versioning, checksum mismatch, object-store outage, and cleanup.
 - [ ] Verify a full upload → private storage → authorized playback → xAPI persistence round trip.
 - Evidence: provider configuration review (secrets redacted), object ACL proof, package checksum round-trip, integration test report, and access-denial tests.
@@ -95,3 +98,12 @@ If any external prerequisite is unavailable, keep the gate BLOCKED/NOT RUN. Do n
 - Current work should close all implementation gaps that can be resolved within repository code and automated CI: role workflows, CRUD, content authoring/management, secure H5P package handling, data persistence, authorization, and run/start configuration.
 - Once engineering readiness is proven, prepare a local or staging review package with exact startup steps and safe test-account instructions. Do not deploy or provision a production Admin without explicit approval.
 - The owner will initiate manual review after they have access to the runnable application.
+
+
+## 8. Current owner-approved scope — 2026-12-26
+
+- Neon Production: read-only only. No migrations, schema/data/grant/RLS changes, credential reads, account provisioning, or write smoke tests.
+- H5P isolation: design-only. Domain/provider/DNS/service provisioning and implementation are not authorized by this scope.
+- Deployment: not approved. No hosting or DNS changes.
+- No hosting budget has been approved; hosting remains research-only. Do not incur paid trial costs.
+- Master Roadmap Section 13.60 is authoritative for current facts and exact CI evidence.
