@@ -98,7 +98,7 @@ export function AdminFinanceWorkspace() {
       <div><Text className="eyebrow">FINANCE · ADMIN</Text><Title order={2}>Tagihan dan pencatatan pembayaran</Title></div>
       <Button variant="light" onClick={() => void load()} loading={loading}>Muat ulang</Button>
     </Group>
-    <Alert color="blue" title="Alur maker-checker">Admin mencatat pembayaran. Pembayaran tetap berstatus menunggu verifikasi sampai Owner menyetujuinya.</Alert>
+    <Alert color="blue" title="Alur maker-checker">Admin mencatat pembayaran. Pembayaran tetap menunggu keputusan Owner. Owner dapat memverifikasi atau menolak dengan alasan; penolakan tidak menghapus catatan pembayaran.</Alert>
     {error && <Alert color="red" title="Belum berhasil" role="alert">{error}</Alert>}
     {notice && <Alert color="green" title="Tercatat" role="status">{notice}</Alert>}
     {loading ? <Text role="status">Memuat data tagihan…</Text> : invoices.length === 0
