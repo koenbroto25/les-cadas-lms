@@ -16,6 +16,7 @@ import AccountSecurity from './AccountSecurity';
 import AdminPortal from './AdminPortal';
 import GuardianWorkspace from './GuardianWorkspace';
 import OwnerWorkspace from './OwnerWorkspace';
+import { AdminFinanceWorkspace, OwnerFinanceWorkspace } from './FinanceWorkspace';
 import { Anchor, Button, Paper, PasswordInput as MantinePasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 import BrandLogo from './BrandLogo';
 
@@ -24,8 +25,8 @@ type AuthState = 'loading' | 'signed_out' | 'signed_in';
 
 const roleLabel: Record<User['role'], string> = { owner: 'Owner', admin: 'Administrator', teacher: 'Tutor', student: 'Siswa', guardian: 'Wali Siswa' };
 const navItems: Record<User['role'], string[]> = {
-  owner: ['Ringkasan', 'Governance', 'Audit', 'Keamanan akun'],
-  admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran', 'Materi', 'Keamanan akun'],
+  owner: ['Ringkasan', 'Governance', 'Keuangan', 'Audit', 'Keamanan akun'],
+  admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran', 'Materi', 'Keuangan', 'Keamanan akun'],
   teacher: ['Ringkasan', 'Kelas saya', 'Daftar siswa', 'Materi', 'Hasil belajar', 'Keamanan akun'],
   student: ['Beranda', 'Kelas saya', 'Materi belajar', 'Progres', 'Keamanan akun'],
   guardian: ['Ringkasan', 'Anak saya', 'Keamanan akun'],
@@ -187,6 +188,8 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       <section className="welcome"><div><p className="eyebrow">RUANG BELAJAR LES CADAS</p><h1>{user.role==='student'?'Halo,':'Selamat datang,'}<br/><em>{firstName}.</em></h1><p>{user.role==='admin'?'Kelola kelas, tutor, siswa, dan materi pembelajaran dari satu tempat.':user.role==='teacher'?'Pantau kelas dan siapkan pengalaman belajar terbaik untuk siswa.':user.role==='guardian'?'Pantau kelas dan perkembangan belajar anak melalui tautan wali yang telah disetujui.':user.role==='owner'?'Pantau governance, akun, kelas, materi, dan aktivitas sistem LES CADAS.':'Semua kegiatan belajarmu akan tersusun rapi di sini.'}</p></div><div className="welcome-symbol" aria-hidden="true">✳</div></section>
       {active === 'Keamanan akun' ? (
         <AccountSecurity />
+      ) : user.role === 'admin' && active === 'Keuangan' ? (
+        <AdminFinanceWorkspace />
       ) : user.role === 'admin' && active === 'Mata pelajaran' ? (
         <AdminSubjects />
       ) : user.role === 'admin' && active === 'Materi' ? (
@@ -195,6 +198,8 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
         <TeacherClassInsights mode={active === 'Daftar siswa' ? 'students' : 'results'} />
       ) : user.role === 'guardian' && active === 'Anak saya' ? (
         <GuardianWorkspace />
+      ) : user.role === 'owner' && active === 'Keuangan' ? (
+        <OwnerFinanceWorkspace />
       ) : user.role === 'owner' ? (
         <OwnerWorkspace section={active} />
       ) : user.role !== 'admin' && user.role !== 'guardian' && active !== navItems[user.role][0] ? (
