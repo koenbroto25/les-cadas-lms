@@ -346,6 +346,169 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.finance_issue_invoice(
+ p_student_id uuid,p_package_id uuid,p_period_start date,p_period_end date,p_due_at date,
+ p_discount_amount_idr bigint,p_idempotency_key text
+) RETURNS TABLE(invoice_id uuid,invoice_number text,total_amount_idr bigint,replay boolean)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $function$
+DECLARE v_actor uuid:=public.app_current_user_id(); v_package public.finance_packages%ROWTYPE;
+ v_existing public.payment_invoices%ROWTYPE; v_snapshot jsonb; v_id uuid; v_number text;
+BEGIN
+ IF public.app_current_user_role() IS DISTINCT FROM 'admin' OR v_actor IS NULL THEN RAISE EXCEPTION 'not authorized'; END IF;
+ IF p_student_id IS NULL OR p_package_id IS NULL OR p_period_start IS NULL OR p_period_end IS NULL OR p_due_at IS NULL
+ OR p_period_end<p_period_start OR p_discount_amount_idr IS NULL OR p_discount_amount_idr<0
+ OR p_idempotency_key IS NULL OR length(p_idempotency_key) NOT BETWEEN 16 AND 128 THEN RAISE EXCEPTION 'invalid invoice payload'; END IF;
+ SELECT * INTO v_existing FROM public.payment_invoices WHERE issued_by=v_actor AND idempotency_key=p_idempotency_key;
+ IF FOUND THEN
+  IF v_existing.student_id<>p_student_id OR v_existing.period_start<>p_period_start OR v_existing.period_end<>p_period_end
+  OR v_existing.due_at<>p_due_at OR v_existing.discount_amount_idr<>p_discount_amount_idr
+  OR v_existing.package_snapshot->>'package_id'<>p_package_id::text THEN RAISE EXCEPTION 'invoice idempotency conflict'; END IF;
+  RETURN QUERY SELECT v_existing.id,v_existing.invoice_number,v_existing.total_amount_idr,true; RETURN;
+ END IF;
+ SELECT * INTO v_package FROM public.finance_packages WHERE id=p_package_id AND is_active=true FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'active package not found'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.app_users WHERE id=p_student_id AND role='student') THEN RAISE EXCEPTION 'student not found'; END IF;
+ IF p_discount_amount_idr>=v_package.amount_idr THEN RAISE EXCEPTION 'discount must be lower than package price'; END IF;
+ v_snapshot:=jsonb_build_object('package_id',v_package.id,'code',v_package.code,'name',v_package.name,
+ 'program',v_package.program,'billing_cycle',v_package.billing_cycle,'version',v_package.version,'amount_idr',v_package.amount_idr);
+ v_number:='LC-'||to_char(pg_catalog.now() AT TIME ZONE 'UTC','YYYYMMDD')||'-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,8));
+ INSERT INTO public.payment_invoices(invoice_number,student_id,package_snapshot,period_start,period_end,total_amount_idr,discount_amount_idr,due_at,issued_by,idempotency_key)
+ VALUES(v_number,p_student_id,v_snapshot,p_period_start,p_period_end,v_package.amount_idr,p_discount_amount_idr,p_due_at,v_actor,p_idempotency_key)
+ RETURNING id INTO v_id;
+ INSERT INTO public.finance_audit_events(actor_user_id,action,entity_type,entity_id,metadata)
+ VALUES(v_actor,'finance.invoice.issued','payment_invoice',v_id,jsonb_build_object('student_id',p_student_id,'package_id',p_package_id,'amount_idr',v_package.amount_idr));
+ INSERT INTO public.finance_notification_outbox(event_key,recipient_user_id,payload)
+ VALUES('invoice_issued:'||v_id::text,p_student_id,jsonb_build_object('event','invoice_issued','invoice_number',v_number))
+ ON CONFLICT(event_key,recipient_user_id) DO NOTHING;
+ RETURN QUERY SELECT v_id,v_number,v_package.amount_idr,false;
+END; $function$;
+
+CREATE OR REPLACE FUNCTION public.finance_submit_package_proposal(p_proposal_kind text,p_payload jsonb,p_reason text,p_idempotency_key text)
+RETURNS TABLE(proposal_id uuid,proposal_status text,replay boolean)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $function$
+DECLARE v_actor uuid:=public.app_current_user_id(); v_existing public.finance_settings_proposals%ROWTYPE; v_id uuid;
+BEGIN
+ IF public.app_current_user_role() IS DISTINCT FROM 'admin' OR v_actor IS NULL THEN RAISE EXCEPTION 'not authorized'; END IF;
+ IF p_proposal_kind NOT IN ('package_create','package_update') OR p_payload IS NULL OR jsonb_typeof(p_payload)<>'object'
+ OR p_reason IS NULL OR length(trim(p_reason)) NOT BETWEEN 3 AND 1000 OR p_idempotency_key IS NULL
+ OR length(p_idempotency_key) NOT BETWEEN 16 AND 128 THEN RAISE EXCEPTION 'invalid package proposal'; END IF;
+ IF coalesce(p_payload->>'amount_idr','') !~ '^[1-9][0-9]{0,11}
+REVOKE ALL ON FUNCTION public.finance_verify_payment(uuid, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.finance_decide_expense(uuid, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.finance_record_payment(uuid, bigint, text, text, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_issue_invoice(uuid, uuid, date, date, date, bigint, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_submit_package_proposal(text, jsonb, text, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_submit_expense(text, text, bigint, date, text, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_dispatch_notification_outbox(integer) TO les_cadas_runtime;
+
+GRANT EXECUTE ON FUNCTION public.finance_verify_payment(uuid, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_decide_expense(uuid, text, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) TO les_cadas_runtime;
+
+INSERT INTO public.schema_migrations (version, description)
+VALUES ('013_finance_transaction_functions', 'Atomic Owner-only payment verification, expense and package approval transitions')
+ON CONFLICT (version) DO NOTHING;
+ OR coalesce(p_payload->>'version','') !~ '^[1-9][0-9]{0,5}
+REVOKE ALL ON FUNCTION public.finance_verify_payment(uuid, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.finance_decide_expense(uuid, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.finance_record_payment(uuid, bigint, text, text, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_verify_payment(uuid, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_decide_expense(uuid, text, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) TO les_cadas_runtime;
+
+INSERT INTO public.schema_migrations (version, description)
+VALUES ('013_finance_transaction_functions', 'Atomic Owner-only payment verification, expense and package approval transitions')
+ON CONFLICT (version) DO NOTHING;
+
+ OR length(trim(coalesce(p_payload->>'code',''))) NOT BETWEEN 2 AND 40 OR length(trim(coalesce(p_payload->>'name',''))) NOT BETWEEN 2 AND 160
+ OR p_payload->>'program' NOT IN ('SD','SMP','TKA','special') OR p_payload->>'billing_cycle' NOT IN ('monthly','quarterly','custom')
+ THEN RAISE EXCEPTION 'invalid package proposal payload'; END IF;
+ SELECT * INTO v_existing FROM public.finance_settings_proposals WHERE requested_by=v_actor AND idempotency_key=p_idempotency_key;
+ IF FOUND THEN
+  IF v_existing.proposal_kind<>p_proposal_kind OR v_existing.payload<>p_payload OR v_existing.reason<>trim(p_reason)
+  THEN RAISE EXCEPTION 'package proposal idempotency conflict'; END IF;
+  RETURN QUERY SELECT v_existing.id,v_existing.status,true; RETURN;
+ END IF;
+ INSERT INTO public.finance_settings_proposals(proposal_kind,payload,reason,requested_by,idempotency_key)
+ VALUES(p_proposal_kind,p_payload,trim(p_reason),v_actor,p_idempotency_key) RETURNING id INTO v_id;
+ INSERT INTO public.finance_audit_events(actor_user_id,action,entity_type,entity_id,metadata)
+ VALUES(v_actor,'finance.package.proposed','finance_settings_proposal',v_id,jsonb_build_object('kind',p_proposal_kind));
+ INSERT INTO public.finance_notification_outbox(event_key,recipient_user_id,payload)
+ SELECT 'package_proposed:'||v_id::text,u.id,jsonb_build_object('event','package_proposed','proposal_id',v_id)
+ FROM public.app_users u WHERE u.role='owner' ON CONFLICT(event_key,recipient_user_id) DO NOTHING;
+ RETURN QUERY SELECT v_id,'pending'::text,false;
+END; $function$;
+
+CREATE OR REPLACE FUNCTION public.finance_submit_expense(p_category text,p_description text,p_amount_idr bigint,p_expense_date date,p_payee text,p_idempotency_key text)
+RETURNS TABLE(expense_id uuid,expense_status text,replay boolean)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $function$
+DECLARE v_actor uuid:=public.app_current_user_id(); v_existing public.finance_expenses%ROWTYPE; v_id uuid;
+BEGIN
+ IF public.app_current_user_role() IS DISTINCT FROM 'admin' OR v_actor IS NULL THEN RAISE EXCEPTION 'not authorized'; END IF;
+ IF p_category IS NULL OR length(trim(p_category)) NOT BETWEEN 2 AND 80 OR p_description IS NULL
+ OR length(trim(p_description)) NOT BETWEEN 3 AND 500 OR p_amount_idr IS NULL OR p_amount_idr<=0
+ OR p_expense_date IS NULL OR (p_payee IS NOT NULL AND length(p_payee)>160)
+ OR p_idempotency_key IS NULL OR length(p_idempotency_key) NOT BETWEEN 16 AND 128 THEN RAISE EXCEPTION 'invalid expense payload'; END IF;
+ SELECT * INTO v_existing FROM public.finance_expenses WHERE requested_by=v_actor AND idempotency_key=p_idempotency_key;
+ IF FOUND THEN
+  IF v_existing.category<>trim(p_category) OR v_existing.description<>trim(p_description) OR v_existing.amount_idr<>p_amount_idr
+  OR v_existing.expense_date<>p_expense_date OR v_existing.payee IS DISTINCT FROM nullif(trim(p_payee),'')
+  THEN RAISE EXCEPTION 'expense idempotency conflict'; END IF;
+  RETURN QUERY SELECT v_existing.id,v_existing.status,true; RETURN;
+ END IF;
+ INSERT INTO public.finance_expenses(category,description,amount_idr,expense_date,payee,requested_by,idempotency_key)
+ VALUES(trim(p_category),trim(p_description),p_amount_idr,p_expense_date,nullif(trim(p_payee),''),v_actor,p_idempotency_key) RETURNING id INTO v_id;
+ INSERT INTO public.finance_audit_events(actor_user_id,action,entity_type,entity_id,metadata)
+ VALUES(v_actor,'finance.expense.proposed','finance_expense',v_id,jsonb_build_object('amount_idr',p_amount_idr,'category',trim(p_category)));
+ INSERT INTO public.finance_notification_outbox(event_key,recipient_user_id,payload)
+ SELECT 'expense_proposed:'||v_id::text,u.id,jsonb_build_object('event','expense_proposed','expense_id',v_id)
+ FROM public.app_users u WHERE u.role='owner' ON CONFLICT(event_key,recipient_user_id) DO NOTHING;
+ RETURN QUERY SELECT v_id,'pending'::text,false;
+END; $function$;
+
+CREATE OR REPLACE FUNCTION public.finance_dispatch_notification_outbox(p_limit integer DEFAULT 100)
+RETURNS TABLE(processed integer,delivered integer,failed integer)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $function$
+DECLARE v_actor uuid:=public.app_current_user_id(); v_row record; v_title text; v_message text;
+ v_processed integer:=0; v_delivered integer:=0; v_failed integer:=0;
+BEGIN
+ IF public.app_current_user_role() IS DISTINCT FROM 'owner' OR v_actor IS NULL THEN RAISE EXCEPTION 'not authorized'; END IF;
+ IF p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 500 THEN RAISE EXCEPTION 'invalid batch size'; END IF;
+ FOR v_row IN SELECT o.id,o.event_key,o.recipient_user_id,o.payload FROM public.finance_notification_outbox o
+ WHERE o.status='queued' AND o.available_at<=pg_catalog.now() ORDER BY o.id LIMIT p_limit FOR UPDATE SKIP LOCKED LOOP
+  v_processed:=v_processed+1;
+  IF EXISTS(SELECT 1 FROM public.finance_notification_preferences p WHERE p.user_id=v_row.recipient_user_id AND p.in_app_enabled=false) THEN
+   UPDATE public.finance_notification_outbox SET status='sent',sent_at=pg_catalog.now(),attempts=attempts+1 WHERE id=v_row.id;
+   CONTINUE;
+  END IF;
+  v_title:=CASE v_row.payload->>'event'
+   WHEN 'invoice_issued' THEN 'Tagihan baru' WHEN 'payment_pending_verification' THEN 'Pembayaran menunggu verifikasi'
+   WHEN 'payment_verified' THEN 'Pembayaran terverifikasi' WHEN 'expense_proposed' THEN 'Pengajuan pengeluaran'
+   WHEN 'expense_decided' THEN 'Keputusan pengeluaran' WHEN 'package_proposed' THEN 'Pengajuan perubahan paket'
+   WHEN 'settings_decided' THEN 'Keputusan perubahan paket' ELSE 'Pembaruan keuangan' END;
+  v_message:=CASE v_row.payload->>'event'
+   WHEN 'invoice_issued' THEN 'Tagihan '||coalesce(v_row.payload->>'invoice_number','baru')||' telah diterbitkan.'
+   WHEN 'payment_pending_verification' THEN 'Ada pembayaran yang menunggu pemeriksaan Owner.'
+   WHEN 'payment_verified' THEN 'Pembayaran untuk tagihan Anda telah diverifikasi.'
+   WHEN 'expense_proposed' THEN 'Admin mengajukan pengeluaran untuk ditinjau.'
+   WHEN 'expense_decided' THEN 'Pengajuan pengeluaran telah diputuskan: '||coalesce(v_row.payload->>'status','updated')||'.'
+   WHEN 'package_proposed' THEN 'Admin mengajukan perubahan paket untuk ditinjau.'
+   WHEN 'settings_decided' THEN 'Pengajuan perubahan paket telah diputuskan.'
+   ELSE 'Ada pembaruan pada modul keuangan.' END;
+  INSERT INTO public.finance_notifications(recipient_user_id,event_key,title,message)
+  VALUES(v_row.recipient_user_id,v_row.event_key,v_title,v_message) ON CONFLICT(event_key,recipient_user_id) DO NOTHING;
+  UPDATE public.finance_notification_outbox SET status='sent',sent_at=pg_catalog.now(),attempts=attempts+1 WHERE id=v_row.id;
+  v_delivered:=v_delivered+1;
+ END LOOP;
+ RETURN QUERY SELECT v_processed,v_delivered,v_failed;
+END; $function$;
+
+REVOKE ALL ON FUNCTION public.finance_issue_invoice(uuid, uuid, date, date, date, bigint, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.finance_submit_package_proposal(text, jsonb, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.finance_submit_expense(text, text, bigint, date, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.finance_dispatch_notification_outbox(integer) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.finance_record_payment(uuid, bigint, text, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.finance_verify_payment(uuid, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.finance_decide_expense(uuid, text, text) FROM PUBLIC;
