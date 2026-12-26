@@ -432,6 +432,46 @@ for (const role of ['owner', 'admin', 'teacher', 'student', 'guardian'] as const
 }
 
 
+async function expectA11yClean(page: Page, label: string) {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(
+    results.violations.map(violation => ({
+      id: violation.id,
+      impact: violation.impact,
+      description: violation.description,
+      nodes: violation.nodes.map(node => ({ target: node.target, summary: node.failureSummary })),
+    })),
+    label + ' WCAG violations',
+  ).toEqual([]);
+}
+
+test('Admin management subviews pass automated WCAG 2.1 A/AA scans', async ({ page }) => {
+  await mockApi(page, 'admin');
+  for (const [label, name] of [['users', 'Pengguna'], ['classes', 'Kelas'], ['subjects', 'Mata pelajaran']] as const) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await expectA11yClean(page, 'Admin ' + label);
+  }
+});
+
+test('Tutor teaching subviews pass automated WCAG 2.1 A/AA scans', async ({ page }) => {
+  await mockApi(page, 'teacher');
+  for (const [label, name] of [['classes', 'Kelas saya'], ['roster', 'Daftar siswa'], ['results', 'Hasil belajar']] as const) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await expectA11yClean(page, 'Tutor ' + label);
+  }
+});
+
+test('Student learning subviews pass automated WCAG 2.1 A/AA scans', async ({ page }) => {
+  await mockApi(page, 'student');
+  for (const [label, name] of [['classes', 'Kelas saya'], ['materials', 'Materi belajar'], ['progress', 'Progres']] as const) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await expectA11yClean(page, 'Student ' + label);
+  }
+});
+
+
 for (const role of ['owner', 'admin', 'teacher', 'student', 'guardian'] as const) {
   test(role + ' mobile workspace keeps account identity and logout reachable', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
