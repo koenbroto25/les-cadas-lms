@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const routeLines = source => source.split('\n').filter(line => /(?:router|authRouter)\.(?:get|post|put|patch|delete)\(/.test(line));
+const routeLines = source => source.split('\n').filter(line => /(?:router|authRouter|ownerRouter)\.(?:get|post|put|patch|delete)\(/.test(line));
 
 test('all protected API routers install authentication and role guards before routes', () => {
   const cases = [
@@ -21,7 +21,7 @@ test('all protected API routers install authentication and role guards before ro
   for (const item of cases) {
     const source = read(item.file);
     const guardIndex = source.search(item.guard);
-    const firstRouteIndex = source.search(/(?:router|authRouter)\.(?:get|post|put|patch|delete)\(/);
+    const firstRouteIndex = source.search(/(?:router|authRouter|ownerRouter)\.(?:get|post|put|patch|delete)\(/);
     assert.notEqual(guardIndex, -1, item.file + ' must declare its guard');
     assert.ok(firstRouteIndex > guardIndex, item.file + ' must install its guard before route registration');
     assert.ok(routeLines(source).length > 0, item.file + ' must contain registered routes');
