@@ -3731,3 +3731,30 @@ Database invariants:
 - CI remains database-free; all new route tests use the deterministic fake Pool and are not PostgreSQL integration evidence.
 - No Vercel deployment or retry was attempted.
 - Finance remains **IN PROGRESS / NOT PRODUCTION-READY**.
+
+---
+
+## 13.75 — Finance payment terminal-state regression coverage — 2026-12-26
+
+**Scope:** source-only regression hardening on GitHub `main`. Neon Production remains read-only; no migration, SQL execution or deployment.
+
+### Completed
+
+- [x] Audited migration 012 payment status constraint: receipt lifecycle is `pending_verification`, `verified`, `rejected`, or `voided`.
+- [x] Confirmed migration 013's balance reservation excludes only `rejected` and `voided`; pending and verified receipts continue to reserve invoice balance.
+- [x] Added static contract coverage proving rejected/voided receipts release reserved balance while pending/verified receipts remain reserved.
+- [x] Added static contract coverage proving Owner verification locks the payment row, only accepts pending verification state, treats already-verified as a no-op, and cashbook posting is conflict-protected.
+- [x] Tests are explicitly static source contracts, not live PostgreSQL concurrency or transaction proof.
+
+### Remaining payment lifecycle gates
+
+- [ ] There is no complete, audited Owner reject/void API transition in this checkpoint; verify the intended rejection reason, actor separation, audit/outbox behavior, and status transition before exposing it.
+- [ ] Add executable PostgreSQL tests for concurrent duplicate recording, idempotency-key payload conflicts, rejected/voided replacement receipts, and concurrent Owner verification.
+- [ ] Keep refund/reversal separate from rejection/voiding: verified cashbook entries must never be silently erased or treated as an ordinary pending receipt.
+
+### Safety and release state
+
+- Migration files 010–013 remain source-only. No SQL, schema, data, grants or RLS operation was executed against Neon Production.
+- CI remains database-free; the new checks inspect source text and do not establish PostgreSQL behavior.
+- No Vercel deployment or retry was attempted.
+- Finance remains **IN PROGRESS / NOT PRODUCTION-READY**.
