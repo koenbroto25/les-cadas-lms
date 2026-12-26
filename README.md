@@ -8,7 +8,7 @@ LMS Basic untuk kegiatan belajar LES CADAS, Balikpapan.
 
 **[Open-Source Development & Brand Guide](docs/OPEN_SOURCE_DEVELOPMENT_GUIDE.md)** — keputusan Mantine UI, kandidat open-source yang ditunda, dan identitas visual CADAS.
 
-**[Role Feature & System Traceability](docs/ROLE_FEATURE_TRACEABILITY.md)** — inventaris fitur per role, navigasi dashboard, 64 route API, batas database/RLS, serta gap frontend/backend.
+**[Role Feature & System Traceability](docs/ROLE_FEATURE_TRACEABILITY.md)** — inventaris fitur per role, navigasi dashboard, 65 route API, batas database/RLS, serta gap frontend/backend.
 
 ## Stack
 
