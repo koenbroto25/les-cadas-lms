@@ -147,6 +147,32 @@ authRouter.post('/admin/bootstrap', async (request: Request, response: Response,
   } catch (error) { return next(error); }
 });
 
+authRouter.post('/owner/bootstrap', async (request: Request, response: Response, next: NextFunction) => {
+  try {
+    if (!pool) return response.status(503).json({ error: 'database_unavailable' });
+    const expected = process.env.OWNER_BOOTSTRAP_TOKEN ?? '';
+    const supplied = typeof request.body?.bootstrapToken === 'string' ? request.body.bootstrapToken : '';
+    if (expected.length < 32 || !constantTimeSecretMatch(supplied, expected)) {
+      return response.status(403).json({ error: 'owner_bootstrap_not_authorized' });
+    }
+    const email = typeof request.body?.email === 'string' ? request.body.email.trim().toLowerCase() : '';
+    const fullName = typeof request.body?.fullName === 'string' ? request.body.fullName.trim() : '';
+    const password = typeof request.body?.password === 'string' ? request.body.password : '';
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254
+        || fullName.length < 2 || fullName.length > 160
+        || password.length < 12 || password.length > 256) {
+      return response.status(400).json({ error: 'invalid_owner_bootstrap_payload' });
+    }
+    const passwordHash = await hashPassword(password);
+    const result = await pool.query(
+      'SELECT public.app_auth_bootstrap_first_owner($1, $2, $3) AS created',
+      [email, fullName, passwordHash],
+    );
+    if (result.rows[0]?.created !== true) return response.status(409).json({ error: 'owner_already_exists' });
+    return response.status(201).json({ status: 'first_owner_created' });
+  } catch (error) { return next(error); }
+});
+
 authRouter.post('/admin/password/forgot', async (request: Request, response: Response, next: NextFunction) => {
   try {
     if (!pool) return response.status(503).json({ error: 'database_unavailable' });
