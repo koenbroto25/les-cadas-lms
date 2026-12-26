@@ -198,7 +198,8 @@ financeRouter.post('/owner/payments/:id/verify', requireRoles(['owner'], 'owner_
 
 financeRouter.post('/owner/expenses/:id/decision', requireRoles(['owner'], 'owner_required'), async (request, response, next) => {
   try {
-    const id = request.params.id;
+    const rawId = request.params.id;
+    const id = Array.isArray(rawId) ? rawId[0] : rawId;
     const decision = request.body?.decision;
     const reason = typeof request.body?.reason === 'string' ? request.body.reason.trim() : '';
     if (!uuidPattern.test(id) || !['approved', 'rejected'].includes(decision) || reason.length < 3 || reason.length > 500) {
@@ -215,7 +216,8 @@ financeRouter.post('/owner/expenses/:id/decision', requireRoles(['owner'], 'owne
 
 financeRouter.post('/owner/settings/:id/decision', requireRoles(['owner'], 'owner_required'), async (request, response, next) => {
   try {
-    const id = request.params.id;
+    const rawId = request.params.id;
+    const id = Array.isArray(rawId) ? rawId[0] : rawId;
     const decision = request.body?.decision;
     const reason = typeof request.body?.reason === 'string' ? request.body.reason.trim() : '';
     if (!uuidPattern.test(id) || !['approved', 'rejected', 'changes_requested'].includes(decision) || reason.length < 3 || reason.length > 500) {
@@ -249,7 +251,9 @@ financeRouter.get('/notifications', requireRoles(['owner', 'admin', 'teacher', '
 
 financeRouter.post('/notifications/:id/read', requireRoles(['owner', 'admin', 'teacher', 'student', 'guardian'], 'finance_read_forbidden'), async (request, response, next) => {
   try {
-    if (!/^\d{1,18}$/.test(request.params.id)) {
+    const rawId = request.params.id;
+    const notificationId = Array.isArray(rawId) ? rawId[0] : rawId;
+    if (!/^\\d{1,18}$/.test(notificationId)) {
       response.status(400).json({ error: 'invalid_notification_id' });
       return;
     }
