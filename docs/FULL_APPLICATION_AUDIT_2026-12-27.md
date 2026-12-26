@@ -1,7 +1,7 @@
 # LES CADAS LMS — Full Application Audit
 **Audit date:** 2026-12-27  
 **Scope:** Roadmap F0–F9 and R0–R8; backend, frontend UX, API/security, Neon Production schema.  
-**Source baseline:** GitHub `main`; R2 source acceptance CI #993 at `abbab6c1537686e4232584081e85cb5f1aa1883a`. Migration 015 alignment follow-up is committed separately; latest CI #998 was in progress at audit capture.  
+**Source baseline:** GitHub `main`; R2 source acceptance CI #993 at `abbab6c1537686e4232584081e85cb5f1aa1883a`. Migration 015 alignment follow-up is committed separately; CI #998 was cancelled by subsequent pushes; CI #1005 was pending at audit capture on the migration-contract test commit.  
 **Evidence boundary:** source inspection + live Neon catalog/function checks. This is not human UAT, populated-data RLS proof, or production release approval.
 
 ## 1. Executive result
@@ -9,7 +9,7 @@
 - Migration 015 is applied atomically to Neon Production canonical `main`; migration registry now records 001–015.
 - Owner audit function exists and is callable by the non-BYPASSRLS request role only. Owner smoke test succeeds; Admin role is rejected; PUBLIC EXECUTE is absent.
 - Neon catalog: 32/32 public tables have RLS enabled; 15 have FORCE RLS; 78 policies; 26 SECURITY DEFINER functions.
-- R1 routing/API-client foundation and R2 Owner/Admin source implementation are present. CI #993 passed on the R2 code SHA. CI #998 was triggered by the migration-source correction and was still running when captured.
+- R1 routing/API-client foundation and R2 Owner/Admin source implementation are present. CI #993 passed on the R2 code SHA. CI #998 was cancelled by subsequent pushes; CI #1005 is pending on the added migration privilege-contract test.
 - The LMS remains **IN PROGRESS / NOT PRODUCTION-READY**. H5P isolated-origin, genuine Lumi interoperability, live role-account UAT, manual UX/accessibility, backup/restore proof and later roadmap waves remain separate gates.
 
 ## 2. Neon Production migration 015
@@ -133,3 +133,11 @@ Roadmap and route matrix record **65 route declarations** across Auth (9), Owner
 **Full LMS release:** not production-ready.
 
 No account bootstrap, synthetic production data, deployment, DNS change or Vercel operation was performed. Continue on the single GitHub `main` and single Neon Production `main`; do not create temporary branches or alternate databases.
+
+
+## 10. CI follow-up
+
+- Added a static migration contract test to `backend/test/route-security-matrix.test.cjs` to enforce SECURITY DEFINER, fixed search_path, Owner check, metadata omission, PUBLIC revoke and runtime-only grant.
+- Commit: `abf73dea360f3cd02c9195cf4136973887e0c858`.
+- GitHub Actions CI #1005 / run `52014856919` was pending at the time of this update. Do not mark the latest commit green until the run reaches a terminal success state.
+- Earlier CI #998 / run `52014698823` was cancelled after subsequent commits; it is not a PASS.
