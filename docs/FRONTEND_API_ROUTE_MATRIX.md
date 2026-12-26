@@ -35,14 +35,14 @@ The registry is a UI navigation/guard aid only. Backend authentication, explicit
 | `AdminSubjects.tsx` | GET/POST `/api/admin/subjects`; PATCH subject; POST class-subject assignment | Admin only |
 | `LearningWorkspace.tsx` | Tutor/Admin: GET `/api/teacher/classes`, class materials; POST material; PUT H5P package; GET versions/preview; PATCH material. Student: GET `/api/student/classes`, materials, progress; POST material open | Tutor class-assignment scope; Admin operational scope; Student own enrollment and published-material scope; H5P publication/delivery remains fail-closed |
 | `TeacherClassInsights.tsx` | GET `/api/teacher/classes/:classId/students`; GET `/api/teacher/results` | Tutor only, assigned-class scope |
-| `OwnerWorkspace.tsx` | GET `/api/owner/overview` | Owner only, aggregate governance scope |
+| `OwnerWorkspace.tsx` | GET `/api/owner/overview`; GET `/api/owner/audit` with action/entity/date filters and bounded pagination | Owner only; aggregate governance plus minimized audit projection (no free-form metadata) |
 | `GuardianWorkspace.tsx` | GET `/api/guardian/children`, child detail; POST invitation acceptance; DELETE own child link | Guardian only; active verified link and own-link revocation |
 | `FinanceWorkspace.tsx` | Finance invoice, package, student, payment, proposal, expense, approval, decision, reconciliation, notification endpoints under `/api/finance` | Admin maker; Owner approver/reconciliation; Student/Guardian scoped invoice read |
 | `H5PActivityPlayer.tsx` | POST `/api/student/materials/:materialId/xapi`; GET/PUT `/api/student/materials/:materialId/h5p-state` | Student only, own state, published material and active enrollment; server derives actor |
 
 ## Endpoint inventory reconciliation
 
-The backend route matrix records 64 declarations across Auth (9), Owner (1), Admin (11), Catalog (4), Tutor (1), Learning (13), xAPI (3), Guardian (4), and Finance (18). The frontend map lists UI-used routes; it is not the full backend inventory. Keep `docs/API_ROUTE_SECURITY_MATRIX.md` authoritative for all routes and server gates.
+The backend route matrix records 65 declarations across Auth (9), Owner (2), Admin (11), Catalog (4), Tutor (1), Learning (13), xAPI (3), Guardian (4), and Finance (18). The frontend map lists UI-used routes; it is not the full backend inventory. Keep `docs/API_ROUTE_SECURITY_MATRIX.md` authoritative for all routes and server gates.
 
 ## Verification
 
@@ -50,4 +50,5 @@ The backend route matrix records 64 declarations across Auth (9), Owner (1), Adm
 - Browser tests for deep-link refresh, back/forward, legacy URL migration, cross-role path tampering, API 401 expiry, and structured API failures.
 - Existing role workspace, Finance maker-checker, Guardian, Tutor/Student, and H5P player tests remain green.
 - Backend role-contract tests verify route/navigation source alignment.
+- Owner audit endpoint and browser workspace are implemented in source; migration `015_owner_audit_read_model.sql` is pending separately approved application to the single Neon Production `main` database.
 - Live Neon UAT, real-account provisioning, H5P isolated-origin deployment, and Vercel deployment remain separate gates requiring explicit authorization where applicable.
