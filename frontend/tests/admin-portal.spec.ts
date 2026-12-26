@@ -131,7 +131,7 @@ test('password visibility toggle works for Admin bootstrap token and password', 
   await page.getByRole('button', { name: 'Lihat' }).nth(0).click();
   await expect(token).toHaveAttribute('type', 'text');
   await expect(token).toHaveValue('bootstrap-test-token-12345678901234567890');
-  await page.getByRole('button', { name: 'Tampilkan' }).click();
+  await page.getByRole('button', { name: 'Lihat' }).click();
   await expect(password).toHaveAttribute('type', 'text');
   await expect(password).toHaveValue('Admin-Visibility-Test-2026!');
 });
