@@ -77,6 +77,9 @@ async function mockApi(page: Page, role: 'owner' | 'admin' | 'teacher' | 'studen
     }
     if (url.pathname === `/api/teacher/materials/${ids.material}` && method === 'PATCH') {
       const patch = await request.postDataJSON();
+      if (patch.publicationStatus === 'published' && materialRow.content_kind === 'h5p') {
+        return json(route, { error: 'h5p_isolated_origin_required' }, 409);
+      }
       if (patch.title !== undefined) materialRow.title = patch.title;
       if (patch.description !== undefined) materialRow.description = patch.description;
       if (patch.contentData !== undefined) materialRow.content_data = patch.contentData;
@@ -486,23 +489,24 @@ for (const role of ['owner', 'admin', 'teacher', 'student', 'guardian'] as const
 }
 
 for (const role of ['admin', 'teacher'] as const) {
-  test(`${role} can create and publish a Lumi H5P package`, async ({ page }) => {
+  test(`${role} can upload an H5P fixture but publication remains fail-closed until content isolation is verified`, async ({ page }) => {
     await mockApi(page, role);
     await page.getByRole('button', { name: 'Materi', exact: true }).click();
     await expect(page.getByRole('heading', { name: role === 'admin' ? 'Materi pembelajaran' : 'Kelas dan materi' })).toBeVisible();
     await page.getByRole('textbox', { name: 'Mata pelajaran' }).click();
     await page.getByRole('option', { name: 'Matematika' }).click();
-    await page.getByLabel('Judul').fill('Aktivitas H5P Lumi');
+    await page.getByLabel('Judul').fill('Aktivitas H5P Fixture');
     await page.getByRole('textbox', { name: 'Jenis' }).click();
     await page.getByRole('option', { name: 'Paket H5P' }).click();
     await page.getByLabel('Berkas H5P (.h5p)').setInputFiles({
-      name: 'aktivitas-lumi.h5p', mimeType: 'application/zip', buffer: Buffer.from('mock-lumi-package'),
+      name: 'aktivitas-fixture.h5p', mimeType: 'application/zip', buffer: Buffer.from('mock-fixture-package'),
     });
     await page.getByRole('button', { name: 'Simpan draft' }).click();
     await expect(page.getByText('Paket H5P tervalidasi dan tersimpan')).toBeVisible();
     const publish = page.getByRole('button', { name: 'Publikasikan' });
     await expect(publish).toBeEnabled();
     await publish.click();
-    await expect(page.locator('.class-admin-heading').getByText('published')).toBeVisible();
+    await expect(page.getByText('Publikasi dan pemutaran H5P masih dikunci sampai isolasi keamanan konten diaktifkan dan diverifikasi.')).toBeVisible();
+    await expect(page.locator('.class-admin-heading').getByText('draft')).toBeVisible();
   });
 }
