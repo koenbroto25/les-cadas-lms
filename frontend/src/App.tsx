@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { roleNavigation, resolveRoleSection, roleSectionPath } from './routing/role-routes';
+import { apiGet, apiPost } from './services/api-client';
 
 type DashboardCard = { label: string; value: string; note: string };
 type AdminUserSummary = { active_students: number; active_teachers: number };
@@ -24,13 +26,7 @@ type User = { id: string; email: string; fullName: string; role: 'owner' | 'admi
 type AuthState = 'loading' | 'signed_out' | 'signed_in';
 
 const roleLabel: Record<User['role'], string> = { owner: 'Owner', admin: 'Administrator', teacher: 'Tutor', student: 'Siswa', guardian: 'Wali Siswa' };
-const navItems: Record<User['role'], string[]> = {
-  owner: ['Ringkasan', 'Governance', 'Keuangan', 'Audit', 'Keamanan akun'],
-  admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran', 'Materi', 'Keuangan', 'Keamanan akun'],
-  teacher: ['Ringkasan', 'Kelas saya', 'Daftar siswa', 'Materi', 'Hasil belajar', 'Keamanan akun'],
-  student: ['Beranda', 'Kelas saya', 'Materi belajar', 'Progres', 'Tagihan', 'Keamanan akun'],
-  guardian: ['Ringkasan', 'Anak saya', 'Tagihan', 'Keamanan akun'],
-};
+const navItems = roleNavigation;
 
 function Login({ onLogin }: { onLogin: (user: User) => void }) {
   const [email, setEmail] = useState('');
@@ -43,14 +39,8 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
     event.preventDefault();
     setBusy(true); setError('');
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error === 'database_unavailable' ? 'Layanan login belum terhubung ke database.' : 'Email atau password tidak sesuai.');
-      onLogin(data.user as User);
+      const data = await apiPost<{ user: User }>('/api/auth/login', { email, password });
+      onLogin(data.user);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Tidak dapat menghubungi server.');
     } finally { setBusy(false); }
@@ -88,22 +78,18 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
 }
 function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [active, setActive] = useState(() => {
-    const requested = new URLSearchParams(window.location.search).get('section');
-    return requested && navItems[user.role].includes(requested) ? requested : navItems[user.role][0];
+    return resolveRoleSection(user.role, window.location.pathname, window.location.search);
   });
   useEffect(() => {
     const restore = () => {
-      const requested = new URLSearchParams(window.location.search).get('section');
-      setActive(requested && navItems[user.role].includes(requested) ? requested : navItems[user.role][0]);
+      setActive(resolveRoleSection(user.role, window.location.pathname, window.location.search));
     };
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
   }, [user.role]);
   function navigateTo(section: string) {
-    const url = new URL(window.location.href);
-    if (section === navItems[user.role][0]) url.searchParams.delete('section');
-    else url.searchParams.set('section', section);
-    window.history.pushState({ section }, '', url);
+    const path = roleSectionPath(user.role, section);
+    window.history.pushState({ section }, '', path);
     setActive(section);
   }
   const firstName = user.fullName.trim().split(/\s+/)[0] || 'Pengguna';
@@ -115,10 +101,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
   useEffect(() => {
     let active = true;
     async function read<T>(url: string): Promise<T> {
-      const response = await fetch(url, { credentials: 'same-origin' });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error ?? 'Gagal memuat ringkasan.');
-      return data as T;
+      return apiGet<T>(url);
     }
     async function loadMetrics() {
       setMetricsLoading(true);
@@ -175,7 +158,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
   }, [user.role, metricsRetry]);
 
   async function logout() {
-    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined);
+    await apiPost('/api/auth/logout').catch(() => undefined);
     onLogout();
   }
 
@@ -227,9 +210,8 @@ export default function App() {
   const [state, setState] = useState<AuthState>('loading');
   useEffect(() => {
     let alive = true;
-    fetch('/api/auth/me', { credentials: 'same-origin' })
-      .then(async response => response.ok ? response.json() : null)
-      .then(data => { if (alive) { setUser(data?.user ?? null); setState(data?.user ? 'signed_in' : 'signed_out'); } })
+    apiGet<{ user: User }>('/api/auth/me')
+      .then(data => { if (alive) { setUser(data.user ?? null); setState(data.user ? 'signed_in' : 'signed_out'); } })
       .catch(() => { if (alive) setState('signed_out'); });
     return () => { alive = false; };
   }, []);
