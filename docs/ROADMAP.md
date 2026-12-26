@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.69
-- Update dokumentasi: 2026-12-26. Latest verified code/test checkpoint before this documentation update: `c5b82239f6424dbb00a9746e4a6c85a3956e4020`; CI #760 PASS on that exact SHA. Section 13.63 records the implementation closeout evidence and remaining approval-gated blockers. Release remains IN PROGRESS / NOT READY.
+- Versi: 1.70
+- Update dokumentasi: 2026-12-26. Latest full verified code/test checkpoint before the finance foundation work: `c5b82239f6424dbb00a9746e4a6c85a3956e4020`; CI #760 PASS on that exact SHA. Finance foundation checkpoint: `bf50c372e51b6dcf5cbdc148aeb96953de3aac3f`; CI #772 was triggered and is being verified. Section 13.63 records the implementation closeout evidence and remaining approval-gated blockers. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
 
@@ -3310,3 +3310,59 @@ Database invariants:
 - Database changes: DESIGN ONLY; Production read-only.
 - External notification providers/payment gateway: DEFERRED pending provider, consent, privacy and cost approval.
 - Release: IN PROGRESS — NOT READY.
+
+---
+
+## 13.65 — Parallel finance foundation work and verification — 2026-12-26
+
+### Work completed in this session
+- [x] Re-inspected frontend and backend integration points: React 19 + TypeScript + Vite 6 + Mantine UI v8; existing Admin management, Owner workspace, role-aware navigation, separate Owner router, actor-scoped DB transaction helper.
+- [x] Confirmed existing Admin endpoints are protected by Admin-only middleware; Owner governance is mounted separately. Finance approval must not be added to Admin routes or implemented as a frontend-only role check.
+- [x] Added `backend/src/finance-domain.ts` with deterministic, database-independent domain contracts:
+  - verified receipts only affect paid totals; pending/rejected/voided records do not;
+  - multiple receipts, overpayment credit, refund/reversal compensating entries;
+  - payment state (unpaid/partial/paid) is separate from overdue condition;
+  - strict safe-integer amount and runtime transaction kind/status validation;
+  - Owner-only maker-checker approval with self-approval rejection;
+  - student self-read, guardian verified-link read, Owner/Admin read, Tutor deny;
+  - server-resolved notification recipient policy for student, verified guardians, Owner and finance requester.
+- [x] Added `backend/test/finance-domain.test.cjs` with 10 deterministic contract tests covering the cases above, including invalid values, duplicate transaction IDs, excessive refund, unknown transaction states, recipient deduplication and empty recipient IDs.
+- [x] Code and test files committed directly to `main`; no branch was created.
+  - Domain module initial commit: `b1dff5815e97941ec998be7806ccc79f83ef84ef`.
+  - Contract tests initial commit: `20fd8ea3fa98a8d02338f323dd4f90a40409f8b9`.
+  - Runtime validation hardening: `48e1200deb361aa349e2f6ca529286cddf57c5ac`.
+  - Notification audience policy: `83a1eb48728e45842840acbb54519ddd7c0cd606`.
+  - Latest contract tests: `bf50c372e51b6dcf5cbdc148aeb96953de3aac3f`.
+
+### Verification
+- [~] CI #772, run ID `51929959317`, triggered for latest finance foundation commit `bf50c372e51b6dcf5cbdc148aeb96953de3aac3f`: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51929959317.
+- [x] CI checkout and dependency installation steps completed on the Linux job; H5P fixture/archive safety step passed.
+- [~] At the time of this roadmap update, Linux Playwright Chromium installation and Windows dependency installation were still in progress; typecheck, backend tests, frontend tests, browser tests and production build had not yet reported final results. Do not describe CI #772 as PASS until its final conclusion is SUCCESS.
+- [x] No database service, credentials, migration execution, seed, Neon access or deployment was used by this work.
+
+### Finance implementation status after this session
+| Workstream | Status | Evidence / remaining work |
+|---|---|---|
+| FIN-0 Discovery/contracts | PARTIAL | Existing integration points inspected; pure domain and access/notification contracts added. Full ERD, API request/response contracts, role matrix and approval state machine still required. |
+| FIN-1 Database/backend | FOUNDATION ONLY | Pure domain calculations and policy helpers exist. No finance tables, migrations, routes, persistence, transaction orchestration or outbox service implemented. |
+| FIN-2 Admin Finance UX | NOT STARTED | No finance navigation, settings, invoice, payment recording, expense or cashbook UI yet. |
+| FIN-3 Owner Approval UX | NOT STARTED | Existing Owner governance workspace remains unchanged; no finance approval queue or decision actions yet. |
+| FIN-4 Notifications | POLICY FOUNDATION ONLY | Recipient resolution helper exists; no outbox table, dispatcher, inbox UI, email delivery or provider integration. |
+| FIN-5 Parent/Student Finance UX | NOT STARTED | Existing Guardian workspace remains learning-progress only; no billing information displayed. |
+| FIN-6 Reports/UAT | NOT STARTED | No financial reports, reconciliation, exports or finance UAT. |
+
+### Next parallel work packages
+1. **DB/schema design:** reconcile current migration sequence and role/RLS model; draft additive finance schema and constraints; statically review only. No Production apply.
+2. **Backend API:** define Admin proposal/record endpoints and separate Owner approval/verification endpoints; actor-scoped transactions, maker-checker, idempotency, audit and negative contract tests.
+3. **Frontend Admin:** implement Mantine-based finance settings, billing, payment recording, expense and cashbook screens against typed mocked contracts first; do not show fabricated financial data.
+4. **Frontend Owner:** implement Owner financial overview and approval queue using separate Owner routes/contracts; decision controls remain disabled until backend endpoints are ready.
+5. **Notification pipeline:** implement transactional outbox and in-app inbox after schema/API contract; resolve recipients server-side from verified guardian links.
+6. **Integration/QA:** merge through sequential direct commits on main, run full Linux + Windows CI on the final exact SHA, and record evidence.
+
+### Remaining guardrails
+- Neon Production default branch `main` remains read-only. This session created no database migration and made no database request or mutation.
+- CI remains DB-free; all new tests are pure contract tests.
+- No deployment, DNS, paid service or external messaging provider was activated.
+- Mantine UI v8 remains the existing shared design system; no second UI framework was installed.
+- This work is a backend domain foundation, not a usable payment system. Do not record real student payments until schema, secure API, Admin UX, Owner verification, audit and notification delivery are implemented and accepted.
+- Release remains **IN PROGRESS — NOT READY**.
