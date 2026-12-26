@@ -14,6 +14,24 @@ ALTER TABLE public.payment_transactions
   ADD CONSTRAINT payment_transactions_rejection_actor_check
   CHECK (rejected_by IS NULL OR rejected_by <> recorded_by) NOT VALID;
 
+-- Keep the optional rejection evidence internally consistent. Legacy rejected rows with
+-- all three fields NULL remain valid; every newly populated rejection record must be complete.
+ALTER TABLE public.payment_transactions
+  DROP CONSTRAINT IF EXISTS payment_transactions_rejection_metadata_consistency_check;
+ALTER TABLE public.payment_transactions
+  ADD CONSTRAINT payment_transactions_rejection_metadata_consistency_check
+  CHECK (
+    (rejected_by IS NULL AND rejection_reason IS NULL AND rejected_at IS NULL)
+    OR (
+      status = 'rejected'
+      AND rejected_by IS NOT NULL
+      AND rejection_reason IS NOT NULL
+      AND length(trim(rejection_reason)) BETWEEN 3 AND 500
+      AND rejected_at IS NOT NULL
+      AND rejected_by <> recorded_by
+    )
+  ) NOT VALID;
+
 CREATE OR REPLACE FUNCTION public.finance_reject_payment(
   p_transaction_id uuid,
   p_reason text
