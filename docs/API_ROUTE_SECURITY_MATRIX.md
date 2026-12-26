@@ -15,7 +15,7 @@ Runtime roles in source now include `owner`, `admin`, `teacher`, `student`, and 
 
 ## Route inventory
 
-The current source inventory contains 63 API route declarations across nine route modules: Auth 9, Owner 1, Admin 11, Catalog 4, Tutor 1, Learning 13, xAPI 3, Guardian 4, and Finance 17.
+The current source inventory contains 64 API route declarations across nine route modules: Auth 9, Owner 1, Admin 11, Catalog 4, Tutor 1, Learning 13, xAPI 3, Guardian 4, and Finance 18.
 
 | Mounted prefix | Method + path | Declared gate | Data-scope review |
 |---|---|---|---|
@@ -83,6 +83,7 @@ Finance routes are mounted at `/api/finance` and install `requireAuth` before ro
 | `/api/finance` | POST /owner/notifications/dispatch | Owner | `finance_dispatch_notification_outbox` bounded batch |
 | `/api/finance` | GET /owner/overview; GET /owner/approvals | Owner | Aggregate and pending-review queries |
 | `/api/finance` | POST /owner/payments/:id/verify | Owner | `finance_verify_payment` |
+| `/api/finance` | POST /owner/payments/:id/reject | Owner | `finance_reject_payment`; reason required, no cashbook reversal |
 | `/api/finance` | POST /owner/expenses/:id/decision | Owner | `finance_decide_expense` |
 | `/api/finance` | POST /owner/settings/:id/decision | Owner | `finance_decide_settings_proposal` |
 | `/api/finance` | GET /notifications | Any authenticated role | Recipient-scoped inbox read |
