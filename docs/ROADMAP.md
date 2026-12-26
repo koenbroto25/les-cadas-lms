@@ -2865,3 +2865,25 @@ No Neon Production access/query, migration, schema/data/grant/RLS mutation, cred
 - [ ] Exact-SHA CI for this implementation is pending at the time of this entry. Do not call P0 closed.
 
 No Neon Production query/mutation, deployment, DNS/hosting change, or branch creation was performed.
+
+
+## P0/P1 execution update — 2026-12-26 (CI #713 and #715)
+
+This entry supersedes the prior pending CI snapshot in the P0/P1 closeout section above.
+
+- Latest verified main code SHA: dc9daf5ee90823fe8af549b1a56308d6c948575e.
+- CI #715 / run 51903040732 on exact SHA dc9daf5...: SUCCESS. All workflow steps passed: fixture/archive safety, dependency install, Chromium, workspace typecheck, backend pure contract tests, frontend unit tests, mocked H5P/xAPI browser tests (including uploaded-package fail-closed UX), and production build.
+- CI #713 / run 51902961553 on exact route-contract SHA 015fd1e...: SUCCESS. All workflow steps passed, including explicit 503 preview/asset denial and 409 publish denial contracts.
+- H5P uploaded-package preview, Student asset delivery, and publication remain deliberately fail-closed until a separately isolated active-content origin is implemented and independently verified. The learner-facing UI explains the temporary pause. This is containment, not completion of the isolation architecture.
+- No Neon Production access/mutation, migration, credential read, deployment, hosting configuration, DNS change, or account provisioning occurred.
+
+### Remaining P0/P1 acceptance gates and required operator approvals
+
+1. Dedicated H5P content origin / hosting architecture — approval required before provisioning or DNS: choose and authorize a separately hosted content origin (recommended: a dedicated subdomain such as h5p.lescadas.net, subject to provider/domain availability), its hosting/provider and cost ceiling, DNS ownership/change, TLS, cookie isolation, CSP/frame/navigation policy, and operational owner. Until approved and deployed, uploaded H5P playback and publication stay blocked. Do not treat a same-origin iframe, sandbox attribute alone, or environment flag as isolation.
+2. Neon Production backup/PITR and recovery evidence — approval required before Production reads or recovery exercise: authorize a narrowly scoped read-only inspection of backup/PITR configuration and a documented recovery exercise using only the existing Production project/default branch, with no new branch/database and no data mutation. Confirm acceptable RPO/RTO and maintenance window. No Production query or recovery action is authorized by this roadmap note.
+3. Production reconciliation — separate read-only approval: authorize a bounded, read-only H5P storage/reference reconciliation against existing Production main; agree scan limits, time window, and handling of findings. No cleanup/retention/delete operation is included.
+4. Deployment and live UAT — explicit deployment approval: authorize a deployment only after the above security gates and identify hosting target, domain, budget, and release window. Then arrange authorized Admin/Tutor/Student test accounts and live UAT. No deployment is authorized here.
+5. Accessibility acceptance: schedule human keyboard and screen-reader review (NVDA/VoiceOver) plus real desktop/tablet/mobile checks after an approved environment is accessible. Automated axe/browser checks are not a substitute.
+6. Genuine Lumi interoperability: remains deferred until the approved dashboard is accessible. Do not request genuine Lumi exports before then.
+
+Disposition remains IN PROGRESS — NOT READY. Code/CI gates above are green; infrastructure, Production recovery/reconciliation, human UAT, and accessibility gates remain open and approval-gated.
