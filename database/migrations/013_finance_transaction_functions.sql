@@ -385,69 +385,63 @@ BEGIN
  RETURN QUERY SELECT v_id,v_number,v_package.amount_idr,false;
 END; $function$;
 
-CREATE OR REPLACE FUNCTION public.finance_submit_package_proposal(p_proposal_kind text,p_payload jsonb,p_reason text,p_idempotency_key text)
-RETURNS TABLE(proposal_id uuid,proposal_status text,replay boolean)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $function$
-DECLARE v_actor uuid:=public.app_current_user_id(); v_existing public.finance_settings_proposals%ROWTYPE; v_id uuid;
+CREATE OR REPLACE FUNCTION public.finance_submit_package_proposal(
+  p_proposal_kind text, p_payload jsonb, p_reason text, p_idempotency_key text
+) RETURNS TABLE(proposal_id uuid, proposal_status text, replay boolean)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+DECLARE
+  v_actor uuid := public.app_current_user_id();
+  v_existing public.finance_settings_proposals%ROWTYPE;
+  v_id uuid;
 BEGIN
- IF public.app_current_user_role() IS DISTINCT FROM 'admin' OR v_actor IS NULL THEN RAISE EXCEPTION 'not authorized'; END IF;
- IF p_proposal_kind NOT IN ('package_create','package_update') OR p_payload IS NULL OR jsonb_typeof(p_payload)<>'object'
- OR p_reason IS NULL OR length(trim(p_reason)) NOT BETWEEN 3 AND 1000 OR p_idempotency_key IS NULL
- OR length(p_idempotency_key) NOT BETWEEN 16 AND 128 THEN RAISE EXCEPTION 'invalid package proposal'; END IF;
- IF coalesce(p_payload->>'amount_idr','') !~ '^[1-9][0-9]{0,11}
-REVOKE ALL ON FUNCTION public.finance_verify_payment(uuid, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.finance_decide_expense(uuid, text, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.finance_record_payment(uuid, bigint, text, text, text) TO les_cadas_runtime;
-GRANT EXECUTE ON FUNCTION public.finance_issue_invoice(uuid, uuid, date, date, date, bigint, text) TO les_cadas_runtime;
-GRANT EXECUTE ON FUNCTION public.finance_submit_package_proposal(text, jsonb, text, text) TO les_cadas_runtime;
-GRANT EXECUTE ON FUNCTION public.finance_submit_expense(text, text, bigint, date, text, text) TO les_cadas_runtime;
-GRANT EXECUTE ON FUNCTION public.finance_dispatch_notification_outbox(integer) TO les_cadas_runtime;
+  IF public.app_current_user_role() IS DISTINCT FROM 'admin' OR v_actor IS NULL THEN
+    RAISE EXCEPTION 'not authorized';
+  END IF;
+  IF p_proposal_kind IS NULL OR p_proposal_kind NOT IN ('package_create', 'package_update')
+     OR p_payload IS NULL OR jsonb_typeof(p_payload) <> 'object'
+     OR p_reason IS NULL OR length(trim(p_reason)) NOT BETWEEN 3 AND 1000
+     OR p_idempotency_key IS NULL OR length(p_idempotency_key) NOT BETWEEN 16 AND 128 THEN
+    RAISE EXCEPTION 'invalid package proposal';
+  END IF;
+  IF coalesce(p_payload ->> 'amount_idr', '') !~ '^[1-9][0-9]{0,11}$'
+     OR coalesce(p_payload ->> 'version', '') !~ '^[1-9][0-9]{0,5}$'
+     OR length(trim(coalesce(p_payload ->> 'code', ''))) NOT BETWEEN 2 AND 40
+     OR length(trim(coalesce(p_payload ->> 'name', ''))) NOT BETWEEN 2 AND 160
+     OR coalesce(p_payload ->> 'program', '') NOT IN ('SD', 'SMP', 'TKA', 'special')
+     OR coalesce(p_payload ->> 'billing_cycle', '') NOT IN ('monthly', 'quarterly', 'custom') THEN
+    RAISE EXCEPTION 'invalid package proposal payload';
+  END IF;
 
-GRANT EXECUTE ON FUNCTION public.finance_issue_invoice(uuid, uuid, date, date, date, bigint, text) TO les_cadas_runtime;
-GRANT EXECUTE ON FUNCTION public.finance_submit_package_proposal(text, jsonb, text, text) TO les_cadas_runtime;
-GRANT EXECUTE ON FUNCTION public.finance_submit_expense(text, text, bigint, date, text, text) TO les_cadas_runtime;
-GRANT EXECUTE ON FUNCTION public.finance_dispatch_notification_outbox(integer) TO les_cadas_runtime;
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_actor::text || ':' || p_idempotency_key, 0));
+  SELECT * INTO v_existing
+  FROM public.finance_settings_proposals
+  WHERE requested_by = v_actor AND idempotency_key = p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing.proposal_kind <> p_proposal_kind OR v_existing.payload <> p_payload
+       OR v_existing.reason <> trim(p_reason) THEN
+      RAISE EXCEPTION 'package proposal idempotency conflict';
+    END IF;
+    RETURN QUERY SELECT v_existing.id, v_existing.status, true;
+    RETURN;
+  END IF;
 
-GRANT EXECUTE ON FUNCTION public.finance_verify_payment(uuid, text) TO les_cadas_runtime;
-GRANT EXECUTE ON FUNCTION public.finance_decide_expense(uuid, text, text) TO les_cadas_runtime;
-GRANT EXECUTE ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) TO les_cadas_runtime;
+  INSERT INTO public.finance_settings_proposals(proposal_kind, payload, reason, requested_by, idempotency_key)
+  VALUES (p_proposal_kind, p_payload, trim(p_reason), v_actor, p_idempotency_key)
+  RETURNING id INTO v_id;
+  INSERT INTO public.finance_audit_events(actor_user_id, action, entity_type, entity_id, metadata)
+  VALUES (v_actor, 'finance.package.proposed', 'finance_settings_proposal', v_id,
+    jsonb_build_object('kind', p_proposal_kind));
+  INSERT INTO public.finance_notification_outbox(event_key, recipient_user_id, payload)
+  SELECT 'package_proposed:' || v_id::text, u.id,
+    jsonb_build_object('event', 'package_proposed', 'proposal_id', v_id)
+  FROM public.app_users u WHERE u.role = 'owner'
+  ON CONFLICT (event_key, recipient_user_id) DO NOTHING;
 
-INSERT INTO public.schema_migrations (version, description)
-VALUES ('013_finance_transaction_functions', 'Atomic Finance issuance, proposals, approvals, cashbook and in-app outbox transitions')
-ON CONFLICT (version) DO NOTHING;
- OR coalesce(p_payload->>'version','') !~ '^[1-9][0-9]{0,5}
-REVOKE ALL ON FUNCTION public.finance_verify_payment(uuid, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.finance_decide_expense(uuid, text, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.finance_record_payment(uuid, bigint, text, text, text) TO les_cadas_runtime;
-GRANT EXECUTE ON FUNCTION public.finance_verify_payment(uuid, text) TO les_cadas_runtime;
-GRANT EXECUTE ON FUNCTION public.finance_decide_expense(uuid, text, text) TO les_cadas_runtime;
-GRANT EXECUTE ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) TO les_cadas_runtime;
-
-INSERT INTO public.schema_migrations (version, description)
-VALUES ('013_finance_transaction_functions', 'Atomic Owner-only payment verification, expense and package approval transitions')
-ON CONFLICT (version) DO NOTHING;
-
- OR length(trim(coalesce(p_payload->>'code',''))) NOT BETWEEN 2 AND 40 OR length(trim(coalesce(p_payload->>'name',''))) NOT BETWEEN 2 AND 160
- OR coalesce(p_payload->>'program','') NOT IN ('SD','SMP','TKA','special') OR coalesce(p_payload->>'billing_cycle','') NOT IN ('monthly','quarterly','custom')
- THEN RAISE EXCEPTION 'invalid package proposal payload'; END IF;
- PERFORM pg_advisory_xact_lock(hashtextextended(v_actor::text || ':' || p_idempotency_key, 0));
- SELECT * INTO v_existing FROM public.finance_settings_proposals WHERE requested_by=v_actor AND idempotency_key=p_idempotency_key;
- IF FOUND THEN
-  IF v_existing.proposal_kind<>p_proposal_kind OR v_existing.payload<>p_payload OR v_existing.reason<>trim(p_reason)
-  THEN RAISE EXCEPTION 'package proposal idempotency conflict'; END IF;
-  RETURN QUERY SELECT v_existing.id,v_existing.status,true; RETURN;
- END IF;
- INSERT INTO public.finance_settings_proposals(proposal_kind,payload,reason,requested_by,idempotency_key)
- VALUES(p_proposal_kind,p_payload,trim(p_reason),v_actor,p_idempotency_key) RETURNING id INTO v_id;
- INSERT INTO public.finance_audit_events(actor_user_id,action,entity_type,entity_id,metadata)
- VALUES(v_actor,'finance.package.proposed','finance_settings_proposal',v_id,jsonb_build_object('kind',p_proposal_kind));
- INSERT INTO public.finance_notification_outbox(event_key,recipient_user_id,payload)
- SELECT 'package_proposed:'||v_id::text,u.id,jsonb_build_object('event','package_proposed','proposal_id',v_id)
- FROM public.app_users u WHERE u.role='owner' ON CONFLICT(event_key,recipient_user_id) DO NOTHING;
- RETURN QUERY SELECT v_id,'pending'::text,false;
-END; $function$;
+  RETURN QUERY SELECT v_id, 'pending'::text, false;
+END;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.finance_submit_expense(p_category text,p_description text,p_amount_idr bigint,p_expense_date date,p_payee text,p_idempotency_key text)
 RETURNS TABLE(expense_id uuid,expense_status text,replay boolean)
@@ -515,19 +509,24 @@ BEGIN
  RETURN QUERY SELECT v_processed,v_delivered,v_skipped;
 END; $function$;
 
+REVOKE ALL ON FUNCTION public.finance_verify_payment(uuid, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.finance_decide_expense(uuid, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.finance_record_payment(uuid, bigint, text, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.finance_issue_invoice(uuid, uuid, date, date, date, bigint, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.finance_submit_package_proposal(text, jsonb, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.finance_submit_expense(text, text, bigint, date, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.finance_dispatch_notification_outbox(integer) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.finance_record_payment(uuid, bigint, text, text, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.finance_verify_payment(uuid, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.finance_decide_expense(uuid, text, text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.finance_record_payment(uuid, bigint, text, text, text) TO les_cadas_runtime;
+
 GRANT EXECUTE ON FUNCTION public.finance_verify_payment(uuid, text) TO les_cadas_runtime;
 GRANT EXECUTE ON FUNCTION public.finance_decide_expense(uuid, text, text) TO les_cadas_runtime;
 GRANT EXECUTE ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_record_payment(uuid, bigint, text, text, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_issue_invoice(uuid, uuid, date, date, date, bigint, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_submit_package_proposal(text, jsonb, text, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_submit_expense(text, text, bigint, date, text, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_dispatch_notification_outbox(integer) TO les_cadas_runtime;
 
 INSERT INTO public.schema_migrations (version, description)
-VALUES ('013_finance_transaction_functions', 'Atomic Owner-only payment verification, expense and package approval transitions')
+VALUES ('013_finance_transaction_functions', 'Atomic Finance issuance, proposals, approvals, cashbook and in-app outbox transitions')
 ON CONFLICT (version) DO NOTHING;
