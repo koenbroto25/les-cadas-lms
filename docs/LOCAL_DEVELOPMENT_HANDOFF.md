@@ -72,7 +72,7 @@ npm run test:browser --workspace @les-cadas/frontend
 
 ## Start the local preview
 
-Copy the example environment file:
+Copy the example environment file. The root dev command loads this file through Node.js 22's `--env-file` option before starting either workspace:
 
 ```powershell
 Copy-Item .env.example .env
@@ -86,10 +86,12 @@ Start both workspaces:
 npm run dev
 ```
 
-The root dev script starts:
+The root dev script loads `.env` and starts:
 - Backend API on `http://127.0.0.1:3001`
 - Vite frontend on its default local port (normally `http://localhost:5173`)
 - Frontend `/api` requests are proxied to the local backend.
+
+Without `DATABASE_URL`, the local server can start for shell/visual preview and DB-free tests, but login and database-backed workspaces cannot be treated as functional. Do not connect synthetic local review data to Production.
 
 Stop both processes with Ctrl+C.
 
