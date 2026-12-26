@@ -4366,8 +4366,13 @@ Do not mark a role feature complete if any link in this chain is missing or only
 - [x] Neon catalog postflight: 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 26 SECURITY DEFINER functions, 15 migrations.
 - [x] Added `docs/FULL_APPLICATION_AUDIT_2026-12-27.md` covering backend, frontend UX, API system, DB evidence, findings and remaining gates.
 - [x] Corrected migration 015 source grant to `les_cadas_runtime`, matching `backend/src/db.ts` transaction-local role. The earlier `les_cadas_app` grant was removed from Production and source.
-- [~] GitHub CI #998 triggered by the migration-source correction; terminal result must be checked before declaring this source commit green.
+- [~] GitHub CI #998 was cancelled by subsequent pushes. CI #1005 (`52014856919`) is pending for the added migration privilege-contract test; terminal result must be checked before declaring the latest code commit green.
 - [!] Full release remains IN PROGRESS / NOT PRODUCTION-READY: H5P isolated-origin, real role-account UAT, backup/restore drill, manual UX/accessibility, later R3–R8 and populated-data authorization proof remain open.
 - [x] No account bootstrap, synthetic Production data, deployment, DNS change, Vercel operation, extra GitHub branch, or Neon temporary branch was created.
 
 **Disposition:** migration 015 is applied and verified at function/privilege/smoke-test level. Full application audit baseline is documented; outstanding release gates remain explicit. See `docs/FULL_APPLICATION_AUDIT_2026-12-27.md`.
+
+
+### 13.88.1 CI follow-up
+- [x] Added static contract assertions for migration 015 privilege scope, SECURITY DEFINER, fixed search_path, Owner check and metadata omission (commit `abf73dea360f3cd02c9195cf4136973887e0c858`).
+- [~] CI #1005 / run `52014856919` pending at audit update. CI #998 was cancelled and is not counted as PASS.
