@@ -210,3 +210,15 @@ test('Admin student lookup returns only active student records', async () => {
   assert.equal(response.status, 200);
   assert.equal(response.body.students[0].id, USERS.student.id);
 });
+
+test('unsupported package update proposals fail closed before opening a transaction', async () => {
+  pool.connectCount = 0;
+  const response = await requestAs('admin', 'post', '/api/finance/admin/package-proposals', {
+    proposalKind: 'package_update',
+    package: { code: 'SMP-Q', name: 'SMP Quarter Revised', program: 'SMP', billingCycle: 'quarterly', amountIdr: 350000, version: 2 },
+    reason: 'Perubahan harga paket', idempotencyKey: 'package-update-disabled-001',
+  });
+  assert.equal(response.status, 400);
+  assert.equal(response.body.error, 'invalid_package_proposal_payload');
+  assert.equal(pool.connectCount, 0, 'unsupported update must be rejected before opening a DB transaction');
+});
