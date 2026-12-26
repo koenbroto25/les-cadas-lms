@@ -304,3 +304,19 @@ test('repository CI never provisions or applies migrations to a disposable Postg
     'legacy disposable-PostgreSQL integration fixture must not be present',
   );
 });
+
+
+test('Owner audit read model is additive, bounded, role-checked, and metadata-minimized', () => {
+  const sql = fs.readFileSync(path.join(base, '015_owner_audit_read_model.sql'), 'utf8');
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.app_owner_audit_page/i);
+  assert.match(sql, /SECURITY DEFINER/i);
+  assert.match(sql, /SET search_path = pg_catalog, public/i);
+  assert.match(sql, /app_current_user_role\(\) IS DISTINCT FROM 'owner'/i);
+  assert.match(sql, /p_page_size NOT BETWEEN 1 AND 100/i);
+  assert.match(sql, /ORDER BY created_at DESC, id DESC/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.app_owner_audit_page[\s\S]*FROM PUBLIC/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.app_owner_audit_page[\s\S]*TO les_cadas_runtime/i);
+  assert.match(sql, /'actor_name'/i);
+  assert.doesNotMatch(sql, /'metadata'\s*,/i, 'audit metadata must not be exposed in the Owner projection');
+  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+});
