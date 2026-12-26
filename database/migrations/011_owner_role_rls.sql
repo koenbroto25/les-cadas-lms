@@ -95,6 +95,46 @@ DROP POLICY IF EXISTS audit_events_owner_read ON public.audit_events;
 CREATE POLICY audit_events_owner_read ON public.audit_events
 FOR SELECT USING (public.app_current_user_role() = 'owner');
 
+-- One-time Owner bootstrap. The application route additionally requires a
+-- high-entropy OWNER_BOOTSTRAP_TOKEN; this function itself is atomic and one-shot.
+CREATE OR REPLACE FUNCTION public.app_auth_bootstrap_first_owner(
+  p_email text, p_full_name text, p_password_hash text
+) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+DECLARE
+  v_owner_id uuid;
+BEGIN
+  IF p_email IS NULL OR length(trim(p_email)) < 3 OR length(p_email) > 254
+     OR p_full_name IS NULL OR length(trim(p_full_name)) NOT BETWEEN 2 AND 160
+     OR p_password_hash IS NULL
+     OR p_password_hash !~ '^scrypt\$[a-f0-9]{32}\$[a-f0-9]{128}
+VALUES ('011_owner_role_rls', 'Distinct Owner role and explicit operational RLS policies')
+ON CONFLICT (version) DO NOTHING;
+ THEN
+    RAISE EXCEPTION 'invalid Owner bootstrap payload';
+  END IF;
+
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('les-cadas-first-owner'));
+  IF EXISTS (SELECT 1 FROM public.app_users WHERE role = 'owner') THEN
+    RETURN false;
+  END IF;
+
+  INSERT INTO public.app_users (email, full_name, password_hash, role, is_active)
+  VALUES (lower(trim(p_email)), trim(p_full_name), p_password_hash, 'owner', true)
+  RETURNING id INTO v_owner_id;
+
+  INSERT INTO public.audit_events (actor_user_id, action, entity_type, entity_id, metadata)
+  VALUES (v_owner_id, 'owner.bootstrap', 'app_user', v_owner_id,
+          jsonb_build_object('source', 'one_time_bootstrap'));
+
+  RETURN true;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.app_auth_bootstrap_first_owner(text, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.app_auth_bootstrap_first_owner(text, text, text) TO les_cadas_runtime;
+
 INSERT INTO public.schema_migrations (version, description)
 VALUES ('011_owner_role_rls', 'Distinct Owner role and explicit operational RLS policies')
 ON CONFLICT (version) DO NOTHING;
