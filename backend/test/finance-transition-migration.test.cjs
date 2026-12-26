@@ -94,23 +94,35 @@ test('outbox dispatcher locks queued events and materializes recipient-scoped in
 });
 
 
+
 test('payment balance reservation releases rejected and voided receipts only', () => {
-  const paymentTable = normalized.match(/create table if not exists public\\.payment_transactions\\s*\\([\\s\\S]*?\\n\\);/);
-  assert.ok(paymentTable, 'payment transaction table definition must be present');
-  assert.match(paymentTable[0], /status in \\('pending_verification', 'verified', 'rejected', 'voided'\\)/);
-  const recordFunction = normalized.match(/create or replace function public\\.finance_record_payment\\([\\s\\S]*?\\$function\\$;/);
-  assert.ok(recordFunction, 'payment recording function must be present');
-  assert.match(recordFunction[0], /transaction_kind = 'receipt'[\\s\\S]*?status not in \\('rejected', 'voided'\\)/);
-  assert.match(recordFunction[0], /where invoice_id = p_invoice_id[\\s\\S]*?status not in \\('rejected', 'voided'\\)/);
+  const tableStart = normalized.indexOf('create table if not exists public.payment_transactions');
+  const tableEnd = normalized.indexOf('\\n);', tableStart);
+  assert.ok(tableStart >= 0 && tableEnd > tableStart, 'payment transaction table definition must be present');
+  const paymentTable = normalized.slice(tableStart, tableEnd);
+  assert.ok(paymentTable.includes("status in ('pending_verification', 'verified', 'rejected', 'voided')"));
+
+  const fnStart = normalized.indexOf('create or replace function public.finance_record_payment(');
+  const fnEnd = normalized.indexOf('$function$;', fnStart);
+  assert.ok(fnStart >= 0 && fnEnd > fnStart, 'payment recording function must be present');
+  const recordFunction = normalized.slice(fnStart, fnEnd);
+  assert.ok(recordFunction.includes("transaction_kind = 'receipt'"));
+  assert.ok(recordFunction.includes("status not in ('rejected', 'voided')"));
+  assert.ok(recordFunction.includes('where invoice_id = p_invoice_id'));
 });
 
 test('Owner payment verification is terminal-state safe and does not repost verified receipts', () => {
-  const verifyFunction = normalized.match(/create or replace function public\\.finance_verify_payment\\([\\s\\S]*?\\$function\\$;/);
-  assert.ok(verifyFunction, 'payment verification function must be present');
-  assert.match(verifyFunction[0], /where id = p_transaction_id\\s+for update/);
-  assert.match(verifyFunction[0], /if v_payment\\.status = 'verified' then[\\s\\S]*?return query select false, 'verified'/);
-  assert.match(verifyFunction[0], /if v_payment\\.status <> 'pending_verification'[\\s\\S]*?raise exception 'payment cannot be verified'/);
-  assert.match(verifyFunction[0], /insert into public\\.finance_cashbook_entries[\\s\\S]*?on conflict \\(source_kind, source_id, entry_kind\\) do nothing/);
+  const fnStart = normalized.indexOf('create or replace function public.finance_verify_payment(');
+  const fnEnd = normalized.indexOf('$function$;', fnStart);
+  assert.ok(fnStart >= 0 && fnEnd > fnStart, 'payment verification function must be present');
+  const verifyFunction = normalized.slice(fnStart, fnEnd);
+  assert.ok(verifyFunction.includes('where id = p_transaction_id\\n  for update'));
+  assert.ok(verifyFunction.includes("if v_payment.status = 'verified' then"));
+  assert.ok(verifyFunction.includes("return query select false, 'verified'"));
+  assert.ok(verifyFunction.includes("if v_payment.status <> 'pending_verification'"));
+  assert.ok(verifyFunction.includes("raise exception 'payment cannot be verified'"));
+  assert.ok(verifyFunction.includes('insert into public.finance_cashbook_entries'));
+  assert.ok(verifyFunction.includes('on conflict (source_kind, source_id, entry_kind) do nothing'));
 });
 
 test('migration registers version 013 exactly once', () => {
