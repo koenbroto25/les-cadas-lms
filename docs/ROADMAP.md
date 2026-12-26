@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.80
-- Update dokumentasi: 2026-12-26. CI #925 PASS on exact SHA `c2fcf0d72f511d500caa2a1c8ddad8e037e735b1`; Windows clean-clone tests/build and Linux typecheck, backend/frontend tests, H5P browser verification, and production build all pass. Finance security matrix and package create-only hardening are recorded in 13.80. Earlier Owner Finance browser regression and source-only migration 010–014 review remain documented in 13.79. Neon Production remains read-only; no migration execution or deployment occurred. GitHub branch remains main only. Release remains IN PROGRESS / NOT PRODUCTION-READY.
+- Versi: 1.81
+- Update dokumentasi: 2026-12-27. CI #927 PASS on exact SHA `7d63d3b1c81f9bc3c50740622a0037b3ee6dfd34`; Guardian role-denial, malformed input, and cross-origin mutation regressions passed on Linux/browser and Windows clean-clone jobs. Guardian/Owner/Admin lifecycle audit and new negative-path coverage are recorded in 13.81. Earlier Finance hardening remains in 13.80 and Owner Finance browser/migration source review in 13.79. Neon Production remains read-only; no migration execution or deployment occurred. GitHub branch remains main only. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
 
@@ -3899,3 +3899,49 @@ Database invariants:
 - [ ] Real backend session/database integration, concurrent verify-vs-reject behavior, operator UAT, genuine Lumi interoperability, and approved production deployment remain pending.
 - No Vercel deployment or retry occurred. GitHub branch inventory remains `main` only.
 - Finance remains **IN PROGRESS / NOT PRODUCTION-READY**.
+
+
+---
+
+## 13.81 — Guardian access boundary and mutation-origin regression coverage — 2026-12-27
+
+**Scope:** source/test-only audit and regression hardening on GitHub `main`. No database execution, Neon change, or deployment.
+
+### Audit findings
+
+- [x] Reviewed the Guardian lifecycle from Admin invitation creation through authenticated Guardian acceptance, linked-child read access, revocation, expired/revoked invitation reissue, and audit-event writes.
+- [x] Confirmed Guardian API routes install authentication and the Guardian-only role gate before route handlers; Admin invitation creation remains behind the Admin-only router gate.
+- [x] Confirmed invitation tokens are hashed before persistence, accepted only for the authenticated Guardian, cleared on acceptance/revocation, and limited to a seven-day expiry.
+- [x] Confirmed Guardian child detail checks an active guardian/student link before loading classes and progress; database queries continue through the transaction-local Guardian identity context.
+- [x] Confirmed cookie-authenticated mutations are protected by the global same-origin mutation guard. The browser mutation test now exercises a foreign Origin and proves rejection before a database transaction is opened.
+- [x] Existing Guardian route tests already cover consent-confirmation requirement, duplicate active-link rejection, one-time token acceptance, replay rejection, expired token rejection, read-only linked progress, non-linked child denial, revocation, and renewed invitation after revocation/expiry.
+
+### New regression tests
+
+- [x] Expanded `backend/test/guardian-route.integration.test.cjs` with four focused negative-path tests:
+  - Owner, Admin, Tutor, and Student cannot access Guardian child endpoints; rejected before transaction creation.
+  - Owner, Guardian, Tutor, and Student cannot issue invitations through Admin routes; rejected before transaction creation.
+  - Malformed invitation tokens and malformed student identifiers fail before transaction creation.
+  - Cookie-authenticated Guardian mutation from a foreign Origin is rejected with `origin_not_allowed` before transaction creation.
+- [x] No production behavior or schema was changed; this milestone adds test coverage only.
+
+### CI evidence
+
+- **CI #927 / run 51994483942: SUCCESS** on exact SHA `7d63d3b1c81f9bc3c50740622a0037b3ee6dfd34`.
+  - Linux: H5P fixture/archive validation, workspace typecheck, backend pure contract tests, frontend unit tests, H5P browser/xAPI mocked-API regression, and production build PASS.
+  - Windows clean clone: workspace typecheck, backend pure contract tests, frontend unit tests, and production build PASS.
+  - Both jobs passed. CI remains database-free; these fixtures do not prove PostgreSQL runtime/RLS behavior.
+
+### Remaining acceptance gates
+
+- [ ] PostgreSQL runtime/RLS behavior and transaction/concurrency semantics remain unverified; no database or temporary Neon branch may be created under current project rules.
+- [ ] Real backend session/database integration and operator UAT remain pending.
+- [ ] Tutor authoring/upload/preview UX and full dashboard accessibility remain unfinished; genuine Lumi package interoperability remains an internal pending acceptance gate, not an operator action.
+- [ ] Production deployment remains subject to explicit operator approval.
+
+### Safety and release state
+
+- GitHub branch inventory verified as `main` only.
+- Neon Production remains untouched; no SQL, migration, schema, data, grant, or RLS operation occurred.
+- CI remains database-free. No Vercel deployment or retry occurred.
+- Release remains **IN PROGRESS / NOT PRODUCTION-READY**.
