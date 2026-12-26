@@ -2707,3 +2707,28 @@ Release remains **IN PROGRESS**.
 - These changes are committed on main; exact-SHA CI is required before marking the fix validated.
 - No Neon Production schema, grant, RLS, data or migration operation; no deployment; no credential read; no account provisioning.
 - Product remains **IN PROGRESS / NOT READY**. Owner role, database/RLS migration, and role-specific dashboard rebuild are still implementation work.
+
+
+## 13.63 Implementation checkpoint — mobile UX, Owner workspace, and Tutor authoring — 2026-12-26
+
+This checkpoint records source changes after Section 13.62. Status is implementation-in-repository; CI and production acceptance are not inferred.
+
+### Completed source changes (awaiting exact-SHA CI)
+- [x] Mobile sidebar no longer hides the account identity and logout control at <=760px. The account row remains visible below the horizontally scrollable navigation.
+- [x] Playwright mobile logout checks now cover Owner, Admin, Tutor, Student and Guardian at 375px.
+- [x] Added the distinct Owner role to backend AuthUser and frontend session/navigation contracts. Owner has its own navigation: Ringkasan, Governance, Audit, Keamanan akun.
+- [x] Added Owner-only API router at /api/owner/overview. It returns aggregate account/class/material counts and a short audit activity list; it does not return password hashes, invitation tokens or learner-level records. Non-Owner requests are denied by the dedicated owner_required role gate.
+- [x] Added Owner governance dashboard workspace and Owner route/accessibility/responsive test coverage.
+- [x] Added repository migration source 011_owner_role_rls.sql. It extends the role constraint, defines explicit Owner policies for operational tables, preserves the safe app_users column grants, and leaves sessions, migration registry, password-reset tokens and Guardian relationship lifecycle behind their existing narrow boundaries.
+- [x] Added static migration-safety and route-isolation assertions plus authorization tests proving Owner cannot access Admin-only routes by role coincidence.
+- [x] Tutor material authoring now displays only the field relevant to the selected type: text body, link URL, video URL, or H5P package file. H5P edit mode directs package replacement to its upload/validation panel instead of showing a misleading URL field.
+- [x] Added Playwright assertions that Tutor authoring fields change with the selected content type.
+
+### Validation and safety status
+- [ ] Exact-SHA CI for the combined implementation has not yet been observed as PASS. Earlier rapid-push runs #624–#627 were cancelled; do not count them as successful validation.
+- [ ] Migration 011 has static source contracts only. It has not been executed against any database in this checkpoint.
+- [ ] Owner account provisioning remains out-of-band and must be separately authorized; no public bootstrap or Admin-created Owner path exists.
+- [ ] Production migration 011 is NOT applied. This request authorizes implementation in GitHub only, not Neon Production schema/grant/RLS/data mutation.
+- No deployment, Neon Production operation, credential read, account provisioning, hosting or DNS change occurred.
+
+**Current status:** mobile logout fix, first Owner vertical slice, and Tutor conditional authoring UI are implemented in source. Full Owner account lifecycle, remaining role dashboard UX, full-page Mantine consistency, database execution acceptance, manual accessibility/UAT, and exact-SHA CI remain OPEN. Product remains **IN PROGRESS / NOT READY**.
