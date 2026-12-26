@@ -1,5 +1,8 @@
 # LES CADAS LMS — Application Engineering Readiness
 
+> **Current operating baseline — 2026-12-26.** The authoritative live status is [Master Roadmap](ROADMAP.md). Only GitHub branch `main` is permitted. Before this documentation sync, main was `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS (documentation/static/browser/typecheck/build); latest code-bearing SHA was `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production **read-only**, H5P isolation **design-only**, deployment **not approved**. No Production mutation/migration/credential read, DNS/hosting provisioning, paid trial, or new branch is authorized. H5P preview, Student asset delivery, and publication remain fail-closed pending isolated content-origin implementation. Synthetic fixtures are not genuine Lumi or live Production evidence. Historical records below remain historical.
+
+
 **Purpose:** finish the application before asking the owner to review it. Manual UAT is deliberately deferred until a runnable review environment is available. Deployment and production database operations require separate explicit approval.
 
 ## Current authority correction — 2026-12-25
@@ -436,3 +439,13 @@ This section is authoritative for the current post-CI #705 checkpoint and supers
 No alternate database/branch, disposable PostgreSQL, migration, Neon Production query/mutation, credential access, account provisioning, deployment, hosting or DNS change. Any Production read or recovery exercise requires a separately approved procedure.
 
 **Disposition: IN PROGRESS — NOT READY.** CI green validates the tested source/fixtures/mocks only; it does not certify Production or user acceptance.
+
+
+## Current readiness reconciliation — 2026-12-26
+
+- Application status: **IN PROGRESS — NOT READY**. Master Roadmap Section 13.60 is authoritative.
+- Tutor preview and Student asset delivery currently fail closed (503); H5P publication returns 409 until isolated content origin is ready. Historical implementation checkboxes do not mean the end-to-end H5P workflow is currently available.
+- Read-only Production inspection found zero H5P packages/blobs/versions/assets/materials and eight schema migration records. No writes or migrations occurred.
+- Neon BYTEA remains the initial storage architecture. Neon Object Storage has no bucket and is unused by the reviewed app source.
+- Six-hour history-retention metadata and no listed snapshots do not establish tested backup/restore or RPO/RTO. Recovery remains unverified.
+- Current approval: Neon read-only; H5P isolation design-only; deployment no. No paid hosting/domain/storage trial is approved.
