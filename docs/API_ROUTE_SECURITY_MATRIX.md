@@ -15,7 +15,7 @@ Runtime roles in source now include `owner`, `admin`, `teacher`, `student`, and 
 
 ## Route inventory
 
-The current source inventory contains 46 API route declarations across eight route modules: Auth 9, Owner 1, Admin 11, Catalog 4, Tutor 1, Learning 13, xAPI 3, and Guardian 4.
+The current source inventory contains 63 API route declarations across nine route modules: Auth 9, Owner 1, Admin 11, Catalog 4, Tutor 1, Learning 13, xAPI 3, Guardian 4, and Finance 17.
 
 | Mounted prefix | Method + path | Declared gate | Data-scope review |
 |---|---|---|---|
@@ -65,6 +65,28 @@ The current source inventory contains 46 API route declarations across eight rou
 | `/api/guardian` | GET /children/:studentId | requireAuth + guardian | Linked child classes and progress only; unlinked IDs return 404 |
 | `/api/guardian` | POST /invitations/accept | requireAuth + guardian | One-time SHA-256 token, expiry, authenticated explicit acceptance, audit event |
 | `/api/guardian` | DELETE /children/:studentId | requireAuth + guardian | Guardian can revoke own link; audit event; subsequent reads are denied |
+
+## Finance routes
+
+Finance routes are mounted at `/api/finance` and install `requireAuth` before route registration. Each handler then checks its explicit role (`admin`, `owner`, `student`, or `guardian`). Privileged financial mutations call narrowly scoped transaction functions in `database/migrations/013_finance_transaction_functions.sql`; the API does not accept actor IDs from the browser. Invoice issuance, package/expense proposals, payment recording, Owner verification/decisions, in-app outbox dispatch and read-only reconciliation are present in source. Their route tests use a deterministic fake Pool and migration assertions are static; neither is proof of PostgreSQL behavior, FORCE RLS, function ownership, or true concurrent transaction safety.
+
+| Mounted prefix | Method + path | Role | Transaction boundary |
+|---|---|---|---|
+| `/api/finance` | GET /billing/invoices | Student, Guardian | Own/linked-student invoice query; RLS scope is source-only |
+| `/api/finance` | GET /admin/invoices | Admin | Invoice listing |
+| `/api/finance` | POST /admin/payments | Admin | `finance_record_payment` atomic receipt reservation |
+| `/api/finance` | GET /admin/students; GET /admin/packages | Admin | Active reference data |
+| `/api/finance` | POST /admin/invoices | Admin | `finance_issue_invoice` server-side package price and idempotency |
+| `/api/finance` | POST /admin/package-proposals | Admin | `finance_submit_package_proposal` |
+| `/api/finance` | POST /admin/expenses | Admin | `finance_submit_expense` |
+| `/api/finance` | GET /owner/reconciliation | Owner | Read-only cashbook/source comparison |
+| `/api/finance` | POST /owner/notifications/dispatch | Owner | `finance_dispatch_notification_outbox` bounded batch |
+| `/api/finance` | GET /owner/overview; GET /owner/approvals | Owner | Aggregate and pending-review queries |
+| `/api/finance` | POST /owner/payments/:id/verify | Owner | `finance_verify_payment` |
+| `/api/finance` | POST /owner/expenses/:id/decision | Owner | `finance_decide_expense` |
+| `/api/finance` | POST /owner/settings/:id/decision | Owner | `finance_decide_settings_proposal` |
+| `/api/finance` | GET /notifications | Any authenticated role | Recipient-scoped inbox read |
+| `/api/finance` | POST /notifications/:id/read | Any authenticated role | Recipient-scoped read-state update |
 
 ## Explicitly public / token-based auth routes
 
