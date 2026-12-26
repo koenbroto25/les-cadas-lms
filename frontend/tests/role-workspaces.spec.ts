@@ -548,7 +548,7 @@ test('Owner payment decision refreshes stale approvals instead of showing false 
   await expect(page.getByText('250.000')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Verifikasi pembayaran', exact: true })).toBeVisible();
   await page.getByLabel('Alasan / catatan keputusan').fill('Bukti transfer tidak sesuai');
-  await page.getByRole('button', { name: 'Tolak pembayaran', exact: true }).click();
+  await page.locator('button').filter({ hasText: 'Tolak pembayaran' }).click();
 
   await expect(page.getByRole('alert')).toContainText('Pembayaran sudah tidak menunggu verifikasi');
   await expect(page.getByText('Tidak ada persetujuan tertunda')).toBeVisible();
