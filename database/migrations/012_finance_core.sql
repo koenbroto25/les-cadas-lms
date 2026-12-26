@@ -381,9 +381,9 @@ GRANT SELECT ON public.finance_packages, public.finance_settings_proposals,
   public.finance_expenses, public.finance_approvals, public.finance_cashbook_entries,
   public.payment_evidence, public.finance_notification_preferences,
   public.finance_notifications TO les_cadas_runtime;
-GRANT INSERT ON public.finance_settings_proposals, public.payment_invoices,
-  public.payment_transactions, public.payment_evidence, public.finance_notification_preferences,
-  public.finance_expenses, public.finance_approvals
+-- Transactional Finance workflow rows are inserted only by their SECURITY DEFINER
+-- functions. Keep direct runtime INSERT limited to evidence metadata and user preferences.
+GRANT INSERT ON public.payment_evidence, public.finance_notification_preferences
   TO les_cadas_runtime;
 GRANT UPDATE (read_at) ON public.finance_notifications TO les_cadas_runtime;
 GRANT UPDATE (in_app_enabled, email_enabled, updated_at)
