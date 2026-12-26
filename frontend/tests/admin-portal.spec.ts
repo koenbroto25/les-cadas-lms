@@ -100,7 +100,7 @@ test('password visibility toggle preserves values on the main sign-in form', asy
   const password = page.getByLabel('Password');
   await password.fill('Main-Login-Test-2026!');
   await expect(password).toHaveAttribute('type', 'password');
-  await page.getByRole('button', { name: 'Lihat' }).click();
+  await page.getByRole('button', { name: 'Tampilkan' }).click();
   await expect(password).toHaveAttribute('type', 'text');
   await expect(password).toHaveValue('Main-Login-Test-2026!');
   await page.getByRole('button', { name: 'Sembunyikan' }).click();
