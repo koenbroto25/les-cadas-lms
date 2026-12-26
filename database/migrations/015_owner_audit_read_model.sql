@@ -1,6 +1,6 @@
 -- LES CADAS LMS migration 015: bounded, filtered Owner audit read model.
 -- Additive only. Production-applied on Neon canonical main on 2026-12-27.
--- Runtime grant is aligned with the actual Production role: les_cadas_app.
+-- Runtime grant targets the non-BYPASSRLS request role: les_cadas_runtime.
 
 CREATE OR REPLACE FUNCTION public.app_owner_audit_page(
   p_page integer DEFAULT 1,
@@ -72,7 +72,7 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.app_owner_audit_page(integer, integer, text, text, date, date) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.app_owner_audit_page(integer, integer, text, text, date, date) TO les_cadas_app;
+GRANT EXECUTE ON FUNCTION public.app_owner_audit_page(integer, integer, text, text, date, date) TO les_cadas_runtime;
 
 INSERT INTO public.schema_migrations (version, description)
 VALUES ('015_owner_audit_read_model', 'Bounded filtered Owner audit read model')
