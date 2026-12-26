@@ -31,11 +31,11 @@ CREATE POLICY app_users_owner_update
 ON public.app_users FOR UPDATE
 USING (
   public.app_current_user_role() = 'owner'
-  AND (role <> 'owner' OR id = public.app_current_user_id())
+  AND role <> 'owner'
 )
 WITH CHECK (
   public.app_current_user_role() = 'owner'
-  AND (role <> 'owner' OR id = public.app_current_user_id())
+  AND role <> 'owner'
 );
 
 -- Full operational Owner access is explicit and additive. Do not add policies
