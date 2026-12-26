@@ -65,6 +65,7 @@ test('invoice draft validator rejects float, invalid dates and excessive discoun
   assert.equal(validateFinanceInvoiceDraft({ ...valid, discountAmount: 1500001 }), null);
   assert.equal(validateFinanceInvoiceDraft({ ...valid, periodStart: '2026-04-01' }), null);
   assert.equal(validateFinanceInvoiceDraft({ ...valid, dueAt: 'not-a-date' }), null);
+  assert.equal(validateFinanceInvoiceDraft({ ...valid, dueAt: '2026-02-31' }), null);
   assert.equal(validateFinanceInvoiceDraft({ ...valid, studentId: 'bad' }), null);
 });
 
