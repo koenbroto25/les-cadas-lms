@@ -81,7 +81,7 @@ async function mockApi(page: Page, role: 'owner' | 'admin' | 'teacher' | 'studen
       { id: ids.material, title: 'Materi CI', description: 'Materi untuk siswa', content_kind: 'text', content_data: { body: 'Isi materi siswa' }, class_name: 'Kelas CI', subject_name: 'Matematika', completion_status: 'completed', best_score: 1, attempts_count: 1 },
     ] });
     if (url.pathname === '/api/student/progress') return json(route, { progress: [
-      { material_id: ids.material, title: 'Materi CI', completion_status: 'completed', best_score: 1, attempts_count: 1 },
+      { material_id: ids.material, title: 'Materi CI', completion_status: 'completed', best_score: 1, attempts_count: 1, last_accessed_at: '2026-12-25T09:00:00.000Z' },
     ] });
     return json(route, { error: 'unmocked_api_' + url.pathname }, 500);
   });
@@ -205,6 +205,8 @@ test('Student workspace exposes enrolled classes, published materials and own pr
   await expect(page.getByText('Kelas CI', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Materi belajar' }).click();
   await expect(page.getByText('Materi untuk siswa')).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Aktivitas belajar terakhir' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Buka aktivitas terakhir' })).toBeVisible();
   await page.getByRole('button', { name: 'Lihat kembali' }).click();
   await expect(page.getByRole('button', { name: 'Sedang dipelajari' })).toBeVisible();
   await page.getByRole('button', { name: 'Progres' }).click();
