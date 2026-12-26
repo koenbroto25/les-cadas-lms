@@ -56,4 +56,8 @@ test('Owner governance API is mounted separately and denies non-Owner roles', ()
   assert.match(auth, /constantTimeSecretMatch\(supplied, expected\)/);
   assert.match(auth, /app_auth_bootstrap_first_owner/);
   assert.match(app, /app\.use\('\/api\/auth\/owner\/bootstrap', adminBootstrapLimiter\)/);
+  assert.match(owner, /count\(id\)::int AS total/);
+  assert.match(owner, /ORDER BY created_at DESC, id DESC[\s\S]*?LIMIT 8/);
+  assert.doesNotMatch(owner, /password_hash|invitation_token_hash|consent_verified|SELECT \*/i,
+    'Owner overview must not expose credential, invitation, consent or unrestricted row data');
 });
