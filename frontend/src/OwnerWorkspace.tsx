@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { apiGet } from './services/api-client';
-import { Alert, Badge, Button, Card, Group, SimpleGrid, Stack, Table, Text, Title } from '@mantine/core';
+import { Alert, Badge, Button, Card, Group, SimpleGrid, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 
-type OwnerOverviewData = {
+type OwnerAuditEvent = { id: number; actor_user_id: string | null; actor_name: string | null; actor_role: string | null; action: string; entity_type: string; entity_id: string | null; created_at: string };\ntype OwnerAuditData = { events: OwnerAuditEvent[]; pagination: { page: number; pageSize: number; total: number; totalPages: number } };\ntype AuditFilters = { action: string; entityType: string; from: string; to: string };\n\ntype OwnerOverviewData = {
   users: { total: number; active_admins: number; active_tutors: number; active_students: number; active_guardians: number };
   classes: { total: number; active: number };
   materials: { total: number; published: number };
@@ -23,7 +23,7 @@ export default function OwnerWorkspace({ section }: { section: string }) {
   const [data, setData] = useState<OwnerOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [retry, setRetry] = useState(0);
+  const [retry, setRetry] = useState(0);\n  const [auditData, setAuditData] = useState<OwnerAuditData | null>(null);\n  const [auditLoading, setAuditLoading] = useState(false);\n  const [auditError, setAuditError] = useState('');\n  const [auditPage, setAuditPage] = useState(1);\n  const [auditRetry, setAuditRetry] = useState(0);\n  const [draftFilters, setDraftFilters] = useState<AuditFilters>({ action: '', entityType: '', from: '', to: '' });\n  const [appliedFilters, setAppliedFilters] = useState<AuditFilters>({ action: '', entityType: '', from: '', to: '' });
 
   useEffect(() => {
     let alive = true;
@@ -35,6 +35,24 @@ export default function OwnerWorkspace({ section }: { section: string }) {
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [retry]);
+
+
+  useEffect(() => {
+    if (section !== 'Audit') return;
+    let alive = true;
+    const params = new URLSearchParams({ page: String(auditPage), pageSize: '25' });
+    if (appliedFilters.action) params.set('action', appliedFilters.action);
+    if (appliedFilters.entityType) params.set('entityType', appliedFilters.entityType);
+    if (appliedFilters.from) params.set('from', appliedFilters.from);
+    if (appliedFilters.to) params.set('to', appliedFilters.to);
+    setAuditLoading(true);
+    setAuditError('');
+    apiGet<{ audit: OwnerAuditData }>('/api/owner/audit?' + params.toString())
+      .then(result => { if (alive) setAuditData(result.audit); })
+      .catch(cause => { if (alive) setAuditError(cause instanceof Error ? cause.message : 'Gagal memuat audit log.'); })
+      .finally(() => { if (alive) setAuditLoading(false); });
+    return () => { alive = false; };
+  }, [section, auditPage, appliedFilters, auditRetry]);
 
   const title = section === 'Audit' ? 'Aktivitas audit terbaru' : section === 'Governance' ? 'Governance LES CADAS' : 'Ringkasan Owner';
 
@@ -52,14 +70,14 @@ export default function OwnerWorkspace({ section }: { section: string }) {
         <Text size="xs" c="dimmed" mt={4}>{item.detail}</Text>
       </Card>)}
     </SimpleGrid>}
-    {!loading && data && section === 'Audit' && <Alert color="blue" title="Cakupan audit saat ini">Tampilan ini hanya memuat maksimal 8 aktivitas terbaru dari ringkasan governance. Pencarian, filter, pagination, dan detail aktor belum tersedia; halaman ini bukan audit log lengkap.</Alert>}
+    {!loading && data && section === 'Audit' && <Text size="sm" c="dimmed" mb="md">Audit log governance dengan filter server-side. Metadata internal dan kredensial tidak ditampilkan.</Text>}
     {!loading && data && section === 'Governance' && <Card withBorder mt="lg" radius="md">
       <Title order={3} size="md">Batas kewenangan</Title>
       <Text size="sm" mt="xs">Owner mengawasi konfigurasi dan akun. Admin LES tetap menjalankan operasional kelas dan pengguna. Pembuatan atau perubahan role Owner tidak tersedia melalui form publik maupun Admin.</Text>
       <Text size="sm" mt="xs">Data di bawah adalah agregat; password hash, token undangan, dan data kredensial tidak ditampilkan.</Text>
     </Card>}
-    {!loading && data && <Card withBorder mt="lg" radius="md">
-      <Title order={3} size="md" mb="sm">{section === 'Audit' ? 'Maksimal 8 aktivitas terbaru' : 'Aktivitas terbaru'}</Title>
+    {!loading && data && section !== 'Audit' && <Card withBorder mt="lg" radius="md">
+      <Title order={3} size="md" mb="sm">Aktivitas terbaru</Title>
       {data.recentAudit.length === 0 ? <Text size="sm" c="dimmed">Belum ada aktivitas audit.</Text> : <Table.ScrollContainer minWidth={420}>
         <Table striped highlightOnHover>
           <Table.Thead><Table.Tr><Table.Th>Aksi</Table.Th><Table.Th>Objek</Table.Th><Table.Th>Waktu</Table.Th></Table.Tr></Table.Thead>
@@ -68,6 +86,36 @@ export default function OwnerWorkspace({ section }: { section: string }) {
           </Table.Tr>)}</Table.Tbody>
         </Table>
       </Table.ScrollContainer>}
+    </Card>}
+    {!loading && section === 'Audit' && <Card withBorder mt="lg" radius="md">
+      <Title order={3} size="md" mb="sm">Audit log</Title>
+      <Group grow align="flex-end">
+        <TextInput label="Filter aksi" placeholder="Contoh: user.created" maxLength={120} value={draftFilters.action} onChange={event => setDraftFilters(value => ({ ...value, action: event.currentTarget.value }))} />
+        <TextInput label="Jenis objek" placeholder="app_user" maxLength={80} value={draftFilters.entityType} onChange={event => setDraftFilters(value => ({ ...value, entityType: event.currentTarget.value }))} />
+      </Group>
+      <Group grow align="flex-end" mt="sm">
+        <TextInput type="date" label="Dari tanggal" value={draftFilters.from} onChange={event => setDraftFilters(value => ({ ...value, from: event.currentTarget.value }))} />
+        <TextInput type="date" label="Sampai tanggal" value={draftFilters.to} onChange={event => setDraftFilters(value => ({ ...value, to: event.currentTarget.value }))} />
+        <Button onClick={() => { setAuditPage(1); setAppliedFilters(draftFilters); }}>Terapkan filter</Button>
+        <Button variant="default" onClick={() => { const empty = { action: '', entityType: '', from: '', to: '' }; setDraftFilters(empty); setAppliedFilters(empty); setAuditPage(1); }}>Reset</Button>
+      </Group>
+      {auditError && <Alert color="red" role="alert" mt="md">{auditError}<Button variant="subtle" size="compact-sm" onClick={() => setAuditRetry(value => value + 1)}>Coba lagi</Button></Alert>}
+      {auditLoading && <Text role="status" mt="md">Memuat audit log…</Text>}
+      {!auditLoading && auditData && <><Table.ScrollContainer minWidth={760} mt="md">
+        <Table striped highlightOnHover aria-label="Audit log Owner">
+          <Table.Thead><Table.Tr><Table.Th>Waktu</Table.Th><Table.Th>Aksi</Table.Th><Table.Th>Objek</Table.Th><Table.Th>ID objek</Table.Th><Table.Th>Pelaku</Table.Th><Table.Th>Peran</Table.Th></Table.Tr></Table.Thead>
+          <Table.Tbody>{auditData.events.map(event => <Table.Tr key={event.id}>
+            <Table.Td>{new Date(event.created_at).toLocaleString('id-ID')}</Table.Td><Table.Td>{event.action}</Table.Td><Table.Td>{event.entity_type}</Table.Td>
+            <Table.Td>{event.entity_id ?? '—'}</Table.Td><Table.Td>{event.actor_name ?? 'Akun tidak tersedia'}</Table.Td><Table.Td>{event.actor_role ?? '—'}</Table.Td>
+          </Table.Tr>)}
+          {auditData.events.length === 0 && <Table.Tr><Table.Td colSpan={6}>Tidak ada aktivitas yang cocok dengan filter.</Table.Td></Table.Tr>}</Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+      <Group justify="space-between" mt="md">
+        <Text size="sm" c="dimmed">{auditData.pagination.total} aktivitas · halaman {auditData.pagination.page} dari {auditData.pagination.totalPages}</Text>
+        <Group><Button variant="default" disabled={auditLoading || auditPage <= 1} onClick={() => setAuditPage(value => Math.max(1, value - 1))}>Sebelumnya</Button>
+          <Button variant="default" disabled={auditLoading || auditPage >= auditData.pagination.totalPages} onClick={() => setAuditPage(value => value + 1)}>Berikutnya</Button></Group>
+      </Group></>}
     </Card>}
     {!loading && !data && !error && <Stack gap="xs"><Text>Belum ada data governance.</Text></Stack>}
   </section>;
