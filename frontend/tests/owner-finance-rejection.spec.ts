@@ -79,7 +79,7 @@ test('Owner Finance opens from query navigation and handles a stale payment reje
   await expect(page.getByRole('button', { name: 'Verifikasi pembayaran', exact: true })).toBeVisible();
   await expect(page.getByText(/250\.000/)).toBeVisible();
   await page.getByLabel('Alasan / catatan keputusan').fill('Bukti transfer perlu diperiksa ulang');
-  const rejectButton = page.getByTestId('owner-payment-reject');
+  const rejectButton = page.getByRole('button', { name: 'Tolak pembayaran', exact: true });
   await expect(rejectButton).toBeVisible();
 
   const rejectionResponse = page.waitForResponse(response =>
