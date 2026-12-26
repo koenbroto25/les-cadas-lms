@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.65
-- Update dokumentasi: 2026-12-26. Latest verified `main` SHA: `f97199e0a55d9a1a0719b034e4233d07323d6a6f`; CI #750 PASS on that exact SHA. See Section 13.61 for the current one-session finalization baseline and consolidated blocker register. Release remains IN PROGRESS / NOT READY.
+- Versi: 1.66
+- Update dokumentasi: 2026-12-26. Latest verified `main` SHA: `338fab82342a19c386319e6e6ab6e4cfe2a46f13`; CI #751 PASS on that exact SHA. See Section 13.61 for the current one-session finalization baseline and consolidated blocker register. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
 
@@ -2994,15 +2994,16 @@ Scope authorization received: Neon Production read-only inspection approved; H5P
 ## 13.61 — One-session finalization baseline and consolidated blocker register — 2026-12-26
 
 ### Operating decision
-- The delivery objective is one focused finalization session: audit the complete current state, consolidate all NOT PASS / NOT VERIFIED items into this register, resolve all repository-code items that are permitted, rerun the full canonical CI, and close the session with exact evidence.
+- The delivery objective is one focused finalization session: audit the complete current state, consolidate all NOT PASS / NOT VERIFIED items into this register, resolve all repository-code items that are permitted, rerun the full canonical CI, and close the session with exact evidence. This checkpoint records the completed audit of H5P lifecycle, xAPI invariants and H5P storage reconciliation; remaining code work is explicitly separated from external approval gates.
 - Do not stop after the first green CI or after fixing only the most recent failure. Do not create a new blocker list document; this section is the single authoritative register.
 - Classify each item as **PASS**, **NOT PASS**, **NOT VERIFIED**, **WAIT / APPROVAL-GATED**, or **DEFERRED**. Never turn missing evidence into PASS.
 - When a repository-code item fails, fix the root cause, add/adjust regression coverage, and rerun relevant tests plus full CI. When an external approval-gated item is reached, record the exact dependency and wait; continue other independent code-only work.
 - Session closeout must report all remaining items, their owners/dependencies, and evidence. A green CI does not equal product release readiness.
 
 ### Exact current automated baseline
-- Repository: `koenbroto25/les-cadas-lms`; branch: `main`; current HEAD: `f97199e0a55d9a1a0719b034e4233d07323d6a6f`.
-- CI #750 / run `51913582215`: **SUCCESS** on that exact SHA: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51913582215.
+- Repository: `koenbroto25/les-cadas-lms`; branch: `main`; verified HEAD at this checkpoint: `338fab82342a19c386319e6e6ab6e4cfe2a46f13`.
+- CI #751 / run `51913953280`: **SUCCESS** on that exact SHA: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51913953280. All 14 workflow steps completed successfully, including H5P fixture/archive safety, workspace typecheck, backend pure contracts, frontend unit tests, mocked H5P playback/xAPI forwarding, and production build.
+- Previous detailed test counts remain from CI #750 on `f97199e0a55d9a1a0719b034e4233d07323d6a6f`: backend **103/103**, frontend **9/9**, Playwright **62/62**, dependency audit **0 vulnerabilities**. CI #751 revalidated the same workflow after the roadmap update; do not infer new test counts from its summary.
 - Verified job: `Static, browser, typecheck and build verification`; all workflow steps passed.
 - Test evidence from job logs: backend pure contract tests **103/103 PASS**; frontend unit tests **9/9 PASS**; Playwright browser tests **62/62 PASS**; all-workspace typecheck PASS; H5P fixture/archive safety PASS; mocked H5P playback and xAPI forwarding PASS; production build PASS; dependency audit reported **0 vulnerabilities**.
 - This is code/fixture/mock evidence only. It does not establish live Neon behavior, real Lumi interoperability, active-content isolation, backup/restore, human UAT, or deployment readiness.
@@ -3011,13 +3012,13 @@ Scope authorization received: Neon Production read-only inspection approved; H5P
 
 | ID | Item | Current status | Closure evidence |
 |---|---|---|---|
-| CODE-01 | Independent endpoint-by-endpoint Admin/Tutor/Student/Guardian authorization and query-scope audit; add negative tests for cross-role, cross-owner, unassigned-class and malformed-object access | NOT VERIFIED | Route inventory mapped to source; positive/negative contract coverage and exact-SHA CI |
-| CODE-02 | H5P multi-instance lifecycle, documented teardown/remount behavior, failed-load recovery, and complete listener/resource cleanup | NOT VERIFIED | Deterministic browser/unit tests for mount, unmount, remount, failure and duplicate instances |
-| CODE-03 | xAPI replay/conflict/order/concurrency and progress-projection invariants | NOT VERIFIED | Idempotency, same-ID/different-payload conflict, out-of-order and retry tests |
-| CODE-04 | Mantine migration and UX consistency across Owner, Admin LES, Tutor, Student and Guardian workspaces; responsive, accessible loading/empty/error/success states | IN PROGRESS | Component/role inventory, completed implementation, browser regression and accessibility scans |
-| CODE-05 | Tutor and Student end-to-end authoring-to-learning workflows, including draft, upload, validation, preview, publish and Student continuity | PARTIAL / FAIL-CLOSED | Source/API/browser proof for every permitted state; publication and playback remain disabled until isolation gate is met |
-| CODE-06 | H5P package retention/orphan reporting, checksum recovery and failure-path coverage | PARTIAL / NOT VERIFIED | Read-only scanner/report contracts, checksum tests, failure cleanup and recovery verification |
-| CODE-07 | Clean-clone install/start/run instructions and operator-ready local review package | NOT VERIFIED | Clean environment install, start/health smoke, documented safe test account procedure; no deployment |
+| CODE-01 | Independent endpoint-by-endpoint Admin/Tutor/Student/Guardian authorization and query-scope audit; add negative tests for cross-role, cross-owner, unassigned-class and malformed-object access | PARTIAL / NOT VERIFIED | Route inventory and source-level SQL-scope contracts; runtime integration evidence exists for Tutor unassigned-class denial, Guardian role/link boundaries and xAPI role/enrollment gates. Full endpoint-by-endpoint negative matrix across all roles is still missing; source regex contracts are not live DB/RLS proof. |
+| CODE-02 | H5P multi-instance lifecycle, documented teardown/remount behavior, failed-load recovery, and complete listener/resource cleanup | PASS — FIXTURE/BROWSER SCOPE | `frontend/tests/h5p-player.spec.ts`: two concurrent players isolate events by material; navigation unmount does not forward stale events; remount registers one active listener; transient manifest failure retries; unfinished registration and interaction state survive navigation/reload. CI #750 browser suite PASS. This does not certify third-party untrusted packages or cross-origin isolation. |
+| CODE-03 | xAPI replay/conflict/order/concurrency and progress-projection invariants | PASS — MOCKED TRANSACTION CONTRACT SCOPE | `backend/test/xapi-route.integration.test.cjs`: duplicate replay is idempotent; same event ID with changed payload returns 409; concurrent eight-event submission serializes attempt numbering; multiple events in one registration count as one attempt; progress remains monotonic; failed progress write rolls back event and projection atomically. `frontend/tests/xapi-event-queue.test.mjs` verifies ordered transport and stable-ID retry. Tests use a deterministic memory pool, not live Neon. |
+| CODE-04 | Mantine migration and UX consistency across Owner, Admin LES, Tutor, Student and Guardian workspaces; responsive, accessible loading/empty/error/success states | IN PROGRESS | Role workspace browser tests and automated axe scans exist, alongside CI browser regression. Full Mantine adoption, responsive viewport coverage and complete state/role consistency inventory are not yet demonstrated. |
+| CODE-05 | Tutor and Student end-to-end authoring-to-learning workflows, including draft, upload, validation, preview, publish and Student continuity | PARTIAL / FAIL-CLOSED | `frontend/tests/tutor-student-journey.spec.ts` exercises mocked Tutor authoring, upload retry, validation, preview, publish, Student completion and Tutor results. Real uploaded package delivery/publication remains blocked by the deliberate isolation gate; mocked fixtures are not production interoperability evidence. |
+| CODE-06 | H5P package retention/orphan reporting, checksum recovery and failure-path coverage | PASS — PURE/READ-ONLY CONTRACT SCOPE | `backend/test/h5p-reconciliation.test.cjs` covers orphan blob/asset reporting, active/version retention exclusions, archive and asset checksum failures, missing blobs, non-read-only transaction rejection, bounded page-size validation and a mocked read-only scan with no mutation SQL. `backend/test/h5p-storage.test.cjs` covers atomic local fixture storage, malformed archive rejection, path traversal rejection and Neon asset checksum verification contracts. No live Neon scan or recovery exercise was performed. |
+| CODE-07 | Clean-clone install/start/run instructions and operator-ready local review package | NOT VERIFIED | CI checkout/install/typecheck/test/build passes, but a separate clean Windows clone/start/health smoke and a complete operator review handoff have not been evidenced. No deployment. |
 
 ### Consolidated blocker register — external / approval-gated
 
@@ -3040,6 +3041,6 @@ Scope authorization received: Neon Production read-only inspection approved; H5P
 - Keep this roadmap as the only authoritative blocker register; update this section at each material checkpoint.
 
 ### Session closeout rule
-The one-session engineering closeout is achieved only when every CODE item is PASS or explicitly recorded as an unavoidable WAIT with evidence and a clear dependency, and the canonical CI is green on the final exact `main` SHA. External items remain visible and prevent release readiness until their own acceptance gates pass.
+The repository-code closeout is not yet achieved: CODE-02, CODE-03 and CODE-06 have PASS evidence within the stated fixture/mock/read-only test scope; CODE-01, CODE-04, CODE-05 and CODE-07 remain open with specific missing evidence. Do not call the engineering session ALL DONE while these code items remain open. External items remain visible and prevent release readiness until their own acceptance gates pass.
 
 **Current release disposition: IN PROGRESS — NOT READY.**
