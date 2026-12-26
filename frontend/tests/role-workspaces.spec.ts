@@ -527,7 +527,7 @@ test('Owner payment decision refreshes stale approvals instead of showing false 
   await page.route('**/api/**', async route => {
     const request = route.request();
     const pathname = new URL(request.url()).pathname;
-    if (pathname === '/api/finance/owner/approvals' && request.method() === 'GET') {
+    if (pathname.endsWith('/api/finance/owner/approvals') && request.method() === 'GET') {
       return json(route, { approvals });
     }
     if (pathname.endsWith('/payments/66000000-0000-4000-8000-000000000006/reject') && request.method() === 'POST') {
