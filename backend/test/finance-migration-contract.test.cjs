@@ -37,7 +37,6 @@ test('all finance tables enable and force row-level security', () => {
   }
   assert.match(normalized, /enable row level security/);
   assert.match(normalized, /force row level security/);
-  }
 });
 
 test('maker-checker and guardian/student visibility are explicit in RLS policies', () => {
