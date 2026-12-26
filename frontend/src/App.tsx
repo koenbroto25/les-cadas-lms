@@ -16,7 +16,7 @@ import AccountSecurity from './AccountSecurity';
 import AdminPortal from './AdminPortal';
 import GuardianWorkspace from './GuardianWorkspace';
 import OwnerWorkspace from './OwnerWorkspace';
-import { AdminFinanceWorkspace, OwnerFinanceWorkspace } from './FinanceWorkspace';
+import { AdminFinanceWorkspace, OwnerFinanceWorkspace, StudentGuardianBillingWorkspace } from './FinanceWorkspace';
 import { Anchor, Button, Paper, PasswordInput as MantinePasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 import BrandLogo from './BrandLogo';
 
@@ -28,8 +28,8 @@ const navItems: Record<User['role'], string[]> = {
   owner: ['Ringkasan', 'Governance', 'Keuangan', 'Audit', 'Keamanan akun'],
   admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran', 'Materi', 'Keuangan', 'Keamanan akun'],
   teacher: ['Ringkasan', 'Kelas saya', 'Daftar siswa', 'Materi', 'Hasil belajar', 'Keamanan akun'],
-  student: ['Beranda', 'Kelas saya', 'Materi belajar', 'Progres', 'Keamanan akun'],
-  guardian: ['Ringkasan', 'Anak saya', 'Keamanan akun'],
+  student: ['Beranda', 'Kelas saya', 'Materi belajar', 'Progres', 'Tagihan', 'Keamanan akun'],
+  guardian: ['Ringkasan', 'Anak saya', 'Tagihan', 'Keamanan akun'],
 };
 
 function Login({ onLogin }: { onLogin: (user: User) => void }) {
@@ -196,6 +196,8 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
         <LearningWorkspace role="admin" section={active} />
       ) : user.role === 'teacher' && (active === 'Daftar siswa' || active === 'Hasil belajar') ? (
         <TeacherClassInsights mode={active === 'Daftar siswa' ? 'students' : 'results'} />
+      ) : (user.role === 'student' || user.role === 'guardian') && active === 'Tagihan' ? (
+        <StudentGuardianBillingWorkspace />
       ) : user.role === 'guardian' && active === 'Anak saya' ? (
         <GuardianWorkspace />
       ) : user.role === 'owner' && active === 'Keuangan' ? (
