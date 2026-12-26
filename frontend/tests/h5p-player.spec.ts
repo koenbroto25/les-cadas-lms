@@ -67,6 +67,33 @@ for (const fixture of [
   });
 }
 
+test('uploaded H5P package explains that playback is paused until isolated content origin is ready', async ({ page }) => {
+  const packageMaterial = '4b02b9d2-5f2c-4a8a-9d4a-6a5f0d2e1c33';
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { user: student } }));
+  await page.route('**/api/student/classes', route => route.fulfill({ json: { classes: [
+    { id: 'b1e8e7d2-7c11-4d7f-8c89-17a6b5f4a001', name: 'Kelas Uji', school_level: 'SD', grade: 5, academic_year: '2026/2027', subjects: [] },
+  ] } }));
+  await page.route('**/api/student/materials', route => route.fulfill({ json: { materials: [
+    { id: packageMaterial, title: 'Paket H5P Terunggah', description: 'Paket tervalidasi', content_kind: 'h5p',
+      content_data: { packageAvailable: true, packageVersion: 1 }, class_name: 'Kelas Uji', subject_name: 'Uji', completion_status: 'not_started' },
+  ] } }));
+  await page.route('**/api/student/progress', route => route.fulfill({ json: { progress: [] } }));
+  await page.route('**/api/student/materials/*/open', route => route.fulfill({ status: 200, json: { status: 'opened' } }));
+  let manifestRequests = 0;
+  await page.route('**/api/student/materials/' + packageMaterial + '/h5p-content/h5p.json', async route => {
+    manifestRequests += 1;
+    await route.fulfill({ status: 503, json: { error: 'h5p_isolated_origin_required' } });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Materi belajar' }).click();
+  await page.getByRole('button', { name: 'Mulai belajar' }).click();
+  await expect(page.getByRole('alert')).toContainText('Paket H5P unggahan sementara dinonaktifkan demi keamanan');
+  await expect(page.getByRole('alert')).toContainText('origin H5P terisolasi siap');
+  await expect(page.locator('iframe.h5p-iframe')).toHaveCount(0);
+  expect(manifestRequests).toBe(1);
+});
+
 test('recovers from a transient H5P manifest load failure when Tutor/Student retries', async ({ page }) => {
   const studentUser = { id: '9f6b82a0-ff23-4bca-a4a8-73e7b12c5f01', email: 'student.fixture@example.invalid', fullName: 'Fixture Student', role: 'student' };
   const material = '3a91a9c1-47c8-4f8d-8b90-4b8e7d4b2c11';
