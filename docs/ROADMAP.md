@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.63
-- Update dokumentasi: 2026-12-25. CI #590 PASS after repairing malformed SQL in migration 010; CI #591 adds a regression assertion against orphan SQL fragments and is pending on exact SHA aba6b2c1504033eea5c0459ae8228ad2a4db83d0. See Section 13.57. Release remains IN PROGRESS / NOT READY.
+- Versi: 1.64
+- Update dokumentasi: 2026-12-26. Baseline before this synchronization: `85c652efedfddb4b5461f752bc74e2e01d082e6c`; CI #717 PASS on that exact SHA. Latest code-bearing SHA: `dc9daf5ee90823fe8af549b1a56308d6c948575e`; CI #715 PASS. See Section 13.60 for current scope and verified facts. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
 
@@ -2943,3 +2943,47 @@ Scope authorization received: Neon Production read-only inspection approved; H5P
 - Code CI #715 succeeded on `dc9daf5ee90823fe8af549b1a56308d6c948575e`; route contract CI #713 succeeded on `015fd1ee72fbbc0491f78708afc604822bf6188a`.
 
 **Disposition remains IN PROGRESS — NOT READY.** The H5P content isolation design and bounded read-only Production inspection are complete. Production recovery evidence, approved domain/provider/budget, isolated-origin implementation, live UAT, and manual accessibility acceptance remain open. Deployment remains explicitly unauthorized.
+
+
+## 13.60 — Authoritative project state and document reconciliation — 2026-12-26
+
+### Exact repository and CI baseline
+- Repository `koenbroto25/les-cadas-lms`; branch `main` only. No branch was created.
+- Main HEAD before this synchronization: `85c652efedfddb4b5461f752bc74e2e01d082e6c`.
+- CI #717 / run 51907673294: **SUCCESS** on exact SHA `85c652efedfddb4b5461f752bc74e2e01d082e6c`; documentation/static/browser/typecheck/build workflow only. [CI #717](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51907673294).
+- Latest code-bearing SHA in the preceding history: `dc9daf5ee90823fe8af549b1a56308d6c948575e`; CI #715 PASS. CI #716/#717 are later documentation verification, not new application behavior.
+
+### Approved scope — binding
+- Neon Production: **READ-ONLY**. No schema/data/grant/RLS mutation, migration, credential read, account provisioning, or write smoke test.
+- H5P isolation: **DESIGN-ONLY**. Separate registrable content-domain design is documented; domain ownership, provider, budget, DNS, provisioning, and implementation are not approved by this scope.
+- Deployment: **NO**. No hosting, DNS, or deployment operation is authorized.
+- No hosting/domain/storage budget is approved. Do not incur paid trial costs or provision services.
+- Repository work may continue on `main` only, provided it respects these boundaries.
+
+### Verified Neon Production read-only facts (2026-12-26)
+- Project `LES-CADAS-LMS`, ID `orange-sea-38609437`; database `les_cadas_lms`; default branch `main`.
+- Aggregate counts: `h5p_packages=0`, `h5p_package_blobs=0`, `h5p_package_versions=0`, `h5p_package_assets=0`, H5P learning materials=0, published H5P materials=0; `schema_migrations=8`.
+- Neon history-retention metadata reported 21,600 seconds (6 hours); snapshots API listed no snapshots. This does not prove a restorable backup, PITR SLA, RPO/RTO, or successful restore. No restore test was run.
+- Neon Object Storage is enabled at provider level, but no bucket exists on this branch; reviewed application source uses PostgreSQL BYTEA archive/asset tables, not Neon Object Storage.
+- No Production writes, migrations, schema/grant/RLS changes, credential reads, or restore branch creation occurred.
+
+### H5P security and storage disposition
+- Current code guard fails closed: Tutor preview and Student asset delivery reject with `h5p_isolated_origin_required` (503); H5P publication rejects (409) while isolation readiness is false.
+- Same-origin iframe/assets/message handling is not an adequate boundary for untrusted executable H5P packages. Target design: dedicated content origin on a separate registrable domain; short-lived GET-only package capability; no LMS session cookie; restrictive CSP/sandbox; exact-origin/source/nonce-bound postMessage validation; server-derived learner identity.
+- This is design-only. Do not create DNS records, provision services, create a bucket, or enable H5P before implementation and security/browser acceptance.
+- Keep Neon BYTEA as the initial storage design. Do not add a paid storage provider or migrate storage simply because Neon Object Storage is enabled.
+- Genuine Lumi export compatibility remains a post-dashboard acceptance gate. Do not ask for exports before the Tutor workflow is accessible after an explicitly approved deployment.
+
+### Release disposition
+- **IN PROGRESS — NOT READY.** CI fixture success is not proof of isolated H5P execution, genuine Lumi compatibility, live Production behavior, human UAT, backup/restore, or deployment readiness.
+- Six-hour history retention and no listed snapshots leave backup/restore **NOT VERIFIED**; RPO/RTO are not set.
+- This section supersedes conflicting forward-looking status statements in older plans. Older CI entries remain chronological evidence only.
+
+### Document synchronization map
+- README: current H5P fail-closed status and verification boundary.
+- APP_READINESS_CHECKLIST and FINAL_RELEASE_ACCEPTANCE: current readiness and release gates.
+- H5P-LUMI-COMPATIBILITY and H5P_COMPATIBILITY_SPIKE: synthetic versus genuine Lumi evidence and isolation gate.
+- ADR-006, H5P_STORAGE_RECONCILIATION, and WAVE2_EXTERNAL_ACCEPTANCE_RUNBOOK: Neon BYTEA baseline; no bucket provisioning.
+- HOSTING_COMPARISON and ROADMAP_VERCEL_PREVIEW_ADDENDUM: research only; no budget/provider/deployment approval.
+- Role/security/API/ERD/migration/RLS docs: technical/history evidence remains; current Production scope is read-only.
+- WAVE1/WAVE2 plans and logs: historical milestone records; current priorities and permissions are governed by this section.
