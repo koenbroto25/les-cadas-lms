@@ -178,7 +178,8 @@ financeRouter.get('/owner/approvals', requireRoles(['owner'], 'owner_required'),
 
 financeRouter.post('/owner/payments/:id/verify', requireRoles(['owner'], 'owner_required'), async (request, response, next) => {
   try {
-    const id = request.params.id;
+    const rawId = request.params.id;
+    const id = Array.isArray(rawId) ? rawId[0] : rawId;
     const reason = typeof request.body?.reason === 'string' ? request.body.reason.trim() : '';
     if (!uuidPattern.test(id) || reason.length < 3 || reason.length > 500) {
       response.status(400).json({ error: 'invalid_payment_verification_payload' });
@@ -258,7 +259,7 @@ financeRouter.post('/notifications/:id/read', requireRoles(['owner', 'admin', 't
             SET read_at = COALESCE(read_at, pg_catalog.now())
           WHERE id = $1 AND recipient_user_id = $2
           RETURNING id, read_at`,
-        [request.params.id, request.authUser!.id],
+        [notificationId, request.authUser!.id],
       );
       return result.rows[0] ?? null;
     });
