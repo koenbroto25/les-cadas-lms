@@ -266,9 +266,91 @@ BEGIN
 END;
 $function$;
 
+
+CREATE OR REPLACE FUNCTION public.finance_record_payment(
+  p_invoice_id uuid,
+  p_amount_idr bigint,
+  p_method text,
+  p_external_reference text,
+  p_idempotency_key text
+) RETURNS TABLE(payment_id uuid, payment_status text, replay boolean)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+DECLARE
+  v_actor uuid := public.app_current_user_id();
+  v_invoice public.payment_invoices%ROWTYPE;
+  v_existing public.payment_transactions%ROWTYPE;
+  v_reserved bigint;
+  v_payment_id uuid;
+BEGIN
+  IF public.app_current_user_role() IS DISTINCT FROM 'admin' OR v_actor IS NULL THEN
+    RAISE EXCEPTION 'not authorized';
+  END IF;
+  IF p_invoice_id IS NULL OR p_amount_idr IS NULL OR p_amount_idr <= 0
+     OR p_method IS NULL OR p_method NOT IN ('cash', 'bank_transfer', 'e_wallet', 'other')
+     OR p_idempotency_key IS NULL OR length(p_idempotency_key) NOT BETWEEN 16 AND 128
+     OR (p_external_reference IS NOT NULL AND length(p_external_reference) > 160) THEN
+    RAISE EXCEPTION 'invalid payment payload';
+  END IF;
+
+  SELECT * INTO v_existing
+  FROM public.payment_transactions
+  WHERE recorded_by = v_actor AND idempotency_key = p_idempotency_key;
+  IF FOUND THEN
+    IF v_existing.invoice_id <> p_invoice_id OR v_existing.amount_idr <> p_amount_idr
+       OR v_existing.method <> p_method
+       OR v_existing.external_reference IS DISTINCT FROM p_external_reference THEN
+      RAISE EXCEPTION 'idempotency key reused with different payload';
+    END IF;
+    RETURN QUERY SELECT v_existing.id, v_existing.status, true;
+    RETURN;
+  END IF;
+
+  SELECT * INTO v_invoice
+  FROM public.payment_invoices
+  WHERE id = p_invoice_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'invoice not found'; END IF;
+
+  SELECT COALESCE(sum(amount_idr), 0)::bigint INTO v_reserved
+  FROM public.payment_transactions
+  WHERE invoice_id = p_invoice_id
+    AND transaction_kind = 'receipt'
+    AND status NOT IN ('rejected', 'voided');
+  IF p_amount_idr > v_invoice.total_amount_idr - v_invoice.discount_amount_idr - v_reserved THEN
+    RAISE EXCEPTION 'payment exceeds remaining invoice balance';
+  END IF;
+
+  INSERT INTO public.payment_transactions (
+    invoice_id, amount_idr, transaction_kind, method, external_reference,
+    status, recorded_by, idempotency_key
+  ) VALUES (
+    p_invoice_id, p_amount_idr, 'receipt', p_method, p_external_reference,
+    'pending_verification', v_actor, p_idempotency_key
+  ) RETURNING id INTO v_payment_id;
+
+  INSERT INTO public.finance_audit_events(actor_user_id, action, entity_type, entity_id, metadata)
+  VALUES (v_actor, 'finance.payment.recorded', 'payment_transaction', v_payment_id,
+    jsonb_build_object('invoice_id', p_invoice_id, 'amount_idr', p_amount_idr));
+
+  INSERT INTO public.finance_notification_outbox(event_key, recipient_user_id, payload)
+  SELECT 'payment_pending:' || v_payment_id::text, u.id,
+    jsonb_build_object('event', 'payment_pending_verification', 'transaction_id', v_payment_id)
+  FROM public.app_users u
+  WHERE u.role = 'owner'
+  ON CONFLICT (event_key, recipient_user_id) DO NOTHING;
+
+  RETURN QUERY SELECT v_payment_id, 'pending_verification'::text, false;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.finance_record_payment(uuid, bigint, text, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.finance_verify_payment(uuid, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.finance_decide_expense(uuid, text, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.finance_record_payment(uuid, bigint, text, text, text) TO les_cadas_runtime;
 GRANT EXECUTE ON FUNCTION public.finance_verify_payment(uuid, text) TO les_cadas_runtime;
 GRANT EXECUTE ON FUNCTION public.finance_decide_expense(uuid, text, text) TO les_cadas_runtime;
 GRANT EXECUTE ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) TO les_cadas_runtime;
