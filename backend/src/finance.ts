@@ -390,6 +390,26 @@ financeRouter.post('/owner/payments/:id/verify', requireRoles(['owner'], 'owner_
   } catch (error) { handleFinanceError(error, response, next); }
 });
 
+financeRouter.post('/owner/payments/:id/reject', requireRoles(['owner'], 'owner_required'), async (request, response, next) => {
+  try {
+    const rawId = request.params.id;
+    const id = Array.isArray(rawId) ? rawId[0] : rawId;
+    const reason = typeof request.body?.reason === 'string' ? request.body.reason.trim() : '';
+    if (!uuidPattern.test(id) || reason.length < 3 || reason.length > 500) {
+      response.status(400).json({ error: 'invalid_payment_rejection_payload' });
+      return;
+    }
+    const result = await withUserContext(request.authUser!, async client => {
+      const decision = await client.query(
+        'SELECT * FROM public.finance_reject_payment($1, $2)',
+        [id, reason],
+      );
+      return decision.rows[0];
+    });
+    response.json({ result });
+  } catch (error) { handleFinanceError(error, response, next); }
+});
+
 financeRouter.post('/owner/expenses/:id/decision', requireRoles(['owner'], 'owner_required'), async (request, response, next) => {
   try {
     const rawId = request.params.id;
