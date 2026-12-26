@@ -90,7 +90,7 @@ test('Admin, Tutor, Student, Guardian and xAPI route inventories remain visible 
     ['backend/src/guardian.ts', 4],
     ['backend/src/auth.ts', 9],
     ['backend/src/owner.ts', 1],
-    ['backend/src/finance.ts', 17],
+    ['backend/src/finance.ts', 18],
   ];
   for (const [file, expected] of inventory) {
     assert.equal(routeLines(read(file)).length, expected, file + ' route count changed; update docs/API_ROUTE_SECURITY_MATRIX.md');
