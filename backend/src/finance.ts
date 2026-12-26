@@ -94,39 +94,39 @@ financeRouter.post('/admin/payments', requireRoles(['admin'], 'finance_payment_r
       return;
     }
     const result = await withUserContext(request.authUser!, async client => {
-      const existing = await client.query(
-        `SELECT id, invoice_id, amount_idr, method, external_reference, status
-           FROM public.payment_transactions
-          WHERE recorded_by = $1 AND idempotency_key = $2`,
-        [request.authUser!.id, draft.idempotencyKey],
+      const recorded = await client.query(
+        'SELECT * FROM public.finance_record_payment($1, $2, $3, $4, $5)',
+        [draft.invoiceId, draft.amount, draft.method, draft.reference, draft.idempotencyKey],
       );
-      if (existing.rows[0]) {
-        const row = existing.rows[0];
-        const same = row.invoice_id === draft.invoiceId
-          && Number(row.amount_idr) === draft.amount
-          && row.method === draft.method
-          && (row.external_reference ?? null) === draft.reference;
-        return same ? { conflict: false, row, replay: true } : { conflict: true, row: null, replay: false };
-      }
-      const inserted = await client.query(
-        `INSERT INTO public.payment_transactions
-           (invoice_id, amount_idr, transaction_kind, method, external_reference,
-            status, recorded_by, idempotency_key)
-         VALUES ($1, $2, 'receipt', $3, $4, 'pending_verification', $5, $6)
-         RETURNING id, invoice_id, amount_idr, method, external_reference, status, created_at`,
-        [draft.invoiceId, draft.amount, draft.method, draft.reference, request.authUser!.id, draft.idempotencyKey],
-      );
-      return { conflict: false, row: inserted.rows[0], replay: false };
+      const row = recorded.rows[0];
+      return {
+        row: row ? {
+          id: row.payment_id,
+          invoice_id: draft.invoiceId,
+          amount_idr: draft.amount,
+          method: draft.method,
+          external_reference: draft.reference,
+          status: row.payment_status,
+        } : null,
+        replay: Boolean(row?.replay),
+      };
     });
-    if (result.conflict) {
-      response.status(409).json({ error: 'idempotency_key_reused_with_different_payload' });
-      return;
-    }
     response.status(result.replay ? 200 : 201).json({ payment: result.row, replay: result.replay });
   } catch (error) {
-    if (error && typeof error === 'object' && (error as { code?: string }).code === '23505') {
-      response.status(409).json({ error: 'payment_already_recorded' });
-      return;
+    if (error && typeof error === 'object') {
+      const databaseError = error as { code?: string; message?: string };
+      if (databaseError.code === '23505' || databaseError.message?.includes('idempotency key reused')) {
+        response.status(409).json({ error: 'idempotency_key_reused_with_different_payload' });
+        return;
+      }
+      if (databaseError.message?.includes('exceeds remaining invoice balance')) {
+        response.status(409).json({ error: 'payment_exceeds_remaining_balance' });
+        return;
+      }
+      if (databaseError.message?.includes('invoice not found')) {
+        response.status(404).json({ error: 'invoice_not_found' });
+        return;
+      }
     }
     handleFinanceError(error, response, next);
   }
