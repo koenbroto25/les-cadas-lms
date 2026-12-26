@@ -15,6 +15,7 @@ test('all protected API routers install authentication and role guards before ro
     { file: 'backend/src/learning.ts', guard: /router\.use\(requireAuth\)/ },
     { file: 'backend/src/xapi.ts', guard: /router\.use\(requireAuth,\s*studentOnly\)/ },
     { file: 'backend/src/guardian.ts', guard: /router\.use\(requireAuth,\s*guardianOnly\)/ },
+    { file: 'backend/src/owner.ts', guard: /ownerRouter\.use\(requireAuth,\s*requireOwner\)/ },
   ];
 
   for (const item of cases) {
@@ -47,6 +48,7 @@ test('auth endpoints explicitly separate public token/login flows from session-p
     "authRouter.post('/login',",
     "authRouter.get('/admin/bootstrap/status',",
     "authRouter.post('/admin/bootstrap',",
+    "authRouter.post('/owner/bootstrap',",
     "authRouter.post('/admin/password/forgot',",
     "authRouter.post('/admin/password/reset',",
     "authRouter.post('/logout',",
@@ -66,6 +68,7 @@ test('route families are mounted only under their documented API prefixes', () =
     /app\.use\('\/api\/teacher', teacherRouter\)/,
     /app\.use\('\/api\/student', xapiRouter\)/,
     /app\.use\('\/api\/guardian', guardianRouter\)/,
+    /app\.use\('\/api\/owner', ownerRouter\)/,
     /app\.use\('\/api', learningRouter\)/,
   ]) assert.match(app, expression);
 });
@@ -78,7 +81,8 @@ test('Admin, Tutor, Student, Guardian and xAPI route inventories remain visible 
     ['backend/src/learning.ts', 13],
     ['backend/src/xapi.ts', 3],
     ['backend/src/guardian.ts', 4],
-    ['backend/src/auth.ts', 8],
+    ['backend/src/auth.ts', 9],
+    ['backend/src/owner.ts', 1],
   ];
   for (const [file, expected] of inventory) {
     assert.equal(routeLines(read(file)).length, expected, file + ' route count changed; update docs/API_ROUTE_SECURITY_MATRIX.md');
