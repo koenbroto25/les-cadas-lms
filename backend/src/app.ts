@@ -14,6 +14,7 @@ import { xapiRouter } from './xapi';
 import { guardianRouter } from './guardian';
 import { ownerRouter } from './owner';
 import { financeRouter } from './finance';
+import { safeErrorLog } from './error-logging';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -64,6 +65,6 @@ if (process.env.NODE_ENV === 'production' && process.env.VERCEL !== '1') {
 
 app.use((_request, response) => response.status(404).json({ error: 'not_found' }));
 app.use((error: unknown, _request: express.Request, response: express.Response, _next: express.NextFunction) => {
-  process.stderr.write(`API error: ${error instanceof Error ? error.message : 'unknown'}\n`);
+  process.stderr.write(safeErrorLog(error) + '\n');
   response.status(500).json({ error: 'internal_server_error' });
 });
