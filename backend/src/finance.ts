@@ -58,7 +58,7 @@ financeRouter.get('/billing/invoices', requireRoles(['student', 'guardian'], 'fi
   } catch (error) { handleFinanceError(error, response, next); }
 });
 
-financeRouter.get('/admin/invoices', requireRoles(['admin', 'owner'], 'finance_read_forbidden'), async (request, response, next) => {
+financeRouter.get('/admin/invoices', requireRoles(['admin'], 'finance_read_forbidden'), async (request, response, next) => {
   try {
     const rows = await withUserContext(request.authUser!, async client => {
       const result = await client.query(
