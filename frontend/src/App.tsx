@@ -16,7 +16,7 @@ import AccountSecurity from './AccountSecurity';
 import AdminPortal from './AdminPortal';
 import GuardianWorkspace from './GuardianWorkspace';
 import OwnerWorkspace from './OwnerWorkspace';
-import { AdminFinanceWorkspace, OwnerFinanceWorkspace, StudentGuardianBillingWorkspace } from './FinanceWorkspace';
+import { AdminFinanceOperationsWorkspace, AdminFinanceWorkspace, OwnerFinanceOperationsWorkspace, OwnerFinanceWorkspace, StudentGuardianBillingWorkspace } from './FinanceWorkspace';
 import { Anchor, Button, Paper, PasswordInput as MantinePasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
 import BrandLogo from './BrandLogo';
 
@@ -189,7 +189,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       {active === 'Keamanan akun' ? (
         <AccountSecurity />
       ) : user.role === 'admin' && active === 'Keuangan' ? (
-        <AdminFinanceWorkspace />
+        <><AdminFinanceWorkspace /><AdminFinanceOperationsWorkspace /></>
       ) : user.role === 'admin' && active === 'Mata pelajaran' ? (
         <AdminSubjects />
       ) : user.role === 'admin' && active === 'Materi' ? (
@@ -201,7 +201,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       ) : user.role === 'guardian' && active === 'Anak saya' ? (
         <GuardianWorkspace />
       ) : user.role === 'owner' && active === 'Keuangan' ? (
-        <OwnerFinanceWorkspace />
+        <><OwnerFinanceWorkspace /><OwnerFinanceOperationsWorkspace /></>
       ) : user.role === 'owner' ? (
         <OwnerWorkspace section={active} />
       ) : user.role !== 'admin' && user.role !== 'guardian' && active !== navItems[user.role][0] ? (
