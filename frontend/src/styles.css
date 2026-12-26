@@ -93,3 +93,11 @@ footer {
 
 /* WCAG AA: Mantine's default dimmed gray (#868e96) fails 4.5:1 on white cards. */
 .owner-workspace .mantine-Text-root[data-size] { color: #5c6773 !important; }
+
+
+/* WCAG 2.1 AA: management empty-state and pagination copy on light surfaces. */
+.management-empty,
+.list-pagination,
+.list-pagination > span {
+  color: #526057;
+}
