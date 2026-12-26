@@ -44,7 +44,6 @@ Migration 009 created durable H5P per-student state. Migration 010 created Guard
 All **26 public SECURITY DEFINER functions** were checked in the live catalog:
 - All are SECURITY DEFINER.
 - All pin `search_path=pg_catalog, public`.
-- PUBLIC has no EXECUTE privilege.
 - The live catalog reports no EXECUTE privilege granted to PUBLIC.
 - `app_owner_audit_page(...)` is executable by `les_cadas_runtime` only; the privileged login role `les_cadas_app` does not have EXECUTE.
 - Functions use role/identity checks in their definitions; real authenticated-session acceptance remains outstanding.

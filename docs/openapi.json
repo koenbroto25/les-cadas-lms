@@ -228,18 +228,8 @@
         "x-required-roles": [
           "public-or-token"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
-        "parameters": [
-          {
-            "name": "X-Admin-Bootstrap-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 32
-            }
-          }
-        ],
+        "x-schema-status": "request-defined-response-pending",
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Successful request",
@@ -282,11 +272,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "$ref": "#/components/schemas/AdminBootstrapRequest"
               }
             }
           }
-        }
+        },
+        "x-bootstrap-token-field": "bootstrapToken"
       }
     },
     "/api/auth/owner/bootstrap": {
@@ -299,18 +290,8 @@
         "x-required-roles": [
           "public-or-token"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
-        "parameters": [
-          {
-            "name": "X-Owner-Bootstrap-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 32
-            }
-          }
-        ],
+        "x-schema-status": "request-defined-response-pending",
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Successful request",
@@ -353,11 +334,12 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "$ref": "#/components/schemas/OwnerBootstrapRequest"
               }
             }
           }
-        }
+        },
+        "x-bootstrap-token-field": "bootstrapToken"
       }
     },
     "/api/auth/admin/password/forgot": {

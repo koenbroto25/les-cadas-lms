@@ -72,9 +72,9 @@ Still open:
 1. Execute the committed logical backup script using operator-managed Production credentials and store the encrypted artifact outside Git.
 2. Full restore drill remains blocked by the one-canonical-branch rule and lack of an approved restore target; obtain explicit operator approval for a safe recovery procedure.
 3. RPO/RTO confirmation.
-3. Real account/session acceptance for Admin, Tutor, Student, Guardian, Owner and Finance.
-4. Application-level transaction, rollback, locking and concurrency tests using an explicitly approved safe test plan. No synthetic test records were written to Production.
-5. Periodic review of privileged `les_cadas_app` credentials and assurance that only backend code uses the login role before switching to `les_cadas_runtime`.
+4. Real account/session acceptance for Admin, Tutor, Student, Guardian, Owner and Finance.
+5. Application-level transaction, rollback, locking and concurrency tests using an explicitly approved safe test plan. No synthetic test records were written to Production.
+6. Periodic review of privileged `les_cadas_app` credentials and assurance that only backend code uses the login role before switching to `les_cadas_runtime`.
 
 ## 7. H5P boundary
 

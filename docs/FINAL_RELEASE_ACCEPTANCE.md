@@ -1,9 +1,9 @@
 # LES CADAS LMS — Final Release Acceptance Tracker
 
-> **Current operating baseline — 2026-12-26.** The authoritative live status is [Master Roadmap](ROADMAP.md). Only GitHub branch `main` is permitted. Before this documentation sync, main was `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS (documentation/static/browser/typecheck/build); latest code-bearing SHA was `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production **read-only**, H5P isolation **design-only**, deployment **not approved**. No Production mutation/migration/credential read, DNS/hosting provisioning, paid trial, or new branch is authorized. H5P preview, Student asset delivery, and publication remain fail-closed pending isolated content-origin implementation. Synthetic fixtures are not genuine Lumi or live Production evidence. Historical records below remain historical.
+> **Current operating baseline — 2026-12-27.** The authoritative live status is [Master Roadmap](ROADMAP.md). Only GitHub `main` and Neon Production `main` are permitted. Migration 015 is applied and verified; no further Production mutation is authorized without separate approval. CI #1013 PASS on SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (backend 193/193, frontend 11/11, Playwright 68/68, build 771 modules, Linux and Windows). P0/P1 engineering progress is recorded in the latest checkpoint below. H5P delivery remains fail-closed; backup/restore and real PostgreSQL authorization/transaction acceptance remain open. No deployment or DNS/hosting provisioning was performed. Historical records below remain historical.
 
 
-Date: 2026-12-25
+Date: 2026-12-27
 Repository: koenbroto25/les-cadas-lms
 Branch: main
 Latest code-bearing SHA: dc9daf5ee90823fe8af549b1a56308d6c948575e — CI #715 PASS. Latest documentation baseline before this sync: 85c652efedfddb4b5461f752bc74e2e01d082e6c — CI #717 PASS.
@@ -396,3 +396,22 @@ P0/P1 acceptance still open:
 CI #934 / run 51999415369 passed on exact SHA 9a5a66fa5ecd523cb7e5a3c4d7b16c96e8beea7b (Linux and Windows): https://github.com/koenbroto25/les-cadas-lms/actions/runs/51999415369. A later docs commit needs a fresh exact-SHA run.
 
 No Vercel deployment, Neon Production query/migration/schema/data/grant/RLS mutation, credential access, account bootstrap, hosting or DNS operation is authorized/performed here. No alternate branch or database is permitted. Genuine Lumi exports remain deferred until Tutor UX is accessible.
+
+
+## Current P0/P1 checkpoint — 2026-12-27
+
+| Gate | Status | Current evidence / remaining |
+|---|---|---|
+| Migration 015 | PASS | Applied on Neon Production main; Owner audit function runtime-only EXECUTE, Owner smoke pass, Admin/Tutor/Student/Guardian denied. |
+| SECURITY DEFINER catalog | PASS — catalog | 26 functions, all fixed search_path, zero PUBLIC EXECUTE. |
+| Role route denial | PASS — mocked Express | Cross-role matrix for Owner/Admin/Tutor/Student/Guardian/Finance; live populated-data RLS UAT remains open. |
+| H5P isolated content origin | BLOCKED | Architecture and fail-closed regression added; separate registrable domain, hosting/TLS, signed asset grants and browser security acceptance remain. |
+| Backup | PARTIAL | PowerShell custom-format pg_dump script with TOC/SHA-256 committed; not yet executed. New Neon snapshot rejected by provider snapshot limit. |
+| Restore drill | BLOCKED | One-branch/one-database policy and no approved restore target; do not restore over Production as a test. |
+| Finance layering | PARTIAL PASS | All nine Finance transition calls use FinanceRepository/FinanceService; other router SQL extraction remains. |
+| API contract | PARTIAL PASS | OpenAPI 3.1 inventory covers 65 routes/59 paths; Auth and Finance write request schemas defined; remaining request and response schemas pending. |
+| Finance DB transaction proof | BLOCKED | Static/mocked tests pass; real PostgreSQL locking, rollback, concurrency and FORCE RLS are not certified under current no-alternate-DB rule. |
+| Full route-to-RLS traceability | IN PROGRESS | Role matrix and source contracts exist; complete action-to-policy/function/negative-test mapping remains. |
+| Exact-SHA CI #1013 | PASS | [Run #1013](https://github.com/koenbroto25/les-cadas-lms/actions/runs/52016028173), SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123`. |
+
+**Release disposition:** NOT PRODUCTION-READY. Do not mark P0/P1 complete until the external H5P host, logical backup/restore acceptance, real role UAT and PostgreSQL transaction evidence are completed.
