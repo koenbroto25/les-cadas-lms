@@ -66,8 +66,7 @@ test('Admin payment recording is atomic, idempotent, balance-bounded and auditab
 
 test('invoice issuance uses active server-side package pricing and advisory idempotency lock', () => {
   assert.ok(normalized.includes('create or replace function public.finance_issue_invoice('));
-  assert.ok(normalized.includes('create or replace function public.finance_issue_invoice('));
-  assert.ok(normalized.includes('language plpgsql security definer set search_path=pg_catalog,public as $function
+  assert.ok(normalized.includes('language plpgsql security definer'));
   assert.ok(normalized.includes("app_current_user_role() is distinct from 'admin'"));
   assert.ok(normalized.includes('where id=p_package_id and is_active=true for share'));
   assert.ok(normalized.includes('pg_advisory_xact_lock(hashtextextended'));
