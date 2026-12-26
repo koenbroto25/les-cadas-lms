@@ -295,6 +295,7 @@ BEGIN
     RAISE EXCEPTION 'invalid payment payload';
   END IF;
 
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_actor::text || ':' || p_idempotency_key, 0));
   SELECT * INTO v_existing
   FROM public.payment_transactions
   WHERE recorded_by = v_actor AND idempotency_key = p_idempotency_key;
@@ -402,6 +403,11 @@ GRANT EXECUTE ON FUNCTION public.finance_submit_package_proposal(text, jsonb, te
 GRANT EXECUTE ON FUNCTION public.finance_submit_expense(text, text, bigint, date, text, text) TO les_cadas_runtime;
 GRANT EXECUTE ON FUNCTION public.finance_dispatch_notification_outbox(integer) TO les_cadas_runtime;
 
+GRANT EXECUTE ON FUNCTION public.finance_issue_invoice(uuid, uuid, date, date, date, bigint, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_submit_package_proposal(text, jsonb, text, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_submit_expense(text, text, bigint, date, text, text) TO les_cadas_runtime;
+GRANT EXECUTE ON FUNCTION public.finance_dispatch_notification_outbox(integer) TO les_cadas_runtime;
+
 GRANT EXECUTE ON FUNCTION public.finance_verify_payment(uuid, text) TO les_cadas_runtime;
 GRANT EXECUTE ON FUNCTION public.finance_decide_expense(uuid, text, text) TO les_cadas_runtime;
 GRANT EXECUTE ON FUNCTION public.finance_decide_settings_proposal(uuid, text, text) TO les_cadas_runtime;
@@ -425,6 +431,7 @@ ON CONFLICT (version) DO NOTHING;
  OR length(trim(coalesce(p_payload->>'code',''))) NOT BETWEEN 2 AND 40 OR length(trim(coalesce(p_payload->>'name',''))) NOT BETWEEN 2 AND 160
  OR p_payload->>'program' NOT IN ('SD','SMP','TKA','special') OR p_payload->>'billing_cycle' NOT IN ('monthly','quarterly','custom')
  THEN RAISE EXCEPTION 'invalid package proposal payload'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(v_actor::text || ':' || p_idempotency_key, 0));
  SELECT * INTO v_existing FROM public.finance_settings_proposals WHERE requested_by=v_actor AND idempotency_key=p_idempotency_key;
  IF FOUND THEN
   IF v_existing.proposal_kind<>p_proposal_kind OR v_existing.payload<>p_payload OR v_existing.reason<>trim(p_reason)
@@ -451,6 +458,7 @@ BEGIN
  OR length(trim(p_description)) NOT BETWEEN 3 AND 500 OR p_amount_idr IS NULL OR p_amount_idr<=0
  OR p_expense_date IS NULL OR (p_payee IS NOT NULL AND length(p_payee)>160)
  OR p_idempotency_key IS NULL OR length(p_idempotency_key) NOT BETWEEN 16 AND 128 THEN RAISE EXCEPTION 'invalid expense payload'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(v_actor::text || ':' || p_idempotency_key, 0));
  SELECT * INTO v_existing FROM public.finance_expenses WHERE requested_by=v_actor AND idempotency_key=p_idempotency_key;
  IF FOUND THEN
   IF v_existing.category<>trim(p_category) OR v_existing.description<>trim(p_description) OR v_existing.amount_idr<>p_amount_idr
