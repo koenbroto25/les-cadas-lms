@@ -430,7 +430,7 @@ VALUES ('013_finance_transaction_functions', 'Atomic Owner-only payment verifica
 ON CONFLICT (version) DO NOTHING;
 
  OR length(trim(coalesce(p_payload->>'code',''))) NOT BETWEEN 2 AND 40 OR length(trim(coalesce(p_payload->>'name',''))) NOT BETWEEN 2 AND 160
- OR p_payload->>'program' NOT IN ('SD','SMP','TKA','special') OR p_payload->>'billing_cycle' NOT IN ('monthly','quarterly','custom')
+ OR coalesce(p_payload->>'program','') NOT IN ('SD','SMP','TKA','special') OR coalesce(p_payload->>'billing_cycle','') NOT IN ('monthly','quarterly','custom')
  THEN RAISE EXCEPTION 'invalid package proposal payload'; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended(v_actor::text || ':' || p_idempotency_key, 0));
  SELECT * INTO v_existing FROM public.finance_settings_proposals WHERE requested_by=v_actor AND idempotency_key=p_idempotency_key;
