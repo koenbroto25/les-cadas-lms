@@ -255,3 +255,20 @@ test('request transactions always assume the non-BYPASSRLS runtime role before s
   assert.ok(roleSwitch >= 0, 'request transaction must switch away from the privileged DATABASE_URL login');
   assert.ok(identityContext > roleSwitch, 'RLS identity must be set only after switching to les_cadas_runtime');
 });
+
+
+test('Owner migration adds a distinct role with explicit operational RLS and preserves sensitive function boundaries', () => {
+  const sql = fs.readFileSync(path.join(base, '011_owner_role_rls.sql'), 'utf8');
+  assert.match(sql, /CHECK \(role IN \('owner', 'admin', 'teacher', 'student', 'guardian'\)\)/i);
+  for (const table of ['subjects','classes','class_teachers','class_enrollments','class_subjects','learning_materials','h5p_packages','h5p_package_versions','activity_attempts','student_progress']) {
+    assert.match(sql, new RegExp('CREATE POLICY \\w+ ON public\\.' + table + '[\\s\\S]*?FOR ALL USING \\(public\\.app_current_user_role\\(\\) = \'owner\'\\)', 'i'), table + ' must have an explicit Owner RLS policy');
+  }
+  assert.match(sql, /CREATE POLICY app_users_owner_read[\s\S]*?FOR SELECT[\s\S]*?app_current_user_role\(\) = 'owner'/i);
+  assert.match(sql, /CREATE POLICY app_users_owner_insert[\s\S]*?role <> 'owner'/i);
+  assert.match(sql, /CREATE POLICY app_users_owner_update[\s\S]*?role <> 'owner' OR id = public\.app_current_user_id\(\)/i);
+  assert.match(sql, /CREATE POLICY audit_events_owner_read[\s\S]*?FOR SELECT/i);
+  assert.doesNotMatch(sql, /CREATE POLICY .* ON public\.(app_sessions|schema_migrations|auth_password_resets|parent_student_links)/i,
+    'Owner must not bypass narrow session, migration, password-reset or Guardian relationship boundaries');
+  assert.doesNotMatch(sql, /GRANT .*password_hash|ALTER TABLE .* FORCE ROW LEVEL SECURITY/i);
+  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+});
