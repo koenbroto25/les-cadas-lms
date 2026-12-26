@@ -1,4 +1,7 @@
 
+
+> **Current-status reconciliation — 2026-12-26.** This document preserves historical implementation/evidence entries; older status statements are not the live project state. Current authority: [Master Roadmap Section 13.60](ROADMAP.md). Main baseline before documentation sync: `85c652efedfddb4b5461f752bc74e2e01d082e6c`, CI #717 PASS; latest code-bearing SHA `dc9daf5ee90823fe8af549b1a56308d6c948575e`, CI #715 PASS. Approved scope: Neon Production read-only, H5P isolation design-only, deployment prohibited. H5P preview, Student asset delivery and publication remain fail-closed until isolated content origin implementation and security acceptance. No paid hosting/domain/storage trial or DNS/service provisioning is approved. Synthetic fixtures are not genuine Lumi or live Production evidence.
+
 # LES CADAS LMS — Finalization Marathon Execution Plan
 
 Date: 2026-12-25
@@ -240,3 +243,8 @@ Implementation SHA: `15a96b3c13aa07869b91ce8fd3e602da6da40741` — [CI #377 PASS
 - Product/release status remains **IN PROGRESS**, not 100% complete.
 
 No deployment, Neon Production query/migration/grant/RLS/data operation, hosting/DNS change or Owner/Admin bootstrap was performed. Genuine Lumi exports remain a later acceptance gate; do not request them before the Tutor dashboard is accessible.
+
+
+## Current execution authority — 2026-12-26
+
+Follow Master Roadmap Section 13.60 for current priorities, exact CI baseline, and approved scope. Do not follow any older task wording that implies permission for Production writes/migrations, alternate branches/databases, hosting/DNS provisioning, deployment, or paid trials. Genuine Lumi exports remain deferred until the dashboard is accessible after explicit deployment approval.
