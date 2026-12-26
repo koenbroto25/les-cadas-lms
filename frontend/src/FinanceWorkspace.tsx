@@ -261,9 +261,11 @@ export function StudentGuardianBillingWorkspace() {
 
 
 type FinancePackage = { id: string; code: string; name: string; program: string; billing_cycle: string; amount_idr: string | number; version: number };
+type FinanceStudent = { id: string; full_name: string; email: string };
 
 export function AdminFinanceOperationsWorkspace() {
   const [packages, setPackages] = useState<FinancePackage[]>([]);
+  const [students, setStudents] = useState<FinanceStudent[]>([]);
   const [studentId, setStudentId] = useState('');
   const [packageId, setPackageId] = useState('');
   const [periodStart, setPeriodStart] = useState('');
@@ -278,8 +280,12 @@ export function AdminFinanceOperationsWorkspace() {
 
   const loadPackages = useCallback(async () => {
     try {
-      const result = await api<{ packages: FinancePackage[] }>('/api/finance/admin/packages');
-      setPackages(result.packages);
+      const [packageResult, studentResult] = await Promise.all([
+        api<{ packages: FinancePackage[] }>('/api/finance/admin/packages'),
+        api<{ students: FinanceStudent[] }>('/api/finance/admin/students'),
+      ]);
+      setPackages(packageResult.packages);
+      setStudents(studentResult.students);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Paket tidak dapat dimuat.'); }
   }, []);
   useEffect(() => { void loadPackages(); }, [loadPackages]);
@@ -301,7 +307,7 @@ export function AdminFinanceOperationsWorkspace() {
     <Card withBorder>
       <Title order={4}>Terbitkan invoice</Title>
       <Stack gap="sm" mt="sm">
-        <TextInput label="ID akun siswa" value={studentId} onChange={e => setStudentId(e.currentTarget.value)} placeholder="UUID siswa"/>
+        <Select searchable label="Siswa aktif" data={students.map(item => ({ value: item.id, label: item.full_name + " · " + item.email }))} value={studentId} onChange={value => setStudentId(value ?? "")} placeholder="Pilih siswa"/>
         <Select label="Paket aktif" data={packages.map(item => ({ value: item.id, label: item.code + ' · ' + item.name + ' · ' + formatRupiah(Number(item.amount_idr)) }))} value={packageId} onChange={value => setPackageId(value ?? '')}/>
         <Group grow>
           <TextInput type="date" label="Periode mulai" value={periodStart} onChange={e => setPeriodStart(e.currentTarget.value)}/>
