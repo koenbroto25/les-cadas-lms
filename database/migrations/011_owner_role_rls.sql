@@ -132,13 +132,6 @@ $function$;
 REVOKE ALL ON FUNCTION public.app_auth_bootstrap_first_owner(text, text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.app_auth_bootstrap_first_owner(text, text, text) TO les_cadas_runtime;
 
-INSERT INTO public.schema_migrations (version, description)
-VALUES ('011_owner_role_rls', 'Distinct Owner role and explicit operational RLS policies')
-ON CONFLICT (version) DO NOTHING;
- THEN
-    RAISE EXCEPTION 'invalid Owner bootstrap payload';
-  END IF;
-
   PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('les-cadas-first-owner'));
   IF EXISTS (SELECT 1 FROM public.app_users WHERE role = 'owner') THEN
     RETURN false;
