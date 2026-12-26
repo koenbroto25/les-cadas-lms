@@ -80,6 +80,7 @@ test('package and expense proposals are atomic, idempotent and audited', () => {
     assert.ok(normalized.includes('grant execute on function public.' + fn));
   }
   assert.ok(normalized.includes('finance.package.proposed'));
+  assert.match(normalized, /p_proposal_kind <> 'package_create'/);
   assert.ok(normalized.includes('finance.expense.proposed'));
   assert.ok(normalized.includes('pg_advisory_xact_lock(hashtextextended'));
 });
