@@ -47,6 +47,7 @@ export default function OwnerWorkspace({ section }: { section: string }) {
     if (appliedFilters.to) params.set('to', appliedFilters.to);
     setAuditLoading(true);
     setAuditError('');
+    setAuditData(null);
     apiGet<{ audit: OwnerAuditData }>('/api/owner/audit?' + params.toString())
       .then(result => { if (alive) setAuditData(result.audit); })
       .catch(cause => { if (alive) setAuditError(cause instanceof Error ? cause.message : 'Gagal memuat audit log.'); })
@@ -101,7 +102,7 @@ export default function OwnerWorkspace({ section }: { section: string }) {
       </Group>
       {auditError && <Alert color="red" role="alert" mt="md">{auditError}<Button variant="subtle" size="compact-sm" onClick={() => setAuditRetry(value => value + 1)}>Coba lagi</Button></Alert>}
       {auditLoading && <Text role="status" mt="md">Memuat audit log…</Text>}
-      {!auditLoading && auditData && <><Table.ScrollContainer minWidth={760} mt="md">
+      {!auditLoading && !auditError && auditData && <><Table.ScrollContainer minWidth={760} mt="md">
         <Table striped highlightOnHover aria-label="Audit log Owner">
           <Table.Thead><Table.Tr><Table.Th>Waktu</Table.Th><Table.Th>Aksi</Table.Th><Table.Th>Objek</Table.Th><Table.Th>ID objek</Table.Th><Table.Th>Pelaku</Table.Th><Table.Th>Peran</Table.Th></Table.Tr></Table.Thead>
           <Table.Tbody>{auditData.events.map(event => <Table.Tr key={event.id}>
