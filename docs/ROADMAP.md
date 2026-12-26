@@ -3945,3 +3945,41 @@ Database invariants:
 - Neon Production remains untouched; no SQL, migration, schema, data, grant, or RLS operation occurred.
 - CI remains database-free. No Vercel deployment or retry occurred.
 - Release remains **IN PROGRESS / NOT PRODUCTION-READY**.
+
+
+---
+
+## 13.82 — Engineering closeout and environment-gate separation — 2026-12-27
+
+**Operator direction:** continue all repository/source/test/documentation finalization on the single GitHub `main` branch. Skip every task that requires a Vercel deployment until the operator explicitly resumes deployment. Human/operator UAT starts only after an approved accessible environment exists. This direction does not authorize Neon Production mutations, migration execution, hosting/DNS provisioning, or credential access.
+
+### Completed on this checkpoint
+
+- [x] Added bounded API error logging: `backend/src/error-logging.ts` emits only a sanitized error class label and never logs exception messages, SQL, filesystem paths, connection strings, or credentials.
+- [x] Replaced raw exception-message logging in the Express terminal error middleware with the safe logger.
+- [x] Added regression tests for database/credential/path redaction and malicious custom error names.
+- [x] Verified exact-SHA CI #931 PASS on `aded65ed8f396f289cb6e82babeb158a41a2353b`: Linux static/browser/typecheck/backend/frontend/build and Windows clean-clone/typecheck/backend/frontend/build all succeeded.
+- [x] Confirmed current canonical CI uses only fixture/archive validation, static contracts, frontend unit tests, mocked browser tests, typecheck and build; no database service or migration is provisioned.
+- [x] Confirmed branch `main` is the only active development line.
+
+### Work deliberately deferred until Vercel/deployment is resumed
+
+- [ ] Deployment, preview/review environment, domain routing and browser access to the real application.
+- [ ] Dedicated H5P content origin, cookie isolation, restrictive response policy and browser isolation proof. H5P delivery/publication remains fail-closed; do not flip `isH5PContentIsolationReady()` to true by configuration alone.
+- [ ] Human Admin/Tutor/Student/Guardian UAT, real device/screen-reader review and genuine Lumi package interoperability. Do not request Lumi exports before Tutor UX is accessible.
+- [ ] Production health/role journey and live package delivery checks.
+
+### Separate approval-gated data/operations gates (not Vercel tasks)
+
+- [ ] Neon Production migration application and live PostgreSQL/RLS/transaction verification. Migrations 009–014 are source artifacts only unless separately confirmed applied; do not execute them without explicit approval for the exact migration set and target.
+- [ ] Production H5P storage reconciliation, backup inclusion, PITR, restore evidence, RPO/RTO and recovery exercise. Do not invent a second database or Neon branch to simulate these checks.
+- [ ] First Owner/Admin bootstrap and any production data/grant/policy change.
+
+### Current exact evidence
+
+- HEAD: `aded65ed8f396f289cb6e82babeb158a41a2353b`.
+- CI #931: [PASS](https://github.com/koenbroto25/les-cadas-lms/actions/runs/51995947598).
+- No Vercel deployment was initiated by this checkpoint. A GitHub push may still trigger an already-configured provider integration; that is not treated as an approved manual deployment action.
+- No Neon Production query, migration, data/schema/grant/RLS mutation, credential read, hosting or DNS operation was performed.
+
+**Disposition:** repository engineering work continues independently of deployment. Release is not declared production-ready while the isolated H5P origin, live database/recovery evidence, and human acceptance remain unverified.
