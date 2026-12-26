@@ -224,3 +224,21 @@ Migration 009 is committed as a reviewed migration artifact only. It has **not**
 ## Guardian link state transition privilege boundary
 
 The runtime role has column-scoped SELECT/INSERT on `parent_student_links`, with no SELECT access to token hashes, expiry or consent-verification metadata and no direct UPDATE privilege. Guardian acceptance and revocation use `public.accept_guardian_invitation(text)` and `public.revoke_guardian_student_link(uuid)`; both are SECURITY DEFINER with fixed search path and require the authenticated Guardian identity/role. Acceptance additionally validates the 64-character token hash and unexpired pending link. Admin reissue uses `public.reissue_guardian_invitation(uuid, uuid, text, timestamptz)`, requires the Admin context and active Guardian/Student accounts, and permits only revoked links or expired pending invitations with a maximum seven-day expiry. PUBLIC EXECUTE is revoked; EXECUTE is granted to `les_cadas_runtime`. Active links and unexpired pending invitations return HTTP 409.
+
+
+## Finance API — role and transaction boundaries (2026-12-26)
+
+| Route | Role | Transaction boundary |
+|---|---|---|
+| `GET /api/finance/admin/students` | Admin | Active student directory, read-only |
+| `GET /api/finance/admin/packages` | Admin | Active package catalog, read-only |
+| `POST /api/finance/admin/invoices` | Admin | `finance_issue_invoice`: server-derived active package price, row share lock, advisory idempotency lock, audit and outbox |
+| `POST /api/finance/admin/package-proposals` | Admin | `finance_submit_package_proposal`: validated proposal, advisory idempotency lock, audit and Owner outbox |
+| `POST /api/finance/admin/expenses` | Admin | `finance_submit_expense`: pending expense, advisory idempotency lock, audit and Owner outbox |
+| `POST /api/finance/admin/payments` | Admin | `finance_record_payment`: invoice row lock, remaining-balance cap, advisory idempotency lock, audit and Owner outbox |
+| `GET /api/finance/owner/reconciliation` | Owner | Read-only comparison of cashbook entries with verified payments and approved expenses |
+| `POST /api/finance/owner/notifications/dispatch` | Owner | `finance_dispatch_notification_outbox`: bounded batch, `FOR UPDATE SKIP LOCKED`, recipient-scoped in-app inbox creation |
+
+All finance routes are behind session authentication and route-level role checks. Privileged mutations are intended to execute through narrowly granted SECURITY DEFINER functions with a fixed search path; API code does not accept actor IDs from the browser.
+
+**Evidence boundary:** Finance route tests use the deterministic fake Pool. SQL migration checks are static assertions only. Neither proves PostgreSQL parsing, function ownership/BYPASSRLS behavior, grants, FORCE RLS, advisory lock behavior, or real transaction rollback. Migrations 010–013 remain source-only and Neon Production remains untouched. Outbox delivery in this phase is an Owner-triggered bounded in-app dispatch operation; no external email provider or scheduled worker is enabled.
