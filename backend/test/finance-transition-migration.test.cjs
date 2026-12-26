@@ -97,7 +97,7 @@ test('outbox dispatcher locks queued events and materializes recipient-scoped in
 
 test('payment balance reservation releases rejected and voided receipts only', () => {
   const tableStart = normalized.indexOf('create table if not exists public.payment_transactions');
-  const tableEnd = normalized.indexOf('\\n);', tableStart);
+  const tableEnd = normalized.indexOf(');', tableStart);
   assert.ok(tableStart >= 0 && tableEnd > tableStart, 'payment transaction table definition must be present');
   const paymentTable = normalized.slice(tableStart, tableEnd);
   assert.ok(paymentTable.includes("status in ('pending_verification', 'verified', 'rejected', 'voided')"));
