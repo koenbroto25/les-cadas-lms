@@ -4356,3 +4356,18 @@ Do not mark a role feature complete if any link in this chain is missing or only
 - No Neon Production mutation, account bootstrap, synthetic data, deployment, DNS change or Vercel deployment was performed.
 
 **Disposition:** R2 source implementation and DB-free exact-SHA CI are COMPLETE. Migration approval/application and live audit UAT remain separate gates. The LMS is not declared production-ready; R3–R8, H5P isolated-origin and genuine Lumi acceptance remain separate.
+
+## 13.88 — Neon migration 015 and full application audit (2026-12-27)
+
+- [x] Migration 015 applied atomically to Neon Production canonical `main` in one transaction; no temporary Neon branch/database created.
+- [x] Verified migration registry 001–015 and function signature `public.app_owner_audit_page(integer,integer,text,text,date,date)`.
+- [x] Verified SECURITY DEFINER, fixed `search_path`, Owner role check, no PUBLIC EXECUTE, and EXECUTE only for non-BYPASSRLS `les_cadas_runtime`; privileged login `les_cadas_app` does not have function EXECUTE.
+- [x] Live smoke invocation as `les_cadas_runtime` with Owner context returned the expected bounded JSON projection and pagination; Admin context was denied. No audit rows were present in the smoke result.
+- [x] Neon catalog postflight: 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 26 SECURITY DEFINER functions, 15 migrations.
+- [x] Added `docs/FULL_APPLICATION_AUDIT_2026-12-27.md` covering backend, frontend UX, API system, DB evidence, findings and remaining gates.
+- [x] Corrected migration 015 source grant to `les_cadas_runtime`, matching `backend/src/db.ts` transaction-local role. The earlier `les_cadas_app` grant was removed from Production and source.
+- [~] GitHub CI #998 triggered by the migration-source correction; terminal result must be checked before declaring this source commit green.
+- [!] Full release remains IN PROGRESS / NOT PRODUCTION-READY: H5P isolated-origin, real role-account UAT, backup/restore drill, manual UX/accessibility, later R3–R8 and populated-data authorization proof remain open.
+- [x] No account bootstrap, synthetic Production data, deployment, DNS change, Vercel operation, extra GitHub branch, or Neon temporary branch was created.
+
+**Disposition:** migration 015 is applied and verified at function/privilege/smoke-test level. Full application audit baseline is documented; outstanding release gates remain explicit. See `docs/FULL_APPLICATION_AUDIT_2026-12-27.md`.
