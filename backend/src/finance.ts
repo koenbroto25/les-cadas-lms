@@ -39,7 +39,8 @@ financeRouter.get('/billing/invoices', requireRoles(['student', 'guardian'], 'fi
   try {
     const rows = await withUserContext(request.authUser!, async client => {
       const result = await client.query(
-        `SELECT invoice.id, invoice.invoice_number, invoice.package_snapshot,
+        `SELECT invoice.id, invoice.invoice_number, invoice.student_id,
+                student.full_name AS student_name, invoice.package_snapshot,
                 invoice.period_start, invoice.period_end, invoice.total_amount_idr,
                 invoice.discount_amount_idr, invoice.due_at, invoice.created_at,
                 COALESCE((
@@ -50,6 +51,7 @@ financeRouter.get('/billing/invoices', requireRoles(['student', 'guardian'], 'fi
                     AND transaction_row.status = 'verified'
                 ), 0)::bigint AS verified_paid_amount_idr
            FROM public.payment_invoices invoice
+           JOIN public.app_users student ON student.id = invoice.student_id
           ORDER BY invoice.due_at DESC, invoice.created_at DESC`,
       );
       return result.rows;
