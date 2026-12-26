@@ -90,3 +90,6 @@ footer {
 .guardian-workspace form > small {
   color: #526057;
 }
+
+/* WCAG AA: Mantine's default dimmed gray (#868e96) fails 4.5:1 on white cards. */
+.owner-workspace .mantine-Text-root[data-size] { color: #5c6773 !important; }
