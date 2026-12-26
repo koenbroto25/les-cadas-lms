@@ -8,6 +8,16 @@ export const roleNavigation: Record<AppRole, string[]> = {
   guardian: ['Ringkasan', 'Anak saya', 'Tagihan', 'Keamanan akun'],
 };
 
+export type RoleRouteMetadata = {
+  role: AppRole;
+  section: string;
+  path: string;
+  label: string;
+  layout: 'workspace';
+  access: 'authenticated';
+  capability: string;
+};
+
 const routeSlugs: Record<string, string> = {
   'Ringkasan': 'overview', 'Beranda': 'home', 'Governance': 'governance',
   'Keuangan': 'finance', 'Audit': 'audit', 'Keamanan akun': 'account-security',
@@ -16,6 +26,26 @@ const routeSlugs: Record<string, string> = {
   'Hasil belajar': 'learning-results', 'Materi belajar': 'learning-materials',
   'Progres': 'progress', 'Tagihan': 'billing', 'Anak saya': 'my-children',
 };
+const routeCapabilities: Record<string, string> = {
+  'Ringkasan': 'dashboard.read', 'Beranda': 'learning.read', 'Governance': 'governance.read',
+  'Keuangan': 'finance.read', 'Audit': 'audit.read', 'Keamanan akun': 'account.security.manage',
+  'Pengguna': 'users.manage', 'Kelas': 'classes.manage', 'Mata pelajaran': 'subjects.manage',
+  'Materi': 'materials.manage', 'Kelas saya': 'classes.assigned.read', 'Daftar siswa': 'roster.assigned.read',
+  'Hasil belajar': 'results.assigned.read', 'Materi belajar': 'materials.published.read',
+  'Progres': 'progress.own.read', 'Tagihan': 'billing.scoped.read', 'Anak saya': 'children.linked.read',
+};
+export const roleRouteMetadata: RoleRouteMetadata[] = (Object.keys(roleNavigation) as AppRole[])
+  .flatMap(role => roleNavigation[role].map(section => ({
+    role, section, path: section === roleNavigation[role][0] ? `/workspace/${role}` : `/workspace/${role}/${routeSlugs[section]}`,
+    label: section, layout: 'workspace' as const, access: 'authenticated' as const,
+    capability: routeCapabilities[section],
+  })));
+
+export function isRoleRouteAllowed(role: AppRole, pathname: string): boolean {
+  const route = roleRouteMetadata.find(item => item.path === pathname);
+  return Boolean(route && route.role === role);
+}
+
 const slugSections = Object.fromEntries(Object.entries(routeSlugs).map(([label, slug]) => [slug, label])) as Record<string, string>;
 
 export function roleSectionPath(role: AppRole, section: string): string {
