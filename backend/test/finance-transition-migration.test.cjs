@@ -53,7 +53,11 @@ test('expense and package decisions reject self-approval and lock pending rows',
   assert.match(normalized, /v_expense\.requested_by = v_actor/);
   assert.match(normalized, /where id = p_proposal_id\s+for update/);
   assert.match(normalized, /v_proposal\.requested_by = v_actor/);
-  assert.match(normalized, /package version already exists/);
+  assert.match(normalized, /package code already exists or initial version is invalid/);
+  assert.match(normalized, /v_proposal\.proposal_kind <> 'package_create'/);
+  assert.match(normalized, /coalesce\(v_proposal\.payload ->> 'version', ''\) <> '1'/);
+  assert.doesNotMatch(normalized, /package_update/);
+  assert.doesNotMatch(normalized, /update public\.finance_packages set is_active = false/);
   assert.match(normalized, /billing policy activation is not implemented/);
 });
 
