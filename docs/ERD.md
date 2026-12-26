@@ -4,7 +4,7 @@ Database: PostgreSQL on Neon project `LES-CADAS-LMS`; only the existing Producti
 
 ## Entities and relationships
 
-- `app_users`: single identity table; runtime source roles are `admin`, `teacher`, `student`, and `guardian`. Owner/Admin LES split remains a separate role-architecture decision. Guardian role is not Production-enabled until migration 010 is explicitly approved and applied.
+- `app_users`: single identity table; source roles are `owner`, `admin`, `teacher`, `student`, and `guardian`. Migration 011 adds Owner as a distinct governance principal with explicit RLS policies; it is source-only and not Production-enabled until separately approved and applied. Guardian role/relationship support from migration 010 is also approval-gated and not assumed to be Production-enabled.
 - `subjects`: configurable subject catalogue (SD, SMP, TKA).
 - `classes`: school level, grade and academic year.
 - `class_teachers`: many-to-many teacher assignment to classes.
