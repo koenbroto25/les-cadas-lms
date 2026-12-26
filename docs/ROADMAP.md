@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.70
-- Update dokumentasi: 2026-12-26. Latest full verified code/test checkpoint before the finance foundation work: `c5b82239f6424dbb00a9746e4a6c85a3956e4020`; CI #760 PASS on that exact SHA. Finance foundation checkpoint: `bf50c372e51b6dcf5cbdc148aeb96953de3aac3f`; CI #772 was triggered and is being verified. Section 13.63 records the implementation closeout evidence and remaining approval-gated blockers. Release remains IN PROGRESS / NOT READY.
+- Versi: 1.71
+- Update dokumentasi: 2026-12-26. Latest full verified code/test checkpoint before the finance foundation work: `c5b82239f6424dbb00a9746e4a6c85a3956e4020`; CI #760 PASS on that exact SHA. Finance backend foundation checkpoint: `bf50c372e51b6dcf5cbdc148aeb96953de3aac3f`. Frontend finance contract checkpoint: `661bd6f495750b3ade09f5cc44cdd93df0d4bfbc`; CI #775 was triggered and is being verified. Section 13.63 records the implementation closeout evidence and remaining approval-gated blockers. Release remains IN PROGRESS / NOT READY.
 
 ## 0. Aturan pengelolaan
 
@@ -3366,3 +3366,46 @@ Database invariants:
 - Mantine UI v8 remains the existing shared design system; no second UI framework was installed.
 - This work is a backend domain foundation, not a usable payment system. Do not record real student payments until schema, secure API, Admin UX, Owner verification, audit and notification delivery are implemented and accepted.
 - Release remains **IN PROGRESS — NOT READY**.
+
+
+---
+
+## 13.66 — Finance frontend contract and shared Mantine status component — 2026-12-26
+
+### Delivered
+- [x] Added `frontend/src/finance-contract.ts` with typed frontend contracts for invoice summaries, payment records, approval queue items and notifications.
+- [x] Added validated Indonesian Rupiah formatting using `Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' })`; invalid/negative/non-safe amounts are rejected.
+- [x] Added centralized payment status labels for unpaid, partial and paid.
+- [x] Added `frontend/src/FinanceStatusBadge.tsx`, a reusable Mantine v8 status component. The overdue marker is displayed independently from payment status and is not allowed to replace the underlying payment state.
+- [x] No new UI framework or dependency was installed. No financial mock data was introduced and no transaction action is exposed.
+- [x] Files committed directly to `main`:
+  - `frontend/src/finance-contract.ts`: commit `f939e753e055994d70f52604255af809c1958b9e`.
+  - `frontend/src/FinanceStatusBadge.tsx`: commit `661bd6f495750b3ade09f5cc44cdd93df0d4bfbc`.
+
+### Verification
+- [~] CI #775, run ID `51930165893`, for frontend contract/component checkpoint: https://github.com/koenbroto25/les-cadas-lms/actions/runs/51930165893.
+- [~] At documentation time, Linux dependency installation had completed and Playwright Chromium installation was in progress; Windows dependency installation was in progress. No final typecheck/build result was available yet.
+- [x] The prior CI #772 run on backend foundation had completed Linux typecheck, backend pure contract tests and frontend unit tests successfully, and Windows typecheck, backend/frontend tests and production build successfully; the run was superseded/cancelled before the Linux browser/build completion when the next main commit was pushed. Therefore neither #772 nor #775 is represented as a complete PASS in this roadmap update.
+- [ ] Canonical full Linux + Windows CI must pass on the final exact main SHA after this roadmap update.
+
+### Revised finance workstream status
+| Workstream | Status | Evidence / remaining work |
+|---|---|---|
+| FIN-0 Discovery/contracts | PARTIAL | Source integration points inspected; backend domain and frontend view contracts started. Full ERD, API contracts, role matrix and state machine remain. |
+| FIN-1 Database/backend | FOUNDATION ONLY | Pure payment calculation, maker-checker, record read policy and notification audience helpers exist. No finance persistence, migration, API routes, transaction orchestration or outbox dispatcher. |
+| FIN-2 Admin Finance UX | FOUNDATION ONLY | Shared invoice/payment/approval/notification types and Mantine status badge exist. Admin finance pages, settings, billing, payment entry, expenses and cashbook are not implemented. |
+| FIN-3 Owner Approval UX | NOT STARTED | Owner approval queue, decision UI and finance overview are not implemented. |
+| FIN-4 Notifications | POLICY FOUNDATION ONLY | Recipient resolver and frontend notification contract exist. No outbox, dispatcher, inbox, email delivery or external provider. |
+| FIN-5 Parent/Student Finance UX | CONTRACT ONLY | Shared invoice contract exists. No parent/student billing screens or API. |
+| FIN-6 Reports/UAT | NOT STARTED | No financial reports, reconciliation, exports or finance UAT. |
+
+### Next execution order
+1. Reconcile the current migration sequence, owner/guardian roles, RLS and audit patterns; produce an additive finance schema proposal with explicit policy for each table.
+2. Implement and test backend Admin proposal/record routes and separate Owner approval/verification routes. Keep maker-checker enforcement in backend and SQL, not only in UI.
+3. Build Admin Finance pages against typed API contracts and explicit loading/empty/error states; no fake balances.
+4. Build Owner Approval Center against separate Owner endpoints and negative authorization tests.
+5. Implement transactional notification outbox and in-app inbox after the schema/API contract is stable.
+6. Add parent/student finance views after verified guardian/student access paths are tested.
+7. Reconcile cashbook, reports and refund/reversal accounting; run canonical Linux and Windows CI on the final exact SHA.
+
+**Release remains IN PROGRESS — NOT READY.**
