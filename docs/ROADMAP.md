@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.79
-- Update dokumentasi: 2026-12-26. CI #913 PASS on exact SHA 6a3ded01187ad5f924354dbce1fc55edfa5f2a9d. Owner Finance browser regression now verifies Owner login fixture, Keuangan query navigation, payment approval response, visible rejection control, reason submission, stale-decision response, and queue refresh; details in 13.79. Finance migrations 010–014 received a source-only chain/RLS/grant review; migration 014 adds legacy-safe rejection metadata consistency. Neon Production remains read-only; no migration execution or deployment occurred. GitHub branch remains main only. Release remains IN PROGRESS / NOT PRODUCTION-READY.
+- Versi: 1.80
+- Update dokumentasi: 2026-12-26. CI #925 PASS on exact SHA `c2fcf0d72f511d500caa2a1c8ddad8e037e735b1`; Windows clean-clone tests/build and Linux typecheck, backend/frontend tests, H5P browser verification, and production build all pass. Finance security matrix and package create-only hardening are recorded in 13.80. Earlier Owner Finance browser regression and source-only migration 010–014 review remain documented in 13.79. Neon Production remains read-only; no migration execution or deployment occurred. GitHub branch remains main only. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
 
@@ -3865,4 +3865,37 @@ Database invariants:
 - [ ] Genuine Lumi interoperability, operator UAT, approved deployment, and production acceptance remain pending.
 - CI remains database-free. No database service, credentials, migration execution, or seed was introduced.
 - Neon Production remains read-only. No Vercel deployment or retry occurred. GitHub branch inventory remains `main` only.
+- Finance remains **IN PROGRESS / NOT PRODUCTION-READY**.
+
+
+---
+
+## 13.80 — Finance least-privilege and package create-only hardening — 2026-12-26
+
+**Scope:** source-only hardening on GitHub `main`. No database execution, Neon change, or deployment.
+
+### Findings and corrections
+
+- [x] Closed the gap between the API's disabled package-update flow and Owner approval: migration 013 now rejects approval for every proposal kind except `package_create`.
+- [x] Package creation accepts only initial version `1` at both API and SQL layers.
+- [x] Owner approval now rejects a package code that already exists and no longer deactivates an existing package as part of a create operation. Future package-version updates require a separate schema and workflow design.
+- [x] Removed direct runtime `INSERT` grants from Finance workflow tables whose writes are performed through SECURITY DEFINER transaction functions: settings proposals, invoices, payment transactions, expenses, and approvals. Direct insert remains limited to payment evidence and notification preferences.
+- [x] Added `backend/test/finance-security-matrix.test.cjs`: exact role matrix for all 18 Finance routes, authenticated actor transaction context, API-to-SQL transition inventory, SECURITY DEFINER/fixed-search-path/PUBLIC-revoke/runtime-EXECUTE contracts, RLS table coverage, and recipient-scoped notification access.
+- [x] Extended `backend/test/finance-migration-chain-contract.test.cjs` and `backend/test/finance-transition-migration.test.cjs` for create-only package approval and direct-insert privilege boundaries.
+
+### CI evidence
+
+- CI #923 / run 51977935502: FAILURE during early contract-test iteration; corrected after inspecting the test output.
+- CI #924 / run 51978135551: FAILURE because an existing migration contract still expected the old package-version error text; updated the contract to the new create-only behavior.
+- **CI #925 / run 51978295412: SUCCESS** on exact SHA `c2fcf0d72f511d500caa2a1c8ddad8e037e735b1`.
+  - Windows clean clone: workspace typecheck, backend pure contract tests, frontend unit tests, and production build PASS.
+  - Linux/static/browser: H5P fixture/archive safety, workspace typecheck, backend pure contract tests, frontend unit tests, H5P browser playback/xAPI forwarding with mocked API, and production build PASS.
+  - CI remains database-free; these checks do not prove PostgreSQL parser/runtime behavior, effective RLS under the deployed role, or transaction/concurrency semantics.
+
+### Remaining gates and safety
+
+- [ ] SQL migration execution and effective PostgreSQL verification remain unperformed by design; CI must not create or use an alternate database, and no Neon temporary branch may be created.
+- [ ] Migrations 010–014 remain source-only. Neon Production has not received SQL, schema, data, grant, or RLS changes.
+- [ ] Real backend session/database integration, concurrent verify-vs-reject behavior, operator UAT, genuine Lumi interoperability, and approved production deployment remain pending.
+- No Vercel deployment or retry occurred. GitHub branch inventory remains `main` only.
 - Finance remains **IN PROGRESS / NOT PRODUCTION-READY**.
