@@ -2804,7 +2804,8 @@ A deeper review of the first Owner RLS draft found that broad Owner policies on 
 - [x] Audit menemukan workflow `.github/workflows/ci.yml` masih membuat PostgreSQL service, membuat role/database CI, dan menjalankan migration 001–010 pada disposable database. Ini bertentangan dengan aturan canonical single-Production-database di README dan APP_READINESS.
 - [x] Menghapus PostgreSQL service, credential CI, database creation, dan migration execution dari workflow. CI sekarang hanya menjalankan validasi fixture/arsip H5P, typecheck, backend pure contract tests, frontend unit tests, browser tests dengan mocked API, dan production build.
 - [x] Menambahkan `backend/test/ci-database-policy.test.cjs` agar workflow tidak dapat diam-diam menambah database service, koneksi DB, role/database creation, atau migration runner.
-- [ ] CI pada exact SHA setelah koreksi workflow + regression guard harus PASS sebelum dinyatakan tervalidasi. Run sebelumnya yang menjalankan disposable PostgreSQL adalah evidence historis dan bukan lagi prosedur CI yang diperbolehkan.
+- [x] **CI #704 / run 51896542345 — PASS** pada exact SHA `9cb86a638e5624d4d3a57af8478a3b37234d5b40`. Fixture/archive validation, all-workspace typecheck, backend pure contracts (termasuk guard CI database policy dan H5P checksum), frontend unit tests, browser H5P/xAPI mocked tests, dan production build semuanya PASS. Tidak ada database service atau migration execution.
+- [x] CI run #694 dan #698 sempat gagal karena kontrak lama masih mengharuskan disposable PostgreSQL; kontrak diperbaiki dan #704 membuktikan workflow baru. Run #695–#699 yang cancelled bukan evidence.
 - [ ] Migration/RLS behavior tidak lagi diuji dengan database alternatif dalam CI. Migration 011 dan seluruh perubahan Production tetap menunggu review source dan persetujuan spesifik; jangan menafsirkan CI green sebagai bukti schema Production.
 
 ### H5P storage integrity
