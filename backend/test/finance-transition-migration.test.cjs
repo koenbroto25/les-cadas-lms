@@ -49,6 +49,20 @@ test('expense and package decisions reject self-approval and lock pending rows',
   assert.match(normalized, /billing policy activation is not implemented/);
 });
 
+
+test('Admin payment recording is atomic, idempotent, balance-bounded and auditable', () => {
+  assert.match(normalized, /create or replace function public\.finance_record_payment\(/);
+  assert.match(normalized, /finance_record_payment[\s\S]*?security definer/);
+  assert.match(normalized, /finance_record_payment[\s\S]*?app_current_user_role\(\) is distinct from 'admin'/);
+  assert.match(normalized, /where recorded_by = v_actor and idempotency_key = p_idempotency_key/);
+  assert.match(normalized, /for update/);
+  assert.match(normalized, /payment exceeds remaining invoice balance/);
+  assert.match(normalized, /finance\.payment\.recorded/);
+  assert.match(normalized, /payment_pending:/);
+  assert.match(normalized, /revoke all on function public\.finance_record_payment/);
+  assert.match(normalized, /grant execute on function public\.finance_record_payment[\s\S]*?to les_cadas_runtime/);
+});
+
 test('migration registers version 013 exactly once', () => {
   assert.equal((normalized.match(/insert into public\.schema_migrations/g) ?? []).length, 1);
   assert.match(normalized, /values \('013_finance_transaction_functions'/);
