@@ -17,6 +17,7 @@ class OwnerAuditPool {
   role = 'owner';
   connectCount = 0;
   auditArgs = null;
+  schemaReady = true;
 
   async query(sql) {
     if (sql.includes('app_auth_lookup_session')) {
@@ -33,6 +34,7 @@ class OwnerAuditPool {
         if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK' || sql === 'SET LOCAL ROLE les_cadas_runtime') return { rows: [], rowCount: 0 };
         if (sql.includes("set_config('app.user_id'")) return { rows: [], rowCount: 1 };
         if (sql.includes('app_owner_audit_page')) {
+          if (!pool.schemaReady) { const error = new Error('function does not exist'); error.code = '42883'; throw error; }
           pool.auditArgs = args;
           return { rows: [{ audit: {
             events: [{ id: 7, actor_user_id: IDS.owner, actor_name: 'Owner Test', actor_role: 'owner',
@@ -84,4 +86,14 @@ test('Owner audit validates pagination and filters before opening a transaction'
     assert.equal(response.status, 400, query);
   }
   assert.equal(pool.connectCount, 0);
+});
+
+
+test('Owner audit fails closed with 503 while migration 015 is not installed', async () => {
+  pool.role = 'owner';
+  pool.schemaReady = false;
+  const response = await supertest(app).get('/api/owner/audit').set('Cookie', COOKIE);
+  assert.equal(response.status, 503);
+  assert.equal(response.body.error, 'owner_audit_schema_not_ready');
+  pool.schemaReady = true;
 });
