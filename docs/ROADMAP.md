@@ -2852,3 +2852,16 @@ A deeper review of the first Owner RLS draft found that broad Owner policies on 
 No Neon Production access/query, migration, schema/data/grant/RLS mutation, credential read, account provisioning, deployment, hosting or DNS change is authorized by this roadmap entry.
 
 **Current release decision: IN PROGRESS — NOT READY.** P0/P1 code-level controls have been audited and the available CI evidence is green, but the active-content security boundary and operational/user acceptance gates remain open.
+
+
+## 13.70 P0 H5P fail-closed containment — 2026-12-26
+
+- [x] Added `backend/src/h5p-isolation.ts` with an intentionally hard-false readiness policy. A configuration flag or iframe attribute cannot declare untrusted content isolated.
+- [x] H5P Tutor preview asset delivery and Student asset delivery now return HTTP 503 with `h5p_isolated_origin_required` while the LMS still serves package assets from its authenticated application origin.
+- [x] H5P publication now returns HTTP 409 with `h5p_isolated_origin_required` until the independent content-origin architecture is implemented and verified. Non-H5P materials are unaffected.
+- [x] Added a backend contract test proving the readiness policy remains fail-closed.
+- [ ] This is a containment mitigation, **not completion of active-content isolation**. Uploaded H5P playback/preview and publishing remain intentionally unavailable until a separately hosted, cookie-isolated content origin, scoped asset authorization, CSP/frame/navigation policy, and browser security tests are delivered.
+- [ ] Existing H5P content that was already published is not automatically unpublished; its asset route is blocked with HTTP 503. An approved operational review is still needed before any production rollout.
+- [ ] Exact-SHA CI for this implementation is pending at the time of this entry. Do not call P0 closed.
+
+No Neon Production query/mutation, deployment, DNS/hosting change, or branch creation was performed.
