@@ -92,6 +92,16 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
     window.history.pushState({ section }, '', path);
     setActive(section);
   }
+  useEffect(() => {
+    const current = new URL(window.location.href);
+    const canonicalPath = roleSectionPath(user.role, active);
+    const hadLegacySection = current.searchParams.has('section');
+    if (current.pathname !== canonicalPath || hadLegacySection) {
+      current.searchParams.delete('section');
+      const query = current.searchParams.toString();
+      window.history.replaceState({ section: active }, '', canonicalPath + (query ? `?${query}` : '') + current.hash);
+    }
+  }, [user.role, active]);
   const firstName = user.fullName.trim().split(/\s+/)[0] || 'Pengguna';
   const [cards, setCards] = useState<DashboardCard[]>([]);
   const [metricsLoading, setMetricsLoading] = useState(true);
@@ -208,6 +218,11 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [state, setState] = useState<AuthState>('loading');
+  useEffect(() => {
+    const expireSession = () => { setUser(null); setState('signed_out'); };
+    window.addEventListener('lescadas:unauthorized', expireSession);
+    return () => window.removeEventListener('lescadas:unauthorized', expireSession);
+  }, []);
   useEffect(() => {
     let alive = true;
     apiGet<{ user: User }>('/api/auth/me')
