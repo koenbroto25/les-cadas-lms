@@ -2,6 +2,7 @@ import { Router, type Request, type Response, type NextFunction, type RequestHan
 import { requireAuth, type AuthUser } from './auth';
 import { withSystemUserContext, withUserContext } from './db';
 import { getH5PPackageStorage, MAX_H5P_PACKAGE_BYTES, type StoredH5PPackage } from './h5p-storage';
+import { isH5PContentIsolationReady } from './h5p-isolation';
 import { authorizeRole } from './authorization';
 
 const router = Router();
@@ -252,6 +253,7 @@ router.get('/teacher/materials/:materialId/h5p-versions', requireRole('teacher',
 
 router.get('/teacher/materials/:materialId/h5p-preview/*', requireRole('teacher', 'admin'), async (request, response, next) => {
   try {
+    if (!isH5PContentIsolationReady()) { response.status(503).json({ error: 'h5p_isolated_origin_required' }); return; }
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
     const wildcard = request.params[0] ?? '';
     const relativePath = Array.isArray(wildcard) ? wildcard[0] : wildcard;
@@ -286,6 +288,7 @@ router.get('/teacher/materials/:materialId/h5p-preview/*', requireRole('teacher'
 
 router.get('/student/materials/:materialId/h5p-content/*', requireRole('student'), async (request, response, next) => {
   try {
+    if (!isH5PContentIsolationReady()) { response.status(503).json({ error: 'h5p_isolated_origin_required' }); return; }
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
     const wildcard = request.params[0] ?? '';
     const relativePath = Array.isArray(wildcard) ? wildcard[0] : wildcard;
@@ -342,6 +345,7 @@ router.patch('/teacher/materials/:materialId', requireRole('teacher', 'admin'), 
         return result.rows[0] ?? null;
       });
       if (!packageCheck) { response.status(404).json({ error: 'material_not_found' }); return; }
+      if (packageCheck.content_kind === 'h5p' && !isH5PContentIsolationReady()) { response.status(409).json({ error: 'h5p_isolated_origin_required' }); return; }
       if (packageCheck.content_kind === 'h5p' && !packageCheck.has_package) { response.status(409).json({ error: 'h5p_package_required_before_publish' }); return; }
     }
     const updated = await withUserContext(actor(request), async client => {
