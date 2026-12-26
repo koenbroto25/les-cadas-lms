@@ -15,7 +15,7 @@ Runtime roles in Production now include `owner`, `admin`, `teacher`, `student`, 
 
 ## Route inventory
 
-The current source inventory contains 64 API route declarations across nine route modules: Auth 9, Owner 1, Admin 11, Catalog 4, Tutor 1, Learning 13, xAPI 3, Guardian 4, and Finance 18.
+The current source inventory contains 65 API route declarations across nine route modules: Auth 9, Owner 2, Admin 11, Catalog 4, Tutor 1, Learning 13, xAPI 3, Guardian 4, and Finance 18.
 
 | Mounted prefix | Method + path | Declared gate | Data-scope review |
 |---|---|---|---|
@@ -25,6 +25,7 @@ The current source inventory contains 64 API route declarations across nine rout
 | `/api/auth` | POST /admin/bootstrap | Public endpoint; constant-time bootstrap token required | First Admin creation only; operator-controlled |
 | `/api/auth` | POST /owner/bootstrap | Public endpoint; constant-time OWNER_BOOTSTRAP_TOKEN and rate limit | Atomic one-time Owner creation; no session returned |
 | `/api/owner` | GET /overview | requireAuth + owner | Role-checked SECURITY DEFINER aggregate function; no direct learner identity, enrollment, attempt, progress, Guardian-link or audit-row access |
+| `/api/owner` | GET /audit | requireAuth + owner | Bounded page (1–100), action/entity/date filters; SECURITY DEFINER projection returns actor label and event identifiers but omits free-form metadata |
 | `/api/auth` | POST /admin/password/forgot | Public, rate-limited | Generic response; email delivery token flow |
 | `/api/auth` | POST /admin/password/reset | Public, rate-limited | One-time reset token |
 | `/api/auth` | GET /me | requireAuth | Current session actor |
@@ -107,7 +108,7 @@ Finance routes are mounted at `/api/finance` and install `requireAuth` before ro
 - Learning router installs `requireAuth` globally; shared material-authoring routes allow Admin or Tutor, with Admin-wide active-class scope and Tutor assignment scope. Student routes remain Student-only; results remain Tutor-only.
 - xAPI router installs `requireAuth` and `studentOnly` before route declarations.
 - Guardian router installs `requireAuth` and `guardianOnly` before route declarations; only invitation acceptance and own-link revocation mutate guardian-link state.
-- Owner router installs `requireAuth` and `requireOwner` before route declarations; Owner does not inherit Admin routes. The overview calls only the aggregate governance function and does not query learner-level tables directly.
+- Owner router installs `requireAuth` and `requireOwner` before route declarations; Owner does not inherit Admin routes. Overview and audit call only role-checked SECURITY DEFINER read models; the audit projection omits free-form metadata and supports bounded pagination/filters.
 - Guardian router installs `requireAuth` and `guardianOnly` before route declarations; all four routes are read-only except explicit invitation acceptance and link revocation.
 - Mutation routes are additionally covered by the application same-origin mutation guard.
 - Login, bootstrap, and password recovery endpoints have rate-limit middleware at application mount.
