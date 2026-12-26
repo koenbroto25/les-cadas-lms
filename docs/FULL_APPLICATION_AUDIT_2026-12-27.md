@@ -141,3 +141,13 @@ No account bootstrap, synthetic production data, deployment, DNS change or Verce
 - Commit: `abf73dea360f3cd02c9195cf4136973887e0c858`.
 - GitHub Actions CI #1005 / run `52014856919` was pending at the time of this update. Do not mark the latest commit green until the run reaches a terminal success state.
 - Earlier CI #998 / run `52014698823` was cancelled after subsequent commits; it is not a PASS.
+
+## 11. P0/P1 parallel execution update — 2026-12-27
+- H5P remains fail-closed; added separate-registrable-domain architecture and browser/security acceptance checklist. Domain/DNS/hosting not provisioned.
+- Expanded dynamic route role-denial matrix for Owner, Admin, Tutor, Student, Guardian and Finance. These use a fake Pool and are not PostgreSQL RLS proof.
+- Neon has one branch (main), no automatic snapshot schedule, and one older pre-migration-015 manual snapshot. A new snapshot request was rejected because the snapshot limit was exceeded; existing snapshot was preserved.
+- Added PowerShell logical backup script (custom pg_dump format, pg_restore TOC listing, SHA-256 manifest). It has not been run because Production credentials are not available in this session.
+- Added FinanceRepository/FinanceService and moved nine Finance transition-function calls out of route handlers. Added contract tests for SQL mapping and payment response/replay.
+- Finance PostgreSQL concurrency, rollback and RLS tests remain open; CI policy prohibits alternate databases and no Production write test is authorized.
+- Full OpenAPI schema coverage and full route-to-RLS traceability remain in progress.
+- No deployment, DNS change, account creation, synthetic Production data or extra branch/database was created.

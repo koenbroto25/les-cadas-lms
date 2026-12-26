@@ -96,3 +96,22 @@ test('malformed object identifiers are rejected before opening a transaction', a
     assert.equal(pool.connectCount, 0, item.path + ' must reject before transaction');
   }
 });
+
+test('Owner, Admin, Tutor, Student, Guardian and Finance route families reject every mismatched role', async () => {
+  const cases = [
+    { path: '/api/owner/audit', allowed: ['owner'] },
+    { path: '/api/admin/users', allowed: ['admin'] },
+    { path: '/api/teacher/classes', allowed: ['teacher', 'admin'] },
+    { path: '/api/student/classes', allowed: ['student'] },
+    { path: '/api/guardian/children', allowed: ['guardian'] },
+    { path: '/api/finance/owner/overview', allowed: ['owner'] },
+    { path: '/api/finance/admin/invoices', allowed: ['admin'] },
+  ];
+  const roles = Object.keys(IDS); pool.connectCount = 0;
+  for (const item of cases) for (const role of roles.filter(candidate => !item.allowed.includes(candidate))) {
+    pool.role = role;
+    const response = await supertest(app).get(item.path).set('Cookie', COOKIE);
+    assert.equal(response.status, 403, item.path + ' as ' + role);
+    assert.equal(pool.connectCount, 0, item.path + ' as ' + role + ' must not open a transaction');
+  }
+});

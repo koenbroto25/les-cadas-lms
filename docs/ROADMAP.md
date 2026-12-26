@@ -4376,3 +4376,43 @@ Do not mark a role feature complete if any link in this chain is missing or only
 ### 13.88.1 CI follow-up
 - [x] Added static contract assertions for migration 015 privilege scope, SECURITY DEFINER, fixed search_path, Owner check and metadata omission (commit `abf73dea360f3cd02c9195cf4136973887e0c858`).
 - [~] CI #1005 / run `52014856919` pending at audit update. CI #998 was cancelled and is not counted as PASS.
+
+## 13.89 — P0/P1 parallel execution checkpoint (2026-12-27)
+
+### P0-A — H5P active content isolation
+- [x] Confirmed H5P delivery and publication remain fail-closed.
+- [x] Added H5P_CONTENT_ISOLATION_ARCHITECTURE.md: different registrable domain, cookie boundary, signed single-purpose asset grants, exact-origin/source messaging, CSP/CORS/sandbox and negative browser acceptance.
+- [x] Added regression test preventing environment-based activation.
+- [!] Separate site/domain, TLS, hosting and operator approval remain external prerequisites. No DNS/hosting/deployment performed; H5P remains disabled.
+
+### P0-B — Role authorization
+- [x] Expanded dynamic Supertest route denial matrix for Owner, Admin, Tutor, Student, Guardian and Finance route families. Denied roles must be rejected before a DB transaction opens.
+- [x] Existing route/SQL scope contracts and Finance security matrix retained.
+- [!] Real populated-data PostgreSQL/RLS UAT remains unproven; CI intentionally does not connect to alternate or Production databases.
+
+### P0-C — Backup/recovery
+- [x] Checked sole Neon branch main; snapshot schedule is empty; existing manual snapshot snap-raspy-mouse-bizsbaiw predates migration 015.
+- [x] Attempted a post-migration manual snapshot; Neon rejected it with snapshots limit exceeded. Existing snapshot was preserved.
+- [x] Added Windows PowerShell logical backup script with custom-format dump, archive TOC validation and SHA-256 manifest.
+- [!] Actual logical dump requires operator-managed Production DATABASE_URL; not available in this session.
+- [!] Full restore drill conflicts with no-additional-branch/database rule and would be destructive on the only Production main. Requires explicit operator-approved recovery target/procedure.
+
+### P1-A — Backend architecture
+- [x] Introduced FinanceRepository and FinanceService; moved nine Finance transition-function calls out of route handlers. HTTP handlers retain authorization, validation and actor-scoped transaction boundaries.
+- [x] Added service/repository contract tests for SQL mapping, argument ordering and payment response/idempotency behavior.
+- [~] Other routers still contain route-local SQL/business logic; extraction remains incremental.
+
+### P1-B — API contract and validation
+- [x] Finance transition SQL is isolated behind typed repository/service contracts; existing Finance validators and 18-route role matrix retained.
+- [~] Full OpenAPI 3.1 request/response schema coverage for all 65 routes remains open; no generated API client is claimed.
+
+### P1-C — Finance transaction safety
+- [x] Re-reviewed migrations 012–014 and existing Finance migration/route/security contracts. Payment record locks invoice and reserves balance; verify/reject transitions lock pending receipt rows; maker-checker, idempotency, audit and outbox are asserted in source contracts.
+- [x] Added repository/service tests for exact transition function calls and positional parameters.
+- [!] Real PostgreSQL concurrency, rollback and FORCE RLS proof remains open because alternate DBs are prohibited and Production write testing is not approved. Fake-Pool tests do not prove PostgreSQL locking semantics.
+
+### P1-D — Traceability
+- [x] Expanded dynamic cross-role route denial tests and linked them to the 65-route inventory and Finance role matrix.
+- [~] Full action-to-RLS/policy/function/negative-test mapping across every route remains in progress.
+
+Disposition: P0/P1 code and operational preparation advanced. External P0 gates (isolated content host, logical backup execution and full restore drill) and database-backed authorization/transaction evidence remain OPEN. Do not mark P0/P1 fully complete or production-ready until evidenced.

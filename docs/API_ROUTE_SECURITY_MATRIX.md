@@ -272,3 +272,10 @@ All finance routes are behind session authentication and route-level role checks
 Migration 015 is now applied on Neon Production canonical `main`. `public.app_owner_audit_page(...)` is SECURITY DEFINER with fixed `search_path`, checks Owner role, omits free-form audit metadata, and is executable only by `les_cadas_runtime` (non-BYPASSRLS). PUBLIC and privileged login role `les_cadas_app` do not have EXECUTE. Owner smoke invocation succeeded; Admin role was denied. The historical notes above that state migration 015 is pending/source-only are superseded by this dated status.
 
 Current catalog evidence: 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 26 SECURITY DEFINER functions, migration registry 001–015. This does not replace populated-data RLS tests or live role UAT. Full backend/frontend/API findings are in `docs/FULL_APPLICATION_AUDIT_2026-12-27.md`.
+
+## P0/P1 follow-up — 2026-12-27
+- Cross-role dynamic route denial now explicitly covers Owner, Admin, Tutor, Student, Guardian and Finance route families. Denials must happen before a transaction client opens.
+- Finance role matrix remains 18 endpoints; all nine privileged Finance transition calls are mediated by FinanceService/FinanceRepository while route middleware and actor-scoped transaction boundaries remain in the HTTP layer.
+- This improves source-level layering but does not constitute complete OpenAPI 3.1 coverage or live PostgreSQL/RLS/concurrency proof.
+- H5P content remains fail-closed pending a separately hosted different-registrable-domain origin. See docs/H5P_CONTENT_ISOLATION_ARCHITECTURE.md.
+- Backup procedure: see docs/PRODUCTION_BACKUP_RECOVERY_RUNBOOK.md; logical dump and full restore remain pending.

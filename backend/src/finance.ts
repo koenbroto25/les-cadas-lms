@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from 'express';
 import { requireAuth } from './auth';
 import { withUserContext } from './db';
 import { validateFinancePaymentDraft } from './finance-contract';
+import { financeService } from './finance-service';
 
 export const financeRouter = Router();
 
@@ -94,22 +95,7 @@ financeRouter.post('/admin/payments', requireRoles(['admin'], 'finance_payment_r
       return;
     }
     const result = await withUserContext(request.authUser!, async client => {
-      const recorded = await client.query(
-        'SELECT * FROM public.finance_record_payment($1, $2, $3, $4, $5)',
-        [draft.invoiceId, draft.amount, draft.method, draft.reference, draft.idempotencyKey],
-      );
-      const row = recorded.rows[0];
-      return {
-        row: row ? {
-          id: row.payment_id,
-          invoice_id: draft.invoiceId,
-          amount_idr: draft.amount,
-          method: draft.method,
-          external_reference: draft.reference,
-          status: row.payment_status,
-        } : null,
-        replay: Boolean(row?.replay),
-      };
+      return financeService.recordPayment(client, draft);
     });
     response.status(result.replay ? 200 : 201).json({ payment: result.row, replay: result.replay });
   } catch (error) {
@@ -179,11 +165,10 @@ financeRouter.post('/admin/invoices', requireRoles(['admin'], 'finance_invoice_i
       response.status(400).json({ error: 'invalid_invoice_payload' }); return;
     }
     const result = await withUserContext(request.authUser!, async client => {
-      const issued = await client.query(
-        'SELECT * FROM public.finance_issue_invoice($1,$2,$3,$4,$5,$6,$7)',
-        [studentId, packageId, body.periodStart, body.periodEnd, body.dueAt, discount, body.idempotencyKey],
-      );
-      return issued.rows[0];
+      return financeService.issueInvoice(client, {
+        studentId, packageId, periodStart: body.periodStart, periodEnd: body.periodEnd,
+        dueAt: body.dueAt, discountAmount: discount, idempotencyKey: body.idempotencyKey,
+      });
     });
     response.status(result?.replay ? 200 : 201).json({ invoice: result, replay: Boolean(result?.replay) });
   } catch (error) {
@@ -220,11 +205,7 @@ financeRouter.post('/admin/package-proposals', requireRoles(['admin'], 'finance_
       billing_cycle: payload.billingCycle, amount_idr: String(payload.amountIdr), version: String(payload.version),
     };
     const result = await withUserContext(request.authUser!, async client => {
-      const submitted = await client.query(
-        'SELECT * FROM public.finance_submit_package_proposal($1,$2::jsonb,$3,$4)',
-        ['package_create' === body.proposalKind ? 'package_create' : 'package_update', JSON.stringify(normalized), reason, key],
-      );
-      return submitted.rows[0];
+      return financeService.submitPackageProposal(client, normalized, reason, key);
     });
     response.status(result?.replay ? 200 : 201).json({ proposal: result, replay: Boolean(result?.replay) });
   } catch (error) {
@@ -249,11 +230,9 @@ financeRouter.post('/admin/expenses', requireRoles(['admin'], 'finance_expense_p
       response.status(400).json({ error: 'invalid_expense_payload' }); return;
     }
     const result = await withUserContext(request.authUser!, async client => {
-      const submitted = await client.query(
-        'SELECT * FROM public.finance_submit_expense($1,$2,$3,$4,$5,$6)',
-        [category, description, body.amountIdr, body.expenseDate, payee, key],
-      );
-      return submitted.rows[0];
+      return financeService.submitExpense(client, {
+        category, description, amountIdr: body.amountIdr, expenseDate: body.expenseDate, payee, idempotencyKey: key,
+      });
     });
     response.status(result?.replay ? 200 : 201).json({ expense: result, replay: Boolean(result?.replay) });
   } catch (error) {
@@ -314,8 +293,7 @@ financeRouter.post('/owner/notifications/dispatch', requireRoles(['owner'], 'own
       response.status(400).json({ error: 'invalid_outbox_batch_size' }); return;
     }
     const result = await withUserContext(request.authUser!, async client => {
-      const dispatched = await client.query('SELECT * FROM public.finance_dispatch_notification_outbox($1)', [limit]);
-      return dispatched.rows[0];
+      return financeService.dispatchNotificationOutbox(client, limit);
     });
     response.json({ dispatch: result });
   } catch (error) { handleFinanceError(error, response, next); }
@@ -380,11 +358,7 @@ financeRouter.post('/owner/payments/:id/verify', requireRoles(['owner'], 'owner_
       return;
     }
     const result = await withUserContext(request.authUser!, async client => {
-      const decision = await client.query(
-        'SELECT * FROM public.finance_verify_payment($1, $2)',
-        [id, reason],
-      );
-      return decision.rows[0];
+      return financeService.verifyPayment(client, id, reason);
     });
     response.json({ result });
   } catch (error) { handleFinanceError(error, response, next); }
@@ -400,11 +374,7 @@ financeRouter.post('/owner/payments/:id/reject', requireRoles(['owner'], 'owner_
       return;
     }
     const result = await withUserContext(request.authUser!, async client => {
-      const decision = await client.query(
-        'SELECT * FROM public.finance_reject_payment($1, $2)',
-        [id, reason],
-      );
-      return decision.rows[0];
+      return financeService.rejectPayment(client, id, reason);
     });
     response.json({ result });
   } catch (error) { handleFinanceError(error, response, next); }
@@ -421,8 +391,7 @@ financeRouter.post('/owner/expenses/:id/decision', requireRoles(['owner'], 'owne
       return;
     }
     const result = await withUserContext(request.authUser!, async client => {
-      const query = await client.query('SELECT * FROM public.finance_decide_expense($1, $2, $3)', [id, decision, reason]);
-      return query.rows[0];
+      return financeService.decideExpense(client, id, decision, reason);
     });
     response.json({ result });
   } catch (error) { handleFinanceError(error, response, next); }
@@ -439,8 +408,7 @@ financeRouter.post('/owner/settings/:id/decision', requireRoles(['owner'], 'owne
       return;
     }
     const result = await withUserContext(request.authUser!, async client => {
-      const query = await client.query('SELECT * FROM public.finance_decide_settings_proposal($1, $2, $3)', [id, decision, reason]);
-      return query.rows[0];
+      return financeService.decideSettingsProposal(client, id, decision, reason);
     });
     response.json({ result });
   } catch (error) { handleFinanceError(error, response, next); }
