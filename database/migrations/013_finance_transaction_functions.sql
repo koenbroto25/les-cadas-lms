@@ -359,6 +359,7 @@ BEGIN
  IF p_student_id IS NULL OR p_package_id IS NULL OR p_period_start IS NULL OR p_period_end IS NULL OR p_due_at IS NULL
  OR p_period_end<p_period_start OR p_discount_amount_idr IS NULL OR p_discount_amount_idr<0
  OR p_idempotency_key IS NULL OR length(p_idempotency_key) NOT BETWEEN 16 AND 128 THEN RAISE EXCEPTION 'invalid invoice payload'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(v_actor::text || ':' || p_idempotency_key, 0));
  SELECT * INTO v_existing FROM public.payment_invoices WHERE issued_by=v_actor AND idempotency_key=p_idempotency_key;
  IF FOUND THEN
   IF v_existing.student_id<>p_student_id OR v_existing.period_start<>p_period_start OR v_existing.period_end<>p_period_end
