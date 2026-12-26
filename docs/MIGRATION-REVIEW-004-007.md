@@ -1,5 +1,8 @@
 # LES CADAS LMS — Migration Review & Production Approval Package
 
+> **Current operating boundary — 2026-12-26.** See [Master Roadmap Section 13.60](ROADMAP.md) for authoritative status. Work remains on GitHub `main` only. Neon Production is read-only; H5P isolation is design-only; deployment, hosting/DNS provisioning, and paid trials are not approved. No schema/data/grant/RLS mutation, migration, credential read, or account provisioning is authorized. Current H5P content delivery/publication remains fail-closed pending isolated content-origin implementation. Historical technical evidence in this document does not grant current operational permission or certify live Production behavior.
+
+
 Date: 2026-12-24  
 Canonical target: Neon project `orange-sea-38609437`, database `les_cadas_lms`, default Production branch `main` (`br-dawn-bird-bi6yp89z`).  
 Review mode: source and catalog review only. No Production writes were performed.
@@ -144,3 +147,8 @@ A follow-up source audit found an orphaned fragment (`rdian'` and a closing `);`
 - **CI #590 / run 51802617273 — PASS** on that exact SHA. Backend contract tests, frontend tests, H5P mocked browser tests, typechecks and production build passed.
 - A new regression assertion rejects the orphan fragment; it is included in CI #591 on SHA `aba6b2c1504033eea5c0459ae8228ad2a4db83d0`, pending at the time of this update.
 - This is still static-source validation. No PostgreSQL parser/execution or live FORCE RLS test was run. Migration 010 remains unapplied and the pre-application gates in Section 8 remain open.
+
+
+## Current approval status — 2026-12-26
+
+This migration review remains a static/historical artifact. No migration in this set is authorized for application by the current approval. Neon Production access is read-only; do not execute DDL, DML, grants, RLS changes, or migration commands. Any future migration requires separate explicit approval for the exact migration IDs and operation.
