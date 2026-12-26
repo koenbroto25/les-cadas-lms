@@ -3795,3 +3795,16 @@ Database invariants:
 - CI remains database-free and does not prove live PostgreSQL concurrency behavior.
 - No Vercel deployment or retry was attempted.
 - Finance remains **IN PROGRESS / NOT PRODUCTION-READY**.
+
+
+---
+
+## 13.77 — Stale Owner payment decision handling — 2026-12-26
+
+**Scope:** source-only UI hardening after CI #889. No database or deployment activity.
+
+- [x] Owner payment verification/rejection UI now checks the transition function's `applied` result.
+- [x] If another Owner action has already moved the payment out of `pending_verification`, the UI refreshes the queue and reports the actual returned status instead of showing a false success message.
+- [x] Added a Playwright regression scenario for a stale rejection request where the payment is already verified.
+- [ ] Await exact-SHA CI for this UI and browser-test change.
+- Finance remains **IN PROGRESS / NOT PRODUCTION-READY**; migration 014 remains source-only and Neon Production remains read-only.
