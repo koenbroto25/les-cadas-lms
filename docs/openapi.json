@@ -4016,7 +4016,7 @@
         "x-required-roles": [
           "owner"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-defined-response-pending",
         "parameters": [
           {
             "name": "id",
@@ -4074,7 +4074,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "$ref": "#/components/schemas/FinanceExpenseDecision"
               }
             }
           }
@@ -4149,7 +4149,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "$ref": "#/components/schemas/FinanceSettingsDecision"
               }
             }
           }
@@ -4321,6 +4321,51 @@
             "type": "string"
           }
         }
+      },
+      "FinanceExpenseDecision": {
+        "type": "object",
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "additionalProperties": false
+      },
+      "FinanceSettingsDecision": {
+        "type": "object",
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected",
+              "changes_requested"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "additionalProperties": false
       }
     }
   }

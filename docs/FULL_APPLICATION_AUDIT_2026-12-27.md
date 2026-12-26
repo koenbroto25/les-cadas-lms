@@ -1,7 +1,7 @@
 # LES CADAS LMS — Full Application Audit
 **Audit date:** 2026-12-27  
 **Scope:** Roadmap F0–F9 and R0–R8; backend, frontend UX, API/security, Neon Production schema.  
-**Source baseline:** GitHub `main`; R2 source acceptance CI #993 at `abbab6c1537686e4232584081e85cb5f1aa1883a`. Migration 015 alignment follow-up is committed separately; CI #998 was cancelled by subsequent pushes; CI #1005 was pending at audit capture on the migration-contract test commit.  
+**Source baseline:** GitHub `main`, latest CI #1013 PASS at `59e39e7350ed4d37ead0da897b2f753dd75ad123`. CI #993 remains the R2 source acceptance milestone.  
 **Evidence boundary:** source inspection + live Neon catalog/function checks. This is not human UAT, populated-data RLS proof, or production release approval.
 
 ## 1. Executive result
@@ -157,3 +157,29 @@ No account bootstrap, synthetic production data, deployment, DNS change or Verce
 - Added source-vs-OpenAPI inventory test to detect missing or extra route declarations.
 - CI #1011 exposed two contract-test assumptions: finance SQL references moved into FinanceRepository, so the SQL inventory test now inspects the repository; the backup runbook assertion now uses case-insensitive matching. The Linux backend suite reported 189 pass / 2 fail before correction. Do not report this run as PASS.
 - Backup script was tightened so credentials are passed through libpq process environment variables and not included in pg_dump command arguments.
+
+
+## 12. Final P0/P1 execution and exact-SHA CI — 2026-12-27
+
+### CI #1013 — PASS
+- Exact SHA: `59e39e7350ed4d37ead0da897b2f753dd75ad123`.
+- Linux and Windows jobs passed.
+- Backend pure tests: 193/193; frontend unit tests: 11/11; Playwright H5P/xAPI mocked tests: 68/68; production build: 771 modules.
+- CI remains DB-free by project policy; these results do not certify PostgreSQL RLS, transaction rollback, advisory-lock behavior or real account sessions.
+
+### Live Neon read-only evidence
+- Migration registry 001–015.
+- 32/32 public tables RLS-enabled; 15 FORCE RLS; 78 policies.
+- 26 SECURITY DEFINER functions; 0 missing fixed search_path; 0 with PUBLIC EXECUTE.
+- Owner audit function is executable only by `les_cadas_runtime`; the privileged `les_cadas_app` role has no EXECUTE.
+- Owner smoke invocation passed. Admin, Tutor, Student and Guardian role contexts were denied by the Owner function.
+- No business data, account, grant, RLS policy or schema was changed in this P0/P1 work session.
+
+### Remaining hard P0/P1 blockers
+- H5P needs an operator-approved, separately registrable content domain, hosting/TLS, signed asset grants and browser security acceptance. It remains fail-closed.
+- Backup script is committed, but no logical dump has been executed; the new Neon snapshot attempt was blocked by snapshot quota. The only snapshot predates migration 015.
+- Full restore drill is blocked by the one-branch/one-database rule and lack of an approved recovery target.
+- Real populated-data role/RLS UAT and PostgreSQL concurrency/rollback tests remain unproven.
+- OpenAPI route inventory covers all 65 routes and 59 paths, with request schemas defined for Auth and Finance writes. Remaining endpoint request schemas, response schemas and generated client acceptance remain open.
+- FinanceRepository/FinanceService now mediates all nine Finance transition-function calls; other route families still need incremental extraction to complete backend layering.
+- Full route-to-RLS/policy/function/negative-test traceability remains open.

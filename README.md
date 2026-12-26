@@ -12,6 +12,10 @@ LMS Basic untuk kegiatan belajar LES CADAS, Balikpapan.
 
 **[Backend API Route Security Matrix](docs/API_ROUTE_SECURITY_MATRIX.md)** — seluruh route API, role guard, dan batas data.
 
+**[OpenAPI 3.1 route inventory](docs/openapi.json)** — 65 source-derived API operations across 59 paths; endpoint-specific request/response schemas are still being completed.
+
+**[Production backup/recovery runbook](docs/PRODUCTION_BACKUP_RECOVERY_RUNBOOK.md)** and **[H5P isolation architecture](docs/H5P_CONTENT_ISOLATION_ARCHITECTURE.md)** — operational and security acceptance gates.
+
 **[Frontend API Route Matrix](docs/FRONTEND_API_ROUTE_MATRIX.md)** — pemetaan workspace, endpoint, dan kontrak role.
 
 ## Stack
@@ -81,7 +85,7 @@ Use only the committed original logo: [CADAS Cara Cerdas Logo-1.png](CADAS%20Car
 
 ## Current verification boundary
 
-> **Current operating baseline — 2026-12-27.** GitHub `main` source SHA `0469844257af2ee521c8603c270ec3c4b91422d3` passed CI #939 (Linux and Windows). Neon migrations 001–015 are applied on canonical `main`; all 32 public tables have RLS enabled, 15 FORCE RLS, 78 policies, and 26 SECURITY DEFINER functions. Migration 015 Owner audit function is smoke-tested with runtime-only EXECUTE. A pre-migration manual snapshot exists. Automated snapshots, branch protection, logical export and restore drill remain unverified/unavailable on the current plan. H5P delivery/publication remains fail-closed pending isolated content-origin proof. Vercel deployment remains excluded. See the [Neon migration/RLS audit](docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md), [full application audit](docs/FULL_APPLICATION_AUDIT_2026-12-27.md), and [local handoff](docs/LOCAL_DEVELOPMENT_HANDOFF.md).
+> **Current operating baseline — 2026-12-27.** GitHub `main` source SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` passed CI #1013 on Linux and Windows: backend 193/193, frontend unit 11/11, Playwright 68/68, production build 771 modules. Neon migrations 001–015 are applied on canonical `main`; 32/32 public tables have RLS, 15 FORCE RLS, 78 policies, and all 26 SECURITY DEFINER functions have fixed search_path with no PUBLIC EXECUTE. Owner audit function is runtime-only executable; non-Owner roles are denied. One pre-migration snapshot remains; a new snapshot was rejected by the plan snapshot limit. Logical backup script is prepared but not executed; restore drill remains blocked. H5P delivery/publication stays fail-closed pending a separate registrable-domain content origin. Vercel deployment remains excluded. See the [Neon migration/RLS audit](docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md), [full application audit](docs/FULL_APPLICATION_AUDIT_2026-12-27.md), [OpenAPI inventory](docs/openapi.json), and [local handoff](docs/LOCAL_DEVELOPMENT_HANDOFF.md).
 
 
 See [Master Roadmap](docs/ROADMAP.md) and [Application Engineering Readiness](docs/APP_READINESS_CHECKLIST.md) for exact-SHA CI status, implementation evidence, and external acceptance gates. A successful CI run is not evidence of live Neon connectivity, real account role acceptance, genuine Lumi interoperability, or production deployment.

@@ -21,6 +21,10 @@ test('OpenAPI route entries declare cookie security, role annotations and schema
  assert.equal(spec.openapi,'3.1.0'); assert.ok(spec.components.securitySchemes.cookieAuth);
  for (const operations of Object.values(spec.paths)) for (const op of Object.values(operations)) {
   assert.ok(Array.isArray(op['x-required-roles']));
-  assert.equal(op['x-schema-status'],'inventory-only; endpoint-specific request/response schemas remain to be completed');
+  assert.ok(['inventory-only; endpoint-specific request/response schemas remain to be completed','request-defined-response-pending'].includes(op['x-schema-status']));
  }
+ assert.equal(spec.paths['/api/auth/admin/bootstrap'].post['x-bootstrap-token-field'],'bootstrapToken');
+ assert.equal(spec.paths['/api/auth/owner/bootstrap'].post['x-bootstrap-token-field'],'bootstrapToken');
+ assert.ok(!spec.paths['/api/auth/admin/bootstrap'].post.parameters.some(p=>p.in==='header'&&p.name.includes('Bootstrap-Token')));
+ //
 });

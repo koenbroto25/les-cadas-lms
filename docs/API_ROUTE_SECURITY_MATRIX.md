@@ -1,9 +1,9 @@
 # API Route Security Matrix
 
-> **Current operating boundary — 2026-12-26.** See [Master Roadmap Section 13.60](ROADMAP.md) for authoritative status. Work remains on GitHub `main` only. Neon Production is read-only; H5P isolation is design-only; deployment, hosting/DNS provisioning, and paid trials are not approved. No schema/data/grant/RLS mutation, migration, credential read, or account provisioning is authorized. Current H5P content delivery/publication remains fail-closed pending isolated content-origin implementation. Historical technical evidence in this document does not grant current operational permission or certify live Production behavior.
+> **Current operating boundary — 2026-12-27.** Work remains on GitHub `main` and the single Neon Production `main`. Migration 015 is applied and verified; no further Production schema/data/grant/RLS mutation, migration, credential read, account provisioning, hosting/DNS change or deployment is authorized without separate explicit approval. H5P delivery/publication remains fail-closed pending a different-registrable-domain content host. This matrix is source-level evidence, not populated-data RLS or live-user UAT.
 
 
-Updated: 2026-12-26  
+Updated: 2026-12-27  
 Repository: `koenbroto25/les-cadas-lms`  
 Branch: `main` only
 
@@ -285,3 +285,8 @@ Current catalog evidence: 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 poli
 - Coverage: 65 Express route declarations across 59 unique paths, verified against source by backend/test/api-openapi-inventory.test.cjs.
 - Cookie session security and x-required-roles annotations are included.
 - The specification deliberately marks request/response schemas as inventory-only. Endpoint-specific schemas and generated client compatibility remain P1 work.
+
+
+## Machine-readable OpenAPI inventory
+
+See [docs/openapi.json](openapi.json), OpenAPI 3.1.0. It inventories all 65 route declarations across 59 paths, includes cookie-session security and role annotations, and defines request schemas for Auth login/bootstrap/password and Finance write/decision operations. Other request schemas and endpoint-specific response schemas remain explicitly marked pending; do not treat the inventory as a complete generated client contract.

@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.84
-- Update dokumentasi: 2026-12-27. CI #939 PASS on exact SHA `0469844257af2ee521c8603c270ec3c4b91422d3`. Neon migrations 001–014 applied atomically to canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, role constraint includes Owner/Guardian, 15 security-definer functions with fixed search_path and no PUBLIC EXECUTE. Pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists. Automated snapshot schedule and branch protection are unavailable on current plan; logical dump and restore drill remain open. H5P active-content isolation remains fail-closed. Local VS Code handoff remains ready; Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
+- Versi: 1.85
+- Update dokumentasi: 2026-12-27. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
 
@@ -4416,3 +4416,10 @@ Do not mark a role feature complete if any link in this chain is missing or only
 - [~] Full action-to-RLS/policy/function/negative-test mapping across every route remains in progress.
 
 Disposition: P0/P1 code and operational preparation advanced. External P0 gates (isolated content host, logical backup execution and full restore drill) and database-backed authorization/transaction evidence remain OPEN. Do not mark P0/P1 fully complete or production-ready until evidenced.
+
+### 13.89.1 — CI #1013 exact-SHA acceptance — 2026-12-27
+- [x] CI #1013 PASS on `59e39e7350ed4d37ead0da897b2f753dd75ad123`.
+- [x] Linux and Windows jobs both passed: backend pure tests 193/193, frontend unit tests 11/11, Playwright H5P/xAPI mocked journey 68/68, production build 771 modules.
+- [x] OpenAPI inventory test verifies all 65 source routes across 59 paths; request schemas now defined for Auth bootstrap/login/password and Finance write/decision routes. Response schemas and remaining endpoint bodies still need completion.
+- [x] Live read-only Neon catalog check: 26 SECURITY DEFINER functions; 0 missing fixed search_path; 0 PUBLIC EXECUTE. Owner audit function denied Admin/Tutor/Student/Guardian contexts.
+- [!] H5P isolated host, actual logical backup, restore drill, populated-data RLS UAT and PostgreSQL transaction/concurrency proof remain open.

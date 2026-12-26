@@ -1,6 +1,6 @@
 # LES CADAS LMS — Data Model and Storage Notes
 
-> **Current operating boundary — 2026-12-26.** See [Master Roadmap Section 13.60](ROADMAP.md) for authoritative status. Work remains on GitHub `main` only. Neon Production is read-only; H5P isolation is design-only; deployment, hosting/DNS provisioning, and paid trials are not approved. No schema/data/grant/RLS mutation, migration, credential read, or account provisioning is authorized. Current H5P content delivery/publication remains fail-closed pending isolated content-origin implementation. Historical technical evidence in this document does not grant current operational permission or certify live Production behavior.
+> **Current operating boundary — 2026-12-27.** GitHub `main` and the single Neon Production `main` remain the only sources of truth. Migrations 001–015, including the Owner audit read model, are applied and ledger-verified. No further Production schema/data/grant/RLS mutation, credential read, account provisioning, hosting/DNS change or deployment is authorized without separate explicit approval. H5P delivery/publication remains fail-closed pending a separately registered content domain. See the full application and Neon audits for evidence boundaries.
 
 
 Database: PostgreSQL on Neon project `LES-CADAS-LMS`; only the existing Production default branch `main` is permitted. This document describes the source model and does not certify the current live Production catalog.
@@ -16,7 +16,7 @@ Database: PostgreSQL on Neon project `LES-CADAS-LMS`; only the existing Producti
 - `learning_materials`: class subject materials, content kind and publication state.
 - `h5p_packages`: current H5P package metadata and content-addressed storage key.
 - `h5p_package_versions`: immutable package version metadata and checksum.
-- `h5p_package_blobs`: original validated `.h5p` archive bytes (`bytea`) keyed by material/checksum; introduced by prepared migration 006.
+- `h5p_package_blobs`: original validated `.h5p` archive bytes (`bytea`) keyed by material/checksum; introduced by migration 006, applied on Production main.
 - `h5p_package_assets`: extracted runtime asset bytes (`bytea`), MIME type and SHA-256, keyed by storage key and normalized relative path; introduced by prepared migration 006.
 - `activity_attempts`: event/attempt records with unique event ID.
 - `student_progress`: material-level progress projection.
@@ -28,7 +28,7 @@ Database: PostgreSQL on Neon project `LES-CADAS-LMS`; only the existing Producti
 
 The production adapter in `backend/src/h5p-storage.ts` uses `h5p_package_blobs` and `h5p_package_assets` through the active database transaction. Archive, extracted assets, package metadata and version metadata are intended to persist atomically. The source selects this adapter when `NODE_ENV=production`; local filesystem storage is only selected outside production when `H5P_STORAGE_DIR` is configured.
 
-Migration 006 defines the BYTEA tables, RLS policies, runtime SELECT/INSERT grants and immutable runtime behavior; it is applied on Neon Production main as part of the verified 001–014 migration ledger. Current RLS catalog baseline is 32/32 public base tables enabled, 15 FORCE RLS and 78 policies. See ROLE-RLS-AUDIT.md and NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md for the live audit. This does not certify populated-data UAT or H5P isolated-origin readiness.
+Migration 006 defines the BYTEA tables, RLS policies, runtime SELECT/INSERT grants and immutable runtime behavior; it is applied on Neon Production main as part of the verified 001–015 migration ledger. Current RLS catalog baseline is 32/32 public base tables enabled, 15 FORCE RLS, 78 policies and 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. See ROLE-RLS-AUDIT.md and NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md for the live audit. This does not certify populated-data UAT or H5P isolated-origin readiness.
 
 ## Main relationships
 

@@ -1,6 +1,6 @@
 # LES CADAS LMS — Route Authorization & RLS Audit
 
-**Evidence date:** 2026-12-27. Target: Neon Production `LES-CADAS-LMS / les_cadas_lms / main`. GitHub source `main`; CI #939 PASS on `0469844257af2ee521c8603c270ec3c4b91422d3`.
+**Evidence date:** 2026-12-27. Target: Neon Production `LES-CADAS-LMS / les_cadas_lms / main`. GitHub source `main`; CI #1013 PASS on `59e39e7350ed4d37ead0da897b2f753dd75ad123`.
 
 ## 1. API route authorization matrix
 
@@ -31,21 +31,22 @@ Guardian routes remain consent/link scoped. Owner governance is a separate role,
 
 ## 3. Migration and role status
 
-The live ledger now contains **001–014**, matching repository migration source. The live role constraint permits:
+The live ledger now contains **001–015**, matching repository migration source. Migration 015 adds the bounded Owner audit read model and is applied on canonical Production `main`. The live role constraint permits:
 
 ```sql
 CHECK (role IN ('owner', 'admin', 'teacher', 'student', 'guardian'))
 ```
 
-Migration 009 created durable H5P per-student state. Migration 010 created Guardian invitation/link schema and read-only linked-student policies. Migration 011 enabled the distinct Owner role and governance function. Migrations 012–014 created Finance tables, transaction functions and Owner payment rejection.
+Migration 009 created durable H5P per-student state. Migration 010 created Guardian invitation/link schema and read-only linked-student policies. Migration 011 enabled the distinct Owner role and governance function. Migrations 012–014 created Finance tables, transaction functions and Owner payment rejection. Migration 015 created the Owner audit read model.
 
 ## 4. Security-definer function inventory
 
-15 relevant Guardian/Owner/Finance/bootstrap functions were verified:
+All **26 public SECURITY DEFINER functions** were checked in the live catalog:
 - All are SECURITY DEFINER.
 - All pin `search_path=pg_catalog, public`.
 - PUBLIC has no EXECUTE privilege.
-- `les_cadas_runtime` has EXECUTE only through explicit grants.
+- The live catalog reports no EXECUTE privilege granted to PUBLIC.
+- `app_owner_audit_page(...)` is executable by `les_cadas_runtime` only; the privileged login role `les_cadas_app` does not have EXECUTE.
 - Functions use role/identity checks in their definitions; real authenticated-session acceptance remains outstanding.
 
 ## 5. Live read-only negative checks
@@ -59,13 +60,23 @@ No synthetic rows or test accounts were inserted. These checks do not prove beha
 
 ## 6. Evidence classification
 
-- Migrations 001–014: **applied and ledger-verified**.
+- Migrations 001–015: **applied and ledger-verified**.
 - RLS catalog: **32/32 enabled; 78 policies**.
 - Runtime role and sensitive column grants: **catalog-verified**.
-- Security-definer functions: **15 fixed-search-path functions; no PUBLIC EXECUTE**.
+- Security-definer functions: **26 fixed-search-path functions; no PUBLIC EXECUTE**.
 - RLS negative-path checks: **read-only checks passed for reserved non-existent identity**.
 - Live real-user journeys, concurrency/rollback/locking: **not yet verified**.
-- Backup/PITR/restore/RPO/RTO: **partially verified**; pre-migration snapshot exists, but no logical dump, scheduled snapshots or restore drill.
+- Backup/PITR/restore/RPO/RTO: **partially verified**; pre-migration snapshot exists, automatic schedule is empty, new snapshot blocked by provider limit, logical dump script not yet executed and restore drill remains blocked.
 - H5P isolated-origin acceptance: **not complete; delivery remains fail-closed**.
 
 **Disposition: database migration and RLS catalog baseline COMPLETE; overall release NOT PRODUCTION-READY.**
+
+
+## 7. Migration 015 and full SECURITY DEFINER catalog verification — 2026-12-27
+
+- `public.app_owner_audit_page(integer,integer,text,text,date,date)` is present in the live ledger and schema.
+- It is SECURITY DEFINER with fixed `search_path=pg_catalog, public`, checks `app_current_user_role() = 'owner'`, and returns a bounded projection without free-form audit metadata.
+- Runtime EXECUTE is granted to `les_cadas_runtime`; `les_cadas_app` and PUBLIC do not have EXECUTE.
+- Owner smoke invocation succeeded. Separate read-only calls as Admin, Tutor, Student and Guardian all received the expected `insufficient_privilege` denial.
+- Full function catalog query: 26 SECURITY DEFINER functions, 0 missing fixed search_path, 0 with PUBLIC EXECUTE.
+- These function-level checks do not prove populated-data RLS or every route's real-session authorization.
