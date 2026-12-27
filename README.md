@@ -40,7 +40,14 @@ npm run dev
 
 Salin `.env.example` menjadi `.env` untuk backend. `DATABASE_URL` hanya boleh disimpan pada environment backend dan tidak boleh masuk Git atau frontend. Jangan gunakan credential production pada perangkat yang tidak tepercaya.
 
-Perintah `npm run dev` menjalankan frontend Vite dan backend API secara bersamaan; tekan Ctrl+C untuk menghentikan keduanya. Frontend Vite meneruskan request `/api` ke backend lokal port 3001. Backend membutuhkan `DATABASE_URL`; jangan pernah menggunakan Neon Production credentials dari perangkat lokal. Di bawah kebijakan saat ini tidak ada database alternatif/local yang diizinkan, sehingga jangan menjalankan alur backend yang membutuhkan database sampai ada persetujuan dan target pengujian yang sah. Frontend/build dan tes DB-free tetap dapat dijalankan. Pada `NODE_ENV=production`, server memvalidasi `PORT` dan `DATABASE_URL`, lalu menyajikan hasil build frontend dari `frontend/dist` bersama API pada origin yang sama.
+Perintah `npm run dev` menjalankan frontend Vite dan backend API secara bersamaan; tekan Ctrl+C untuk menghentikan keduanya. Frontend Vite meneruskan request `/api` ke backend lokal port 3001. Backend membutuhkan `DATABASE_URL` yang mengarah ke Neon Production `les_cadas_lms` branch `main` dengan role `les_cadas_runtime`; jangan pernah menggunakan Neon Production credentials dari perangkat yang tidak tepercaya. Di bawah kebijakan saat ini tidak ada database alternatif/local yang diizinkan. Frontend/build dan tes DB-free tetap dapat dijalankan.
+
+Verifikasi kesehatan:
+- `GET /api/health` — mengembalikan status `ok` bila backend aktif.
+- `GET /api/ready` — mengembalikan status `ready` bila koneksi ke database berhasil.
+- Login dan logout menggunakan akun aplikasi yang sebenarnya melalui `/api/auth/login` dan `/api/auth/logout`; tidak ada mock authentication, tidak ada `LOCAL_UAT`, dan tidak ada akun simulasi sebagai pengganti pengujian produk.
+
+Pada `NODE_ENV=production`, server memvalidasi `PORT` dan `DATABASE_URL`, lalu menyajikan hasil build frontend dari `frontend/dist` bersama API pada origin yang sama.
 
 ## Local review and database audit
 
@@ -61,6 +68,10 @@ Perintah `npm run dev` menjalankan frontend Vite dan backend API secara bersamaa
 - Login dibatasi 10 percobaan per 15 menit per IP.
 - Owner adalah role governance terpisah dari Admin LES. Bootstrap Owner hanya sekali melalui endpoint yang memerlukan `OWNER_BOOTSTRAP_TOKEN` (minimum 32 karakter), dan token hanya disimpan pada environment backend. Admin pertama tetap menggunakan `ADMIN_BOOTSTRAP_TOKEN`. Tidak ada kredensial default atau pendaftaran Owner mandiri.
 - Migration 002 menambahkan RLS. Setiap query data pengguna harus berjalan melalui transaction-local `app.user_id` dan `app.user_role` (helper `withUserContext`).
+
+## Kebijakan pengujian
+
+Pengujian produk menggunakan konfigurasi `.env` nyata, Neon `main`, dan autentikasi aplikasi yang sebenarnya. Tidak ada `LOCAL_UAT`, tidak ada mock authentication, dan tidak ada akun simulasi sebagai pengganti pengujian produk. Perintah `npm run uat:setup`, `npm run uat:start`, dan `npm run uat:cleanup` tersedia hanya sebagai alat pengembangan lokal dan **tidak boleh** digunakan sebagai pengganti pengujian produk dengan database nyata.
 
 ## Branch/database policy
 

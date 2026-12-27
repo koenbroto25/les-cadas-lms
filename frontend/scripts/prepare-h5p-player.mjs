@@ -6,7 +6,8 @@ import os from 'node:os';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const temp = await import('node:fs/promises').then(fs => fs.mkdtemp(path.join(os.tmpdir(), 'les-cadas-h5p-')));
-const generated = spawnSync('python3', [
+const python = process.env.PYTHON_BIN || 'python3';
+const generated = spawnSync(python, [
   path.join(root, 'backend/scripts/build_h5p_test_fixtures.py'),
   '--output', temp,
   '--extract-to', path.join(root, 'frontend/public/h5p-fixtures'),
