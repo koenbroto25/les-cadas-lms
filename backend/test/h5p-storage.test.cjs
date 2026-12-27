@@ -6,10 +6,20 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { FileSystemH5PPackageStorage } = require('../dist/h5p-storage.js');
 
+function findPython() {
+  if (process.env.PYTHON_BIN) return process.env.PYTHON_BIN;
+  for (const candidate of ['python3', 'python', 'py']) {
+    const check = spawnSync(candidate, ['--version'], { encoding: 'utf8' });
+    if (check.status === 0) return candidate;
+  }
+  return 'python3';
+}
+
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'les-cadas-h5p-storage-'));
 const fixtureDir = path.join(temporary, 'fixtures');
 fs.mkdirSync(fixtureDir, { recursive: true });
-const build = spawnSync(process.env.PYTHON_BIN || 'python3', [
+const python = findPython();
+const build = spawnSync(python, [
   path.join(__dirname, '../scripts/build_h5p_test_fixtures.py'), '--output', fixtureDir,
 ], { encoding: 'utf8' });
 if (build.status !== 0) throw new Error(build.stderr || 'Could not build H5P test fixture.');

@@ -30,9 +30,23 @@ export interface H5PPackageStorage {
   remove(storageKey: string): Promise<void>;
 }
 
+function findPython(): string {
+  if (process.env.PYTHON_BIN) return process.env.PYTHON_BIN;
+  for (const candidate of ['python3', 'python', 'py']) {
+    try {
+      const { execFileSync } = require('node:child_process');
+      execFileSync(candidate, ['--version'], { encoding: 'utf8', stdio: 'pipe' });
+      return candidate;
+    } catch {
+      // continue to next candidate
+    }
+  }
+  return 'python3';
+}
+
 function runPython(script: string, args: string[]): Promise<string> {
   return new Promise((resolveOutput, reject) => {
-    execFile(process.env.PYTHON_BIN || 'python3', [script, ...args], {
+    execFile(findPython(), [script, ...args], {
       timeout: 20000, maxBuffer: 1024 * 1024,
     }, (error, stdout, stderr) => {
       if (error) {
