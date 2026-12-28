@@ -46,33 +46,61 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
     } finally { setBusy(false); }
   }
 
-  return <main className="login-page">
-    <section className="login-brand">
-      <BrandLogo className="login-brand-logo" />
-      <p className="eyebrow">LES CADAS · BALIKPAPAN</p>
-      <h1>Bukan sekadar belajar.<br/><em>Belajar menjadi lebih cerdas.</em></h1>
-      <p>Ruang belajar untuk siswa, tutor, wali siswa, dan pengelola LES CADAS.</p>
-      <div className="login-orbit" aria-hidden="true">✳</div>
+  return <main className="login-page cadas-homepage">
+    <section className="login-brand cadas-homepage-hero" aria-labelledby="homepage-title">
+      <div className="homepage-brand-top">
+        <BrandLogo className="login-brand-logo" />
+        <span className="homepage-brand-caption">LEARNING SPACE</span>
+      </div>
+      <div className="homepage-hero-copy">
+        <p className="eyebrow">LES CADAS · BALIKPAPAN</p>
+        <h1 id="homepage-title">Belajar lebih terarah.<br/><em>Tumbuh lebih cerdas.</em></h1>
+        <p className="homepage-intro">Satu ruang belajar untuk menghubungkan kegiatan siswa, tutor, wali siswa, dan pengelola LES CADAS.</p>
+        <div className="homepage-role-list" aria-label="Ruang pengguna">
+          <span><i aria-hidden="true">01</i> Siswa</span>
+          <span><i aria-hidden="true">02</i> Tutor</span>
+          <span><i aria-hidden="true">03</i> Wali siswa</span>
+          <span><i aria-hidden="true">04</i> Pengelola</span>
+        </div>
+      </div>
+      <div className="homepage-hero-foot">
+        <span className="homepage-asterisk" aria-hidden="true">✳</span>
+        <span>Belajar jadi lebih mudah.</span>
+        <span className="homepage-location">BALIKPAPAN · INDONESIA</span>
+      </div>
     </section>
-    <section className="login-panel">
-      <Paper className="login-card cadas-login-card" radius="lg" p="xl" shadow="sm" withBorder>
-        <Stack gap="md">
-          <Text className="eyebrow">LEARNING SPACE</Text>
-          <Title order={2}>Selamat datang</Title>
-          <Text className="muted">Masuk untuk melanjutkan kegiatan belajar.</Text>
-          <form onSubmit={submit} className="cadas-login-form">
-            <TextInput id="email" label="Email" type="email" autoComplete="username" value={email}
-              onChange={event => setEmail(event.currentTarget.value)} placeholder="nama@email.com" required maxLength={254} size="md"/>
-            <MantinePasswordInput id="password" label="Password" autoComplete="current-password" value={password}
-              onChange={event => setPassword(event.currentTarget.value)} placeholder="Masukkan password" required maxLength={256} size="md"
-              visible={passwordVisible} onVisibilityChange={setPasswordVisible}
-              visibilityToggleButtonProps={{ 'aria-label': passwordVisible ? 'Sembunyikan' : 'Tampilkan' }}/>
-            {error && <Text className="form-error" role="alert">{error}</Text>}
-            <Button type="submit" fullWidth loading={busy} size="md" mt="sm">Masuk ke LMS</Button>
-          </form>
-          <Text className="login-footnote">Akun diberikan oleh Admin LES CADAS. <Anchor href="/admin">Masuk khusus Admin</Anchor>.</Text>
-        </Stack>
-      </Paper>
+    <section className="login-panel cadas-homepage-panel" aria-labelledby="login-title">
+      <div className="homepage-panel-inner">
+        <div className="homepage-panel-heading">
+          <span className="homepage-panel-kicker"><span aria-hidden="true" /> PORTAL BELAJAR</span>
+          <span className="homepage-panel-index">01 / 01</span>
+        </div>
+        <Paper className="login-card cadas-login-card" radius="lg" p="xl" shadow="sm" withBorder>
+          <Stack gap="md">
+            <div className="homepage-login-heading">
+              <Text className="eyebrow">SELAMAT DATANG KEMBALI</Text>
+              <Title id="login-title" order={2}>Masuk ke ruang belajar.</Title>
+              <Text className="muted">Gunakan akun LES CADAS untuk melanjutkan aktivitas belajar.</Text>
+            </div>
+            <form onSubmit={submit} className="cadas-login-form">
+              <TextInput id="email" label="Email" type="email" autoComplete="username" value={email}
+                onChange={event => setEmail(event.currentTarget.value)} placeholder="nama@email.com" required maxLength={254} size="md"/>
+              <MantinePasswordInput id="password" label="Password" autoComplete="current-password" value={password}
+                onChange={event => setPassword(event.currentTarget.value)} placeholder="Masukkan password" required maxLength={256} size="md"
+                visible={passwordVisible} onVisibilityChange={setPasswordVisible}
+                visibilityToggleButtonProps={{ 'aria-label': passwordVisible ? 'Sembunyikan' : 'Tampilkan' }}/>
+              {error && <Text className="form-error" role="alert">{error}</Text>}
+              <Button type="submit" fullWidth loading={busy} size="md" mt="sm">Masuk ke LMS <span aria-hidden="true">→</span></Button>
+            </form>
+            <div className="homepage-login-divider"><span>AKSES PENGGUNA</span></div>
+            <Text className="login-footnote">Akun diberikan oleh Admin LES CADAS. <Anchor href="/admin">Masuk khusus Admin</Anchor>.</Text>
+          </Stack>
+        </Paper>
+        <div className="homepage-panel-foot">
+          <span>© LES CADAS</span>
+          <span>Ruang belajar, satu langkah lebih maju.</span>
+        </div>
+      </div>
     </section>
   </main>;
 }
