@@ -144,10 +144,11 @@ test('main LMS homepage presents CADAS identity and remains accessible on mobile
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /Belajar lebih terarah/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Masuk ke ruang belajar.' })).toBeVisible();
-  await expect(page.getByText('Siswa', { exact: true })).toBeVisible();
-  await expect(page.getByText('Tutor', { exact: true })).toBeVisible();
-  await expect(page.getByText('Wali siswa', { exact: true })).toBeVisible();
-  await expect(page.getByText('Pengelola', { exact: true })).toBeVisible();
+  const audiences = page.locator('.homepage-role-list');
+  await expect(audiences).toContainText('Siswa');
+  await expect(audiences).toContainText('Tutor');
+  await expect(audiences).toContainText('Wali siswa');
+  await expect(audiences).toContainText('Pengelola');
   const logo = page.locator('.login-brand-logo');
   await expect(logo).toBeVisible();
   await expect(logo).toHaveAttribute('src', '/brand/CADAS%20Cara%20Cerdas%20Logo-1.png');
