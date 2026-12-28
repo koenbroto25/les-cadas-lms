@@ -107,3 +107,51 @@ footer {
 .class-member {
   color: #526057;
 }
+
+
+/* Public LMS homepage refresh — branded with the repository-owned CADAS logo. */
+.cadas-homepage{min-height:100svh;grid-template-columns:minmax(0,1.08fr) minmax(420px,.92fr);background:#f5f7fc}
+.cadas-homepage-hero{isolation:isolate;position:relative;overflow:hidden;min-height:100svh;padding:clamp(34px,6vw,84px) clamp(30px,7vw,104px);display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(145deg,#101f59 0%,#172b70 52%,#243c88 100%)}
+.cadas-homepage-hero:before{content:"";position:absolute;z-index:-1;width:min(56vw,720px);aspect-ratio:1;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-23%;top:16%;box-shadow:0 0 0 48px rgba(255,255,255,.025),0 0 0 96px rgba(255,255,255,.02),0 0 0 144px rgba(255,255,255,.015)}
+.cadas-homepage-hero:after{content:"";position:absolute;z-index:-1;width:360px;height:360px;border-radius:50%;right:2%;bottom:4%;background:radial-gradient(circle,rgba(255,196,0,.16),rgba(255,196,0,0) 68%)}
+.homepage-brand-top{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.cadas-homepage .login-brand-logo{width:min(340px,68%);max-height:110px;margin:0}
+.homepage-brand-caption,.homepage-location{font-size:9px;font-weight:700;letter-spacing:.2em;color:#c8d3f2;white-space:nowrap}
+.homepage-hero-copy{position:relative;z-index:1;max-width:700px;padding:68px 0 78px}
+.cadas-homepage .homepage-hero-copy .eyebrow{color:#f5d56b}
+.cadas-homepage .homepage-hero-copy h1{font-size:clamp(42px,5.4vw,76px);line-height:1.06;letter-spacing:-.055em;margin:24px 0;color:#fff;font-weight:700}
+.cadas-homepage .homepage-hero-copy h1 em{font-family:'Playfair Display',Georgia,serif;color:#ffd34d;font-weight:500}
+.homepage-intro{max-width:475px;color:#d2daf0;font-size:15px;line-height:1.85;margin:0}
+.homepage-role-list{display:flex;flex-wrap:wrap;gap:10px;margin-top:38px}
+.homepage-role-list span{display:inline-flex;align-items:center;gap:9px;padding:10px 13px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.055);color:#f5f7ff;font-size:11px;font-weight:600}
+.homepage-role-list i{font-size:9px;font-style:normal;color:#ffd34d;letter-spacing:.08em}
+.homepage-hero-foot{display:flex;align-items:center;gap:13px;color:#d0d8ef;font-size:11px}
+.homepage-asterisk{font-size:25px;line-height:1;color:#ffd34d}
+.homepage-location{margin-left:auto;font-size:8px}
+.cadas-homepage-panel{display:flex;align-items:center;justify-content:center;padding:clamp(28px,5vw,76px);background:radial-gradient(circle at 90% 5%,#e9edfb 0,transparent 35%),#f7f8fc}
+.homepage-panel-inner{width:min(100%,460px)}
+.homepage-panel-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.homepage-panel-kicker{display:flex;align-items:center;gap:9px;color:#53648e;font-size:9px;font-weight:700;letter-spacing:.16em}
+.homepage-panel-kicker>span{width:7px;height:7px;border-radius:50%;background:#59c936;box-shadow:0 0 0 4px rgba(89,201,54,.13)}
+.homepage-panel-index{color:#99a3ba;font-size:9px;letter-spacing:.12em}
+.cadas-homepage .cadas-login-card{width:100%;padding:clamp(25px,3vw,38px);border:1px solid #e4e8f2;border-radius:18px;box-shadow:0 24px 70px rgba(25,43,99,.09);background:rgba(255,255,255,.96)}
+.homepage-login-heading .eyebrow{color:#69789e}
+.cadas-homepage .cadas-login-card h2{font-size:clamp(25px,2.5vw,32px);line-height:1.2;letter-spacing:-.045em;color:#172b70;margin:10px 0}
+.cadas-homepage .cadas-login-card .muted{line-height:1.7}
+.cadas-homepage .cadas-login-form{gap:17px;margin-top:10px}
+.cadas-homepage .cadas-login-form label{color:#334675;font-size:12px}
+.cadas-homepage .cadas-login-form .mantine-Input-input{min-height:48px;border-color:#dce2ef;border-radius:9px}
+.cadas-homepage .cadas-login-form .mantine-Input-input:focus{border-color:#172b70;box-shadow:0 0 0 2px rgba(23,43,112,.09)}
+.cadas-homepage .cadas-login-form .mantine-Button-root{height:50px;border-radius:9px;background:#172b70;font-weight:700;letter-spacing:.01em}
+.cadas-homepage .cadas-login-form .mantine-Button-root:hover{background:#263f8a}
+.cadas-homepage .cadas-login-form .mantine-Button-root span[aria-hidden="true"]{margin-left:8px;font-size:17px}
+.homepage-login-divider{display:flex;align-items:center;gap:12px;margin-top:8px;color:#929bb0;font-size:8px;font-weight:700;letter-spacing:.16em}
+.homepage-login-divider:before,.homepage-login-divider:after{content:"";height:1px;flex:1;background:#e9ecf3}
+.cadas-homepage .login-footnote{margin:0;color:#77829a;font-size:11px;line-height:1.8}
+.cadas-homepage .login-footnote a{color:#172b70;font-weight:700;text-decoration:none}
+.cadas-homepage .login-footnote a:hover{text-decoration:underline}
+.homepage-panel-foot{display:flex;justify-content:space-between;gap:14px;margin-top:24px;color:#929bb0;font-size:9px}
+@media(max-width:900px){.cadas-homepage{grid-template-columns:minmax(0,1fr) minmax(360px,.9fr)}.cadas-homepage-hero{padding:36px 34px}.homepage-hero-copy{padding:56px 0}.cadas-homepage .homepage-hero-copy h1{font-size:clamp(40px,6vw,58px)}.cadas-homepage-panel{padding:28px}}
+@media(max-width:680px){.cadas-homepage{grid-template-columns:minmax(0,1fr)}.cadas-homepage-hero{min-height:auto;padding:28px 24px 25px}.cadas-homepage .login-brand-logo{width:min(245px,65%);max-height:82px}.homepage-brand-caption{font-size:8px}.homepage-hero-copy{padding:54px 0 42px}.cadas-homepage .homepage-hero-copy h1{font-size:clamp(39px,10vw,54px);margin:17px 0}.homepage-intro{font-size:13px;max-width:430px}.homepage-role-list{gap:7px;margin-top:26px}.homepage-role-list span{padding:8px 10px;font-size:10px}.homepage-hero-foot{font-size:10px}.homepage-location{font-size:7px}.cadas-homepage-panel{padding:32px 22px 26px}.homepage-panel-heading{margin-bottom:17px}.cadas-homepage .cadas-login-card{padding:25px 22px}.homepage-panel-foot{margin-top:18px;font-size:8px}}
+@media(max-width:360px){.cadas-homepage-hero{padding-inline:19px}.cadas-homepage-panel{padding-inline:16px}.homepage-brand-caption{letter-spacing:.1em}.homepage-location{letter-spacing:.1em}.homepage-panel-foot{flex-direction:column;gap:6px}}
+@media(prefers-reduced-motion:no-preference){.cadas-homepage .cadas-login-card{animation:homepage-card-enter .45s ease-out both}@keyframes homepage-card-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}}
