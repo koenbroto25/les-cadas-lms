@@ -11,6 +11,7 @@ const invitationToken = 'a'.repeat(43);
 
 test('Guardian accepts a one-time invitation, reads linked progress, and can revoke consent', async ({ page }) => {
   let linked = false;
+  let invitationUsed = false;
   await page.route('**/api/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -33,10 +34,11 @@ test('Guardian accepts a one-time invitation, reads linked progress, and can rev
     }
     if (url.pathname === '/api/guardian/invitations/accept' && method === 'POST') {
       const body = request.postDataJSON() as { token: string };
-      if (body.token !== invitationToken || linked) {
+      if (body.token !== invitationToken || linked || invitationUsed) {
         return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'invitation_invalid_expired_or_already_used' }) });
       }
       linked = true;
+      invitationUsed = true;
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
         status: 'accepted', child: { studentId, studentName: 'Siswa Uji' },
       }) });
