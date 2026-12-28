@@ -4423,3 +4423,25 @@ Disposition: P0/P1 code and operational preparation advanced. External P0 gates 
 - [x] OpenAPI inventory test verifies all 65 source routes across 59 paths; request schemas now defined for Auth bootstrap/login/password and Finance write/decision routes. Response schemas and remaining endpoint bodies still need completion.
 - [x] Live read-only Neon catalog check: 26 SECURITY DEFINER functions; 0 missing fixed search_path; 0 PUBLIC EXECUTE. Owner audit function denied Admin/Tutor/Student/Guardian contexts.
 - [!] H5P isolated host, actual logical backup, restore drill, populated-data RLS UAT and PostgreSQL transaction/concurrency proof remain open.
+
+
+## 13.90 — CADAS public sign-in homepage refresh (2026-12-28)
+
+**Status: IMPLEMENTED ON MAIN; automated acceptance queued through repository CI.**
+
+### Delivered
+- [x] Refreshed the main LMS entry page with a responsive two-panel composition and a clear sign-in hierarchy.
+- [x] Reused only the repository-owned `CADAS Cara Cerdas Logo-1.png`; no external imagery, logo redraw, crop, stretch or recolor.
+- [x] Added concise audience cues for Siswa, Tutor, Wali Siswa and Pengelola.
+- [x] Preserved the existing `/api/auth/me` session check, `/api/auth/login` submit flow, password visibility behavior and dedicated `/admin` entry.
+- [x] Updated page title, description and browser theme color metadata.
+- [x] Added Playwright coverage for login affordances, the exact repository logo asset, desktop/mobile overflow and axe accessibility checks.
+- [x] Kept the existing role workspaces, navigation, backend contracts and authentication endpoints unchanged.
+
+### Constraints and release boundary
+- [x] Changes are committed only to the existing GitHub `main` branch.
+- [x] No new branch, pull-request branch, database, migration, seed, Production write, deployment, DNS or Vercel action was performed.
+- [ ] Exact-SHA GitHub CI result and browser/accessibility test results must be checked before marking homepage acceptance complete.
+- [ ] Human visual review remains separate from automated CI.
+
+**Disposition:** homepage source implementation COMPLETE; automated verification PENDING. This is a refreshed authenticated LMS entry screen, not a public marketing website or a claim that the full LMS is production-ready.
