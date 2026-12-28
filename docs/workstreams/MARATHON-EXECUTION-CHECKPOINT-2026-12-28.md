@@ -89,3 +89,15 @@ These are repository source-contract tests. They do **not** replace endpoint int
 - Master roadmap refreshed to version 1.86 in `docs/ROADMAP.md`, section 13.98, with lane-by-lane closure tasks, parallel file-ownership rules, serial integration order and explicit external gates.
 - No deployment, Production mutation, migration, seed, account bootstrap, Neon branch/database creation, snapshot deletion, restore, or Lumi export request was performed.
 - **Disposition remains IN PROGRESS / NOT PRODUCTION-READY.**
+
+
+## Production-main continuation audit — 2026-12-29
+
+- Operator direction: use the existing Neon Production `main`; do not create any additional GitHub or Neon branch. All code commits go directly to GitHub `main`; database migrations, if required and approved, go directly to Neon Production `main` after static review and migration-history reconciliation.
+- Neon project: `orange-sea-38609437`; database: `les_cadas_lms`; sole default branch: `main` / `br-dawn-bird-bi6yp89z`.
+- Read-only check of `public.schema_migrations`: exactly 15 entries, `001_initial_lms_schema` through `015_owner_audit_read_model`. Repository migration directory has the same 15 ordered migration files. No pending migration is present in the current repository.
+- Read-only schema check: 32 public tables; all 32 have RLS enabled; 15 have FORCE RLS. Sampled operational tables (users, classes, subjects, enrollments, materials, progress, audit events, Finance packages and invoices) contain zero rows. Database/schema exists; operational data has not yet been initialized.
+- CI #1047 / run `52335368213`: SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2`; Windows clean-clone and Linux static/browser jobs both completed successfully.
+- No production migration, seed, user bootstrap, deployment, or production data write was performed during this audit.
+- Next implementation batch remains B1+B3 negative-scope/revocation regression, followed by B2 lifecycle, B4 endpoint schema families, B7 accessibility states, B5 Finance transition coverage, and B6 backup evidence prerequisites. Work directly on `main`, one bounded commit at a time; do not push another commit while CI is pending.
+- **Disposition: IN PROGRESS / NOT PRODUCTION-READY.** Real-account UAT, genuine H5P isolated-origin validation, executed backup/restore evidence, and human accessibility acceptance remain open.
