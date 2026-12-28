@@ -101,3 +101,17 @@ These are repository source-contract tests. They do **not** replace endpoint int
 - No production migration, seed, user bootstrap, deployment, or production data write was performed during this audit.
 - Next implementation batch remains B1+B3 negative-scope/revocation regression, followed by B2 lifecycle, B4 endpoint schema families, B7 accessibility states, B5 Finance transition coverage, and B6 backup evidence prerequisites. Work directly on `main`, one bounded commit at a time; do not push another commit while CI is pending.
 - **Disposition: IN PROGRESS / NOT PRODUCTION-READY.** Real-account UAT, genuine H5P isolated-origin validation, executed backup/restore evidence, and human accessibility acceptance remain open.
+
+## Release-candidate verification update — 2026-12-29
+
+- GitHub main HEAD before this documentation update: ca97b26ed86bb3d1593754eeefa4d580e1a5e36e.
+- CI #1053 / run 52352978273: SUCCESS on that exact SHA; Windows and Linux jobs both completed successfully.
+- Guardian regression added in commit ca97b26: after relationship revocation, the child detail endpoint returns 404 linked_student_not_found; the children list remains empty. This is mocked integration evidence, not PostgreSQL/RLS evidence.
+- CI #1051, #1052 and #1053 are green. B1/B2 source-contract assertions and Guardian revoke regression are verified at source/mock level only.
+- B4 remains incomplete: OpenAPI inventory has 65 operations / 59 paths, but endpoint-specific schemas remain to be implemented from actual route handlers.
+- B5 still needs route-level maker/checker, idempotency and stale-state integration tests; database locking/isolation/rollback are not proven.
+- B6 backup script/runbook are statically checked only. No backup or restore was executed.
+- B7 automated checks exist; human screen-reader, focus, zoom/reflow and full role-by-role acceptance remain open.
+- B1/B2/B3 still have the outstanding integration and real-account UAT cases listed in the master roadmap.
+- No Production migration, seed, data write, account bootstrap, deployment, hosting/DNS change, Neon branch/database creation, snapshot deletion, restore, or Lumi export request was performed.
+- Disposition remains IN PROGRESS / NOT PRODUCTION-READY. This checkpoint is not the final code freeze; further implementation is required before operator manual review.
