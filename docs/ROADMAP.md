@@ -4595,3 +4595,21 @@ This checkpoint reconciles the 13.90 homepage refresh with the existing F0–F9 
 - H5P remains fail-closed pending an approved separately registrable content origin and security acceptance.
 - Production write/migration, Vercel deployment, DNS/hosting, account provisioning, snapshot deletion and restore remain prohibited without separate explicit approval.
 - **Disposition: CI RECOVERED; seven workstreams chartered; product NOT PRODUCTION-READY.**
+
+## 13.94 — Exact-SHA CI verification after workstream charter integration (2026-12-28)
+
+### CI #1036 — PASS
+- Workflow run: `52318293004` (#1036), event `push`, branch `main`.
+- Tested exact HEAD: `6b96785f979f31699487d88a1c1ae1286db15881`.
+- Overall run conclusion: **success**; both required jobs completed successfully.
+- Windows clean-clone, typecheck, tests and build: **PASS**.
+- Linux static/browser/typecheck/build: **PASS**. Confirmed steps include H5P fixture/archive safety, dependency installation, Playwright Chromium, workspace typecheck, backend pure contract tests (no database), frontend unit tests (no database), mocked H5P browser playback/xAPI forwarding, and production build.
+- This supersedes the earlier pending status for #1036. Earlier documentation runs #1033–#1035 that were cancelled/superseded are not counted as failures of this exact SHA and are not evidence of success.
+
+### CI scope and release boundary
+- CI #1036 proves the automated gates for the exact SHA above only. Mocked H5P/API checks do not prove genuine Lumi interoperability or Production delivery.
+- CI success does not close real-role UAT, populated-data RLS, PostgreSQL concurrency/rollback, executed backup/restore, isolated H5P origin/security, or manual accessibility gates.
+- No deployment, Production migration/write, account provisioning, DNS/hosting change, alternate Git branch, alternate Neon branch/database, snapshot deletion or restore was performed.
+- B1–B7 remain chartered workstreams; charter creation is not implementation or acceptance completion.
+
+**Disposition: CI #1036 PASS on exact SHA `6b96785f979f31699487d88a1c1ae1286db15881`; product remains IN PROGRESS / NOT PRODUCTION-READY.**
