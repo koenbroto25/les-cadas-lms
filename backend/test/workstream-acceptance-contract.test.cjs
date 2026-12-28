@@ -29,6 +29,39 @@ test('B2 Tutor assignment and Student enrollment/publication scopes are enforced
   assert.match(learning, /isH5PContentIsolationReady/);
 });
 
+test('B2 Student material reads, progress opening and H5P assets fail closed outside active published enrollment', () => {
+  const learning = read('backend/src/learning.ts');
+  const studentMaterials = learning.match(/router\.get\('\/student\/materials',[\s\S]*?\n\}\);/);
+  const studentOpen = learning.match(/router\.post\('\/student\/materials\/:materialId\/open',[\s\S]*?\n\}\);/);
+  const studentH5p = learning.match(/router\.get\('\/student\/materials\/:materialId\/h5p-content\/\*',[\s\S]*?\n\}\);/);
+  assert.ok(studentMaterials, 'student material route must exist');
+  assert.ok(studentOpen, 'student open route must exist');
+  assert.ok(studentH5p, 'student H5P asset route must exist');
+  assert.match(studentMaterials[0], /ce\.student_id = \$1 AND ce\.status = 'active'/);
+  assert.match(studentMaterials[0], /c\.is_active = true/);
+  assert.match(studentMaterials[0], /lm\.publication_status = 'published'/);
+  assert.match(studentOpen[0], /lm\.publication_status = 'published'/);
+  assert.match(studentOpen[0], /c\.is_active = true/);
+  assert.match(studentOpen[0], /ce\.student_id = \$1 AND ce\.status = 'active'/);
+  assert.match(studentOpen[0], /published_enrolled_material_not_found/);
+  assert.match(studentH5p[0], /lm\.publication_status='published'/);
+  assert.match(studentH5p[0], /ce\.student_id=\$2 AND ce\.status='active'/);
+  assert.match(studentH5p[0], /isH5PContentIsolationReady\(\)/);
+});
+
+test('B2 Tutor material mutation and preview remain limited to assigned classes and drafts', () => {
+  const learning = read('backend/src/learning.ts');
+  const update = learning.match(/router\.patch\('\/teacher\/materials\/:materialId',[\s\S]*?\n\}\);/);
+  const preview = learning.match(/router\.get\('\/teacher\/materials\/:materialId\/h5p-preview\/\*',[\s\S]*?\n\}\);/);
+  assert.ok(update, 'teacher material update route must exist');
+  assert.ok(preview, 'teacher H5P preview route must exist');
+  assert.match(update[0], /ct\.teacher_id = \$2/);
+  assert.match(update[0], /publish_requires_validation_gate|h5p_isolated_origin_required/);
+  assert.match(preview[0], /ct\.teacher_id=\$2/);
+  assert.match(preview[0], /lm\.publication_status=\\'draft\\'/);
+  assert.match(preview[0], /isH5PContentIsolationReady\(\)/);
+});
+
 test('B3 Guardian reads require the authenticated active relationship and revoke is present', () => {
   const guardian = read('backend/src/guardian.ts');
   assert.match(guardian, /router\.use\(requireAuth, guardianOnly\)/);
