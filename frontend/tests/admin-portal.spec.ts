@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 test('Admin portal exposes a separate sign-in and guarded first-Admin registration', async ({ page }) => {
   let bootstrapPayload: Record<string, string> | null = null;
