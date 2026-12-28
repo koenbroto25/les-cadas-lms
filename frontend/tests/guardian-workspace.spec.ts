@@ -81,6 +81,16 @@ test('Guardian accepts a one-time invitation, reads linked progress, and can rev
   await page.getByRole('button', { name: 'Hentikan tautan' }).click();
   await expect(page.getByRole('status')).toContainText('Tautan wali telah dihentikan');
   await expect(page.getByText('Belum ada siswa yang ditautkan')).toBeVisible();
+
+  const revokedDetailStatus = await page.evaluate(async id => {
+    const response = await fetch('/api/guardian/children/' + id);
+    return response.status;
+  }, studentId);
+  expect(revokedDetailStatus).toBe(404);
+
+  await page.getByLabel('Token undangan dari Admin').fill(invitationToken);
+  await page.getByRole('button', { name: 'Setujui tautan siswa' }).click();
+  await expect(page.getByText('Token tidak valid, sudah digunakan, atau telah kedaluwarsa.')).toBeVisible();
 });
 
 
