@@ -4520,3 +4520,56 @@ This checkpoint reconciles the 13.90 homepage refresh with the existing F0–F9 
 - Do not claim production readiness while any required evidence gate above remains open.
 
 **Current disposition:** homepage implementation is committed; Windows CI job for run 1022 has passed typecheck, backend pure tests, frontend unit tests and build. The browser/static verification job is still running, so exact-SHA CI is not yet green. Role workspaces exist in source but genuine role UAT and the release gates above remain open.
+
+
+## 13.92 — CI #1024 failure analysis and next parallel marathon (2026-12-28)
+
+**Current status: CI #1024 FAILED; test-only correction committed; CI #1025 queued. Full release remains NOT READY.**
+
+### Exact latest evidence
+
+- CI #1024 / run `52316429265` on SHA `5cb0d23c7e658925323d562789c741bf7ca8ffa1`: Windows clean-clone job PASS; Linux browser/static job FAIL.
+- Windows job completed typecheck, backend pure contract tests, frontend unit tests and production build successfully.
+- Linux browser job completed fixture archive validation, dependency install, typecheck, backend pure tests and frontend unit tests. Browser stage reported 67 passed / 2 failed.
+- Failure 1: new homepage test referenced `AxeBuilder` without importing `@axe-core/playwright`. Corrected by adding the import in commit `5478c9e5fbee50c4e141d99d8a3e709c75072ba4`.
+- Failure 2: existing expired-session test in `frontend/tests/role-routing.spec.ts` timed out while resolving the Admin “Pengguna” navigation control. Root cause is not yet proven; do not mask it by weakening the session-expiry assertion. Inspect the Playwright trace/error context and reproduce before changing the test or application.
+- CI #1025 / run `52317260718` was queued on the import-fix SHA at this update. Wait for its terminal result; do not call it PASS while queued/running.
+- CI #1023 was cancelled/superseded and is not evidence of success.
+- The older exact-SHA run #1016 passed on its own older commit; it does not certify the homepage changes.
+
+### Immediate serial gate — A0
+
+1. Wait for CI #1025 exact-SHA result.
+2. If homepage axe import passes, investigate the expired-session timeout independently.
+3. Read trace, test error context and browser console/network evidence; establish whether the Admin navigation never rendered, was removed by an unexpected 401, or the locator is ambiguous.
+4. Correct application behavior if defective; otherwise correct only the test's locator/wait sequence while retaining the assertion that a protected 401 clears the session and returns to login.
+5. Rerun exact-SHA CI until both Windows and Linux jobs are green.
+
+### Parallel work lanes after A0 is understood
+
+| Lane | Scope | Deliverables / acceptance | Guardrail |
+|---|---|---|---|
+| B1 — Owner/Admin journeys | Review existing Owner and Admin workspace surfaces, route metadata, governance separation, Admin user/class/subject/material flows and Finance maker/checker boundaries | Journey map, state matrix (loading/empty/error/success), deep-link and denial tests, keyboard/mobile checks | Do not conflate Owner with Admin; no account bootstrap or real-account creation |
+| B2 — Tutor/Student learning | Tutor class/roster/material draft/preview/version and Student enrolled/published learning/progress flows | One coherent Tutor-to-Student mocked vertical journey, xAPI replay/monotonic-progress tests, draft/publish state tests | Keep H5P publication/player fail-closed pending isolated content origin; do not request Lumi exports yet |
+| B3 — Guardian lifecycle | Invitation, consent, acceptance, linked child read-only scope, revoke and expired/revoked access | State-transition matrix and negative tests for cross-child, revoked and expired links | No real invitations or personal data; use synthetic fixtures only |
+| B4 — API contracts and traceability | OpenAPI request/response/error schemas for remaining route families; map route to middleware/service/SQL/function/policy/audit/test | Route inventory gap report, schema coverage matrix, machine-checked source inventory | No schema migration or database write |
+| B5 — Backend layering and Finance proof preparation | Identify route-local SQL/business logic; extract one family at a time behind repository/service boundaries; strengthen pure contracts for idempotency and transaction boundaries | Incremental extraction plan, service contract tests, explicit PostgreSQL-only proof requirements | Fake Pool tests are not PostgreSQL evidence; no Production write or alternate database |
+| B6 — Operations and recovery | Review backup script, operator runbook, secret-handling and recovery decision tree; resolve snapshot quota options without destructive action | Reproducible backup checklist, verification manifest format, restore approval checklist | No Production credentials in this workflow, no snapshot deletion, no restore against sole Production main |
+| B7 — Accessibility and responsive UX | Audit homepage and five role workspaces for accessible names, keyboard/focus, contrast, zoom/reflow, mobile navigation and error feedback | Automated axe coverage per route/state plus manual-review checklist | Automated scans do not replace screen-reader and human visual review |
+
+### Integration and closeout sequence
+
+- Keep each lane's work bounded to named files and test ownership; avoid parallel edits to the same file.
+- Integrate one lane at a time into the single `main` branch; every commit must be reviewed against the latest main SHA.
+- Run targeted tests after each lane, then full CI on the exact final SHA.
+- Update this roadmap, `docs/FULL_APPLICATION_AUDIT_2026-12-27.md`, and the relevant execution log with exact commit/run evidence. Do not duplicate contradictory status statements.
+- Only mark a lane complete when source, tests and acceptance evidence agree. External approvals remain blockers, not tasks to silently bypass.
+
+### Release boundary and standing constraints
+
+- One Git repository and one Git branch: `koenbroto25/les-cadas-lms` / `main`.
+- One Neon Production branch: `main`; no additional database/branch.
+- No Vercel deployment, preview deployment, DNS/hosting change, migration, seed, Production write, account bootstrap, or destructive restore without explicit approval.
+- H5P remains fail-closed until separately registrable content origin, TLS/hosting, signed asset grants and security acceptance are approved and verified.
+- Genuine Lumi package interoperability remains deferred until Tutor dashboard access and the approved isolated delivery path exist.
+- **Release disposition: IN PROGRESS / NOT PRODUCTION-READY.**
