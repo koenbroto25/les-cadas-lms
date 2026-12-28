@@ -4709,3 +4709,18 @@ This checkpoint reconciles the 13.90 homepage refresh with the existing F0–F9 
 - Product lanes: B1–B7 acceptance evidence mapped to actual code, tests and review; no charter-only completion claims.
 - Security/data: real-role UAT, populated-data RLS, PostgreSQL transaction/concurrency/rollback, H5P origin/security, backup/recovery and human accessibility have separate PASS/approved exception records.
 - Until every mandatory gate is evidenced, disposition remains **IN PROGRESS / NOT PRODUCTION-READY**.
+
+
+## 13.97 — Marathon execution checkpoint (2026-12-28)
+
+- Fresh baseline verification: CI #1040 SUCCESS on `237b6e29996d1318a29d3da033bb1a9934697b13`; Windows clean-clone and Linux static/browser jobs both completed successfully.
+- Source-level re-review across B1–B7 is recorded in [MARATHON-EXECUTION-CHECKPOINT-2026-12-28.md](workstreams/MARATHON-EXECUTION-CHECKPOINT-2026-12-28.md).
+- B1: Owner and Admin backend guards and bounded Owner audit input are source-confirmed; full UI action/state traceability and mutation-state coverage remain open.
+- B2: Tutor assignment scope and Student/Tutor route guards are source-confirmed; mocked journey is not real learner UAT; H5P remains fail-closed.
+- B3: Guardian-only router and active-link SQL scoping are source-confirmed; explicit wrong-Guardian/replay/expiry/revocation acceptance and live RLS remain open.
+- B4: 65-operation inventory remains; endpoint-specific OpenAPI request/response schemas are still incomplete. Complete in bounded route families; do not replace generic schemas mechanically.
+- B5: Finance permission/contract/service/repository layers are present; PostgreSQL concurrency, isolation, rollback and RLS proof remain open; extract other domains incrementally.
+- B6: Backup script creates custom dump, TOC and SHA-256 manifest and validates archive readability only; actual backup, encrypted retention and approved restore rehearsal remain open.
+- B7: Automated axe and selected browser checks exist; human screen-reader, 200% zoom/reflow and full visual/touch-target acceptance remain open.
+- No deploy, migration, seed, Production write, account bootstrap, new Neon branch/database, snapshot deletion or restore was performed or authorized. No Lumi export was requested.
+- **Disposition remains IN PROGRESS / NOT PRODUCTION-READY.** CI #1040 is baseline evidence, not proof of future commits or external acceptance gates.
