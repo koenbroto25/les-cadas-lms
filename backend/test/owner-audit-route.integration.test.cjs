@@ -10,6 +10,8 @@ const IDS = {
   owner: '11000000-0000-4000-8000-000000000001',
   admin: '22000000-0000-4000-8000-000000000002',
   teacher: '33000000-0000-4000-8000-000000000003',
+  student: '44000000-0000-4000-8000-000000000004',
+  guardian: '55000000-0000-4000-8000-000000000005',
 };
 const COOKIE = 'les_cadas_session=owner-audit-route-session';
 
@@ -65,7 +67,7 @@ test('Owner audit rejects missing sessions and every non-Owner role before openi
   pool.connectCount = 0;
   const missing = await supertest(app).get('/api/owner/audit');
   assert.equal(missing.status, 401);
-  for (const role of ['admin', 'teacher']) {
+  for (const role of ['admin', 'teacher', 'student', 'guardian']) {
     pool.role = role;
     const denied = await supertest(app).get('/api/owner/audit').set('Cookie', COOKIE);
     assert.equal(denied.status, 403, role);

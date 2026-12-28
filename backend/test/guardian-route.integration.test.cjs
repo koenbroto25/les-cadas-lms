@@ -203,6 +203,11 @@ test('guardian invitation requires authenticated guardian acceptance and exposes
   assert.equal(detail.body.classes.length, 1);
   assert.equal(detail.body.progress[0].title, 'Pecahan');
 
+  // An active link to one child must never authorize another child's detail.
+  const unrelatedChildWhileActive = await get('/api/guardian/children/' + OTHER_STUDENT_ID);
+  assert.equal(unrelatedChildWhileActive.status, 404);
+  assert.equal(unrelatedChildWhileActive.body.error, 'linked_student_not_found');
+
   const revoked = await supertest(app).delete('/api/guardian/children/' + STUDENT_ID)
     .set('Cookie', COOKIE).set('Origin', ORIGIN);
   assert.equal(revoked.status, 200);
