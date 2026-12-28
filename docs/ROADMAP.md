@@ -4445,3 +4445,78 @@ Disposition: P0/P1 code and operational preparation advanced. External P0 gates 
 - [ ] Human visual review remains separate from automated CI.
 
 **Disposition:** homepage source implementation COMPLETE; automated verification PENDING. This is a refreshed authenticated LMS entry screen, not a public marketing website or a claim that the full LMS is production-ready.
+
+
+## 13.91 — Homepage, role workspaces and release-gate alignment (2026-12-28)
+
+**Status: SOURCE ALIGNMENT COMPLETE; HOMEPAGE EXACT-SHA CI IN PROGRESS; FULL RELEASE NOT READY.**
+
+This checkpoint reconciles the 13.90 homepage refresh with the existing F0–F9 / R0–R8 roadmap and the 2026-12-27 application and role/RLS audits. It does not replace or silently close previously recorded gates.
+
+### Product and navigation alignment
+
+- [x] Main entry page is the authenticated LMS sign-in experience, not a public marketing site.
+- [x] The repository-owned CADAS logo remains the only brand asset used on the sign-in page.
+- [x] The main login flow retains the existing session check, credential submission, password visibility and error handling.
+- [x] Dedicated Admin entry remains separate at `/admin`; Owner is not an Admin alias.
+- [x] Canonical role route registry remains the single navigation source for Owner, Admin, Tutor, Student and Guardian.
+- [x] Role-specific navigation and route metadata remain distinct; unknown or cross-role routes resolve to that authenticated role's default workspace.
+- [x] Existing role workspaces are retained; this checkpoint does not create duplicate dashboards or parallel route systems.
+
+### Role workspace inventory — existing source, not inferred completion
+
+| Role | Existing workspace / capability | Remaining acceptance |
+|---|---|---|
+| Owner | Overview, governance boundary, audit filters/server pagination, account security, Finance approval/rejection surfaces | Verify all Owner actions and route scopes with real Owner session; finish keyboard/screen-reader/manual responsive review; verify Finance decision idempotency and audit evidence |
+| Admin LES | Separate Admin portal, user/class/subject/material management, Tutor assignment, enrollment, Finance maker operations, account security | Real Admin journey; duplicate-submit and recovery review; verify Admin cannot access Owner governance or approval routes |
+| Tutor | Assigned classes, roster, material authoring, H5P package upload/version/preview, learning results | Complete genuine Tutor content workflow; H5P isolated-origin gate remains closed; Lumi interoperability only after Tutor dashboard is accessible |
+| Student | Home, assigned classes, published materials, progress, xAPI/H5P state, scoped billing and account security | Real Student journey and populated enrollment/material RLS proof; genuine H5P playback waits for isolated origin |
+| Guardian | Invitation acceptance, linked-child list/detail, read-only class/progress, own-link revocation, scoped billing | Real consent/link lifecycle; cross-child and revoked-link negative tests with populated relationships; responsive and assistive-technology review |
+
+### Execution order and evidence gates
+
+1. **H0 — Homepage acceptance**
+   - [x] Source, metadata, brand asset, responsive CSS and Playwright acceptance test are committed to `main`.
+   - [ ] Exact-SHA CI run 1022 (run ID `52315050514`) must finish successfully on `a97d0cf57060c3db371103008f141383c2a22510`.
+   - [ ] Review browser/axe output and visually inspect desktop, tablet and mobile layouts before calling the homepage accepted.
+
+2. **H1 — Role workspace acceptance**
+   - [x] Five role workspaces and canonical role navigation exist in source.
+   - [ ] Run role journeys for Owner, Admin, Tutor, Student and Guardian with authorized real accounts.
+   - [ ] Verify every role's default route, deep link, reload, browser history, sign-out, expired session and cross-role denial.
+   - [ ] Complete responsive, keyboard, focus, zoom/reflow and screen-reader review for each workspace.
+   - [ ] Close each empty/loading/error/success state and duplicate-submit gap with reproducible test evidence.
+
+3. **H2 — Learning and H5P**
+   - [x] H5P package validation/versioning, preview path, xAPI contracts and fail-closed publication controls exist in source.
+   - [ ] Keep H5P publication and learner delivery disabled until a separately registrable content origin, TLS/hosting, signed asset grants, strict origin/source messaging and security acceptance are approved and verified.
+   - [ ] Do not request or require Lumi `.h5p` exports until the Tutor dashboard is accessible and the isolated delivery path is ready.
+   - [ ] After approval, run genuine Lumi-to-Tutor-to-Student interoperability and xAPI/progress acceptance.
+
+4. **H3 — API, role authorization and database evidence**
+   - [x] Route inventory and baseline role-denial contract tests exist; Production migration ledger 001–015 and read-only catalog checks are recorded in the audit.
+   - [ ] Complete request/response/error schemas for all 65 route declarations and keep OpenAPI inventory synchronized with source.
+   - [ ] Complete action → middleware → service → SQL/function → grant/RLS policy → audit → positive/negative test traceability.
+   - [ ] Prove populated-data RLS and real-session authorization for all five roles. Fake-Pool tests and catalog counts are not substitutes.
+   - [ ] Prove Finance locking, maker-checker, idempotency, concurrency and rollback against PostgreSQL only under an explicitly approved safe test procedure.
+
+5. **H4 — Backup, recovery and operational readiness**
+   - [x] Logical backup script and recovery runbook are committed.
+   - [ ] Execute and verify a logical backup using operator-managed credentials; do not expose secrets in command arguments or logs.
+   - [ ] Resolve the snapshot quota constraint and approve a recovery target/procedure before any restore drill.
+   - [ ] Do not create another Neon branch/database or overwrite the sole Production `main` for testing.
+
+6. **H5 — Release decision**
+   - [ ] Close all P0 security, H5P, backup/recovery and real-role UAT gates with evidence.
+   - [ ] Complete manual UX/accessibility acceptance and review the final exact-SHA CI.
+   - [ ] Release readiness is a separate approval; passing source CI alone is not Production acceptance.
+
+### Non-negotiable execution constraints
+
+- One repository: `koenbroto25/les-cadas-lms`; one Git branch: `main`.
+- One Neon Production project/database/branch: canonical `main`; no alternate branch/database.
+- No Vercel deployment, preview deployment, DNS change, hosting change, migration, seed, account bootstrap, Production write, or destructive recovery operation without explicit approval.
+- No fake controls or claims that Admin scheduling/attendance/reports are implemented; these remain out of current R2 scope pending a deliberate product decision.
+- Do not claim production readiness while any required evidence gate above remains open.
+
+**Current disposition:** homepage implementation is committed; Windows CI job for run 1022 has passed typecheck, backend pure tests, frontend unit tests and build. The browser/static verification job is still running, so exact-SHA CI is not yet green. Role workspaces exist in source but genuine role UAT and the release gates above remain open.
