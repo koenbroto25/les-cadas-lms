@@ -76,11 +76,18 @@ test('expired API session clears authenticated workspace and returns to login', 
   await mock.login();
   await expect(page.locator('.topbar-role')).toHaveText('Administrator');
   await page.waitForLoadState('networkidle');
+
+  // Move away from the default Users section before expiring the session.
+  // Returning to Users must issue a fresh API request rather than relying on
+  // a click to an already-active navigation item (which may be a no-op).
+  await page.getByRole('button', { name: 'Kelas', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Kelas', exact: true })).toHaveAttribute('aria-current', 'page');
   mock.expireUsers();
-  await expect(page.getByRole('button', { name: 'Pengguna' })).toBeVisible();
-  await page.getByRole('button', { name: 'Pengguna' }).dispatchEvent('click');
+  await page.getByRole('button', { name: 'Pengguna', exact: true }).click();
+
   await expect(page.getByRole('button', { name: 'Masuk ke LMS' })).toBeVisible();
   await expect(page.getByLabel('Email')).toBeVisible();
+  await expect(page.locator('.topbar-role')).toHaveCount(0);
 });
 test('API error envelope is normalized and surfaced without rendering stale dashboard data', async ({ page }) => {
   await page.route('**/api/**', async (route: Route) => {
