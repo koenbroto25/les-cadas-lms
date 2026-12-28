@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.85
-- Update dokumentasi: 2026-12-27. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
+- Versi: 1.86
+- Update dokumentasi: 2026-12-28. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
 
@@ -4724,3 +4724,55 @@ This checkpoint reconciles the 13.90 homepage refresh with the existing F0–F9 
 - B7: Automated axe and selected browser checks exist; human screen-reader, 200% zoom/reflow and full visual/touch-target acceptance remain open.
 - No deploy, migration, seed, Production write, account bootstrap, new Neon branch/database, snapshot deletion or restore was performed or authorized. No Lumi export was requested.
 - **Disposition remains IN PROGRESS / NOT PRODUCTION-READY.** CI #1040 is baseline evidence, not proof of future commits or external acceptance gates.
+
+
+## 13.98 — B1–B7 roadmap refresh and next parallel finalization plan (2026-12-28)
+
+### Verified repository / CI checkpoint
+- GitHub default branch and current HEAD: `main` at `6f5023968508c9661c4462d939cd77eed819401b`. No alternate branch was created.
+- CI #1044 / run `52330522636` — **SUCCESS** on the exact HEAD SHA. Both Windows clean-clone and Linux static/browser jobs passed, including workspace install, typecheck, backend pure contract tests, frontend unit tests, H5P mocked playback/xAPI, and production build.
+- CI #1043 / run `52330498525` — **CANCELLED** by the subsequent push; it is not evidence of a pass.
+- The new `backend/test/workstream-acceptance-contract.test.cjs` source-contract batch is therefore CI-verified on the #1044 commit lineage. This proves the asserted source invariants and the CI suite only; it does not prove runtime authorization against populated PostgreSQL, real-account UAT, real Lumi interoperability, executed backup/restore, or human accessibility.
+- No deploy/preview, migration, seed, Production write, account bootstrap, Neon branch/database creation, snapshot deletion, restore, or Lumi export request occurred.
+
+### B1–B7 status and concrete closure work
+| Lane | Current verified baseline | Remaining implementation / acceptance work | Evidence required to close |
+|---|---|---|---|
+| B1 Owner/Admin | Global role guards, Owner audit/overview source invariants and Owner/Admin separation are source-tested; CI #1044 PASS. | Build visible-action → UI handler → API client → route guard → permission → data scope → audit → test traceability. Cover pending/success/validation/conflict/retry/forbidden states and direct deep links. Preserve Owner as platform owner/developer and Admin LES as operational role. | Traceability matrix, focused route/UI tests, real approved Owner/Admin UAT; no account bootstrap without approval. |
+| B2 Tutor/Student | Tutor assignment scoping, Student active-enrollment/published-content rules and H5P fail-closed contract are source-tested; mocked browser journey passes CI. | Complete create/edit/draft/preview/publish/unpublish lifecycle; verify class assignment changes, non-enrolled denial, stale access after unpublish/revoke, progress and xAPI replay/order/idempotency. Complete dashboard upload/preview UX while keeping unsupported H5P blocked. | Route/UI negative tests, xAPI invariants, accessible dashboard flow; later genuine Lumi package test after approved dashboard access and isolated origin. |
+| B3 Guardian | Guardian-only guard, active relationship scope and revoke invariants are source-tested; mocked journey exists. | Complete invite/accept/read/revoke lifecycle and explicit wrong-Guardian, invalid/expired/replayed/revoked token, post-revoke access, cross-child and read-only cases. | API + browser negative tests; approved linked-account/consent UAT and populated-data RLS evidence on approved safe target. |
+| B4 API contracts | 65 operations and unique operationIds are pinned by regression test. | Replace generic request schemas in bounded route families using actual handler validators; add response and error schemas; reconcile route-security and frontend-route matrices; test runtime validator/OpenAPI parity. Sequence Auth/Owner/Guardian → Tutor/Student → Finance. | OpenAPI 3.1 validation, operation/schema coverage report, route-policy-test traceability, contract tests. No mechanical mass replacement. |
+| B5 Backend/Finance | Finance permission/contract/service/repository boundary and transition-function calls are source-tested. | Audit maker/checker, idempotency, stale-state and transaction boundaries for each Finance transition. Inventory route-local SQL elsewhere; extract one cohesive domain at a time after B1–B3 contracts stabilize. | Pure tests plus approved PostgreSQL transaction/concurrency/isolation/rollback/RLS evidence. No fake-pool test may be labeled as PostgreSQL proof. |
+| B6 Backup/Recovery | Backup script safeguards, custom archive, TOC and SHA-256 manifest are source-tested; CI validates fixtures, not an actual production backup. | Improve operator checklist for execution, encryption, off-repository retention, access control, retention and recovery-point evidence. Do not read or expose credentials in this workflow. | Operator-executed backup artifact/checksum/TOC evidence and separately approved restore rehearsal on an approved separate target. Never restore over sole Production main. |
+| B7 UX/Accessibility | Automated axe and selected mobile/keyboard coverage across five roles are source-tested and CI-verified. | Review every role's loading/empty/error/success/forbidden states; keyboard order/focus restoration, modal behavior, 200% zoom/reflow, contrast and touch targets. Keep official CADAS logo unchanged. | Automated regression plus documented human keyboard/screen-reader/zoom review and role-by-role screenshots/checklist. |
+
+### Parallel execution design
+**Parallel lanes may proceed only on disjoint files/contracts; integration writes to shared files are serialized.**
+
+- **Lane A — B1 + B3 authorization and state matrix:** audit UI/API/route/test traceability, add missing negative and mutation-state tests. B1 and B3 can run in parallel if file ownership is separated; shared auth/route modules require one integration owner.
+- **Lane B — B2 learning lifecycle:** complete Tutor/Student state model, endpoint/action mapping, mocked negative tests, xAPI replay/order tests, and H5P fail-closed dashboard states. Coordinate shared API contract changes with Lane C.
+- **Lane C — B4 API schema families:** work from actual route validators/handlers in bounded batches. Draft Auth/Owner/Guardian schemas first, then Tutor/Student, then Finance. One writer owns `docs/openapi.json` and the route matrices; do not overlap edits.
+- **Lane D — B7 accessibility:** audit and fix one role workspace at a time; shared components are changed only through explicit handoff. Run axe/keyboard/mobile/zoom automation after each bounded change; human review remains a separately recorded gate.
+- **Lane E — B5 domain boundaries:** inventory SQL read-only in parallel; implement only one service/repository extraction slice at a time after its authorization and API contracts are stable. No broad rewrite.
+- **Lane F — B6 recovery readiness:** documentation/script review and static checks can proceed independently. Actual backup/restore execution waits for explicit operator approval, approved target and encrypted retention destination.
+- **Integration controller:** maintain one writer to `main`; integrate one bounded batch at a time; inspect diff and targeted tests; push once; wait for terminal CI on that exact SHA before the next write. The workflow uses cancel-in-progress, so do not stack pushes while CI is running.
+
+### Serial dependency / acceptance order
+1. Freeze and verify current #1044 baseline.
+2. Close B1/B3 role and relationship contracts; do not proceed past failing authorization regressions.
+3. Close B2 learning lifecycle and xAPI/H5P fail-closed regressions.
+4. Close B4 endpoint-specific OpenAPI request/response/error contracts in bounded families.
+5. Close B7 automated role-state accessibility defects; record human review separately.
+6. Close B5 one domain boundary at a time with tests; PostgreSQL proof remains a separate approval-gated acceptance.
+7. Close B6 operator runbook/static safeguards; actual backup/restore remains approval-gated.
+8. Run final full CI once after all code changes; verify both jobs on the exact final SHA, inspect changed-file scope and update this roadmap/checkpoint.
+
+### Explicit unresolved gates (not silently marked DONE)
+- Approved real test accounts and human role UAT.
+- Approved non-Production PostgreSQL target for populated-data RLS, transaction, concurrency, isolation and rollback proof. Sole Production main is not a test target.
+- Separate registrable H5P content origin with TLS, CSP and signed delivery. Genuine Lumi export/interoperability is only tested after the dashboard is accessible and deployment has explicit approval. Do not request exports now.
+- Operator-run backup, encrypted off-repository retention and separately approved restore rehearsal. No restore over sole Production main.
+- Human accessibility reviewer and assistive-technology/200% zoom evidence.
+- No Vercel deployment/preview, production migration/seed/write, account bootstrap, DNS/hosting change, Neon branch/database creation, snapshot deletion or restore without explicit approval.
+
+**Disposition: IN PROGRESS / NOT PRODUCTION-READY.** CI #1044 is a verified source/automated-test baseline, not full B1–B7 acceptance.
