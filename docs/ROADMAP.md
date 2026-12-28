@@ -4613,3 +4613,48 @@ This checkpoint reconciles the 13.90 homepage refresh with the existing F0–F9 
 - B1–B7 remain chartered workstreams; charter creation is not implementation or acceptance completion.
 
 **Disposition: CI #1036 PASS on exact SHA `6b96785f979f31699487d88a1c1ae1286db15881`; product remains IN PROGRESS / NOT PRODUCTION-READY.**
+
+## 13.95 — B1–B7 execution audit, regression preparation and readiness gate (2026-12-28)
+
+### Baseline and integration
+- CI #1037 / run `52319509368` passed both Windows and Linux jobs on exact SHA `7067d3fb204e575544b7ef3940fb88358c15622e`.
+- Integrated one bounded test/audit batch to the sole `main` branch: commit `ed11fc271118f8a22b7a33745dc93b04fd3d0b8e`.
+- Added B1 Owner audit denial coverage for Student and Guardian roles; added B3 active-link cross-child denial coverage; strengthened B4 OpenAPI operation-ID/schema-debt regression checks; added the evidence-based B1–B7 audit at `docs/workstreams/EXECUTION-AUDIT-2026-12-28.md`.
+- CI #1038 / run `52320544355` was triggered on that exact commit. At the time of this roadmap update, Windows job had passed, and Linux had passed H5P fixture validation, dependency installation, Playwright install, typecheck, backend pure tests and frontend unit tests; the mocked H5P browser playback/xAPI step was still running. This is **not** a final PASS claim. The roadmap commit below will trigger a fresh exact-HEAD CI run; use that latest run for final combined verification.
+
+### Stage 1 — Parallel audit: source review recorded
+- B1: Owner/Admin role guards and bounded audit projection verified; action/state and real-account UAT gaps remain.
+- B2: Tutor assignment, Student enrollment/published-resource query scopes and mocked journey verified; PostgreSQL/RLS and genuine Lumi gaps remain.
+- B3: hashed one-time invitation, expiry, revoke, replay and active-link scoping tests verified; real PostgreSQL/RLS and linked-account UAT remain.
+- B4: 65 source routes and 65 unique operation IDs; 62 inventory-only operations, 3 request-defined/response-pending operations, and 30 generic request-body schema references remain measured schema debt.
+- B5: Finance service/repository owns nine transition-function calls; other route-local SQL and PostgreSQL concurrency/rollback proof remain open.
+- B6: logical backup script produces custom dump, TOC and SHA-256 manifest; archive-list check only, no executed Production dump or approved restore rehearsal.
+- B7: automated axe coverage exists for five roles and selected subviews; human screen-reader, zoom/reflow and full visual review remain open.
+
+### Stage 2 — Regression test preparation
+- Existing test coverage was reviewed for all seven lanes. This integration batch strengthens B1, B3 and B4 directly; B2, B5, B6 and B7 retain their existing source/contract/integration/automated accessibility suites as documented in the execution audit.
+- Mocked APIs, memory pools and source-regex contracts are explicitly not represented as live Production or PostgreSQL proof.
+
+### Stage 3 — Serial integration
+- Test/audit changes were integrated in one commit to `main`, based on the previously verified HEAD. No additional Git branch was created.
+- Do not overlap further writes with a running CI; integrate future batches serially and run targeted tests before the next combined run.
+
+### Stage 4 — Combined verification
+- CI #1037 is PASS on its exact SHA. CI #1038 was not yet terminal when this entry was written; the new roadmap commit will start a fresh run on the final session HEAD. Do not mark combined verification complete until both jobs on that latest SHA conclude success.
+
+### Stage 5 — Product readiness gate
+| Gate | Status | Required evidence still missing |
+|---|---|---|
+| Automated source CI | Baseline PASS; latest batch pending final exact-SHA CI | Both jobs success on final session HEAD |
+| Role UAT | OPEN | Real authorized Owner/Admin/Tutor/Student/Guardian account journeys |
+| Database/RLS | OPEN | Populated-data RLS plus PostgreSQL transaction/concurrency/rollback proof on an approved safe target |
+| API contracts | PARTIAL | Endpoint-specific request/response/error schemas and complete route-to-policy/audit/test traceability |
+| H5P/security | BLOCKED | Separate registrable content origin, TLS/CSP, signed asset grants and genuine Lumi interoperability |
+| Backup/recovery | OPEN | Operator-executed encrypted logical backup and separately approved restore rehearsal |
+| Accessibility | PARTIAL | Human keyboard, screen-reader, 200% zoom/reflow and visual review |
+
+### Guardrails and disposition
+- One Git repository/branch: `koenbroto25/les-cadas-lms` / `main`; one Neon Production branch/database: canonical `main`.
+- No Vercel deployment, migration, seed, Production write, account provisioning, DNS/hosting change, alternate Neon branch/database, snapshot deletion or restore was performed.
+- Do not request Lumi exports until Tutor dashboard access and isolated content delivery are ready.
+- **Disposition: source audit and targeted regression preparation integrated; product remains IN PROGRESS / NOT PRODUCTION-READY.**
