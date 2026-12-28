@@ -155,3 +155,12 @@ footer {
 @media(max-width:680px){.cadas-homepage{grid-template-columns:minmax(0,1fr)}.cadas-homepage-hero{min-height:auto;padding:28px 24px 25px}.cadas-homepage .login-brand-logo{width:min(245px,65%);max-height:82px}.homepage-brand-caption{font-size:8px}.homepage-hero-copy{padding:54px 0 42px}.cadas-homepage .homepage-hero-copy h1{font-size:clamp(39px,10vw,54px);margin:17px 0}.homepage-intro{font-size:13px;max-width:430px}.homepage-role-list{gap:7px;margin-top:26px}.homepage-role-list span{padding:8px 10px;font-size:10px}.homepage-hero-foot{font-size:10px}.homepage-location{font-size:7px}.cadas-homepage-panel{padding:32px 22px 26px}.homepage-panel-heading{margin-bottom:17px}.cadas-homepage .cadas-login-card{padding:25px 22px}.homepage-panel-foot{margin-top:18px;font-size:8px}}
 @media(max-width:360px){.cadas-homepage-hero{padding-inline:19px}.cadas-homepage-panel{padding-inline:16px}.homepage-brand-caption{letter-spacing:.1em}.homepage-location{letter-spacing:.1em}.homepage-panel-foot{flex-direction:column;gap:6px}}
 @media(prefers-reduced-motion:no-preference){.cadas-homepage .cadas-login-card{animation:homepage-card-enter .45s ease-out both}@keyframes homepage-card-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}}
+
+
+/* Homepage text contrast: keep small helper labels above WCAG AA thresholds. */
+.homepage-panel-index,
+.homepage-panel-foot,
+.cadas-homepage .cadas-login-card .muted,
+.cadas-homepage .login-footnote { color:#52617c; }
+.homepage-login-heading .eyebrow { color:#52617c; }
+.homepage-login-divider { color:#65728d; }
