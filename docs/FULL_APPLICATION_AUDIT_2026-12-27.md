@@ -183,3 +183,40 @@ No account bootstrap, synthetic production data, deployment, DNS change or Verce
 - OpenAPI route inventory covers all 65 routes and 59 paths, with request schemas defined for Auth and Finance writes. Remaining endpoint request schemas, response schemas and generated client acceptance remain open.
 - FinanceRepository/FinanceService now mediates all nine Finance transition-function calls; other route families still need incremental extraction to complete backend layering.
 - Full route-to-RLS/policy/function/negative-test traceability remains open.
+
+
+## 13. Current continuation audit — 2026-12-28
+
+### CI recovery evidence
+- CI #1026 / run `52317339221` completed **success** on exact SHA `ce665eaac869c5204a98dea1406ccb5ab4996494`.
+- Both Windows clean-clone and Linux static/browser jobs passed. The previously failing AxeBuilder homepage scan and expired-session browser test passed in this run.
+- This confirms the repository's CI gates on that exact SHA only. It does not prove Production runtime, populated-data RLS, real account sessions or PostgreSQL integration behavior.
+
+### Seven workstream audit
+Dedicated charters and an index were added under `docs/workstreams/`:
+- B1 Owner/Admin journey separation and mutation-state coverage.
+- B2 Tutor/Student content lifecycle, class scope, H5P fail-closed boundary and xAPI invariants.
+- B3 Guardian invitation, linked-child scope, revocation and expiry.
+- B4 OpenAPI completeness and route-to-policy/audit/test traceability.
+- B5 backend service/repository boundaries and Finance idempotency/transaction contracts.
+- B6 backup artifact verification and approved recovery rehearsal.
+- B7 role-workspace accessibility, keyboard, reflow and human review.
+The charters identify source files, existing evidence, work packages, acceptance criteria and blockers. They are execution controls, not completion claims for the implementation lanes.
+
+### Source facts reconfirmed
+- Frontend role workspaces and route registry exist; browser suites include role routing, Tutor/Student journey, Guardian lifecycle and Owner/Admin surfaces.
+- Backend Finance has domain/service/repository modules; route-local SQL remains in other families.
+- Guardian router enforces authenticated Guardian role and constrains linked-child reads by the actor's active link in source.
+- API inventory documentation records 65 routes across nine route modules; full request/response schema and action-to-RLS mapping remain incomplete.
+- Backup/recovery runbook and logical backup script are present, but no executed Production dump or restore drill is evidenced here.
+
+### Remaining release blockers (unchanged)
+- H5P isolated content origin, TLS/CSP, signed asset grants and genuine Lumi interoperability.
+- Real role-account UAT and populated relationship/RLS proof.
+- PostgreSQL concurrency, rollback and live Finance transaction proof.
+- Executed, verified backup and approved restore rehearsal.
+- Complete API schemas and route-to-policy/audit/test traceability.
+- Human keyboard/screen-reader/visual accessibility review across role workspaces.
+- No deployment, Production migration/write, account provisioning, DNS/hosting change, snapshot deletion or restore was performed or authorized.
+
+**Disposition: CI RECOVERED on #1026 exact SHA; B1–B7 charters established; application remains IN PROGRESS / NOT PRODUCTION-READY.**
