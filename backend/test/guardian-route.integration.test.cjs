@@ -216,6 +216,9 @@ test('guardian invitation requires authenticated guardian acceptance and exposes
   assert.ok(memory.audit.some(item => item.action === 'guardian.student_link_revoked'));
   const afterRevoke = await get('/api/guardian/children');
   assert.deepEqual(afterRevoke.body.children, []);
+  const revokedDetail = await get('/api/guardian/children/' + STUDENT_ID);
+  assert.equal(revokedDetail.status, 404, 'revocation must immediately deny previously authorized child detail');
+  assert.equal(revokedDetail.body.error, 'linked_student_not_found');
 
   const reissued = await post('/api/admin/guardians/' + GUARDIAN_ID + '/invitations', {
     studentId: STUDENT_ID, guardianConsentConfirmed: true,
