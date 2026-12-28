@@ -4620,7 +4620,10 @@ This checkpoint reconciles the 13.90 homepage refresh with the existing F0–F9 
 - CI #1037 / run `52319509368` passed both Windows and Linux jobs on exact SHA `7067d3fb204e575544b7ef3940fb88358c15622e`.
 - Integrated one bounded test/audit batch to the sole `main` branch: commit `ed11fc271118f8a22b7a33745dc93b04fd3d0b8e`.
 - Added B1 Owner audit denial coverage for Student and Guardian roles; added B3 active-link cross-child denial coverage; strengthened B4 OpenAPI operation-ID/schema-debt regression checks; added the evidence-based B1–B7 audit at `docs/workstreams/EXECUTION-AUDIT-2026-12-28.md`.
-- CI #1038 / run `52320544355` was triggered on that exact commit. At the time of this roadmap update, Windows job had passed, and Linux had passed H5P fixture validation, dependency installation, Playwright install, typecheck, backend pure tests and frontend unit tests; the mocked H5P browser playback/xAPI step was still running. This is **not** a final PASS claim. The roadmap commit below will trigger a fresh exact-HEAD CI run; use that latest run for final combined verification.
+- CI #1038 / run `52320544355` was superseded/cancelled after its Windows job passed; its Linux job did not complete and is not counted as combined verification.
+- CI #1039 / run `52320919370` completed with conclusion **success** on the exact final session HEAD `4e0c93e86e132e2ce0380df81ff480864b77c91e`.
+- Both required jobs passed: Windows clean-clone/typecheck/tests/build and Linux static/browser/typecheck/build. Linux also passed fixture/archive validation, Playwright Chromium, backend pure tests, frontend unit tests, mocked H5P browser playback/xAPI forwarding and production build.
+- CI #1039 proves automated checks for this exact SHA only; it does not close external readiness gates below.
 
 ### Stage 1 — Parallel audit: source review recorded
 - B1: Owner/Admin role guards and bounded audit projection verified; action/state and real-account UAT gaps remain.
@@ -4658,3 +4661,51 @@ This checkpoint reconciles the 13.90 homepage refresh with the existing F0–F9 
 - No Vercel deployment, migration, seed, Production write, account provisioning, DNS/hosting change, alternate Neon branch/database, snapshot deletion or restore was performed.
 - Do not request Lumi exports until Tutor dashboard access and isolated content delivery are ready.
 - **Disposition: source audit and targeted regression preparation integrated; product remains IN PROGRESS / NOT PRODUCTION-READY.**
+
+
+## 13.96 — Next marathon execution plan (prepared 2026-12-28)
+
+### Verified starting point
+- Starting HEAD: `4e0c93e86e132e2ce0380df81ff480864b77c91e`, sole branch `main`.
+- CI #1039 / run `52320919370`: **PASS**, both required jobs on the exact starting HEAD.
+- The next execution is implementation work, not another charter-writing cycle. Preserve the passing baseline and do not weaken tests to force a green result.
+
+### Parallel work lanes — audit and prepare independently
+| Lane | Primary deliverable | Required regression evidence | Integration boundary |
+|---|---|---|---|
+| P1 / B1 Owner–Admin | Complete route/action/state matrix; identify missing Owner/Admin UI and denial states | Owner vs Admin vs other-role browser/API authorization matrix; mutation validation/error/retry states | Own Owner/Admin UI, API and test paths only |
+| P2 / B2 Tutor–Student | Complete content lifecycle and learner progress map; H5P fail-closed UX states | Tutor assignment scope, draft/preview/publish permissions, Student published-only access, completion/progress invariants | Own Tutor/Student UI, learning routes and tests only |
+| P3 / B3 Guardian | Complete invitation/link/revoke/consent journey and edge-state map | Unlinked child, wrong token, expired/replayed/revoked token, cross-child isolation and post-revoke denial | Own Guardian UI/routes/tests only |
+| P4 / B4 API contracts | Replace generic OpenAPI request bodies with endpoint-specific schemas in bounded groups; add response/error schemas and traceability | OpenAPI validation, operationId stability, request validation parity and route-policy-test traceability | Own `docs/openapi.json`, contract tests and API matrix; coordinate route schema owners |
+| P5 / B7 UX accessibility | Role-by-role keyboard/focus/empty/loading/error/mobile/zoom review; fix evidenced defects | Axe + keyboard tests, 200% zoom/reflow and screen-reader checklist with human sign-off | Own accessibility tests and shared UI only after explicit file ownership handoff |
+| P6 / B5 Backend/Finance | Inventory route-local SQL; propose one domain extraction slice after B1–B3 contracts stabilize | Existing pure tests plus PostgreSQL transaction/idempotency/concurrency tests on approved non-Production target | One domain at a time; no broad rewrite |
+| P7 / B6 Backup/Recovery | Review backup integrity, encryption, retention, operator checklist and restore prerequisites | Script/static tests and checksum/TOC validation; separately approved restore rehearsal evidence | Documentation/script-only until operator and target are approved |
+
+### Serial integration sequence
+1. **Wave A — role boundaries:** integrate P1 then P3; run focused authorization/Guardian API tests and affected browser suites after each lane.
+2. **Wave B — learning lifecycle:** integrate P2; run Tutor/Student journey, xAPI and H5P mocked-browser regression tests.
+3. **Wave C — API contract foundation:** integrate P4 in endpoint families (Auth/Owner/Admin, Tutor/Student, Guardian, Finance); validate schemas and regenerate/check route matrices after each family. Do not bulk-replace 30 generic schemas without verifying actual handler contracts.
+4. **Wave D — accessibility:** integrate P5 by role and shared component, run axe + keyboard + viewport checks after each change; record human review separately.
+5. **Wave E — backend architecture:** integrate P6 one service/repository boundary at a time, preserve behavior and route authorization, add real PostgreSQL transaction tests only on an approved safe target.
+6. **Wave F — recovery readiness:** complete P7 static/operator preparation; schedule real backup/restore only after explicit target, credentials handling, retention and recovery approval.
+7. **Combined gate:** stop writes, run one full CI on final SHA, verify both jobs and all steps, inspect branch/commit diff, then update roadmap/audit with exact evidence.
+
+### Parallelism and merge controls
+- Parallelize read-only audit, acceptance mapping, schema drafting and tests in disjoint files. Every lane publishes its file ownership list before editing.
+- Do not concurrently edit shared API clients, route modules, shared components, OpenAPI, or global test configuration. Assign one owner and serialize handoffs.
+- Only one integration writer advances `main`; no feature branch or alternate Git branch. Avoid repeated pushes while CI is running because the workflow cancels prior runs on new pushes.
+- For each integration: inspect diff → run targeted tests → commit to `main` → allow/inspect CI → proceed to next lane. If CI fails, stop integration and fix the evidenced cause first.
+
+### External approvals and non-negotiable blockers
+- Role UAT needs approved real test accounts and safe data; do not bootstrap users without approval.
+- Database/RLS/concurrency evidence needs an approved non-Production PostgreSQL target. No test against sole Production main without explicit approval.
+- H5P genuine Lumi validation remains blocked until Tutor dashboard is accessible and an isolated registrable content origin plus TLS/CSP/signed delivery are approved. Do not request Lumi exports yet.
+- Backup/restore requires approved encrypted off-repository retention and a separate restore target/rehearsal approval; never restore over sole Production main.
+- Human accessibility acceptance needs a reviewer and documented assistive-technology/zoom evidence.
+- No Vercel deployment/preview, migration, seed, Production write, account bootstrap, DNS/hosting change, Neon branch/database creation, snapshot deletion or restore without explicit approval.
+
+### Exit criteria
+- CI: both Windows and Linux jobs PASS on the exact final SHA.
+- Product lanes: B1–B7 acceptance evidence mapped to actual code, tests and review; no charter-only completion claims.
+- Security/data: real-role UAT, populated-data RLS, PostgreSQL transaction/concurrency/rollback, H5P origin/security, backup/recovery and human accessibility have separate PASS/approved exception records.
+- Until every mandatory gate is evidenced, disposition remains **IN PROGRESS / NOT PRODUCTION-READY**.
