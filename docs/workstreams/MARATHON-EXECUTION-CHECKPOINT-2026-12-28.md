@@ -78,3 +78,14 @@ This checkpoint performs a fresh source-level review of the seven workstreams af
 Commit `3ea10079f9fbfbea09d79de7b7cd17f2782a3bf9` adds `backend/test/workstream-acceptance-contract.test.cjs`. It pins source-level invariants for all seven lanes: Owner/Admin role separation, Tutor assignment and Student enrollment/publication scope, Guardian active-link scoping and revoke, 65 OpenAPI operations/unique operation IDs, Finance permission/service/repository transitions, backup secret/integrity/archive-list safeguards, and five-role WCAG/mobile test coverage.
 
 These are repository source-contract tests. They do **not** replace endpoint integration tests, PostgreSQL/RLS tests, genuine Lumi/external-origin validation, an executed backup/restore, or human accessibility acceptance. The batch must pass CI on its exact SHA before it is treated as verified.
+
+
+## CI verification update — 2026-12-28
+
+- Current `main` HEAD: `6f5023968508c9661c4462d939cd77eed819401b`.
+- CI #1044 / run `52330522636`: **SUCCESS** on that exact SHA. Windows clean-clone and Linux static/browser jobs both passed. Verified steps include install, typecheck, backend pure contract tests, frontend unit tests, H5P mocked playback/xAPI, and production build.
+- CI #1043 / run `52330498525`: **CANCELLED** by the subsequent push; not counted as a pass.
+- This verifies the source-level B1–B7 regression contract batch in CI. It does not close live account UAT, populated PostgreSQL/RLS/concurrency, genuine Lumi/external-origin validation, an executed backup/restore, or human accessibility acceptance.
+- Master roadmap refreshed to version 1.86 in `docs/ROADMAP.md`, section 13.98, with lane-by-lane closure tasks, parallel file-ownership rules, serial integration order and explicit external gates.
+- No deployment, Production mutation, migration, seed, account bootstrap, Neon branch/database creation, snapshot deletion, restore, or Lumi export request was performed.
+- **Disposition remains IN PROGRESS / NOT PRODUCTION-READY.**
