@@ -4573,3 +4573,25 @@ This checkpoint reconciles the 13.90 homepage refresh with the existing F0–F9 
 - H5P remains fail-closed until separately registrable content origin, TLS/hosting, signed asset grants and security acceptance are approved and verified.
 - Genuine Lumi package interoperability remains deferred until Tutor dashboard access and the approved isolated delivery path exist.
 - **Release disposition: IN PROGRESS / NOT PRODUCTION-READY.**
+
+
+## 13.93 — A0 CI recovery and B1–B7 workstream charters (2026-12-28)
+
+### A0 — exact-SHA CI recovery: PASS
+- CI #1026 / run `52317339221` completed with conclusion **success** on exact SHA `ce665eaac869c5204a98dea1406ccb5ab4996494`.
+- Both required jobs passed: Windows clean-clone/typecheck/tests/build and Linux static/browser/typecheck/build.
+- The Linux browser suite passed, including the previously failing expired-API-session test. The earlier AxeBuilder missing import is included in the tested commit.
+- No speculative weakening or workaround was made to the expired-session assertion. The test passed on the exact SHA.
+- CI #1025 was cancelled/superseded; #1024 remains a historical failure, not the current result.
+
+### B1–B7 — dedicated execution charters created
+- Added `docs/workstreams/README.md` and seven lane charters B1–B7. Each charter names accountable workstream, scope/file ownership, source-audit findings, work packages, acceptance criteria, evidence and external blockers.
+- B1 Owner/Admin; B2 Tutor/Student; B3 Guardian; B4 API/traceability; B5 backend/Finance; B6 backup/recovery; B7 UX/accessibility.
+- Existing implementation/tests were inspected to ground these charters. This is a scoped audit and execution breakdown, **not a claim that all seven implementation lanes are complete**.
+- The lane work can be audited in parallel; writes to the single `main` branch must be integrated serially to prevent lost updates and cancel-in-progress CI churn.
+
+### Current release gate
+- CI #1026 green does not establish populated-data RLS, PostgreSQL concurrency/rollback, genuine Lumi compatibility, real linked-role UAT, executed backup/restore or human accessibility acceptance.
+- H5P remains fail-closed pending an approved separately registrable content origin and security acceptance.
+- Production write/migration, Vercel deployment, DNS/hosting, account provisioning, snapshot deletion and restore remain prohibited without separate explicit approval.
+- **Disposition: CI RECOVERED; seven workstreams chartered; product NOT PRODUCTION-READY.**
