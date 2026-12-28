@@ -71,3 +71,10 @@ This checkpoint performs a fresh source-level review of the seven workstreams af
 - No real test accounts created. No Production credentials accessed.
 - No Lumi exports requested.
 - **Disposition: IN PROGRESS / NOT PRODUCTION-READY.** CI #1040 is green on the baseline SHA only. The implementation tasks and external acceptance gates above remain open until new source changes and exact-SHA evidence exist.
+
+
+## Follow-up regression contract batch
+
+Commit `3ea10079f9fbfbea09d79de7b7cd17f2782a3bf9` adds `backend/test/workstream-acceptance-contract.test.cjs`. It pins source-level invariants for all seven lanes: Owner/Admin role separation, Tutor assignment and Student enrollment/publication scope, Guardian active-link scoping and revoke, 65 OpenAPI operations/unique operation IDs, Finance permission/service/repository transitions, backup secret/integrity/archive-list safeguards, and five-role WCAG/mobile test coverage.
+
+These are repository source-contract tests. They do **not** replace endpoint integration tests, PostgreSQL/RLS tests, genuine Lumi/external-origin validation, an executed backup/restore, or human accessibility acceptance. The batch must pass CI on its exact SHA before it is treated as verified.
