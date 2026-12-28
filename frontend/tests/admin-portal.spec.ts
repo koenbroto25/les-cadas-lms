@@ -135,3 +135,39 @@ test('password visibility toggle works for Admin bootstrap token and password', 
   await expect(password).toHaveAttribute('type', 'text');
   await expect(password).toHaveValue('Admin-Visibility-Test-2026!');
 });
+
+
+test('main LMS homepage presents CADAS identity and remains accessible on mobile', async ({ page }) => {
+  await page.route('**/api/auth/me', route => route.fulfill({
+    status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'authentication_required' }),
+  }));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /Belajar lebih terarah/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Masuk ke ruang belajar.' })).toBeVisible();
+  await expect(page.getByText('Siswa', { exact: true })).toBeVisible();
+  await expect(page.getByText('Tutor', { exact: true })).toBeVisible();
+  await expect(page.getByText('Wali siswa', { exact: true })).toBeVisible();
+  await expect(page.getByText('Pengelola', { exact: true })).toBeVisible();
+  const logo = page.locator('.login-brand-logo');
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveAttribute('src', '/brand/CADAS%20Cara%20Cerdas%20Logo-1.png');
+  expect(await logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.getByLabel('Email')).toBeVisible();
+  await expect(page.getByLabel('Password')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Masuk khusus Admin' })).toHaveAttribute('href', '/admin');
+
+  const desktopA11y = await new AxeBuilder({ page }).analyze();
+  expect(desktopA11y.violations).toEqual([]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    viewport: window.innerWidth,
+    hero: document.querySelector('.cadas-homepage-hero')?.getBoundingClientRect().height ?? 0,
+    panel: document.querySelector('.cadas-homepage-panel')?.getBoundingClientRect().height ?? 0,
+  }));
+  expect(mobile.width).toBeLessThanOrEqual(mobile.viewport);
+  expect(mobile.hero).toBeGreaterThan(250);
+  expect(mobile.panel).toBeGreaterThan(400);
+  const mobileA11y = await new AxeBuilder({ page }).analyze();
+  expect(mobileA11y.violations).toEqual([]);
+});
