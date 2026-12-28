@@ -1,0 +1,73 @@
+# Marathon Execution Checkpoint — 2026-12-28
+
+**Branch:** `main` only  
+**Verified baseline:** `237b6e29996d1318a29d3da033bb1a9934697b13`  
+**Baseline CI:** #1040 / run `52327520835` — SUCCESS (Windows clean-clone and Linux static/browser jobs).
+
+## Scope of this checkpoint
+
+This checkpoint performs a fresh source-level review of the seven workstreams after the green baseline. It does not claim that all implementation or production acceptance gates are complete. The GitHub connector session can inspect and commit repository text, but cannot run the project test suite in a local checkout or perform approved real-account, PostgreSQL, external-origin, backup, restore, or assistive-technology acceptance.
+
+## B1 — Owner/Admin
+
+- Re-read `backend/src/owner.ts` and `backend/src/admin.ts`.
+- Confirmed Owner router applies authentication and Owner-only authorization globally; Owner overview uses the aggregate governance function and audit query validates bounded pagination/filter input.
+- Confirmed Admin router applies authentication and Admin-only authorization globally; user listing excludes Owner accounts.
+- Remaining implementation: build the full visible-action → frontend API → route → permission → data scope → audit → test matrix; test mutation pending/conflict/retry and deep-link states. Do not collapse Owner and Admin roles.
+
+## B2 — Tutor/Student
+
+- Re-read `backend/src/learning.ts`, `backend/src/teacher.ts`, and the Tutor/Student journey test.
+- Confirmed Tutor class reads filter by assignment (Admin exception is explicit); Student and Tutor routes share authenticated middleware with role checks at endpoint level.
+- Existing browser journey is deterministic and mocked. H5P content remains fail-closed while isolated-origin readiness is false.
+- Remaining implementation: negative cross-class/non-enrolled cases, publish/revoke stale-access tests, xAPI replay/order invariants and endpoint/action traceability. Genuine Lumi interoperability remains deferred until the dashboard is accessible and the separate content origin is approved; do not request exports now.
+
+## B3 — Guardian
+
+- Re-read `backend/src/guardian.ts` and `frontend/src/GuardianWorkspace.tsx`.
+- Confirmed Guardian-only router middleware; child list and detail SQL constrain by authenticated Guardian ID and active relationship. UI clears previous child detail on selection changes and supports revoke.
+- Existing browser test covers a mocked accept/read/revoke journey; prior source audit covers token lifecycle and cross-child regression.
+- Remaining implementation: add explicit browser/API negative cases for wrong Guardian, replay, expiry, revoked link and read-only behavior; actual PostgreSQL/RLS and linked-account consent UAT remain unproven.
+
+## B4 — API contracts
+
+- Re-read `docs/openapi.json`, `docs/API_ROUTE_SECURITY_MATRIX.md`, `docs/FRONTEND_API_ROUTE_MATRIX.md`, and representative route modules.
+- Inventory remains 65 operations. OpenAPI still marks broad request/response coverage as inventory-only; generic schemas are not endpoint contracts.
+- Do not bulk-replace generic schemas. Complete endpoint-specific schemas in bounded families from handler contracts, beginning with Auth/Owner/Guardian, then Tutor/Student, then Finance. Preserve operation IDs and explicit unknowns.
+
+## B5 — Backend/Finance
+
+- Re-read `backend/src/finance.ts`, `finance-contract.ts`, `finance-service.ts`, and `finance-repository.ts`.
+- Confirmed Finance has a permission contract, input validators, application service and repository boundary; Finance HTTP handlers still own authorization and transaction context.
+- Remaining implementation: inspect every Finance transition for maker/checker, idempotency and stale-state behavior; inventory route-local SQL outside Finance and extract one cohesive domain at a time. Fake Pool tests do not prove PostgreSQL locking, isolation, rollback or RLS.
+
+## B6 — Backup/Recovery
+
+- Re-read `scripts/backup-neon.ps1` and `docs/PRODUCTION_BACKUP_RECOVERY_RUNBOOK.md`.
+- Script requires process-scoped `DATABASE_URL`, maps connection details into libpq process variables, creates custom-format dump + TOC + SHA-256 manifest, and checks archive readability with `pg_restore --list`.
+- This is archive validation, not a restore test. No credentials were read and no backup was executed.
+- Remaining: operator-run dump, encrypted off-repository retention proof, and separately approved recovery rehearsal. Never restore over the sole Production `main`; no snapshot deletion.
+
+## B7 — UX/Accessibility
+
+- Re-read Guardian workspace and the existing role-workspace browser test inventory.
+- Automated axe coverage and selected keyboard/mobile checks exist, but do not establish full manual accessibility acceptance.
+- Remaining: review loading/empty/error states and keyboard/focus/modal flows by role; test 200% zoom/reflow and touch targets; obtain documented human screen-reader review. Keep the official CADAS logo asset unchanged.
+
+## Integration order
+
+1. B1 + B3 authorization and relationship-scope regression.
+2. B2 learning lifecycle and H5P fail-closed regression.
+3. B4 bounded OpenAPI schema families.
+4. B7 role/state accessibility regression.
+5. B5 one domain extraction at a time.
+6. B6 operator documentation and backup evidence prerequisites.
+7. Freeze writes, run full CI, inspect both jobs on the exact final SHA, and update this checkpoint.
+
+## Authorization boundary and disposition
+
+- No branch other than `main`; no Neon branch/database creation.
+- No Vercel deploy/preview, migration, seed, Production write, account bootstrap, DNS/hosting change, snapshot deletion, or restore.
+- No real test accounts created. No Production credentials accessed.
+- No Lumi exports requested.
+- **Disposition: IN PROGRESS / NOT PRODUCTION-READY.** CI #1040 is green on the baseline SHA only. The implementation tasks and external acceptance gates above remain open until new source changes and exact-SHA evidence exist.
