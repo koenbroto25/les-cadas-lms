@@ -5572,14 +5572,62 @@ The immediate target is **Engineering trial READY**. It can be achieved without 
 - A passing CI validates only the exact tested SHA and test scope; fixture/mock tests are not real Lumi, live storage, live PostgreSQL or production security evidence.
 - If provenance cannot be established, do not install. If isolated origin is unavailable, keep player delivery fail-closed and limit the trial to the local/non-production harness.
 
-### 13.103.16.6 — Current disposition
+### 13.103.16.6 — Current disposition (updated 2026-12-30)
 
-- [x] LMS roadmap CI run #1072 SUCCESS on exact SHA `8fbbc8112f406ff2a7c2879d2f0c166167d5c39e`.
-- [x] H5P validator CI run #20 SUCCESS on exact SHA `1f1d84fe4f4728031dad4e498ea46bd1dd3afcec`.
-- [~] P2 validator implementation exists; adversarial fixture matrix and full acceptance remain incomplete.
-- [~] P3 local test store exists; adapter contract, concurrency, checksum and lifecycle acceptance remain incomplete.
-- [!] P0 registry artifact/provenance/SBOM verification remains BLOCKED; Lumi packages are not installed.
-- [!] P1 real editor/player integration and one-activity vertical acceptance have not started/passed.
-- [!] Isolated-origin runtime security and genuine Lumi interoperability remain pending.
-- **Overall H5P disposition: IN PROGRESS / NOT READY FOR REAL PACKAGE TRIAL. Immediate next action: close P2 and P3 in parallel while completing P0 evidence; then open P1 at once when P0 passes.**
+- [x] LMS roadmap CI #1072 / run `52580302103` SUCCESS on exact SHA `8fbbc8112f406ff2a7c2879d2f0c166167d5c39e`.
+- [x] H5P P2/P3 CI #25 / run `52582983234` SUCCESS on exact SHA `9f56f6b63cf07f64023edce927936acb15aaf51c`; 25/25 Node tests passed.
+- [x] H5P evidence-document CI #26 / run `52583173247` SUCCESS on exact SHA `6ae4fe4af55ada060d9263db21fa8c5391d6057e`.
+- [x] P2 adversarial synthetic fixtures now cover signed/unsigned descriptors, descriptor mismatch/truncation, symlink attributes, malformed extra fields, ZIP64/encryption/unsupported methods, invalid UTF-8/legacy bytes, traversal/case collision, compression ratio and size limits, CRC and H5P manifest/dependencies.
+- [x] P3 provider-neutral `put/get/head` adapter contract and reusable verifier implemented; local test adapter covers immutable create, identical-byte idempotency, conflicting-byte rejection, concurrent same/different-byte creates, fresh-instance restart/readback, checksum verification and symlink path rejection.
+- [!] P0 remains BLOCKED: upstream source manifests/version alignment have been reviewed, but npm registry packuments/tarballs, `dist.integrity`, `gitHead`, publisher identity, npm provenance attestations/signatures and tarball-to-source correspondence are not independently verified. Public discovery surfaces disagree on version. No Lumi package is installed.
+- [!] P1 remains NOT STARTED: real Lumi editor/player integration is gated on P0; no actual authoring/editor/runtime dependency is present.
+- [!] E2E Create → Edit → Save → Reload after process restart → Preview/Play is NOT PASSED; no real editor/player activity has been exercised.
+- [!] Security-isolated delivery remains BLOCKED: no isolated registrable content origin, TLS/CSP deployment, signed access grants or browser origin-isolation acceptance has been provisioned or tested. Delivery remains fail-closed.
+- [!] Real Lumi interoperability remains a later gate after Tutor dashboard accessibility and explicit deployment approval; do not request genuine exports before then.
+- **Disposition: P2/P3 PoC HARDENING PASS; overall H5P engineering trial NO-GO pending P0 provenance and P1 real editor/player. Security-isolated trial and production release NO-GO.**
 
+
+
+## 13.103.17 — Finalization session closeout and GO/NO-GO (2026-12-30)
+
+### Session results
+
+| Requested item | Final status | Exact evidence / reason |
+|---|---|---|
+| P0 Lumi artifact provenance | BLOCKED | Upstream source package matrix was reviewed, but registry packuments and tarball bytes could not be independently retrieved in this session. Registry integrity, publisher/provenance, gitHead and tarball-to-tag correspondence remain unverified. No Lumi packages were installed. |
+| P2 ZIP adversarial fixtures | PASS — synthetic PoC | H5P CI #25 / run 52582983234, SHA `9f56f6b63cf07f64023edce927936acb15aaf51c`; 25/25 tests. |
+| P3 storage adapter/concurrency/restart | PASS — test adapter only | Same CI #25; adapter contract, immutable semantics, concurrent races, restart/readback, checksums and symlink rejection passed. Local adapter is not production storage and is not a hostile-local-filesystem TOCTOU proof. |
+| P1 Lumi editor/player integration | NOT STARTED | P0 is a mandatory supply-chain gate; installing an unverified package set is prohibited. |
+| One-activity E2E | NOT PASSED | No real editor/player integration exists. Synthetic archive and storage tests are not Create/Edit/Save/Reload/Preview/Play evidence. |
+| Isolated-origin security | BLOCKED | No separate registrable content origin, TLS, CSP, signed grants or browser security acceptance is provisioned. H5P delivery stays disabled/fail-closed. |
+| Release recommendation | NO-GO | Engineering trial cannot begin with Lumi packages until P0 is verified; security-isolated and production release gates remain open. |
+
+### P0 closure evidence still required
+
+1. Retrieve the npm packument for every selected Lumi package and exact version from the registry.
+2. Record exact `dist.tarball`, SHA-512 `dist.integrity`, `gitHead`, publish time, maintainers/publisher and any npm provenance attestations/signatures.
+3. Download each tarball without installing it; independently compute SHA-512 and match it to registry metadata.
+4. Match the published package contents and `gitHead` to the reviewed upstream tag/commit; reconcile the observed version disagreement across public discovery surfaces.
+5. Generate the complete transitive SBOM and license/advisory inventory, and review GPL-3.0-or-later obligations before adoption.
+6. Only after all checks pass, pin one coherent compatible package set and open P1. If registry provenance cannot be verified, keep the candidate rejected and evaluate another verifiable maintained engine.
+
+### Next trial plan after P0 passes
+
+- Integrate only one known content type and its pinned library dependencies.
+- Build the minimum Tutor authoring surface and actual player adapter.
+- Persist an immutable content version through the P3 interface.
+- Prove the same activity reloads from a fresh process/store instance.
+- Run the browser E2E Create → Edit → Save → Reload → Preview/Play, including save retry, missing dependency, corrupt archive and unauthorized access.
+- Keep playback local/non-production and isolated from the authenticated LMS origin. Hosted security-isolated trial requires separate explicit approval for origin/hosting/TLS and must pass CSP, signed-grant expiry/replay, cookie-separation and origin/source tests.
+- Only after one-activity acceptance should supported content types, LMS progress/xAPI integration and batch/AI authoring expand.
+
+### CI evidence and execution controls
+
+- H5P CI #25 / run `52582983234`: SUCCESS on exact SHA `9f56f6b63cf07f64023edce927936acb15aaf51c`; 25/25 tests passed.
+- H5P CI #26 / run `52583173247`: SUCCESS on exact documentation SHA `6ae4fe4af55ada060d9263db21fa8c5391d6057e`.
+- LES CADAS roadmap CI #1073 / run `52581856000`: SUCCESS on exact SHA `5f9812d48df201c22aecb6a6ad4304ebdc4f35ad`.
+- Earlier H5P CI #21–#24 failed while adversarial fixtures and concurrency behavior were being corrected; they are retained as failure history and are not represented as passes.
+- All changes remained on the existing `main` branches. No branch was created.
+- No Neon Production operation, migration, deployment, hosting/DNS change, cloud/object-storage provisioning, paid activation, or genuine Lumi export request occurred.
+
+**Final session decision: P2/P3 synthetic PoC gates PASS; P0/P1/E2E/security gates remain open; H5P engineering trial NO-GO, security-isolated trial NO-GO, production release NO-GO.**
