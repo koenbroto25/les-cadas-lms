@@ -5406,3 +5406,40 @@ Choose H5P.com only if measured authoring productivity and managed operations ju
 - Real activity acceptance: NOT STARTED / NOT PASSED.
 - Batch generator and AI agents remain deferred until the single-activity browser vertical slice passes.
 - No branch other than `main`; no Neon migration/write, Vercel deployment, paid service activation, cloud provisioning, domain/DNS change, Docker Desktop requirement or Lumi export request authorized.
+
+### 13.103.14 — P2 boundary hardening and CI checkpoint (2026-12-30)
+
+**Execution direction:** continue the browser-first single-activity vertical slice. Preserve single `main` branch, DB-free CI, no unapproved Neon writes, no Vercel deployment, no cloud provisioning, and do not request a genuine Lumi export before Tutor dashboard access exists.
+
+**Repository and CI reconciliation**
+- LES CADAS LMS roadmap commit `04f8a6e74bf9d9a33280b167ef9f8c0497d3183a` CI run `52577694174`: SUCCESS.
+- Correct H5P implementation repository: `koenbroto25/cadas-h5p-production` (not `h5p-production`); default branch is `main`.
+- H5P baseline commit `c205660beb2cf37103ecbb77536e21eaa46cc221` CI run `52577911712`: SUCCESS.
+- H5P branch head now `42ef6c140253a7e18dc45b9732c36cd72bc8af1c`. P2 validator change commit `31d334e511e522522bdc304b6454f6bc158f8013` CI run `52578939178` was cancelled when the subsequent evidence-document commit was pushed; it is not a passing run.
+- Evidence note update commit `42ef6c1` has CI run `52579028250` QUEUED at checkpoint time. No CI pass is claimed for either new commit.
+
+**P2 — bounded ZIP validator hardening (IN PROGRESS / CI NOT PASSED)**
+- Commit `31d334e` in `src/packages/h5p-archive-validator.mjs` permits ASCII filenames without ZIP UTF-8 bit 11 while explicitly rejecting non-ASCII legacy-encoded names unless a decoder is implemented.
+- Compares local and central ZIP flags/method and validates local CRC/sizes when no data descriptor is used.
+- Sorts local entry byte ranges and rejects overlapping ranges.
+- Remaining tests and implementation review: ZIP data-descriptor variants (including signed/unsigned descriptor), Unix symlink fixture attributes, compression-bomb bounds, malformed extra fields, overlapping offsets/records, duplicate normalized names, UTF-8 invalid byte sequences, CRC and decompression edge cases. Ensure local header ranges include header/name/extra/data/descriptor bytes when validating overlap; current patch requires code review and exact-SHA CI.
+- Existing synthetic fixture corpus remains incomplete. ZIP64, encryption and unsupported methods remain explicitly rejected. No genuine H5P package compatibility evidence exists.
+
+**P3 — storage contract (IN PROGRESS / NOT ACCEPTANCE-READY)**
+- Existing local adapter proves basic put/get/head, checksum, idempotent identical-byte writes, immutable conflict, size guard and readback from a new store instance using the same temp directory.
+- It is test-only and not production durable storage.
+- Remaining contract: atomic conditional create under concurrent writes; reject symlink traversal in storage root/key path; verify stored bytes against immutable metadata checksum; explicit lifecycle transition matrix; provider-neutral adapter interface and deterministic mocks; retention/deletion semantics. No cloud provider or IAM provisioning.
+
+**P0/P1 gates**
+- P0 remains BLOCKED pending directly verifiable package registry provenance, coherent monorepo version set, tarball/tag/gitHead correspondence, integrity, maintainers/publisher, Node engine, dependency/SBOM/advisory and per-package license review. The current connector session could not query npm registry endpoints; existing Section 13.103.13 evidence remains historical and unresolved, not a fresh provenance pass.
+- P1 remains BLOCKED on P0. Do not install Lumi packages until P0 is green.
+- The single-activity Create → Edit → Save → Reload after server restart → Preview/Play acceptance is NOT PASSED. Batch generation and AI remain DEFERRED.
+
+**Next sequence**
+1. Inspect terminal CI for run `52579028250` on the current evidence-note commit; if it passes, create a separate focused test commit on `main` and wait for its exact SHA CI before further commits.
+2. Add adversarial ZIP fixtures only after the validator's local-record/descriptor extent model is specified and reviewed.
+3. Strengthen P3 local test adapter contracts without presenting local filesystem as production persistence.
+4. Resume P0 with registry/upstream artifacts accessible through a supported read-only route. P1 opens only after P0 passes.
+5. Update this roadmap only when exact evidence exists; no deployments or database operations absent explicit authorization.
+
+**Current disposition:** P0 BLOCKED; P1 BLOCKED; P2 IN PROGRESS, latest validator change CI cancelled and current evidence-note CI queued; P3 IN PROGRESS; real activity NOT PASSED.
