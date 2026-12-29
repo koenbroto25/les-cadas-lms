@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.96
+- Versi: 1.97
 - Update dokumentasi: 2026-12-29. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
@@ -5215,6 +5215,54 @@ No real student data and no request for Lumi exports until the LMS Tutor dashboa
 - HP-P10 — Release readiness: operational runbooks, backup/restore evidence, cost review, support and explicit operator approval.
 
 Parallelize research, isolated modules and test fixtures; serialize shared API/schema integration and commits. CI remains DB-free and must not introduce PostgreSQL service/container, DATABASE_URL, migrations or seeds.
+
+### 13.103.8A — Execution decomposition for HP-P2/HP-P3 and parallel audit
+
+This subsection refines, but does not replace, HP-P1–HP-P10 or the PoC acceptance gates above. It is part of this master roadmap; no separate workstream tracker is authoritative.
+
+**Parallel workstreams**
+- W1 Engine/runtime: pinned Node.js compatibility matrix; engine/editor/player integration; create/edit/save/reload/render proof.
+- W2 Repository/CI: DB-free deterministic checks, lockfile/dependency policy, artifact and secret scanning.
+- W3 Content schema/package: pinned content-type schemas, fixture set, manifest/dependency closure, safe archive validation.
+- W4 AI authoring design: curriculum/question/schema/reviewer agent contracts; no production model/provider activation in this PoC.
+- W5 Persistence: storage interface, local test adapter, durable-object-storage adapter contract, persistence/restart and integrity tests.
+- W6 Tutor workspace: defer full workspace implementation until editor/runtime and persistence contracts pass; only minimal PoC harness now.
+- W7 LMS boundary: document-only contract verification and mocked launch/result boundary; no Production DB/API mutation.
+- W8 Security/licensing: parallel threat review, package/license inventory, advisory scan, content isolation and archive threat tests.
+
+**HP-P2 acceptance evidence**
+1. Exact Node.js and package versions are pinned and reproducible from lockfile.
+2. Candidate engine's license and distribution obligations are explicitly reviewed before adoption; if unresolved, run isolated evaluation only and do not ship it.
+3. Browser editor and player can be integrated in a minimal PoC.
+4. A representative synthetic activity can be created, edited, saved, reloaded and rendered after process restart.
+5. Required H5P core/editor/content-type libraries and dependencies are enumerated and pinned.
+6. CI tests prove the adapter contract and deterministic fixtures; no claim of full H5P compatibility without genuine runtime tests.
+
+**HP-P3 acceptance evidence**
+1. Storage interface separates metadata from package/media binary objects.
+2. Local filesystem adapter is test-only and explicitly non-production; no ephemeral filesystem presented as durable.
+3. Durable object-storage adapter contract covers put/get/head/delete, immutable version keys, checksum, content type, size limits, signed retrieval and lifecycle metadata.
+4. Persistence test survives process restart and verifies content hash; adapter contract tests run in CI.
+5. Metadata/schema proposal includes owner, content ID, immutable version, library dependencies, status, checksum, object key and audit timestamps; RLS/ownership review is documented without Production migration.
+6. No new Neon project/database/branch and no Production migration/write.
+
+**Parallel security and licensing audit**
+- Produce dependency inventory (direct/transitive), exact package versions, SPDX license identifiers, notices/source obligations and known-advisory results.
+- Treat GPL-3.0-or-later candidate as a legal review gate; no adoption/redistribution conclusion by inference.
+- Test archive path traversal, symlink/path normalization, archive size/file count/depth, malformed manifest and content-type dependency closure.
+- Define isolated-origin CSP/cookie policy, signed URL expiry, upload limits, MIME checks and no-secret logging.
+- Security tests must use synthetic fixtures and must not execute untrusted active content in the LMS origin.
+
+**AI agent boundaries for later HP-P5**
+- Orchestrator: job routing, bounded retries, provenance and human approval gates.
+- Curriculum agent: map source curriculum to objectives and content outline.
+- Question agent: draft questions, distractors, answer keys and explanations with source traceability.
+- Schema agent: map validated content into pinned H5P content-type schema; must not invent fields or dependencies.
+- QA agent: verify schema, factual consistency, answer keys, duplication and rendering feedback.
+- Accessibility agent: check text alternatives, keyboard/interaction requirements and content-level accessibility.
+- Human reviewer: mandatory approval before publication. Agents remain draft-only; this decomposition does not authorize model API spend or provider activation.
+
+**Commit/CI discipline:** independent research may run in parallel; repository commits are serialized. Wait for CI terminal on each exact SHA before the next commit. Record evidence and gaps in Section 13.103.10 only.
 
 ### 13.103.9 — Comparison with H5P.com and decision gates
 
