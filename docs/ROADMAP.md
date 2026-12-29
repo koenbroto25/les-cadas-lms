@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.88
+- Versi: 1.89
 - Update dokumentasi: 2026-12-29. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
@@ -4810,3 +4810,43 @@ This checkpoint reconciles the 13.90 homepage refresh with the existing F0–F9 
 - Remaining operator/manual gates: real-account role UAT; approved database-backed RLS/transaction/concurrency proof (do not use the sole Production database as an unapproved test target); genuine H5P/Lumi isolated-origin interoperability after Tutor dashboard is accessible and deployment approved; encrypted backup retention and separately approved restore rehearsal; human accessibility review.
 - No Production migration, seed, data write, account bootstrap, Vercel deployment/preview, DNS/hosting change, Neon branch/database creation, snapshot deletion, restore, or Lumi export request was performed.
 - Disposition: IN PROGRESS / NOT PRODUCTION-READY. CI #1053 is green, but unresolved implementation and external acceptance gates above remain explicit blockers. Do not ask the operator to perform manual review until the next engineering batches are actually implemented and CI-verified.
+
+
+## 13.101 — Maraton finalisasi lintas-workstream (2026-12-29)
+
+**Baseline:** GitHub `main` SHA `3006b47e5c706e250f995a177f8797f9ad6843e1`. Catatan ini adalah status source audit; tidak menyatakan Production/UAT lulus. Section 8 dan catatan historis sebelumnya tidak boleh dipakai sebagai snapshot implementasi terkini tanpa membaca checkpoint ini dan dokumen matriks yang ditautkan.
+
+### P0.1 Sinkronisasi dokumen acuan
+- [~] Roadmap: tambahkan checkpoint source-level ini; pertahankan status release IN PROGRESS / NOT PRODUCTION-READY.
+- [~] Role traceability: koreksi klaim lama yang menyebut belum ada route registry, shared API client, dan Owner Audit. Implementasi kini ada di `frontend/src/routing/role-routes.ts`, `frontend/src/services/api-client.ts`, Owner audit API/UI dan test; lihat addendum audit pada `docs/ROLE_FEATURE_TRACEABILITY.md`.
+- [x] Frontend/API matrix: registry canonical role route dan shared transport sudah dicatat pada dokumen ini; UI route guard tetap bukan pengganti backend authorization/RLS.
+- [~] Security matrix: inventory 65 route declarations / 59 unique paths; tetap wajib review handler/query scope per endpoint. Source matrix bukan bukti populated-data RLS.
+- [!] OpenAPI: masih terdapat 65 response yang memakai placeholder `GenericObject`; 30 dari 35 request body juga masih placeholder. Jangan mengklaim API contract lengkap. Schema harus diturunkan dari validator/handler nyata dan diuji dengan kontrak source.
+
+### P0.2 Tutor/Student MVP
+- [x] Source/test coverage tersedia untuk assigned Tutor classes, roster, material create/edit, H5P package upload/version/preview, Student enrolled classes/materials, material open, progress, Tutor results, xAPI ingestion, replay/idempotency, attempt numbering, dan H5P content state.
+- [!] H5P delivery tetap fail-closed: `backend/src/h5p-isolation.ts` mengembalikan `false`; uploaded package playback dinonaktifkan pada `frontend/src/H5PActivityPlayer.tsx`. Belum ada separate registrable-domain host dengan cookie isolation, CSP, authorization, dan browser proof.
+- [!] Lumi compatibility belum dapat diterima sebelum dashboard/Tutor workflow dapat diakses dan paket asli diuji. Jangan meminta export sekarang.
+- [!] Real-account UAT, Neon-backed persistence/RLS, dan end-to-end hosting acceptance tetap terbuka. Mock/fake-Pool tests hanya bukti source contract.
+
+### P0.3 API contract
+- [!] OpenAPI inventory valid sebagai inventory 65 operations / 59 paths, bukan generated-client contract. Response schema placeholder masih menyeluruh; request placeholder masih 30/35. Pekerjaan berikut harus membuat schema per endpoint dari source validator, request parsing, dan response branches; update `backend/test/api-openapi-inventory.test.cjs` untuk mengunci coverage serta melarang placeholder yang belum disetujui.
+
+### P1.4 Finance dan Guardian
+- [~] Finance service/repository separation tersedia; 18 routes dan fake-Pool tests tersedia. Tambahkan kasus negatif/transition/idempotency/stale-state per handler. Jangan menyamakan fake-Pool dengan PostgreSQL locking, transaction isolation, rollback, atau concurrency proof.
+- [~] Guardian invitation acceptance, single-use/expiry/token checks, linked child read, own-link revoke dan stale detail denial tersedia pada source/mock tests. Tambahkan regression tests untuk revoke-vs-read, replay, expired/used token, cross-guardian access dan transaction failure; DB-backed acceptance tetap terpisah.
+
+### P1.5 UX dan accessibility
+- [~] Role route registry, shared API client, role workspaces dan automated Playwright/axe coverage tersedia. Audit manual human screen-reader, keyboard/focus order, 200% zoom/reflow, contrast, responsive tablet dan semua empty/loading/error/success state belum selesai.
+- [ ] Setiap temuan yang dapat direproduksi pada source harus diperbaiki dan diuji; jangan menutup item hanya karena axe/browser smoke lulus.
+
+### P1.6 Backup readiness
+- [~] Runbook dan `scripts/backup-neon.ps1` tersedia; snapshot existing dan provider snapshot limit sudah didokumentasikan.
+- [!] Logical dump belum dieksekusi dan arsip belum diverifikasi; restore drill tidak boleh dijalankan pada satu-satunya Production main. Lengkapi langkah operator, custody/encryption/retention, checksum/TOC evidence dan recovery decision record tanpa melakukan restore destruktif atau menghapus snapshot.
+
+### P2.7 Release verification
+- [x] Baseline CI #1054 PASS pada SHA `3006b47e5c706e250f995a177f8797f9ad6843e1` (Windows + Linux).
+- [~] Setelah perubahan maraton, jalankan CI pada satu final SHA dan tunggu semua job terminal; audit diff serta siapkan paket manual review.
+- [!] Release tetap NOT PRODUCTION-READY sampai H5P isolated-origin/Lumi, real-account UAT, backup evidence, human accessibility, dan hosting/deployment approval ditutup.
+
+**Batas sesi:** hanya GitHub `main`; tidak ada branch tambahan, Neon Production mutation/migration/seed/account bootstrap, deployment Vercel, hosting/DNS, snapshot deletion/restore, atau permintaan Lumi export tanpa persetujuan eksplisit. CI harus tetap DB-free sesuai operating rule; setiap hasil mock/fake-Pool diberi label.
