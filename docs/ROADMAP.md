@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.90
+- Versi: 1.91
 - Update dokumentasi: 2026-12-29. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
@@ -5084,6 +5084,21 @@ Parallel work hanya untuk dokumen, capability research, dan file/contract yang t
 
 
 ## 13.103 — CADAS H5P Production as a separate repository and web application (2026-12-29)
+
+### 13.103.0 — Single Source of Truth and progress governance
+
+**This `docs/ROADMAP.md` on the LES CADAS LMS repository `main` branch is the sole authoritative development roadmap for LES CADAS and CADAS H5P Production.** It is the only place where current phase, work item status, priority, dependency, blocker, decision, owner, acceptance criteria, release gate and overall progress may be declared authoritative.
+
+Mandatory rules:
+- All progress updates for both repositories are recorded in this master roadmap. The H5P Production repository must not contain a competing roadmap, master plan, milestone tracker or independent status document.
+- The H5P Production repository may contain implementation documentation (architecture details, API contracts, runbooks, test plans, component specifications and evidence) but those documents are subordinate technical references. They must link back to this master roadmap and must not redefine phase order, priority, completion status or release decisions.
+- `docs/H5P_COMPATIBILITY_SPIKE.md` remains a technical spike/evidence record only. It is not a second roadmap and must not maintain a parallel project progress/status plan. Any current decision or progress derived from that spike must be summarized and updated here.
+- Update the relevant existing roadmap work item in place whenever work starts, changes, becomes blocked, passes/fails validation or is completed. Record date, exact commit SHA/run, test evidence, remaining gaps and next dependency where applicable. Do not create duplicate sections or duplicate trackers for the same workstream.
+- A task is not DONE merely because code was written or a commit exists. Completion requires its stated acceptance criteria and evidence. Distinguish NOT STARTED, IN PROGRESS, BLOCKED, DONE, and NOT APPLICABLE; never imply a blocked external/Production gate passed.
+- Keep one GitHub branch `main` per repository and serialize commits: wait for CI to reach a terminal state for the exact SHA before starting the next commit.
+- Preserve one Neon Production branch/database `main`; no second Production database. Database and deployment actions remain subject to the existing explicit-approval rules.
+- If a supporting document conflicts with this roadmap, this roadmap controls. Reconcile the supporting document as a technical reference; do not create a second authority.
+
 
 **Decision update / supersedes the preferred-provider direction in 13.102 where it conflicts with this section.** The latest architecture direction is to evaluate and build a CADAS-owned, open-source-based H5P Production application in a separate GitHub repository, integrated with LES CADAS LMS. H5P.com remains an optional benchmark/provider alternative for a time-boxed capability and authoring-speed comparison; it is no longer the assumed primary production architecture. This is an architecture direction and planning authorization only: it does not authorize repository creation, paid subscriptions, cloud resources, domain/DNS, Vercel deployment, Production database changes, or provider activation.
 
