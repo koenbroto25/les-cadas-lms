@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.100
+- Versi: 1.101
 - Update dokumentasi: 2026-12-29. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
@@ -5483,3 +5483,103 @@ Choose H5P.com only if measured authoring productivity and managed operations ju
 - End-to-end H5P activity: NOT PASSED.
 - CI roadmap `8984ef3`: SUCCESS.
 - No non-main branch, Neon migration/write, Vercel deployment, cloud provisioning, paid service activation, domain/DNS change, or genuine Lumi export request.
+
+
+## 13.103.16 — H5P finalization marathon and fastest safe path to trial (2026-12-30)
+
+**Tujuan sesi berikutnya:** membawa CADAS H5P dari validator/storage PoC menjadi satu aktivitas H5P yang benar-benar dapat dibuat, disimpan, dibuka ulang, dan diputar pada lingkungan uji yang disetujui — tanpa menunggu pekerjaan batch/AI dan tanpa melompati gerbang keamanan.
+
+### 13.103.16.1 — Verified starting point
+
+- LES CADAS roadmap commit `8fbbc8112f406ff2a7c2879d2f0c166167d5c39e`: CI run `52580302103`, run #1072, **SUCCESS** pada exact SHA.
+- CADAS H5P Production validator commit `1f1d84fe4f4728031dad4e498ea46bd1dd3afcec`: CI run `52580217642`, run #20, **SUCCESS** pada exact SHA.
+- Validator saat ini memeriksa batas ukuran/entry/rasio kompresi, nama/path, duplikasi nama, symlink Unix, central/local header consistency, extra-field bounds, ZIP data descriptor signed/unsigned, CRC dan manifest minimum. Ini masih PoC validator, bukan parser ZIP lengkap, malware scanner, atau bukti kompatibilitas H5P runtime.
+- Upstream candidate refresh menemukan Lumi v11.0.46 dan package manifests yang selaras. Namun npm tarball integrity/hash, registry `dist.integrity`, `gitHead`, publisher provenance/signature dan transitive dependency/license/security inventory belum terverifikasi. Tag/commit upstream yang diperiksa tidak ditandatangani. **P0 tetap BLOCKED; jangan install dependency Lumi sebelum bukti artefak dan provenance lengkap.**
+- P3 belum memiliki adapter contract provider-neutral, atomic conditional-create/concurrency proof, symlink-safe root/key proof, read-time checksum enforcement, atau lifecycle transition matrix.
+- P1 editor/player integration belum dibuka. Alur satu aktivitas **Create → Edit → Save → Reload setelah restart → Preview/Play** belum dijalankan dan belum lulus.
+- H5P authenticated-origin delivery tetap fail-closed sampai isolated registrable content origin, TLS, CSP, signed/short-lived access grants, origin/source validation, dan browser security tests lulus.
+- No deployment, Neon Production mutation/migration, cloud/storage/worker provisioning, paid service activation, domain/DNS change or genuine Lumi export request is authorized by this plan.
+
+### 13.103.16.2 — Workstream status and parallel execution
+
+| Lane | Priority | Current status | Work to execute in parallel | Exit evidence |
+|---|---|---|---|---|
+| A — P0 supply-chain provenance | P0 / critical path | BLOCKED, source version matrix only | Obtain registry packuments and tarball metadata; verify exact version, tarball URL, SHA-512 integrity, gitHead/tag correspondence, signatures/provenance, maintainers/publisher and transitive SBOM/license/advisories. Record reproducible evidence and pin exact package set. | Every adopted package's registry artifact maps to reviewed upstream source; integrity/provenance and legal/security review accepted. No install before this gate. |
+| B — P2 ZIP/archive validator | P0 / critical path | IN PROGRESS; validator commit CI PASS, adversarial fixture coverage incomplete | Add deterministic synthetic fixtures for signed and unsigned data descriptors, malformed/truncated extra fields, symlink attributes, compression bomb/ratio and output-limit boundaries, overlapping local ranges including descriptor, duplicate/case-colliding paths, invalid UTF-8, CRC/size mismatch, ZIP64/encryption/unsupported methods. Add mutation/fuzz-style bounded cases where deterministic. | Every fixture has expected accept/reject assertion; limits are enforced before excessive allocation; full CI PASS on exact SHA; validator findings are structured and do not leak internals. |
+| C — P3 immutable storage contract | P0 / critical path | IN PROGRESS; test-only LocalObjectStore only | Define provider-neutral interface and contract tests; immutable create semantics; identical-byte idempotency vs differing-byte conflict; atomic concurrent writes; metadata/body SHA-256 verification; restart/readback; symlink/path traversal defenses; lifecycle state machine and retention/deletion policy. Keep adapter filesystem-only and test-only. | Contract suite passes against test adapter, including two-instance restart and concurrent identical/different payload races; no cloud provisioning required. |
+| D — P1 editor/runtime integration | P1; opens after A | BLOCKED on P0 | Prepare integration boundary and UI/API contract without installing candidate dependencies: draft model, editor adapter interface, player adapter interface, version identity, save/reload states, error/retry states and test harness. After A passes, install only pinned reviewed package set, implement the thinnest vertical slice. | One synthetic/self-authored activity completes Create → Edit → Save → Reload across process restart → Preview/Play; real editor/player UI, not mocks; evidence includes saved version/checksum and browser interaction. |
+| E — LMS integration and isolation | P1; independent design, gated delivery | PARTIAL / fail-closed | Verify H5P-to-LMS content/version contract, authorization boundary and xAPI event mapping with synthetic fixtures; threat model isolated origin, signed access grant, CSP, postMessage/source/origin checks and no LMS cookies. | Contract and negative tests pass; no activity executes on authenticated LMS origin. Delivery stays disabled until separately hosted isolated origin is approved and tested. |
+| F — QA, CI and release evidence | Continuous | ACTIVE | Keep CI DB-free and synthetic; run targeted tests after each bounded commit, then full exact-SHA CI. Capture test matrix, package manifest, SHA, logs and limitations. | Green exact-SHA CI on each accepted integration; final report distinguishes source/fixture tests from real runtime, security and operator acceptance. |
+
+**Parallelism rule:** A, B, C, E (design/contracts only) and F can be audited/prepared concurrently because their ownership is separated. Do not concurrently modify the same file. P2 and P3 implementation can proceed in parallel on disjoint files. P1 dependency installation/runtime work starts only after P0 passes. Main-branch writes remain serialized: one integration writer, one bounded commit at a time, wait for terminal CI on that exact SHA before the next commit. Do not create branches or PR branches.
+
+### 13.103.16.3 — Marathon waves and handoff sequence
+
+1. **Wave 0 — Freeze baseline and ownership**
+   - Verify both repositories' `main` HEADs and clean diffs.
+   - Confirm no CI run is still active before the next write.
+   - Assign disjoint file ownership for P0 evidence, P2 fixtures, P3 adapter contract, and integration contract.
+   - Preserve current green baseline; do not bundle unrelated LMS product changes into H5P commits.
+
+2. **Wave 1 — Parallel P0/P2/P3 closure work**
+   - P0: finish registry artifact/provenance/license/security verification. If any package cannot be proven, exclude it or select a verifiable compatible release; do not bypass the gate.
+   - P2: implement the adversarial fixture matrix and harden any defects the fixtures expose.
+   - P3: implement adapter interface and filesystem contract tests, including restart and concurrency.
+   - E: finalize LMS API/event/isolation contracts without enabling execution.
+   - Integrate P2 and P3 as separate commits on H5P `main`, with targeted tests and terminal exact-SHA CI after each commit. Record P0 evidence in the master roadmap before opening P1.
+
+3. **Wave 2 — P1 minimal vertical slice (only after P0 PASS)**
+   - Pin and install only the reviewed Lumi packages; preserve lockfile and package provenance evidence.
+   - Implement editor adapter and minimal Tutor authoring screen for one known content type/library.
+   - Save immutable draft version via P3 adapter; verify reload from a fresh process/store instance.
+   - Implement preview/player adapter using the pinned supported runtime API.
+   - Add browser test for Create → Edit → Save → Reload → Preview/Play; test failed save/retry, missing dependency, corrupt package, unauthorized access and stale version.
+   - No batch generation, AI authoring, broad content-type catalogue or production publishing in this wave.
+
+4. **Wave 3 — Isolated runtime security and LMS contract**
+   - Keep player delivery disabled on LMS origin.
+   - Prove isolated-origin behavior, cookie separation, CSP, signed grant expiry/replay protection, exact origin/source checks and safe postMessage schema.
+   - Verify event/score mapping, deduplication and no preview-to-grade leakage using synthetic activity.
+   - If isolated hosting/TLS is not yet authorized or available, complete local/non-production browser harness only and record hosted delivery as BLOCKED; do not claim security acceptance.
+
+5. **Wave 4 — One-activity acceptance and trial readiness**
+   - Run the full vertical journey with a self-authored/synthetic activity and actual editor/player integration.
+   - Verify archive validation, immutable object/version, restart persistence, preview playback, browser console/network, accessibility smoke and negative authorization/security cases.
+   - Produce a concise trial pack: exact SHAs, package/library versions, test matrix, screenshots/log evidence, known limitations, setup/run instructions and explicit GO/NO-GO.
+   - Genuine Lumi Desktop interoperability is a later operator acceptance gate after Tutor dashboard is accessible and deployment is explicitly approved. Do not request an export before then.
+
+6. **Wave 5 — LMS integration and broader content types**
+   - Only after one-activity acceptance passes, expand the supported content-type allowlist, library dependency graph, xAPI/progress integration and tutor/student workflows.
+   - Batch generation and AI remain deferred until single-activity runtime and validation are stable.
+
+### 13.103.16.4 — Definition of “H5P can be tested”
+
+Use three separate readiness labels; do not conflate them:
+
+- **Engineering trial READY:** reviewed runtime packages installed; one self-authored/synthetic activity can be created, edited, saved, reloaded after restart and played in a local/non-production isolated test harness; P2/P3 and exact-SHA CI pass.
+- **Security-isolated trial READY:** Engineering Trial passes plus isolated registrable content origin, TLS, restrictive CSP, signed short-lived grants, origin/source validation and browser negative tests pass. No same-origin playback.
+- **Lumi interoperability READY:** security-isolated trial passes, Tutor dashboard is accessible through an explicitly approved deployment, then a genuine Lumi-exported package is supplied through the approved workflow and verified end-to-end. This is not a current operator action.
+
+The immediate target is **Engineering trial READY**. It can be achieved without Neon Production writes, Vercel deployment, paid cloud provisioning or a genuine Lumi export. The security-isolated and genuine Lumi gates remain distinct and must not be falsely marked complete.
+
+### 13.103.16.5 — Stop conditions and non-negotiable controls
+
+- One branch `main` in each existing repository; no feature/development/staging/temporary branch and no PR branch.
+- One Neon Production database/branch `main`; no new database/branch and no query/write/migration/seed unless the exact operation is explicitly approved.
+- No Vercel deployment, hosting/domain/DNS change, cloud/object-storage/worker provisioning, paid activation or credential creation under this plan.
+- No Lumi package installation before P0 passes; no genuine Lumi export request before Tutor dashboard access and approved deployment.
+- H5P active content never executes on the authenticated LMS origin.
+- A passing CI validates only the exact tested SHA and test scope; fixture/mock tests are not real Lumi, live storage, live PostgreSQL or production security evidence.
+- If provenance cannot be established, do not install. If isolated origin is unavailable, keep player delivery fail-closed and limit the trial to the local/non-production harness.
+
+### 13.103.16.6 — Current disposition
+
+- [x] LMS roadmap CI run #1072 SUCCESS on exact SHA `8fbbc8112f406ff2a7c2879d2f0c166167d5c39e`.
+- [x] H5P validator CI run #20 SUCCESS on exact SHA `1f1d84fe4f4728031dad4e498ea46bd1dd3afcec`.
+- [~] P2 validator implementation exists; adversarial fixture matrix and full acceptance remain incomplete.
+- [~] P3 local test store exists; adapter contract, concurrency, checksum and lifecycle acceptance remain incomplete.
+- [!] P0 registry artifact/provenance/SBOM verification remains BLOCKED; Lumi packages are not installed.
+- [!] P1 real editor/player integration and one-activity vertical acceptance have not started/passed.
+- [!] Isolated-origin runtime security and genuine Lumi interoperability remain pending.
+- **Overall H5P disposition: IN PROGRESS / NOT READY FOR REAL PACKAGE TRIAL. Immediate next action: close P2 and P3 in parallel while completing P0 evidence; then open P1 at once when P0 passes.**
+
