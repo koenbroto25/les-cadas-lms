@@ -5631,3 +5631,25 @@ The immediate target is **Engineering trial READY**. It can be achieved without 
 - No Neon Production operation, migration, deployment, hosting/DNS change, cloud/object-storage provisioning, paid activation, or genuine Lumi export request occurred.
 
 **Final session decision: P2/P3 synthetic PoC gates PASS; P0/P1/E2E/security gates remain open; H5P engineering trial NO-GO, security-isolated trial NO-GO, production release NO-GO.**
+
+## 13.103.18 — Online Lumi registry artifact audit (2026-12-30)
+
+### Execution correction
+- The registry audit is to run in GitHub Actions against the existing `main` branch of `koenbroto25/cadas-h5p-production`, using a hosted Windows runner and PowerShell. It is not a user-laptop task.
+- The audit must not require a local checkout, `npm install`, package extraction, dependency execution, Lumi installation, or any Vercel/Neon/Production operation.
+- The workflow is a read-only registry download and hashing job. It may upload the audit report, raw registry metadata and original tarballs as a short-retention Actions artifact for evidence review.
+- Keep the single existing `main` branch. No feature branch or PR branch.
+
+### Required execution and evidence
+1. Add a standalone PowerShell audit script under the H5P repository. Pin the candidate package version explicitly to `11.0.46`; audit the nine previously reviewed `@lumieducation/*` packages.
+2. Add a manually dispatchable GitHub Actions workflow (also triggered by changes to the audit script/workflow) on `windows-latest`. It downloads each exact registry tarball without installing or extracting packages and independently computes SHA-512.
+3. Capture per package: exact registry metadata URL, tarball URL, `dist.integrity`, locally computed SHA-512 SRI, `dist.shasum` and local SHA-1 cross-check, tarball byte length, `gitHead`, publish time, repository, author/maintainers, registry signatures and attestation references.
+4. Preserve JSON/CSV/summary and original tarballs in a workflow artifact. Do not expose credentials; public registry access requires none.
+5. Inspect the workflow run, logs and artifact after execution. A matching hash establishes byte agreement with registry metadata only; it does not establish publisher identity, cryptographic provenance, source correspondence, full dependency closure or license compliance.
+6. P0 stays BLOCKED until all package artifacts and provenance/source/license checks are independently reconciled. No Lumi installation or P1 integration before that decision.
+
+### Safety and release posture
+- No npm package installation, dependency execution, extraction or build scripts.
+- No Neon Production access/mutation, Vercel deployment, cloud storage provisioning, paid service, domain/DNS or genuine Lumi export request.
+- If registry metadata, tarball download or hash verification fails, preserve the failure as evidence and keep P0 BLOCKED.
+- This online GitHub Actions audit supersedes the prior mistaken instruction to run the script on the user's Windows laptop.
