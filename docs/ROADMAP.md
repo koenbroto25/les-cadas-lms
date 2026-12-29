@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.98
+- Versi: 1.99
 - Update dokumentasi: 2026-12-29. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
@@ -5295,3 +5295,54 @@ Choose H5P.com only if measured authoring productivity and managed operations ju
 - No database migration, Production write, new Neon project/branch, Vercel deployment, paid service, domain/DNS, service provisioning or Lumi export request is authorized by this roadmap update.
 
 **Disposition:** target direction is a CADAS-owned H5P Production web application in a separate repository, integrated with LES CADAS LMS and using the existing Neon Production `main` as the only canonical LMS database. The architecture is serverless-first with persistent object storage and a bounded worker/container fallback. All runtime, editor, storage, isolation, batch and integration capabilities remain unproven until PoC evidence exists. LES CADAS release remains **IN PROGRESS / NOT PRODUCTION-READY**.
+
+
+### 13.103.11 — Browser-first trial strategy and revised delivery sequence (2026-12-30)
+
+**Decision recorded:** the primary H5P acceptance experience must be browser-accessible. A developer laptop/localhost is not the target runtime, is not a prerequisite for the operator, and must not be treated as the hosting environment. Localhost is an optional engineering diagnostic only. Docker Desktop is not a user prerequisite and must not be required to run the PoC or access its trial.
+
+**Architecture clarification**
+- Keep the target **serverless-first**, not “100% serverless”: browser frontend + stateless API/functions + durable object storage + isolated content origin; use a bounded managed worker/container only for tasks that exceed serverless execution limits or require a compatible persistent Node.js process.
+- “Cloud preview” is a later acceptance environment, not permission to deploy. A preview URL requires explicit operator approval before Vercel/hosting activation, domain/DNS changes, cloud/storage/worker provisioning, paid activation, or any Production integration.
+- No Production Neon access, migration, writes, student data or real user credentials in the PoC. Use synthetic content and mocked LES contracts.
+- Do not ask the operator to install/run Docker Desktop. Do not make local Lumi trial the critical path. If local engine execution is needed by engineers, it must remain optional and documented as a developer-only diagnostic.
+- Browser-only client demo may be used for visual investigation, but cannot count as engine acceptance unless server-side save/reload, library resolution, package validation and player rendering are proven.
+
+**Revised priority: reach a browser-testable H5P vertical slice**
+1. **P0 — Engine provenance and compatibility:** reconcile upstream Git tag, npm package metadata/tarball integrity, maintainers, package versions, Node 22 support and transitive dependency tree. Establish one coherent, pinned server/editor/webcomponents/react set. Keep GPL-3.0-or-later as a distribution/legal review gate; isolated technical evaluation is not legal clearance.
+2. **P1 — Minimal engine integration:** create a thin server-side adapter and browser editor/player harness using synthetic content. Prove create → edit → save → reload → preview/play. Keep engine-specific routes behind an adapter so the UI is not coupled to an unverified provider.
+3. **P2 — Package validation/security:** add valid synthetic .h5p fixtures; inspect ZIP central directory and entries without unsafe extraction; enforce compressed/uncompressed size, file-count, depth, path, symlink and duplicate-entry limits; validate h5p.json, library metadata and dependency closure; reject unsupported/malformed packages. Do not execute imported active content in the LMS origin.
+4. **P3 — Persistence contract:** complete object-store adapter contract and immutable version lifecycle. Keep local filesystem adapter test-only. Build provider-neutral contract tests and an object-storage integration adapter only after provider/hosting selection and explicit provisioning approval. Metadata schema/RLS review remains read-only until migration approval.
+5. **P4 — Tutor authoring slice:** minimal browser workspace with content list, create/edit, preview, save/version history and clear draft/published states. Use mock Tutor identity/authorization first; do not implement a parallel identity system.
+6. **P5 — Browser trial readiness:** deployable artifact and environment contract, isolated content-origin design, CSP/cookie rules, synthetic seed content, test script and acceptance report. Deployment is a separate approval gate; until approved, use CI artifacts/static checks and do not claim hosted browser trial is available.
+7. **P6 — LES boundary:** mocked server-to-server registration/launch/result contracts; prove authorization binding and idempotency in tests. No Neon schema/API mutation or real student data.
+8. **P7 — Batch and AI:** only after a single real package can be created, validated, stored and played. Add bounded queue/worker, reproducible 20-item synthetic batch, per-item errors and retry/reconciliation. AI agents remain draft-only with human approval; no model-provider spend/activation without approval.
+
+**Parallel execution lanes (work may proceed concurrently; commits remain serialized on each repository main):**
+- Lane A: upstream engine provenance/version/license audit.
+- Lane B: H5P archive/manifest/dependency validator and synthetic fixture corpus.
+- Lane C: browser editor/player adapter and lifecycle contract.
+- Lane D: storage interface, immutable metadata and provider-neutral tests.
+- Lane E: threat model, dependency/SBOM/advisory, CSP/origin and privacy review.
+- Lane F: Tutor workspace UX and mocked LES API boundary.
+- Lane G: deployment-readiness checklist and cost/hosting comparison; no provisioning or deployment.
+
+**Browser trial acceptance gate (must all pass before calling it testable):**
+- A browser opens the CADAS H5P authoring workspace in the approved trial environment.
+- Tutor can create and edit a representative synthetic activity using a pinned H5P library.
+- Save/reload preserves the activity across a server process restart and creates an immutable version with checksum.
+- Preview/player renders the saved version from an isolated content origin, not the authenticated LMS origin.
+- A valid .h5p archive passes validation; malformed, oversized, traversal, symlink and dependency-invalid archives are rejected.
+- No Docker Desktop or local server is required for the operator.
+- Automated CI covers static, contract, unit, archive and mocked browser flows; CI remains DB-free.
+- License/security limitations and any unsupported content types are documented.
+- A hosted trial is only marked available after explicit deployment approval and a verified URL. Until then status remains “deployment not authorized / browser trial pending”.
+
+**Status clarification**
+- Local Lumi reference demo runbook is optional, not the primary path: H5P repo docs/LOCAL-TRIAL.md, commit bfe2d08ba37e1ccee03007c973167a5032dcb2ce, CI #5 SUCCESS (52570747640). It does not prove CADAS integration or browser-trial readiness.
+- H5P repo CI #5 confirms only repository governance, syntax checks and existing local storage/metadata tests; no editor/player integration, real .h5p archive validation, cloud storage, deployment or hosted browser trial has passed.
+- HP-P2 remains BLOCKED pending engine provenance/version/license resolution and real editor/player lifecycle evidence.
+- HP-P3 remains IN PROGRESS; test-only local storage/metadata PoC is not durable cloud persistence.
+- No Vercel deployment, preview activation, Neon migration/write, paid service, cloud bucket/worker provisioning, domain/DNS change or Lumi export request is authorized by this decision.
+
+**Change control:** this browser-first strategy supersedes any implication in older generic development notes that localhost is the primary H5P acceptance target. It does not supersede the main-only branch rule, single Neon Production main rule, DB-free CI rule, or explicit approval gates.
