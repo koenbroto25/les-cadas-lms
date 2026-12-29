@@ -5673,3 +5673,39 @@ The immediate target is **Engineering trial READY**. It can be achieved without 
 - H5P evidence is recorded in `cadas-h5p-production/docs/POC-EVIDENCE.md`, commit `f35fd0a00b36f2bd94751aff3a4d4a52f7ec21fd`.
 - Keep P1 NOT STARTED and do not install Lumi dependencies until P0 overall closure is complete and reviewed. Keep E2E, isolated-origin security and release gates unchanged.
 - No Neon Production operation, Vercel deployment, cloud provisioning, paid service, genuine Lumi export request or package installation occurred.
+
+## 13.103.20 — P0 closed: Lumi 11.0.46 supply-chain acceptance (2026-12-30)
+
+### Final decision
+- **P0: PASS** for the exact nine-package Lumi `11.0.46` candidate. This supersedes the earlier P0 OPEN/BLOCKED state in 13.103.19, which was correct before full transitive resolution and advisory testing completed.
+- The gate includes verified registry artifact integrity, npm signatures, SLSA provenance, reconciled source commits, a complete lockfile-only dependency closure, CycloneDX SBOM, 317/317 license metadata records and a tested security override candidate.
+- H5P hosted audit workflow run #8 / ID `52587669956`: SUCCESS. H5P repository CI #38 / ID `52587669975`: SUCCESS. Exact workflow commit `4336f58cd2ea615bb945fbddc007fde9777d019e`.
+- Evidence artifact ID `18171628245`, SHA-256 `cf1c776d56cd7293972b6f4fa4789f385b9018e4e180bd6d65ee873f40d106cf`.
+- Full report: `cadas-h5p-production/docs/LUMI-SUPPLY-CHAIN-AUDIT.md`; POC evidence final update commit `bbbd572b5966072408d35d4a5dc939e2ec34c4ac`.
+
+### Security finding and mandatory mitigation
+- Baseline lock-only npm audit identified nine HIGH dependency-path findings, all propagated from one underlying advisory `GHSA-qpx9-hpmf-5gmw` / `CVE-2026-27601`: `jsonpath` resolved vulnerable `underscore@1.13.6`.
+- A separate lock-only candidate with exact root override `"overrides": {"underscore": "1.13.8"}` resolved the patched release and returned **0 vulnerabilities** (0 high, 0 critical, 0 moderate, 0 low).
+- The override candidate was not installed; no `node_modules`, package extraction or lifecycle scripts were created/run.
+- **Mandatory P1 action:** apply the exact `underscore@1.13.8` override to the actual consuming application's package manifest and committed lockfile; regenerate SBOM and npm audit against that actual graph; run compatibility, functional and browser tests. Do not use the unpatched baseline graph.
+
+### Dependency and license closure
+- 317 unique package/version entries; CycloneDX SBOM generated.
+- Registry license metadata fetched successfully for 317/317 entries; zero missing after reconciliation.
+- `@lumieducation/h5p-react@11.0.46` classified `GPL-3.0-or-later` from the exact verified tarball's GPLv3 LICENSE file. `esprima@1.2.5` reconciled to `BSD-2-Clause` from its legacy npm BSD declaration and historical license text.
+- All nine Lumi packages are recorded as GPL-3.0-or-later. A legal review of GPLv3 source/notice obligations remains a release/redistribution condition; the engineering inventory is not a legal opinion.
+
+### Status and controls
+| Gate | Final status | Notes |
+|---|---|---|
+| P0 — registry integrity/signatures/provenance | PASS | 9/9 |
+| P0 — dependency closure/SBOM/license metadata | PASS | 317 unique entries; 0 unknown after reconciliation |
+| P0 — advisory mitigation candidate | PASS | Baseline 9 HIGH paths; override candidate 0 vulnerabilities |
+| P1 — real Lumi integration | NOT STARTED | Requires applying override in actual app and explicit continuation |
+| Real H5P editor/player E2E | NOT PASSED | Not run; no actual editor/player installation |
+| Isolated-origin security | BLOCKED | TLS/CSP/signed grants/origin tests not yet accepted |
+| Release | NO-GO | P0 closure does not imply integration/security/release acceptance |
+
+- No Lumi package installed or executed; no `node_modules` created.
+- No Neon Production writes/migrations/seeds, Vercel deployment, domain/TLS provisioning, cloud/object-storage provisioning, paid activation or genuine Lumi export request occurred.
+- All repository changes remain on the existing `main` branches. No extra branch was created.
