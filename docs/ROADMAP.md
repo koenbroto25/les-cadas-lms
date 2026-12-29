@@ -5081,3 +5081,152 @@ Parallel work hanya untuk dokumen, capability research, dan file/contract yang t
 - H5P.com fees, vendor availability, plan entitlements, LTI feature availability, LRS support and data-processing terms must be verified at procurement/pilot time; do not infer current plan capabilities from generic documentation.
 
 **Disposition:** H5P architecture audit and roadmap update recorded. Preferred target is H5P.com + LTI 1.3 + External LRS, pending feasibility pilot. LES CADAS remains the LMS and Neon Production `main` remains its canonical data source. Release remains **IN PROGRESS / NOT PRODUCTION-READY**. No provider was purchased, no deployment or domain was provisioned, no Production database was changed, and no Lumi export was requested.
+
+
+## 13.103 — CADAS H5P Production as a separate repository and web application (2026-12-29)
+
+**Decision update / supersedes the preferred-provider direction in 13.102 where it conflicts with this section.** The latest architecture direction is to evaluate and build a CADAS-owned, open-source-based H5P Production application in a separate GitHub repository, integrated with LES CADAS LMS. H5P.com remains an optional benchmark/provider alternative for a time-boxed capability and authoring-speed comparison; it is no longer the assumed primary production architecture. This is an architecture direction and planning authorization only: it does not authorize repository creation, paid subscriptions, cloud resources, domain/DNS, Vercel deployment, Production database changes, or provider activation.
+
+### 13.103.1 — Product boundary and repository topology
+
+Target repositories:
+- Existing LMS: `koenbroto25/les-cadas-lms`, branch `main`. Remains the system of record for users, roles, classes, enrollments, materials, assignments, grade policy, student progress, and LMS audit.
+- Proposed H5P Production: `koenbroto25/cadas-h5p-production` (provisional name; create only after explicit implementation approval), branch `main`. Owns H5P authoring workspace, content-type/library management, H5P runtime integration, AI-assisted authoring, batch generation, package validation, content versioning, and publishing API.
+- No additional GitHub branches. Each repository uses one `main` branch and sequential commits; wait for CI terminal on the exact SHA before the next commit.
+- No second Neon project or Production database. Reuse the existing Neon Production `main` only after reviewing ownership, schema boundaries, RLS and connection strategy. Do not create migrations as part of this architecture proposal.
+- H5P package binaries, media, and generated artifacts must use durable object storage or a compatible persistent storage service. Do not store durable content in Vercel Function filesystem or `/tmp`.
+
+### 13.103.2 — Responsibility split
+
+**CADAS H5P Production**
+- Tutor-facing authoring and content management workspace.
+- H5P Editor and Runtime integration, library/dependency management, content import/export and versioning.
+- AI-assisted lesson/question drafting and structured content generation.
+- Batch production queue/worker, package builder, archive safety checks and schema/library validation.
+- Preview, publication workflow, immutable content versions, audit trail and LMS publishing API.
+- Storage adapter for persistent package/media storage.
+
+**LES CADAS LMS**
+- Identity, authorization, roles, class and enrollment authority.
+- Material and curriculum mapping, assignment availability and student launch authorization.
+- LMS-facing launch integration, grade policy, validated grade/progress records and Tutor/Student views.
+- Canonical student and learning records remain in LES CADAS; H5P Production must not create a parallel student/class authority.
+
+**Lumi Desktop**
+- Optional local authoring/interoperability and visual QA tool only.
+- Not the production runtime, not the batch-generation engine, and not a prerequisite for Tutors to use the hosted CADAS H5P Production workspace.
+- Do not request real Lumi Desktop exports until the Tutor dashboard is accessible and deployment is explicitly approved. Use synthetic/self-authored fixtures for engineering tests.
+
+### 13.103.3 — H5P engine and generation strategy
+
+- Evaluate `@lumieducation/h5p-server` and related React/web components as candidate H5P platform integration components. They are libraries, not a complete turnkey production application; implementation must supply platform integration, auth, storage, editor UI, runtime UI, APIs, configuration and operational controls.
+- Audit exact package versions, maintenance status, Node/runtime compatibility, security advisories, license obligations and transitive dependencies before adoption. Verify each H5P library/content type license independently; do not assume a single license covers the whole ecosystem.
+- Treat official H5P CLI primarily as a library-development/tooling utility unless current official documentation proves a specific content-generation capability. Do not represent it as a complete bulk content authoring engine.
+- Build a CADAS-owned generator/CLI for structured content JSON and safe package assembly only against known, pinned H5P content-type schemas and installed library dependencies. Do not invent arbitrary `content.json` fields or package dependencies.
+- Generator pipeline: curriculum brief/source → AI draft → schema-aware structured content → package assembly → ZIP/archive validation → library/dependency validation → preview/render test → human review/publish.
+- AI output remains draft until schema, factual, curriculum, answer-key, accessibility and rendering checks pass. Batch output must include per-item status, validation errors, provenance, content type/library versions and reproducible build metadata.
+- Lumi Desktop may be used to open a representative sample for interoperability checks; it is not the batch engine and visual opening alone does not prove all packages are valid.
+
+### 13.103.4 — Serverless-first architecture and execution boundary
+
+Target logical architecture:
+1. Web authoring frontend served as a web application.
+2. Stateless API for authentication delegation, content metadata, versioning, launch/publish contracts and short operations.
+3. Durable object storage for `.h5p` packages, library assets, media, previews and generated artifacts.
+4. Existing Neon Production `main` for approved metadata/relational records only, with schema and RLS review before any migration.
+5. CDN for immutable published assets where compatible with H5P runtime and access-control requirements.
+6. Separate bounded batch/validation worker for long-running AI generation, ZIP processing, library installation and other tasks that exceed function execution limits.
+7. Isolated content/runtime origin distinct from the LMS origin; enforce CSP, origin allowlists, signed access or equivalent short-lived authorization, and strict separation of untrusted H5P content from LMS credentials/session.
+
+Vercel Functions may be used for stateless APIs only after proving request/body/timeout/runtime limits and durable storage behavior. Do not assume the full H5P editor/server, package import, extraction, library management or batch generation can run safely and reliably inside a short-lived function. Compare:
+- serverless API + external durable worker/job runner; versus
+- managed container for the H5P Node.js engine/worker, with serverless frontend/API around it.
+
+The architecture may be described as **serverless-first**, not “100% serverless”, until the engine and worker proof-of-concept passes. A managed container fallback is acceptable if it materially improves H5P compatibility and reliability; it must not silently introduce an unmanaged VPS or a second database.
+
+### 13.103.5 — LMS integration contract
+
+- H5P Production exposes versioned, authenticated server-to-server APIs for content registration, resource linking, publication status, immutable version references and launch metadata.
+- LES CADAS remains authoritative for user identity, role, class, enrollment and assignment availability.
+- Student launch must be authorized by LES CADAS and bound to the exact published resource/version and active enrollment.
+- Grade return and detailed xAPI are separate contracts. Implement LTI 1.3/AGS only if the selected H5P engine/provider integration supports the required platform/tool roles and the contract is tested. Otherwise specify a secure signed launch/result API with equivalent identity, replay, authorization and audit protections; do not call a proprietary callback “LTI”.
+- Detailed interaction events require a standards-compliant xAPI/LRS strategy or a clearly documented constrained event contract. Existing `POST /api/student/materials/:materialId/xapi` is an internal constrained endpoint and is not automatically a complete xAPI LRS.
+- Validate actor/resource/material/version/enrollment mapping, score bounds, timestamps, event IDs, idempotency, duplicate handling, late delivery and reconciliation. Never trust user identity supplied solely by the browser.
+- H5P Production must not independently become the source of truth for grades, student progress or enrollment.
+
+### 13.103.6 — Security, privacy, reliability and licensing gates
+
+- Threat model for untrusted H5P HTML/JS/media, archive traversal/bombs, malicious library packages, cross-origin isolation, XSS, CSRF, SSRF, upload abuse and dependency compromise.
+- Separate origin for published interactive content; no same-origin execution with the LMS authenticated application.
+- Strict archive limits, safe extraction, path normalization, MIME/content checks, pinned library versions and allowlisted dependencies.
+- Secrets held server-side in an approved secret manager; no provider credentials, LTI tokens or database secrets in browser bundles, URLs, logs or Git.
+- RLS and authorization tests for Tutor/Admin/Owner/Student; no cross-class content or result leakage.
+- Durable storage lifecycle, backups, object versioning, retention/deletion and restore test design.
+- Queue idempotency, retry policy, dead-letter handling, worker timeout, cancellation, concurrency limits and reproducible generation.
+- Accessibility, keyboard use, screen reader behavior, mobile/browser support and content-level accessibility checks.
+- License review for H5P Core, Editor, Node.js integration libraries, each content type/library, fonts/media and AI-generated or third-party assets. Document attribution, notices, source obligations and redistribution constraints before release.
+- Privacy review for prompts, uploaded curriculum documents, student data, generated outputs, model provider processing, retention and data residency.
+
+### 13.103.7 — Proof of concept before full build
+
+Build a non-production PoC using synthetic content/data only; no Production database mutation, no Vercel deployment, no paid provisioning and no domain/DNS changes without separate approval.
+
+PoC acceptance:
+1. Install and pin the candidate H5P Node.js integration and a small known set of content libraries.
+2. Open the editor in a browser and create/edit a representative activity.
+3. Save, reload and edit the same content across separate application instances, proving persistence.
+4. Assemble one generated `.h5p` package and validate ZIP safety, manifest, content schema and dependency closure.
+5. Open the package in the H5P runtime and a representative Lumi Desktop version for compatibility checking.
+6. Publish immutable version to durable object storage and serve it from an isolated origin.
+7. Launch through a mocked LES CADAS contract and verify authorized/unauthorized access.
+8. Capture score and supported xAPI events; verify actor/resource mapping, deduplication and failure/reconciliation behavior.
+9. Run a small batch (e.g. 20 synthetic activities) with per-item reports, bounded concurrency, retry and reproducible output.
+10. Compare serverless function execution with a managed worker/container for long-running tasks.
+11. Produce dependency/license/security report, limitations, latency/resource metrics and operational cost model.
+
+No real student data and no request for Lumi exports until the LMS Tutor dashboard and approved deployment workflow are available.
+
+### 13.103.8 — Implementation workstreams after PoC GO
+
+- HP-P1 — Repository and engineering baseline: repo, main-only policy, CI, architecture, threat model, license inventory.
+- HP-P2 — Engine spike: Node.js H5P integration, editor/runtime, library management, version pinning.
+- HP-P3 — Storage and data contracts: object storage adapter, metadata schema proposal, RLS review, no migration until approved.
+- HP-P4 — Authoring workspace: Tutor roles, content library, editor, preview, version history.
+- HP-P5 — AI generation: curriculum/question agents, schema-aware generation, human review and provenance.
+- HP-P6 — Batch engine: queue/worker, package builder, validation, reporting and recovery.
+- HP-P7 — Publishing and isolation: immutable artifacts, isolated origin, signed access and CDN.
+- HP-P8 — LMS integration: resource linking, launch, grade/progress contract, xAPI/LRS decision.
+- HP-P9 — QA and acceptance: security, accessibility, browser, load, recovery, interoperability and UAT.
+- HP-P10 — Release readiness: operational runbooks, backup/restore evidence, cost review, support and explicit operator approval.
+
+Parallelize research, isolated modules and test fixtures; serialize shared API/schema integration and commits. CI remains DB-free and must not introduce PostgreSQL service/container, DATABASE_URL, migrations or seeds.
+
+### 13.103.9 — Comparison with H5P.com and decision gates
+
+H5P.com remains a comparator, not an assumed dependency. If a vendor trial is later approved, compare the same representative content set and record:
+- time-to-author and tutor editing effort;
+- content type coverage and interoperability/export;
+- grade passback, xAPI/LRS event detail and failure recovery;
+- accessibility, mobile/browser behavior and author collaboration;
+- user/author/storage/transfer limits, support/SLA, contract, privacy and total cost;
+- exit/export path and migration risk.
+
+Choose H5P.com only if measured authoring productivity and managed operations justify recurring cost and data/vendor constraints. Choose CADAS-owned H5P Production only if the PoC demonstrates reliable editor/runtime/storage integration, maintainable library compatibility, secure isolation and acceptable engineering/operating cost.
+
+### 13.103.10 — Current status and change control
+
+- [x] Separate H5P Production repository/application architecture documented as the latest target direction.
+- [x] Lumi Desktop role clarified as optional local authoring/interoperability QA, not production runtime or batch engine.
+- [x] Official H5P CLI role clarified; CADAS batch generator/package builder is a separate component to be developed.
+- [x] Serverless-first boundary documented with durable object storage and managed worker/container fallback.
+- [ ] Create proposed H5P Production repository: NOT STARTED; requires explicit implementation approval.
+- [ ] Node.js H5P engine/editor/runtime PoC: TODO.
+- [ ] Serverless vs managed worker/container benchmark: TODO.
+- [ ] H5P package generator and 20-item batch PoC: TODO.
+- [ ] Isolated content origin and durable object storage acceptance: TODO.
+- [ ] LES CADAS API/LTI/grade/xAPI contract review: TODO.
+- [ ] License/security/privacy/cost review: TODO.
+- [ ] H5P.com comparative trial: optional; requires separate approval and must not delay the self-hosted technical PoC.
+- No database migration, Production write, new Neon project/branch, Vercel deployment, paid service, domain/DNS, service provisioning or Lumi export request is authorized by this roadmap update.
+
+**Disposition:** target direction is a CADAS-owned H5P Production web application in a separate repository, integrated with LES CADAS LMS and using the existing Neon Production `main` as the only canonical LMS database. The architecture is serverless-first with persistent object storage and a bounded worker/container fallback. All runtime, editor, storage, isolation, batch and integration capabilities remain unproven until PoC evidence exists. LES CADAS release remains **IN PROGRESS / NOT PRODUCTION-READY**.
