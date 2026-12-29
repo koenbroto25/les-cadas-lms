@@ -12,7 +12,7 @@ The source audit confirms that a Tutor workspace already existed in the applicat
 
 - T0 repository audit: **PASS — source inventory and role boundaries identified**.
 - T1 minimum dashboard: **PASS at repository implementation scope**, with one loading/retry defect fixed.
-- T2 automated functional acceptance: **PENDING exact-SHA CI result** for the newly added acceptance tests. Existing broad mocked browser and backend contract coverage is present.
+- T2 automated functional acceptance: **IN PROGRESS — initial browser run failed 3 new Tutor assertions while 70 browser tests passed; assertions were corrected in commit `b290b91f0f5470451b25540146802615a8343c28`; exact-SHA rerun is not yet evidenced.**
 - T3 online access proof: **NOT VERIFIED**. No online login/session evidence was collected and no deployment was performed.
 - P1 Lumi: **NOT STARTED**.
 
@@ -95,11 +95,11 @@ Test commits:
 
 The existing GitHub Actions workflow runs Ubuntu browser/typecheck/build verification and a Windows clean-clone/typecheck/test/build job. Browser tests use mocked APIs; backend test fixtures include in-memory pool contracts. A green result proves the checked code/test scope on that exact SHA, not online user access, live Neon behavior, real Tutor credentials, or a deployed environment.
 
-Latest acceptance CI: run `52591178036` (workflow #1081), exact SHA `fa029d9a0016e8f4c630a7043ce2b132f23d003b`. Its final conclusion must be recorded after completion; do not infer PASS from a pending run.
+Latest completed acceptance CI: run `52591751961` (workflow #1083), exact SHA `60fa2e880e93817c1bad2d29594cba2a0aa01697`, conclusion **FAILURE**. Windows clean-clone job passed typecheck, backend pure contracts, frontend unit tests and production build. Ubuntu browser job had 70 passed and 3 failed, all in `tutor-dashboard-acceptance.spec.ts`: a class name assertion targeted hidden text, and two error assertions expected an internal error code rather than rendered UI text. Corrected those assertions in commit `b290b91f0f5470451b25540146802615a8343c28`. No exact-SHA CI rerun for that correction is available yet; T2 remains IN PROGRESS, not PASS.
 
 ## Remaining gaps and blockers
 
-1. **T3 online access remains unverified.** No existing authorized non-production deployment and successful Tutor login were evidenced in this session. Do not deploy to create one without separate approval.
+1. **T3 online access is BLOCKED / NOT VERIFIED.** No existing authorized non-production deployment URL or real Tutor account/session evidence is available in the accessible project context. Creating an environment would require deployment/hosting changes, which remain disallowed without separate explicit approval. T3 cannot be closed by mocked browser CI.
 2. No populated real Tutor account/class relationship was tested against a live database. Existing tests are mocked or in-memory contract/integration fixtures.
 3. Internal naming remains `teacher` in role values/API/routes while product copy says Tutor. Keep API compatibility; a broader rename is not part of this pass.
 4. Real Lumi editor/player integration, genuine export interoperability and isolated-origin delivery remain outside T0–T2.
@@ -118,7 +118,7 @@ Latest acceptance CI: run `52591178036` (workflow #1081), exact SHA `fa029d9a001
 |---|---|
 | T0 repository audit | PASS |
 | T1 minimum Tutor workspace implementation | PASS — repository scope; loading/retry defect fixed |
-| T2 automated functional acceptance | PENDING exact-SHA CI run #1081 |
-| T3 online Tutor access | NOT VERIFIED |
+| T2 automated functional acceptance | IN PROGRESS — run #1083 failed 3 Tutor assertions; corrected assertions await exact-SHA CI rerun |
+| T3 online Tutor access | BLOCKED / NOT VERIFIED — no authorized non-production URL and real Tutor login evidence |
 | P1 Lumi integration | NOT STARTED |
 | Release | NO-GO |
