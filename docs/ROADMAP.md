@@ -5752,3 +5752,37 @@ The immediate target is **Engineering trial READY**. It can be achieved without 
 | Real editor/player E2E | NOT PASSED |
 | Isolated-origin security | BLOCKED |
 | Production release | NO-GO |
+
+## 13.103.22 — Tutor Dashboard T0–T2 execution closeout (2026-12-30)
+
+### Execution result
+- **T0 repository audit: PASS.** Existing Tutor workspace implementation was found and traced across frontend routing/login, Tutor overview, class/material workspace, roster/results, backend auth/role guard, and automated tests. Full file-level evidence is in `docs/TUTOR_DASHBOARD_AUDIT_2026-12-30.md`.
+- **T1 minimum Tutor Dashboard: PASS at repository implementation scope.** Existing Tutor workspace already includes authenticated entry, role-specific navigation, overview metrics, assigned-class/material workflows, roster/results, and empty/error/loading/retry patterns. A defect in class-list loading/retry was fixed in `frontend/src/LearningWorkspace.tsx`: the initial empty state no longer appears before class loading completes, and retry now re-fetches the assigned-class list.
+- **T2 automated acceptance: IMPLEMENTED; final browser CI result PENDING at closeout.** Added `frontend/tests/tutor-dashboard-acceptance.spec.ts` for Tutor deep-link/refresh, cross-role route fallback, no-assigned-class empty state, dashboard metrics retry, and assigned-class request retry. Windows clean-clone CI job passed typecheck, backend tests, frontend tests and production build on the audit/report commit. The Ubuntu browser job was still running when this closeout was written; no browser PASS is claimed until its exact-SHA workflow conclusion is available.
+- **T3 online access: NOT VERIFIED.** No authorized non-production deployment URL or successful real Tutor login was proven. No deployment was performed.
+- **P1 Lumi: NOT STARTED.** No Lumi installation, real export request, production change or deployment was performed.
+
+### Commits and evidence
+- Tutor dashboard acceptance tests: `8675a534425e9af26773f9741b0d556314586ace`.
+- Loading/retry fix: `bd1a1edcaed17ee2177e9c4039bc5db8d129281f`.
+- Additional class retry acceptance test: `fa029d9a0016e8f4c630a7043ce2b132f23d003b`.
+- T0–T2 audit report: `docs/TUTOR_DASHBOARD_AUDIT_2026-12-30.md`, commit `f41392b82607a3eaeca7c912e5fe6492a112aec1`.
+- CI run #1082 / ID `52591252812` on exact report SHA `f41392b82607a3eaeca7c912e5fe6492a112aec1`: Windows clean-clone job SUCCESS; Ubuntu browser job IN PROGRESS at closeout. The exact run must be checked before upgrading T2 to PASS.
+
+### Updated gate snapshot
+| Gate | Status |
+|---|---|
+| T0 repository audit | PASS |
+| T1 minimum Tutor Dashboard | PASS — repository scope |
+| T2 automated functional acceptance | IMPLEMENTED — browser CI pending |
+| T3 online Tutor access proof | NOT VERIFIED |
+| P1 Lumi integration | NOT STARTED |
+| Real Lumi editor/player E2E | NOT PASSED |
+| Isolated-origin security | BLOCKED |
+| Production release | NO-GO |
+
+### Controls retained
+- Existing `main` branch only; no additional branch.
+- No Vercel deployment, hosting/DNS/TLS change, cloud/object-storage provisioning, paid activation, Neon Production mutation, migration, seed or credential read.
+- No genuine Lumi Desktop/H5P export requested.
+- H5P delivery remains fail-closed until isolated-origin requirements are accepted.
