@@ -5744,10 +5744,10 @@ The immediate target is **Engineering trial READY**. It can be achieved without 
 | Gate | Status |
 |---|---|
 | P0 Lumi supply-chain acceptance | PASS |
-| T0 Tutor Dashboard repository audit | PENDING |
-| T1 Minimum Tutor Dashboard implementation | NOT VERIFIED |
-| T2 Functional acceptance | NOT VERIFIED |
-| T3 Online Tutor access proof | NOT VERIFIED / BLOCKED pending an existing authorized environment |
+| T0 Tutor Dashboard repository audit | PASS — see sections 13.103.21–13.103.23 |
+| T1 Minimum Tutor Dashboard implementation | PASS — repository scope; loading/retry defect fixed |
+| T2 Functional acceptance | IN PROGRESS — browser CI #1083 failed 3 new assertions; corrected tests await rerun |
+| T3 Online Tutor access proof | BLOCKED / NOT VERIFIED — no authorized non-production environment or real Tutor login evidence |
 | P1 Lumi integration | NOT STARTED |
 | Real editor/player E2E | NOT PASSED |
 | Isolated-origin security | BLOCKED |
@@ -5784,5 +5784,36 @@ The immediate target is **Engineering trial READY**. It can be achieved without 
 ### Controls retained
 - Existing `main` branch only; no additional branch.
 - No Vercel deployment, hosting/DNS/TLS change, cloud/object-storage provisioning, paid activation, Neon Production mutation, migration, seed or credential read.
+- No genuine Lumi Desktop/H5P export requested.
+- H5P delivery remains fail-closed until isolated-origin requirements are accepted.
+
+
+## 13.103.23 — T1–T3 parallel follow-up and CI failure correction (2026-12-30)
+
+### Execution result
+- **T1 minimum Tutor Dashboard: PASS at repository scope.** The existing Tutor product workflow remains in place; the previously identified class-loading/retry defect remains fixed in `frontend/src/LearningWorkspace.tsx`. No additional product feature was invented to mask an access-environment gap.
+- **T2 browser acceptance: IN PROGRESS — NOT PASS.** CI run #1083 / ID `52591751961`, exact SHA `60fa2e880e93817c1bad2d29594cba2a0aa01697`, completed with overall FAILURE. Windows clean-clone job passed all its steps: typecheck, backend pure contract tests, frontend unit tests and production build. Ubuntu browser job reported 70 passed and 3 failed. All three failures were in the newly added Tutor acceptance spec: (1) the deep-link test asserted a hidden text node rather than opening the class selector option; (2) and (3) error tests asserted the raw API error code rather than visible rendered error UI.
+- Corrected those assertions in `frontend/tests/tutor-dashboard-acceptance.spec.ts`, commit `b290b91f0f5470451b25540146802615a8343c28`. The revised deep-link test opens the class selector and checks the visible option; the retry tests check the visible alert and retry control. **A successful CI rerun on this exact correction SHA has not been evidenced.** Do not upgrade T2 to PASS until it is.
+- **T3 online access: BLOCKED / NOT VERIFIED.** The project evidence available in this session contains no authorized non-production URL or real Tutor account/login evidence. T3 requires a reachable existing authorized environment, real Tutor authentication, and evidence of successful access to the Tutor dashboard. A mocked browser session or green CI cannot satisfy this gate. Provisioning or deploying an environment would require separate explicit approval and was not performed.
+
+### Evidence and commits
+- Failed CI #1083: `52591751961`, exact SHA `60fa2e880e93817c1bad2d29594cba2a0aa01697`.
+- CI job evidence: Windows clean-clone SUCCESS; Ubuntu static/browser job FAILURE (70 passed, 3 failed in Tutor acceptance assertions).
+- Test assertion correction: `b290b91f0f5470451b25540146802615a8343c28`.
+- Updated audit report: `docs/TUTOR_DASHBOARD_AUDIT_2026-12-30.md`, commit `120a4600c33029def8df320a96f9ee18a006821f`.
+
+### Gate snapshot
+| Gate | Status |
+|---|---|
+| T0 repository audit | PASS |
+| T1 minimum Tutor Dashboard | PASS — repository implementation scope |
+| T2 automated functional acceptance | IN PROGRESS — corrected assertions await exact-SHA CI rerun |
+| T3 online Tutor access | BLOCKED / NOT VERIFIED — authorized environment and real Tutor login evidence unavailable |
+| P1 Lumi integration | NOT STARTED |
+| Production release | NO-GO |
+
+### Controls retained
+- Continue using the existing `main` branch only; no additional branch.
+- No Vercel deployment, hosting/DNS/TLS change, cloud/object-storage provisioning, paid activation, Neon Production mutation, migration, seed, or credential read.
 - No genuine Lumi Desktop/H5P export requested.
 - H5P delivery remains fail-closed until isolated-origin requirements are accepted.
