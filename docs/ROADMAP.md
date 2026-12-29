@@ -5443,3 +5443,43 @@ Choose H5P.com only if measured authoring productivity and managed operations ju
 5. Update this roadmap only when exact evidence exists; no deployments or database operations absent explicit authorization.
 
 **Current disposition:** P0 BLOCKED; P1 BLOCKED; P2 IN PROGRESS, latest validator change CI cancelled and current evidence-note CI queued; P3 IN PROGRESS; real activity NOT PASSED.
+
+### 13.103.15 — Lumi upstream refresh and P2/P3 execution checkpoint (2026-12-30)
+
+**Operator instruction:** finish as much as can be evidenced in this session; update the master roadmap at session end. Preserve single GitHub `main`, single Neon Production `main`, DB-free CI, and no deployment/cloud provisioning/paid services/Production DB writes. Do not request genuine Lumi exports before Tutor dashboard access.
+
+**1. LMS roadmap CI**
+- Commit `8984ef322894532cb3426a7059ee899c78500e3f`, run `52579099020`: SUCCESS.
+
+**2. P0 — refreshed upstream release evidence (PARTIALLY RESOLVED; NOT PASSED)**
+- The prior statement that official upstream latest was v10.0.5 is obsolete. Official Lumi releases now show v11.0.46 as Latest, release published 2026-12-29; release commit is `26e254d5d1d6850a6137976f9b926822f518d5ae`, annotated tag object `b4b5d836e63c238f611fe60a4522dfce15669d92`.
+- The annotated tag object reports verification `unsigned`; do not treat tag signature as verified.
+- Upstream tag `v11.0.46` source manifests for `h5p-server`, `h5p-express`, `h5p-react`, `h5p-webcomponents`, `h5p-mongos3`, `h5p-redis-lock`, `h5p-html-exporter`, `h5p-svg-sanitizer`, and `h5p-clamav-scanner` show version `11.0.46`. Server/Express/Web Components and React manifests specify Node `>=22.12.0`; the Express package depends on server `^11.0.46`, React depends on Web Components `^11.0.46`, and the Web Components package has matching server devDependency. The root monorepo license and packages with explicit license fields show GPL-3.0-or-later; confirm each published package's registry metadata before adoption.
+- This resolves the old v10.0.5 versus 11.0.23 *upstream release-version discrepancy* and identifies a coherent candidate matrix. It does **not** prove the published npm tarballs match the tag or their publisher/provenance. The available read-only GitHub integration could inspect GitHub and upstream manifests but could not retrieve npm registry packuments; therefore exact `dist.integrity`, tarball URL/hash, npm `gitHead`, publish provenance/signature, maintainers and full transitive SBOM/advisory evidence remain unverified.
+- No Lumi dependency was installed. P0 remains BLOCKED pending registry metadata and tarball-to-tag correspondence, signature/provenance review and dependency/license review.
+
+**3. P2 — ZIP validator (IN PROGRESS; LATEST CI PENDING)**
+- Commit `ee20d333780802fec07774776b28e59d74218e46` added central/local extra-field TLV bounds checks and signed/unsigned ZIP data-descriptor parsing; its CI run `52580140471` FAILED at syntax-check stage.
+- Root cause found by inspection: block-scoped variable collision between central-directory `recordEnd` and local-record `recordEnd`.
+- Fix commit `1f1d84fe4f4728031dad4e498ea46bd1dd3afcec` renames the local end variable to `localRecordEnd`. Its CI run `52580217642` was QUEUED at checkpoint time; no pass is claimed.
+- The prior validator hardening commit `31d334e` had CI cancelled and is not independently accepted. Commit `42ef6c1` remains CI SUCCESS, but that only validates the code/tests present on that earlier SHA.
+- Remaining P2 evidence: add explicit synthetic signed/unsigned data-descriptor fixtures, symlink external-attribute fixture, deflate compression-bomb fixture, malformed extra-field fixtures and overlapping full local-record-range fixture; run exact-SHA CI after each serialized commit. Ensure descriptor bytes are included in overlap ranges and validate central/local extras. Continue rejecting ZIP64, encryption and unsupported compression until fully implemented. No real H5P package has been imported or rendered.
+
+**4. P3 — immutable storage contract (IN PROGRESS; NOT COMPLETE)**
+- Current test-only LocalObjectStore has put/get/head, SHA-256, immutable identical-byte idempotence/conflict, size/content-type guards and readback via a second store instance sharing the temp directory.
+- No provider-neutral adapter interface, concurrent conditional-create tests, symlink-safe filesystem path tests, metadata checksum readback enforcement, formal lifecycle transition matrix, retention/deletion policy or production durable adapter is accepted yet.
+- No cloud storage, bucket, credentials, IAM, worker or paid resource provisioned.
+
+**5. P1 — editor/player (BLOCKED ON P0)**
+- P0 has not passed, so no Lumi packages installed and no P1 adapter/editor/player integration opened.
+- The requested single activity Create → Edit → Save → Reload across process restart → Preview/Play remains NOT STARTED / NOT PASSED. No mock UI may be represented as real H5P acceptance.
+- Batch generation and AI agents remain DEFERRED until that real single-activity acceptance passes.
+
+**End-of-session status**
+- P0: BLOCKED — candidate source matrix found at v11.0.46; npm artifact provenance/integrity and SBOM remain unverified.
+- P1: BLOCKED — dependent on P0.
+- P2: IN PROGRESS — latest syntax fix commit `1f1d84f`, CI `52580217642` queued at checkpoint; required adversarial fixtures still incomplete.
+- P3: IN PROGRESS — local test adapter only; adapter contract/concurrency/lifecycle gaps remain.
+- End-to-end H5P activity: NOT PASSED.
+- CI roadmap `8984ef3`: SUCCESS.
+- No non-main branch, Neon migration/write, Vercel deployment, cloud provisioning, paid service activation, domain/DNS change, or genuine Lumi export request.
