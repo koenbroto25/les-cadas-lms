@@ -1,0 +1,124 @@
+# Tutor Dashboard — T0 Audit and T1/T2 Execution Report
+
+Date: 2026-12-30  
+Repository: `koenbroto25/les-cadas-lms`  
+Branch: `main`  
+Audit baseline: `444fba690f192ea1a8fd5e286bb485436e6a9e56`  
+Implementation commits: `bd1a1edcaed17ee2177e9c4039bc5db8d129281f`, `8675a534425e9af26773f9741b0d556314586ace`, `fa029d9a0016e8f4c630a7043ce2b132f23d003b`
+
+## Executive result
+
+The source audit confirms that a Tutor workspace already existed in the application; the earlier statement that its implementation was not verified should not be read as proof that no dashboard code existed. The remaining distinction is that source-level and mocked-CI acceptance do not prove that a Tutor can access a deployed online environment.
+
+- T0 repository audit: **PASS — source inventory and role boundaries identified**.
+- T1 minimum dashboard: **PASS at repository implementation scope**, with one loading/retry defect fixed.
+- T2 automated functional acceptance: **PENDING exact-SHA CI result** for the newly added acceptance tests. Existing broad mocked browser and backend contract coverage is present.
+- T3 online access proof: **NOT VERIFIED**. No online login/session evidence was collected and no deployment was performed.
+- P1 Lumi: **NOT STARTED**.
+
+## T0 — Source and role audit
+
+### Frontend inventory
+
+| Area | Files | Observed implementation |
+|---|---|---|
+| Login/session bootstrap | `frontend/src/App.tsx`, `frontend/src/services/api-client.ts` | Login through `/api/auth/login`; session bootstrap through `/api/auth/me`; logout through `/api/auth/logout`. |
+| Role navigation and paths | `frontend/src/routing/role-routes.ts` | Tutor role is represented internally as `teacher`; UI label is Tutor. Canonical routes include `/workspace/teacher`, `/workspace/teacher/my-classes`, `/workspace/teacher/students`, `/workspace/teacher/materials`, and `/workspace/teacher/learning-results`. |
+| Tutor overview | `frontend/src/App.tsx` | Shows assigned-class, student and material metrics from `GET /api/teacher/classes`; includes dashboard loading/error/retry handling and an empty-state message. |
+| Tutor class/material workspace | `frontend/src/LearningWorkspace.tsx` | Assigned classes and subjects; draft creation; text/link/video/H5P material; edit/archive/reorder; H5P upload/validation, version history and preview; publication remains guarded by H5P isolation policy. |
+| Tutor roster/results | `frontend/src/TeacherClassInsights.tsx` | Class-scoped roster and learning results, loading/error/retry and empty states. |
+| H5P player | `frontend/src/H5PActivityPlayer.tsx` | Shared player integration; delivery remains fail-closed where isolated-origin requirements are unmet. |
+
+### Backend and authorization inventory
+
+| Area | Files | Observed implementation |
+|---|---|---|
+| Authentication | `backend/src/auth.ts` | Session cookie is HttpOnly, SameSite=Lax, secure in production; authenticated identity is resolved server-side from the session. |
+| Tutor API boundary | `backend/src/teacher.ts` | Router applies `requireAuth` and `teacherOnly`; assigned-class student query is scoped to authenticated Tutor ID and assigned class. |
+| Shared role guard | `backend/src/authorization.ts` | Central role authorization helper. |
+| Application mount | `backend/src/app.ts` | Teacher/Tutor API router is mounted with other role-specific route families. |
+
+### Role and route observations
+
+- Owner, Admin LES, Tutor, Student and Guardian are distinct product roles. The current code uses `teacher` as the internal Tutor role value; this is a naming compatibility convention, not a separate role.
+- Frontend role route resolution falls back to the authenticated user's own overview when a URL for another role is entered. Backend APIs separately enforce authentication and role checks; frontend route fallback is not treated as the security boundary.
+- Tutor APIs use assigned-class scope. Existing backend tests cover non-Tutor denial before opening a transaction and prevent roster reads outside the authenticated Tutor's assigned class.
+- Route metadata includes capability labels, but the actual enforcement must continue to be treated as the backend route/RLS policy, not merely the frontend metadata.
+
+## T1 — Minimum Tutor Dashboard implementation
+
+### Existing features confirmed
+
+- Authenticated Tutor workspace shell and navigation.
+- Overview cards for assigned classes, active students and materials.
+- Assigned class/material workspace and roster/results subviews.
+- Loading, error, retry and empty-state patterns in Tutor views.
+- Keyboard-operable navigation, accessible names and responsive viewport checks are already represented in the existing browser suite.
+
+### Defect found and fixed
+
+In `frontend/src/LearningWorkspace.tsx`, the assigned-class request had two UX/recovery defects:
+1. The initial empty class array could render the “no assigned class” state before the request completed.
+2. The visible “Coba lagi” action incremented a reload key used by the materials effect, but the initial class-list effect did not depend on that key. A failed class-list request therefore could not actually be retried by that control.
+
+Fix applied:
+- Added explicit `classesLoading` state and an accessible loading status.
+- Suppressed the empty state until the class request completes.
+- Made the class-list effect re-run on retry and clear the previous error before the request.
+- Preserved the existing assigned-class, material and student flows.
+
+Commit: `bd1a1edcaed17ee2177e9c4039bc5db8d129281f`.
+
+## T2 — Automated functional acceptance
+
+### Existing test evidence in repository
+
+- `frontend/tests/role-workspaces.spec.ts`: Tutor overview, assigned classes/materials, roster, results, editing/archiving, navigation semantics, keyboard access, responsive checks and automated axe scans.
+- `frontend/tests/tutor-student-journey.spec.ts`: mocked browser journey across Tutor authoring/upload/preview/publication, Student playback/progress and Tutor results. H5P content and API are synthetic/mocked, not a real Lumi package or live database.
+- `frontend/tests/role-routing.spec.ts`: authenticated route/deep-link/history and expired-session coverage; previously focused on Owner/Admin route cases.
+- `backend/test/teacher-route.integration.test.cjs`: in-memory pool tests for non-Tutor denial and assigned-class scope.
+- `backend/test/route-boundary-matrix.integration.test.cjs`: role mismatch and malformed identifier rejection before transaction.
+
+### New acceptance tests
+
+Added `frontend/tests/tutor-dashboard-acceptance.spec.ts`:
+1. Tutor canonical deep link, refresh persistence and redirect away from an Admin route.
+2. Explicit safe empty state when no class is assigned.
+3. Dashboard metrics API error followed by successful retry.
+4. Assigned-class request loading/error/retry recovery after the T1 fix.
+
+Test commits:
+- `8675a534425e9af26773f9741b0d556314586ace`
+- `fa029d9a0016e8f4c630a7043ce2b132f23d003b`
+
+### CI scope and limits
+
+The existing GitHub Actions workflow runs Ubuntu browser/typecheck/build verification and a Windows clean-clone/typecheck/test/build job. Browser tests use mocked APIs; backend test fixtures include in-memory pool contracts. A green result proves the checked code/test scope on that exact SHA, not online user access, live Neon behavior, real Tutor credentials, or a deployed environment.
+
+Latest acceptance CI: run `52591178036` (workflow #1081), exact SHA `fa029d9a0016e8f4c630a7043ce2b132f23d003b`. Its final conclusion must be recorded after completion; do not infer PASS from a pending run.
+
+## Remaining gaps and blockers
+
+1. **T3 online access remains unverified.** No existing authorized non-production deployment and successful Tutor login were evidenced in this session. Do not deploy to create one without separate approval.
+2. No populated real Tutor account/class relationship was tested against a live database. Existing tests are mocked or in-memory contract/integration fixtures.
+3. Internal naming remains `teacher` in role values/API/routes while product copy says Tutor. Keep API compatibility; a broader rename is not part of this pass.
+4. Real Lumi editor/player integration, genuine export interoperability and isolated-origin delivery remain outside T0–T2.
+5. P1 remains gated; no Lumi package was installed.
+
+## Safety and execution controls
+
+- Changes were made directly on existing `main`; no new branch was created.
+- No Vercel deployment, hosting/DNS/TLS change, cloud provisioning, paid activation, Neon Production mutation, migration, seed, or credential read was performed.
+- No genuine Lumi Desktop/H5P export was requested.
+- H5P player/publication isolation remains fail-closed.
+
+## Final gate decision for this session
+
+| Gate | Status |
+|---|---|
+| T0 repository audit | PASS |
+| T1 minimum Tutor workspace implementation | PASS — repository scope; loading/retry defect fixed |
+| T2 automated functional acceptance | PENDING exact-SHA CI run #1081 |
+| T3 online Tutor access | NOT VERIFIED |
+| P1 Lumi integration | NOT STARTED |
+| Release | NO-GO |
