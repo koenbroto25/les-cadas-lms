@@ -5817,3 +5817,34 @@ The immediate target is **Engineering trial READY**. It can be achieved without 
 - No Vercel deployment, hosting/DNS/TLS change, cloud/object-storage provisioning, paid activation, Neon Production mutation, migration, seed, or credential read.
 - No genuine Lumi Desktop/H5P export requested.
 - H5P delivery remains fail-closed until isolated-origin requirements are accepted.
+
+
+## 13.103.24 — T1–T3 follow-up: final CI trigger and hosting discovery (2026-12-30)
+
+### Parallel work update
+- T1 remains **PASS at repository implementation scope**. Existing Tutor overview, assigned-class/material workflow, roster/results views, role-specific routes, backend role guard and the loading/retry correction remain present.
+- T2 remains **IN PROGRESS**. The corrected Tutor assertions are committed at `b290b91f0f5470451b25540146802615a8343c28`. CI #1084 / run `52593384684` was cancelled after a subsequent docs commit entered the same workflow concurrency group (`cancel-in-progress: true`). It did not produce acceptance evidence. The final docs commit in this section is intended to trigger a fresh complete CI run containing the corrected tests. Do not mark T2 PASS until that run completes successfully.
+- T3 remains **BLOCKED / NOT VERIFIED**. Read-only Vercel inspection returned zero projects linked to `koenbroto25/les-cadas-lms` and zero deployments matching `les-cadas-lms`. Repository searches did not identify an authorized external non-production URL. This proves only that no matching Vercel project/deployment was found in the connected account; it does not prove that no external host exists. No URL or real Tutor account/session evidence was supplied or located. A live T3 check cannot be performed without an authorized reachable environment and real Tutor access. No deployment was attempted.
+
+### Evidence
+- Corrected Tutor acceptance assertions: commit `b290b91f0f5470451b25540146802615a8343c28`.
+- Cancelled CI #1084: run `52593384684` (test-fix SHA); no pass/fail test result is attributable to that run.
+- Read-only Vercel project lookup: zero linked projects for repository.
+- Read-only Vercel deployment lookup: zero matching `les-cadas-lms` deployments.
+- Updated audit report: commit `38d4c4b291eb36a57f6752801bc1c1e9bac149ca`.
+
+### Gate snapshot
+| Gate | Status |
+|---|---|
+| T0 repository audit | PASS |
+| T1 minimum Tutor Dashboard | PASS — repository implementation scope |
+| T2 automated functional acceptance | IN PROGRESS — corrected tests await fresh exact-SHA CI |
+| T3 online Tutor access | BLOCKED / NOT VERIFIED — no authorized URL or real Tutor session evidence |
+| P1 Lumi integration | NOT STARTED |
+| Production release | NO-GO |
+
+### Controls
+- Existing GitHub `main` only; no new branch.
+- No Vercel deployment, hosting/DNS/TLS change, cloud provisioning, paid activation, Neon Production mutation, migration, seed or credential read.
+- No genuine Lumi export requested.
+- H5P delivery remains fail-closed pending isolated-origin acceptance.
