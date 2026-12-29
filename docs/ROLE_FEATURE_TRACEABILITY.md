@@ -205,3 +205,28 @@ This is a frontend routing/API foundation, not backend authorization certificati
 
 ### CI follow-up
 Migration 015 source privilege assertions were added in commit `abf73dea360f3cd02c9195cf4136973887e0c858`. CI #1005 / run `52014856919` was pending at audit update; CI #998 was cancelled and is not a passing result.
+
+
+## 12. Source reconciliation — 2026-12-29 (supersedes conflicting R0 statements)
+
+This addendum is the current source-level correction to the historical R0 inventory above. Historical sections are retained for audit trail; where they conflict with this addendum, this addendum is authoritative.
+
+| Area | Current implementation evidence | Correct status / boundary |
+|---|---|---|
+| Frontend routing | `frontend/src/routing/role-routes.ts`, `frontend/src/App.tsx`; canonical `/workspace/{role}/{section}`, route metadata, role fallback, legacy query migration, history handling | Route registry exists. It is a client navigation/guard aid only; backend middleware and data scope remain authoritative. |
+| Shared API transport | `frontend/src/services/api-client.ts` | Shared API client exists with same-origin credentials, JSON/binary body handling, 204/205 support, structured errors and protected-session 401 event. It is generic transport, not a fully generated typed endpoint SDK. |
+| Owner audit | `backend/src/owner.ts`, Owner workspace, owner audit integration/browser tests | Owner-only audit API/UI and filter/pagination test coverage exist. Migration 015 is applied and read-only smoke evidence is recorded in the Neon audit. Populated-data and broad live role UAT remain separate. |
+| Tutor / Student | `backend/src/learning.ts`, `backend/src/teacher.ts`, `backend/src/xapi.ts`, LearningWorkspace and TeacherClassInsights | Assigned classes, roster, materials, publication status, enrollment-scoped student materials, open/progress, results, xAPI and H5P state have source/test coverage. Do not infer real-account or live database acceptance from fake-Pool/mocked tests. |
+| H5P isolation | `backend/src/h5p-isolation.ts`; `frontend/src/H5PActivityPlayer.tsx` | `isH5PContentIsolationReady()` deliberately returns false. Uploaded package delivery is fail-closed until a separately hosted different-registrable-domain origin, cookie isolation, CSP, authorization and browser evidence exist. Fixture playback is not Lumi interoperability. |
+| xAPI replay/concurrency | `backend/test/xapi-route.integration.test.cjs` | Mock/fake-Pool coverage exists for replay idempotency, monotonic progress, serialized attempt numbering and rollback contract. PostgreSQL/RLS/lock behavior is not proven by these tests. |
+| Finance | `backend/src/finance-service.ts`, `backend/src/finance-repository.ts`, Finance route tests | Service/repository boundaries exist for privileged Finance transitions. Remaining work is deeper negative, stale-state, idempotency and failure-injection coverage; fake Pool is not PostgreSQL transaction/concurrency proof. |
+| OpenAPI | `docs/openapi.json`, `backend/test/api-openapi-inventory.test.cjs` | Route inventory is 65 operations / 59 paths. Endpoint-specific request/response schemas remain incomplete; generic placeholders must not be described as a complete API contract. |
+| Backup | `docs/PRODUCTION_BACKUP_RECOVERY_RUNBOOK.md`, `scripts/backup-neon.ps1` | Procedure/script exist. No logical dump/restore drill has been evidenced. Do not restore destructively to the sole Production main. |
+
+### Corrected priority list
+- [x] Route registry and shared API transport exist in source; do not list their absence as an open P0.
+- [x] Owner audit API/UI exists; live populated-data UAT remains separate.
+- [!] H5P isolated-origin delivery and genuine Lumi acceptance remain release blockers; never request operator export before Tutor dashboard access.
+- [!] OpenAPI endpoint-specific schemas, Tutor/Student real-account UAT, Finance/Guardian expanded transition tests, human accessibility and executed backup evidence remain open.
+
+**Evidence discipline:** source presence, unit/contract tests, fake-Pool tests, mocked Playwright, live Neon catalog checks, real-account UAT and human accessibility are distinct evidence classes. A pass in one class does not close another.
