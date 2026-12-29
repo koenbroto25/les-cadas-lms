@@ -5709,3 +5709,46 @@ The immediate target is **Engineering trial READY**. It can be achieved without 
 - No Lumi package installed or executed; no `node_modules` created.
 - No Neon Production writes/migrations/seeds, Vercel deployment, domain/TLS provisioning, cloud/object-storage provisioning, paid activation or genuine Lumi export request occurred.
 - All repository changes remain on the existing `main` branches. No extra branch was created.
+
+## 13.103.21 — Tutor Dashboard readiness gate and execution plan (2026-12-30)
+
+### Corrected current state
+- P0 Lumi 11.0.46 supply-chain acceptance remains **PASS** as recorded in 13.103.20.
+- Tutor Dashboard accessibility is **NOT VERIFIED**. There is currently no accepted evidence in this roadmap that a Tutor can sign in and open a functioning Tutor Dashboard in an accessible non-production environment.
+- Do not describe Tutor Dashboard as accessible, complete or ready until the acceptance evidence below is produced. A route/component in source code, a passing build, mocked browser tests, or a GitHub Actions pass alone does not prove that a user can access the dashboard online.
+- P1 Lumi integration remains **NOT STARTED**. This section does not authorize package installation, Lumi integration, deployment or production changes.
+- Product-first order remains in force: Tutor Dashboard access and its role boundary must be established before requesting genuine Lumi exports or starting the gated Lumi authoring/player integration.
+
+### Work plan — execute in this order
+
+| Stage | Work | Required evidence | Exit decision |
+|---|---|---|---|
+| T0 — Repository audit | Inspect the current `main` implementation for Tutor routes, navigation, layout, role guards, Tutor session/auth flow, dashboard data dependencies, feature flags and existing tests. Map every gap to a concrete file and acceptance criterion. | File/route inventory, role-access matrix, dependency map and reproducible gap report tied to the audited commit SHA. | No assumptions that the dashboard exists or is accessible. |
+| T1 — Minimum Tutor Dashboard | Complete the smallest usable Tutor workspace in the existing app architecture: authenticated Tutor entry, dashboard shell/navigation, clear empty/loading/error states, and safe links to the Tutor's permitted work area. Keep Owner/Admin LES/Tutor permissions distinct; deny cross-role access by default. | Source changes on existing `main`; unit, typecheck, production build and browser tests; positive Tutor and negative unauthorized-role cases. | Repository-level implementation PASS only; not yet online-access PASS. |
+| T2 — Dashboard functional acceptance | Exercise Tutor sign-in/session handling, direct URL refresh, navigation, logout/session expiry, unauthorized routes, missing data and responsive layout using the repository's supported non-production test harness. Avoid mocks for any claim that requires a real backend. | CI logs and test report for the exact commit; distinguish mocked contract tests from real service-backed tests. | Functional test PASS within the explicitly stated test scope. |
+| T3 — Access proof | Check whether an already-existing, user-authorized non-production environment is available. If one exists, verify its URL, TLS/auth behavior and Tutor account access without changing deployment configuration. If none exists, report online accessibility as BLOCKED and request explicit authorization before any deployment or hosting action. | Timestamped URL/access result, environment identity, Tutor login result and screenshots/logs or browser evidence, with secrets redacted. | Only this stage can mark “Tutor Dashboard accessible” PASS. No deployment is implied or authorized. |
+| T4 — Reassess Lumi gate | Once T3 is PASS and the user explicitly authorizes continuation, apply the mandatory `underscore@1.13.8` override to the actual consuming app manifest/lockfile, install only the approved pinned dependency set in an isolated non-production CI environment, regenerate actual-graph SBOM/audit and run compatibility checks. | Exact manifest/lockfile diff, clean install/build/test evidence, actual dependency SBOM and zero-advisory audit; license/legal review recorded. | P1 may start only after both Tutor access proof and explicit user approval. |
+| T5 — One-activity Lumi vertical slice | Integrate one approved H5P content type and the real editor/player adapters; persist immutable versions through the P3 contract; verify restart/readback and preview/play. Keep content execution isolated from the authenticated LMS origin. | Real browser E2E: Create → Edit → Save → Restart/Reload → Preview/Play, plus failure/authorization tests. | One-activity acceptance only; no broad rollout. |
+| T6 — Security and release gates | Separately prove isolated content origin, TLS, CSP, signed-grant expiry/replay resistance, cookie separation, origin/source restrictions, and operational rollback. Conduct GPLv3 source/notice obligations review. | Security test evidence, threat-model sign-off, license review and release checklist. | Release remains NO-GO until all gates pass and approval is given. |
+
+### Execution boundaries
+- Work directly against the existing GitHub `main` branch; do not create another branch.
+- First deliver T0 audit and a file-level gap report. Do not jump straight to Lumi installation.
+- Do not deploy to Vercel, change hosting/DNS/TLS, provision cloud/object storage, activate paid services, or mutate Neon Production without separate explicit approval.
+- Do not request genuine Lumi Desktop/H5P exports until the Tutor Dashboard is demonstrably accessible and the user has approved that next step.
+- Do not claim online access from a green CI run, a source route, a mocked login, or a local-only test.
+- Keep the H5P player fail-closed and isolated from the authenticated LMS origin.
+- Record every stage's exact commit SHA, CI run, test scope, blockers and GO/NO-GO decision in this roadmap.
+
+### Current gate snapshot
+| Gate | Status |
+|---|---|
+| P0 Lumi supply-chain acceptance | PASS |
+| T0 Tutor Dashboard repository audit | PENDING |
+| T1 Minimum Tutor Dashboard implementation | NOT VERIFIED |
+| T2 Functional acceptance | NOT VERIFIED |
+| T3 Online Tutor access proof | NOT VERIFIED / BLOCKED pending an existing authorized environment |
+| P1 Lumi integration | NOT STARTED |
+| Real editor/player E2E | NOT PASSED |
+| Isolated-origin security | BLOCKED |
+| Production release | NO-GO |
