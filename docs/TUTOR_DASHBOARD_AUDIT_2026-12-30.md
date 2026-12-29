@@ -13,7 +13,7 @@ The source audit confirms that a Tutor workspace already existed in the applicat
 - T0 repository audit: **PASS — source inventory and role boundaries identified**.
 - T1 minimum dashboard: **PASS at repository implementation scope**, with one loading/retry defect fixed.
 - T2 automated functional acceptance: **IN PROGRESS — initial browser run failed 3 new Tutor assertions while 70 browser tests passed; assertions were corrected in commit `b290b91f0f5470451b25540146802615a8343c28`; exact-SHA rerun is not yet evidenced.**
-- T3 online access proof: **NOT VERIFIED**. No online login/session evidence was collected and no deployment was performed.
+- T3 online access proof: **NOT VERIFIED**. No online login/session evidence was collected and no deployment was performed. A read-only Vercel account check found no Vercel project linked to `koenbroto25/les-cadas-lms` and no deployment matching `les-cadas-lms`; this does not rule out an externally hosted environment, but no authorized external URL was identified in repository documentation.
 - P1 Lumi: **NOT STARTED**.
 
 ## T0 — Source and role audit
@@ -95,7 +95,7 @@ Test commits:
 
 The existing GitHub Actions workflow runs Ubuntu browser/typecheck/build verification and a Windows clean-clone/typecheck/test/build job. Browser tests use mocked APIs; backend test fixtures include in-memory pool contracts. A green result proves the checked code/test scope on that exact SHA, not online user access, live Neon behavior, real Tutor credentials, or a deployed environment.
 
-Latest completed acceptance CI: run `52591751961` (workflow #1083), exact SHA `60fa2e880e93817c1bad2d29594cba2a0aa01697`, conclusion **FAILURE**. Windows clean-clone job passed typecheck, backend pure contracts, frontend unit tests and production build. Ubuntu browser job had 70 passed and 3 failed, all in `tutor-dashboard-acceptance.spec.ts`: a class name assertion targeted hidden text, and two error assertions expected an internal error code rather than rendered UI text. Corrected those assertions in commit `b290b91f0f5470451b25540146802615a8343c28`. No exact-SHA CI rerun for that correction is available yet; T2 remains IN PROGRESS, not PASS.
+Latest completed acceptance CI: run `52591751961` (workflow #1083), exact SHA `60fa2e880e93817c1bad2d29594cba2a0aa01697`, conclusion **FAILURE**. Windows clean-clone job passed typecheck, backend pure contracts, frontend unit tests and production build. Ubuntu browser job had 70 passed and 3 failed, all in `tutor-dashboard-acceptance.spec.ts`: a class name assertion targeted hidden text, and two error assertions expected an internal error code rather than rendered UI text. Corrected those assertions in commit `b290b91f0f5470451b25540146802615a8343c28`. CI #1084 (run `52593384684`) for that commit was cancelled after a subsequent documentation push superseded it; no successful exact-SHA rerun is evidenced. T2 remains IN PROGRESS, not PASS.
 
 ## Remaining gaps and blockers
 
