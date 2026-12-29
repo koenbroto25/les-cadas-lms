@@ -5368,3 +5368,41 @@ Choose H5P.com only if measured authoring productivity and managed operations ju
 5. After P1/P2/P3 converge, update browser-trial readiness and seek explicit deployment approval. A hosted URL does not exist until deployment is approved and verified.
 
 **Status:** P0 BLOCKED; P1 BLOCKED on P0; P2 IN PROGRESS (defensive PoC, real-package acceptance open); P3 IN PROGRESS (test-only local adapter, durable storage open). No H5P engine dependency, real H5P content, browser runtime, cloud storage, deployment or Production DB operation is claimed complete. No new branch, Neon migration/write, Vercel deployment, paid service, cloud provisioning, domain/DNS change or Lumi export request is authorized.
+
+
+### 13.103.13 — P0 provenance reconciliation and P2/P3 continuation checkpoint (2026-12-30)
+
+**Execution direction:** complete the P0 provenance decision before installing any Lumi dependency; continue P2 archive-hardening and P3 immutable-storage contracts without cloud provisioning; begin P1 only after P0 is verifiably green. Final acceptance remains one real activity through Create → Edit → Save → Reload → Preview/Play.
+
+**P0 — evidence reconciliation (NOT PASSED / BLOCKED)**
+- Current npm listing for `@lumieducation/h5p-server` shows version `11.0.23`, published recently, GPL-3.0-or-later, with collaborators shown as `jpschellenberg` and `sr258-user`. The official upstream GitHub releases page still shows `v10.0.5` as latest visible release (tag commit prefix `454d4df`). Sources: https://www.npmjs.com/package/%40lumieducation/h5p-server ; https://github.com/Lumieducation/H5P-Nodejs-library/releases .
+- Public npm listings for `h5p-react`, `h5p-webcomponents`, and `h5p-mongos3` show `10.0.4` and historical publication around two years ago; their documentation says packages in this monorepo are versioned together. Sources: https://www.npmjs.com/package/%40lumieducation/h5p-react ; https://www.npmjs.com/package/%40lumieducation/h5p-webcomponents ; https://www.npmjs.com/package/%40lumieducation/h5p-mongos3 .
+- This is a release/provenance/version alignment discrepancy requiring upstream confirmation, not evidence that the package is compromised. Do not infer malicious activity. No Lumi dependency was installed or added.
+- Still missing before P0 can pass: registry metadata for every candidate package including exact `dist.integrity`, `dist.tarball`, `gitHead`, maintainers/publish provenance and full package metadata; upstream tag/commit correspondence for the published tarball; exact version matrix for server/express/react/webcomponents and required optional packages; Node engine compatibility; transitive dependency tree/SBOM/advisory review; per-package license metadata. GPL-3.0-or-later remains a legal/distribution review gate, not a legal conclusion.
+- Lumi documentation confirms the server package is a library, not a turnkey application; a custom server must expose endpoints and persistence. React/webcomponents require server endpoints for content retrieval, editor save and H5P AJAX. Sources: https://www.npmjs.com/package/%40lumieducation/h5p-server ; https://docs.lumi.education/npm-packages/h5p-react .
+- **Disposition:** P0 remains BLOCKED. Do not select 11.0.23 or mix it with 10.0.4 frontend packages until exact provenance and coherent compatibility are verified.
+
+**P2 — archive validation (IN PROGRESS / NOT ACCEPTANCE-READY)**
+- Existing defensive ZIP validator remains a PoC. Its current test corpus does not yet prove compatibility with a known-good real H5P package or cover the requested ZIP data-descriptor variants, symlink fixture attributes, compression-bomb fixtures, overlapping local entry ranges and malformed extra fields.
+- The validator's current UTF-8 filename-flag requirement may reject valid ASCII-only ZIP entries created without bit 11. Review encoding handling before treating generic ZIP input as supported.
+- Continue to reject ZIP64/encryption/unsupported compression explicitly until implemented and tested. No unsafe extraction or execution of uploaded active content.
+- No real H5P package has been imported or rendered; P2 cannot be marked complete.
+
+**P3 — immutable storage contract (PARTIAL; CI PENDING)**
+- H5P Production main commit `e57eac99eabe22e8f7a7176c261da7dbd238b5a2` strengthens content-version metadata validation: safe path segments and exact content/version namespace, stricter content-type validation, dependency machine-name validation, lifecycle status allowlist (`draft`, `published`, `withdrawn`) and `publishedAt` requirement for published versions.
+- H5P CI run #14 (`52577576814`) was observed queued at checkpoint time; no pass is claimed until the exact SHA's run is terminal SUCCESS. No subsequent H5P commit is authorized until this run is terminal and inspected.
+- Remaining P3 work: adapter-level create/read/head/immutable conflict contract, lifecycle transition rules, concurrency semantics, retention/deletion policy, checksum verification against metadata, restart persistence contract tests and provider-neutral mocks. No cloud provider, bucket, credentials, IAM or paid resource provisioned. Local filesystem remains test-only.
+
+**P1 — server adapter and browser editor/player (BLOCKED ON P0)**
+- No Lumi package installed; no server adapter or editor/player integration started because the engine matrix is unresolved.
+- Once P0 passes, implement a thin server adapter and browser harness against synthetic content, then prove create/edit/save/reload after server restart/preview/play. Keep authenticated LMS origin separate from active H5P content origin and test CSP/cookie boundaries.
+- Do not treat a static frontend mock as acceptance. A real H5P engine/library and saved immutable version must power the player.
+
+**End-of-session disposition**
+- P0: BLOCKED — package provenance and monorepo version alignment unresolved.
+- P1: BLOCKED — gated on P0; no editor/player.
+- P2: IN PROGRESS — defensive PoC only; requested ZIP corpus coverage and known-good H5P package compatibility still open.
+- P3: IN PROGRESS — metadata contract hardened in commit `e57eac9`; CI #14 queued, full adapter/lifecycle contract still open.
+- Real activity acceptance: NOT STARTED / NOT PASSED.
+- Batch generator and AI agents remain deferred until the single-activity browser vertical slice passes.
+- No branch other than `main`; no Neon migration/write, Vercel deployment, paid service activation, cloud provisioning, domain/DNS change, Docker Desktop requirement or Lumi export request authorized.
