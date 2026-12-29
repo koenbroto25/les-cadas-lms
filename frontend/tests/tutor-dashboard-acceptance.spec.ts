@@ -11,7 +11,7 @@ async function json(route: Route, body: unknown, status = 200) {
   await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 }
 
-async function tutorSession(page: Page, options: { classes?: unknown[]; failFirstMetrics?: boolean } = {}) {
+async function tutorSession(page: Page, options: { classes?: unknown[]; failFirstMetrics?: boolean; failClassCall?: number } = {}) {
   let authenticated = false;
   let metricCalls = 0;
   const classes = options.classes ?? [];
@@ -31,7 +31,7 @@ async function tutorSession(page: Page, options: { classes?: unknown[]; failFirs
     }
     if (url.pathname === '/api/teacher/classes') {
       metricCalls += 1;
-      if (options.failFirstMetrics && metricCalls === 1) {
+      if ((options.failFirstMetrics && metricCalls === 1) || metricCalls === options.failClassCall) {
         return json(route, { error: 'teacher_metrics_unavailable' }, 503);
       }
       return json(route, { classes });
@@ -108,4 +108,25 @@ test('Tutor dashboard reports a metrics API error and recovers on retry', async 
   await expect(page.locator('.stat-card').nth(1).locator('strong')).toHaveText('2');
   await expect(page.locator('.stat-card').nth(2).locator('strong')).toHaveText('3');
   expect(session.getMetricCalls()).toBe(2);
+});
+
+test('Tutor class list distinguishes loading from empty and retries a failed assignment request', async ({ page }) => {
+  const session = await tutorSession(page, { failClassCall: 2, classes: [{
+    id: 'b1e8e7d2-7c11-4d7f-8c89-17a6b5f4a001',
+    name: 'Kelas Setelah Retry',
+    school_level: 'SD',
+    grade: 5,
+    academic_year: '2026/2027',
+    student_count: 1,
+    material_count: 0,
+    subjects: [],
+  }] });
+  await page.goto('/');
+  await session.login();
+  await page.getByRole('button', { name: 'Kelas saya', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('teacher_metrics_unavailable');
+  await expect(page.getByText('Memuat kelas yang ditugaskan...')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Coba lagi' }).click();
+  await expect(page.getByText('Kelas Setelah Retry')).toBeVisible();
+  expect(session.getMetricCalls()).toBe(3);
 });
