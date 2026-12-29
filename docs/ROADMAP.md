@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.89
+- Versi: 1.90
 - Update dokumentasi: 2026-12-29. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
@@ -4850,3 +4850,234 @@ This checkpoint reconciles the 13.90 homepage refresh with the existing F0–F9 
 - [!] Release tetap NOT PRODUCTION-READY sampai H5P isolated-origin/Lumi, real-account UAT, backup evidence, human accessibility, dan hosting/deployment approval ditutup.
 
 **Batas sesi:** hanya GitHub `main`; tidak ada branch tambahan, Neon Production mutation/migration/seed/account bootstrap, deployment Vercel, hosting/DNS, snapshot deletion/restore, atau permintaan Lumi export tanpa persetujuan eksplisit. CI harus tetap DB-free sesuai operating rule; setiap hasil mock/fake-Pool diberi label.
+
+
+## 13.102 — Master H5P architecture audit and H5P.com integration roadmap (2026-12-29)
+
+**Tujuan:** menyatukan keputusan arsitektur H5P, batas keamanan, integrasi hasil belajar, dan urutan penerimaan. Section ini menjadi acuan terbaru untuk seluruh keputusan H5P dan mengesampingkan rancangan hosting/runtime H5P yang bertentangan pada bagian historis dokumen ini. Bagian historis tetap dipertahankan sebagai catatan keputusan dan bukti pada masanya.
+
+### 13.102.1 — Ringkasan audit dan status bukti
+
+Baseline repository yang diperiksa: GitHub `main`, commit `ad4e52743913b0ff47689a33f624ef4ce5e7e283`. CI #1057 pada SHA tersebut berstatus SUCCESS. CI ini mencakup pengujian source/fixture/mocked browser yang tercantum pada workflow; hasil tersebut **bukan** bukti H5P.com, LTI 1.3, External LRS, paket Lumi Desktop asli, atau Production interoperability.
+
+Dokumen H5P yang terverifikasi pada repository:
+- `docs/H5P_COMPATIBILITY_SPIKE.md` — dokumen teknis H5P utama, berisi fixture buatan sendiri, validasi arsip, h5p-standalone 3.8.2, riwayat uji, batas penyimpanan, dan status fail-closed per 2026-12-26.
+- Bagian H5P pada roadmap ini — status keamanan, Tutor/Student, dan acceptance.
+- Nama laporan fase lama yang disebut pada catatan audit sebelumnya tidak ditemukan pada path root repository yang diperiksa; jangan menjadikan nama/path tersebut sebagai bukti file yang masih ada tanpa pencarian ulang.
+
+Temuan yang harus dipertahankan:
+- [x] Dua fixture H5P buatan LES CADAS (Matematika SD dan Reading Comprehension SMP) telah menjadi bagian pengujian otomatis. Fixture tersebut bukan ekspor Lumi Desktop dan bukan sampel semua library H5P.
+- [x] Validasi arsip memeriksa ZIP, manifest, content, dependensi library, path traversal, file duplikat, symbolic link, enkripsi, ukuran, dan rasio ekspansi.
+- [x] Runtime fixture h5p-standalone 3.8.2 pernah diuji pada browser dan xAPI answered forwarding; bukti historis harus dibaca bersama batas CI/mock pada checkpoint terbaru.
+- [x] Package upload/versioning dan akses asset pernah memiliki integration coverage pada fase sebelumnya; itu tidak membatalkan guard fail-closed yang sekarang berlaku.
+- [x] `backend/src/h5p-isolation.ts` tetap fail-closed. Tutor preview dan Student package delivery tidak boleh diaktifkan ketika origin isolasi belum siap; publication H5P tetap ditolak sesuai guard.
+- [!] Tidak ada bukti production H5P host, isolated registrable domain, DNS, bucket/object storage production, atau deployment yang telah disetujui.
+- [!] Tidak ada bukti pilot H5P.com, LTI 1.3 Platform registration, grade passback, External LRS delivery, atau rekonsiliasi statement.
+- [!] Kompatibilitas paket Lumi Desktop asli dan content type pihak ketiga belum diterima.
+- [!] LRS standard endpoint belum dibuktikan tersedia pada LES CADAS. Endpoint xAPI internal yang ada adalah kontrak learning-event aplikasi dan tidak boleh otomatis dianggap kompatibel dengan External LRS H5P.com.
+
+### 13.102.2 — Keputusan arsitektur sementara (preferred target, belum implementasi)
+
+**Kandidat utama untuk feasibility pilot: H5P.com sebagai managed H5P authoring/runtime, LES CADAS tetap menjadi LMS dan sumber data utama.** Keputusan ini adalah rekomendasi arsitektur untuk diuji, bukan pembelian, aktivasi layanan, kontrak vendor, atau klaim bahwa integrasi telah tersedia.
+
+| Layer | Target | Tanggung jawab dan batas |
+|---|---|---|
+| Source control | Satu repository GitHub `koenbroto25/les-cadas-lms`, branch `main` | Satu source of truth; tidak membuat repo/branch tambahan sebagai prasyarat pilot |
+| LMS frontend/API | Vercel Project LES CADAS | Workspace, autentikasi, authorization, kelas, enrollment, materi, orchestration LTI, grade reconciliation |
+| H5P authoring/runtime | H5P.com (kandidat) | Authoring, package/library lifecycle, player, content runtime, laporan yang tersedia pada paket layanan |
+| LTI | LTI 1.3 / Advantage sesuai fitur dan kontrak yang benar-benar didukung | Launch terautentikasi, resource linking/deep linking bila tersedia, grade passback melalui Assignment and Grade Services bila disepakati |
+| xAPI/LRS | External LRS Integration H5P.com menuju LRS yang kompatibel | Menerima statement yang dikirim layanan; tidak mengasumsikan seluruh jawaban/interaction tersedia pada semua content type |
+| Database utama | Neon Production `main` yang sudah ada | Identitas LMS, enrollment, material mapping, LTI resource mapping, grade records, progress, audit dan status rekonsiliasi |
+| File | Penyimpanan yang disediakan H5P.com untuk konten H5P; object storage hanya bila kebutuhan LMS lain memerlukannya | Jangan menyalin seluruh paket ke Neon atau Vercel filesystem tanpa kebutuhan dan rancangan retensi |
+
+**Tidak menjadi target awal:** menambah Moodle server, VPS, custom H5P Core platform integration, H5P Player Vercel Project kedua, atau Neon database kedua. Opsi tersebut tetap alternatif bila pilot H5P.com gagal memenuhi persyaratan biaya, data, integrasi, atau kompatibilitas.
+
+**Prinsip deployment:** target aplikasi inti tetap serverless-first (GitHub + Vercel + Neon). H5P.com adalah managed external service, bukan Vercel Function. Klaim “seluruh sistem hanya tiga layanan” tidak tepat karena H5P.com menjadi dependency eksternal. Tidak ada deployment atau pengubahan hosting yang disetujui oleh section ini.
+
+### 13.102.3 — Pola integrasi yang harus dibedakan
+
+**A. LTI 1.3 untuk launch dan grade**
+- LES CADAS berperan sebagai LTI Platform; H5P.com sebagai LTI Tool.
+- Launch harus mengikat konteks kelas, materi, Student, dan resource H5P dengan identitas pseudonymous yang stabil.
+- Verifikasi issuer, client ID, deployment ID, audience, nonce, state, signature/JWKS, expiry, dan replay sesuai spesifikasi LTI/OIDC.
+- Simpan mapping internal antara LMS material ID, H5P resource/link ID, course/class context, dan external user subject.
+- Grade passback hanya diproses untuk line item/resource yang terikat pada launch dan enrollment yang sah.
+- Nilai yang diterima harus divalidasi: tipe, rentang, timestamp, resource, user, attempt policy, dan idempotency.
+- LTI grade passback bukan pengganti xAPI detail. Jangan mengklaim jawaban per soal atau semua interaksi tersedia hanya dari nilai.
+
+**B. External LRS Integration untuk detail xAPI**
+- H5P.com dapat mengirim xAPI statements ke LRS eksternal jika fitur tersebut tersedia/diaktifkan pada akun/paket yang dipilih.
+- Sebelum implementasi, dapatkan kontrak payload, autentikasi, header, endpoint, statement profile, retry behavior, dan batas layanan dari dokumentasi/tenant pilot.
+- LRS harus dapat menerima format xAPI yang benar-benar dikirim H5P.com. Endpoint `/api/student/materials/:materialId/xapi` saat ini tidak dianggap sebagai LRS standar tanpa audit dan adapter tersendiri.
+- Jangan mengasumsikan semua content type mengeluarkan semua verb atau menyertakan raw response. Data yang diterima bergantung pada content type, konfigurasi, dan dukungan H5P.
+- Jika H5P.com tidak menjamin retry, rancangkan reconciliation/import path yang disetujui dan dapat mendeteksi event hilang/terlambat. Jangan mengarang jaminan delivery at-least-once/exactly-once.
+- LRS menjadi penerima event; Neon tetap sumber data utama LMS untuk enrollment, ringkasan hasil, progress, dan audit. Tentukan apakah statement mentah disimpan pada LRS eksternal atau disimpan minimal di LMS sesuai kebijakan data dan retensi.
+
+**C. Embed iframe biasa**
+- Hanya dianggap fallback presentasi bila LTI tidak tersedia.
+- Embed biasa tidak membuktikan identitas Student, enrollment, grade passback, atau detail xAPI.
+- Jangan memakai JavaScript parent-page atau `postMessage` sebagai cara membaca isi iframe lintas-origin. Hanya gunakan protokol resmi yang didukung dan verifikasi origin/claims.
+- Embed tanpa integrasi identitas tidak boleh dihitung sebagai aktivitas LMS yang tervalidasi.
+
+### 13.102.4 — Alur produk target
+
+**Tutor**
+1. Tutor masuk ke LES CADAS dan hanya melihat kelas yang ditugaskan.
+2. Tutor membuat atau memilih materi pada workspace LES CADAS.
+3. LES CADAS memulai H5P authoring/linking workflow yang disediakan integrasi resmi H5P.com; metode deep linking/authoring harus diverifikasi dalam pilot.
+4. Resource eksternal ditautkan ke satu material LES CADAS, subject, class, dan versi.
+5. Tutor melakukan preview melalui jalur yang disediakan H5P.com; status draft/published tetap dikendalikan oleh workflow LES CADAS sesuai kapabilitas LTI.
+6. Publish hanya setelah mapping, akses, grade policy, dan availability tervalidasi.
+
+**Student**
+1. Student login ke LES CADAS.
+2. LMS memeriksa active enrollment, active class, published material, dan waktu availability.
+3. LES CADAS melakukan LTI launch dengan identitas pseudonymous dan konteks yang benar.
+4. Student mengerjakan H5P pada runtime H5P.com di dalam atau melalui halaman LMS sesuai batas browser/LTI.
+5. H5P.com mengembalikan grade melalui LTI AGS jika aktivitas dan konfigurasi mendukung.
+6. Statement detail diteruskan ke LRS eksternal bila diaktifkan.
+7. LES CADAS memverifikasi dan memetakan grade/event ke Student, material, attempt, dan progress.
+8. Tutor melihat hasil sesuai kelas tanggung jawab; Student melihat ringkasan hasil miliknya sendiri.
+
+**Guardian**
+- Guardian hanya dapat melihat ringkasan anak yang memiliki hubungan aktif dan sesuai consent.
+- Jangan tampilkan raw answers atau detail sensitif melalui Guardian workspace tanpa kebijakan produk, legal/privacy review, dan authorization eksplisit.
+
+### 13.102.5 — Data contract dan model mapping yang diperlukan
+
+Sebelum migration atau perubahan database apa pun, buat schema proposal dan review terhadap tabel yang sudah ada. Jangan membuat migration hanya untuk eksplorasi.
+
+Data konseptual minimum:
+- `h5p_provider`: provider identifier, tenant/issuer, status konfigurasi (secret tidak disimpan sebagai plaintext).
+- `h5p_resource_links`: LMS material ID, provider resource/link ID, class/course context, title, content version, publication state.
+- `lti_deployments`: issuer, client ID, deployment ID, key/JWKS metadata, enabled state; private keys/credentials hanya di secret manager.
+- `lti_subject_mappings`: external subject pseudonymous ↔ internal user ID, scope dan lifecycle; jangan kirim email/nama kecuali benar-benar diperlukan.
+- `lti_line_items`: resource, score maximum, grading policy, external line-item ID.
+- `h5p_grade_events`: source event/result ID, user/material mapping, score, max score, completion/success, timestamp, idempotency key, processing status.
+- `xapi_statement_receipts`: statement UUID, actor pseudonym, verb, object, context, event timestamp, received timestamp, payload reference/hash, validation status, deduplication status.
+- `h5p_reconciliation_runs`: source window, expected/received counts bila dapat diperoleh, mismatch, retry/manual review status, operator audit.
+
+Model di atas adalah **logical proposal**, bukan instruksi migration. Audit dahulu apakah tabel `h5p_packages`, `h5p_package_versions`, `activity_attempts`, `student_progress`, dan `audit_events` yang sudah ada dapat dipakai atau perlu perluasan minimal.
+
+Invariants:
+- Actor/user ID tidak pernah dipercaya dari payload browser tanpa verifikasi provider dan mapping.
+- Setiap grade/event harus terikat ke material dan resource yang benar.
+- Enrollment dan publication diperiksa pada saat launch dan saat menerima hasil; revoke/unpublish harus mencegah akses lanjutan dan hasil yang tidak sah.
+- Idempotency menggunakan ID event/provider yang stabil; duplikasi tidak boleh menambah attempt/progress dua kali.
+- Skor mentah dan maksimum divalidasi; normalisasi/rubric harus terdokumentasi.
+- Simpan waktu event sumber dan waktu penerimaan untuk audit keterlambatan.
+- Raw answer hanya disimpan jika benar-benar diperlukan, diizinkan, dan memiliki retention/access policy.
+- Jangan menaruh LTI launch token, OAuth client secret, private key, atau credential LRS di browser, URL permanen, log, atau repository.
+
+### 13.102.6 — Security, privacy, dan reliability gates
+
+- [ ] LTI 1.3 security review: OIDC login initiation, state/nonce, JWT signature/JWKS rotation, issuer/audience/deployment validation, replay protection, expiry, redirect allowlist.
+- [ ] Launch authorization: Student aktif, enrollment aktif, class/material published, resource mapping benar, assignment policy benar.
+- [ ] Role separation: Tutor hanya dapat membuat/menautkan resource untuk kelas yang ditugaskan; Admin LES hanya operasi yang menjadi kewenangannya; Owner tetap platform owner/developer.
+- [ ] Server-to-server credential storage, rotation, least privilege, secret redaction dan audit.
+- [ ] LRS authentication dan tenant separation; validasi actor/verb/object/context, payload size, timestamp, score bounds, statement ID dan deduplication.
+- [ ] Rate limit, request size limit, abuse controls, replay controls, timeout dan circuit-breaker/failure handling.
+- [ ] Reconciliation untuk statement yang terlambat/hilang, grade yang berubah, retry manual, dan provider outage.
+- [ ] Privacy/data minimization: pseudonymous subject, raw answer policy, retention/deletion, export/access controls, data-processing terms, lokasi pemrosesan dan subprocessor review.
+- [ ] Browser review: third-party cookies, iframe restrictions, CSP/frame ancestors, mobile behavior, popup/redirect dan accessibility.
+- [ ] Vendor review: paket layanan yang mendukung LTI 1.3, AGS, deep linking, External LRS, jumlah pengguna, batas penggunaan, support, SLA, biaya, data export dan exit plan.
+
+H5P.com/LTI adalah trust boundary eksternal. Keberhasilan launch bukan bukti otomatis bahwa semua event dan jawaban diterima. External LRS delivery harus diperlakukan sebagai jalur integrasi yang dapat gagal dan perlu rekonsiliasi.
+
+### 13.102.7 — Feasibility pilot (tanpa Production)
+
+**Pilot harus berjalan di akun/tenant trial atau sandbox yang disediakan vendor, tanpa mengubah Neon Production dan tanpa deploy ke Vercel.** Bila vendor tidak menyediakan sandbox/trial yang memadai, hentikan sebelum memasukkan data siswa nyata atau membuat kontrak.
+
+Pilot content set:
+1. Quiz pilihan ganda dengan skor.
+2. Interactive Video atau content type dengan beberapa interaksi.
+3. Satu content type tambahan yang menghasilkan statement berbeda, jika tersedia pada paket uji.
+
+Test cases:
+- Tutor linking/deep-linking, preview, publish, unpublish.
+- Student LTI launch dengan identitas pseudonymous.
+- Penolakan user tidak terdaftar, enrollment dicabut, materi unpublished, resource salah dan launch expired.
+- Grade passback: score, max score, success/completion, timestamp, duplicate update, score correction dan invalid resource.
+- xAPI: statement verbs yang benar-benar dihasilkan, actor mapping, object mapping, context, result/score, statement UUID dan timestamp.
+- LRS outage, delayed event, duplicate event, malformed statement, event ordering dan reconciliation.
+- Browser: Chrome desktop/mobile, iframe/redirect, cookie policy, keyboard/accessibility.
+- Data minimization: pastikan PII dan raw answers yang tidak diperlukan tidak terkirim atau tersimpan.
+
+Pilot evidence:
+- Tenant/provider capability checklist dan tanggal pemeriksaan.
+- LTI launch request/response trace yang sudah disanitasi.
+- Grade passback records yang sudah disanitasi.
+- xAPI statement samples yang sudah disanitasi, per content type.
+- Test matrix expected vs observed untuk score, completion, answer/interactions.
+- Reconciliation/failure report.
+- Security/privacy review dan vendor cost/terms.
+- Keputusan GO / NO-GO dengan daftar keterbatasan yang jelas.
+
+Dilarang menggunakan data siswa nyata pada pilot tanpa persetujuan dan dasar pemrosesan yang sesuai. Gunakan akun uji dan data sintetis.
+
+### 13.102.8 — Tahap implementasi setelah pilot GO
+
+- [ ] H5P-I1 — Provider capability and contract: bekukan dukungan LTI, AGS, deep linking, External LRS, limits, terms dan exit plan.
+- [ ] H5P-I2 — LTI Platform foundation: registration, OIDC initiation, launch/JWT validation, JWKS, state/nonce, replay defense dan deployment configuration.
+- [ ] H5P-I3 — Tutor authoring/resource linking: map external resource ke material LES CADAS, version, class, publication state dan permissions.
+- [ ] H5P-I4 — Student launch: active enrollment gate, pseudonymous subject, secure launch, revoked/unpublished denial.
+- [ ] H5P-I5 — Grade passback: AGS line items/results, mapping, score policy, idempotency, audit dan Tutor/Student result views.
+- [ ] H5P-I6 — LRS adapter: endpoint/credential sesuai standar dan vendor contract, statement validation, pseudonymous actor mapping, deduplication dan persistence/reconciliation.
+- [ ] H5P-I7 — Progress integration: gabungkan grade/completion yang tervalidasi ke student_progress tanpa double-counting attempt.
+- [ ] H5P-I8 — Security/privacy: threat model, secret rotation, PII minimization, retention/deletion, rate limits, monitoring dan incident runbook.
+- [ ] H5P-I9 — Browser/accessibility: iframe/redirect, mobile, third-party cookie behavior, CSP, keyboard dan assistive technology.
+- [ ] H5P-I10 — Migration review: hanya jika model data memerlukan perubahan; migration harus direview, berurutan, dan tidak dijalankan pada Production tanpa persetujuan eksplisit.
+- [ ] H5P-I11 — Acceptance: semua test pilot dan regression lulus; UAT Tutor/Student pada lingkungan yang disetujui; hasil dan keterbatasan terdokumentasi.
+
+### 13.102.9 — Fallback dan keputusan NO-GO
+
+Jika H5P.com tidak memenuhi persyaratan, jangan memaksa integrasi atau menghapus pekerjaan yang ada. Evaluasi berurutan:
+1. Moodle + H5P plugin pada managed hosting yang sesuai, dengan LTI/bridge yang teruji.
+2. Custom H5P platform integration menggunakan library/server integration yang dipelajari dari spike sebelumnya, hanya jika total engineering dan operasi dapat diterima.
+3. H5P standalone self-hosted dengan separate registrable content origin dan object storage persisten, hanya setelah threat model dan runtime/library compatibility lulus.
+
+Fallback bukan izin untuk mengaktifkan kembali same-origin playback. `isH5PContentIsolationReady()` tetap false sampai acceptance keamanan dan browser evidence untuk opsi yang dipilih benar-benar lulus.
+
+### 13.102.10 — Acceptance criteria H5P final
+
+H5P hanya boleh dinyatakan DONE jika seluruh gate berikut memiliki evidence:
+- [ ] H5P provider dan metode integrasi diputuskan berdasarkan pilot, terms dan biaya.
+- [ ] Tutor dapat mengaitkan konten ke kelas/material tanpa melanggar assignment scope.
+- [ ] Student hanya dapat launch aktivitas untuk enrollment aktif dan materi published.
+- [ ] LTI launch aman, terikat pada issuer/resource/user, tahan replay dan tidak membocorkan secret.
+- [ ] Grade passback tervalidasi, idempotent, dapat diaudit dan tampil konsisten di Tutor/Student.
+- [ ] Detail xAPI yang dijanjikan telah dibuktikan per content type; tidak menjanjikan raw answers yang tidak dikirim.
+- [ ] LRS outage/delay/duplicate dapat dideteksi dan direkonsiliasi.
+- [ ] Privacy, retention, data export/deletion, vendor terms dan access control disetujui.
+- [ ] Lumi Desktop package interoperability diuji setelah Tutor dashboard dapat diakses dan operator memberikan paket melalui workflow yang disetujui. **Jangan meminta paket sebelum dashboard tersedia dan deployment disetujui.**
+- [ ] Automated regression, browser, security dan accessibility acceptance lulus.
+- [ ] Deployment hanya setelah persetujuan eksplisit operator.
+
+### 13.102.11 — Pemilik workstream dan urutan dependensi
+
+| Lane | Tanggung jawab | Dependensi |
+|---|---|---|
+| H5P-A — Product/vendor | Capability, terms, pricing, privacy, pilot access | Sebelum komitmen provider |
+| H5P-B — LTI platform | LTI 1.3 registration, OIDC, launch, AGS | H5P-A capability confirmed |
+| H5P-C — Tutor/Student UX | Deep linking, resource mapping, launch UX, result views | H5P-B contract |
+| H5P-D — LRS/xAPI | LRS protocol, statement receipt, actor mapping, reconciliation | Vendor payload/auth contract |
+| H5P-E — Data/security | Schema review, RLS, secrets, privacy, audit | B/C/D contract stabilized |
+| H5P-F — QA | Synthetic pilot, negative cases, browser and acceptance | All lanes; no Production DB test without approval |
+| Integration owner | API/schema coordination, roadmap, single-main commits, CI | Serialized integration |
+
+Parallel work hanya untuk dokumen, capability research, dan file/contract yang tidak tumpang tindih. Shared LTI/API/schema files memiliki satu integration owner. Setiap batch di-commit langsung ke `main`; tunggu CI terminal pada exact SHA sebelum batch berikutnya.
+
+### 13.102.12 — Status, batas dan change control
+
+- [x] Audit dokumen H5P utama dan source-level status pada baseline `ad4e527` dicatat dalam roadmap.
+- [x] Rekomendasi H5P.com + LTI 1.3 + External LRS ditetapkan sebagai **preferred feasibility candidate**, bukan keputusan pembelian/production.
+- [ ] Pilot H5P.com: TODO; belum ada provider tenant, launch, grade, atau statement evidence.
+- [ ] LTI 1.3 Platform: TODO; belum diverifikasi di source sebagai implementasi.
+- [ ] LRS endpoint/adapter: TODO; endpoint xAPI internal tidak dianggap LRS standar.
+- [!] H5P production: BLOCKED sampai pilot, security, privacy, reliability dan operator approval.
+- [!] H5P Standalone uploaded-package playback: tetap fail-closed.
+- [!] Lumi Desktop compatibility: internal pending acceptance; jangan meminta export sebelum dashboard dapat diakses dan deployment disetujui.
+- [!] Production UAT, real student data, Neon mutation/migration, Vercel deployment, DNS/domain, paid provider activation, snapshot/restore, dan service provisioning memerlukan persetujuan eksplisit yang sesuai.
+- H5P.com fees, vendor availability, plan entitlements, LTI feature availability, LRS support and data-processing terms must be verified at procurement/pilot time; do not infer current plan capabilities from generic documentation.
+
+**Disposition:** H5P architecture audit and roadmap update recorded. Preferred target is H5P.com + LTI 1.3 + External LRS, pending feasibility pilot. LES CADAS remains the LMS and Neon Production `main` remains its canonical data source. Release remains **IN PROGRESS / NOT PRODUCTION-READY**. No provider was purchased, no deployment or domain was provisioned, no Production database was changed, and no Lumi export was requested.
