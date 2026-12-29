@@ -5653,3 +5653,23 @@ The immediate target is **Engineering trial READY**. It can be achieved without 
 - No Neon Production access/mutation, Vercel deployment, cloud storage provisioning, paid service, domain/DNS or genuine Lumi export request.
 - If registry metadata, tarball download or hash verification fails, preserve the failure as evidence and keep P0 BLOCKED.
 - This online GitHub Actions audit supersedes the prior mistaken instruction to run the script on the user's Windows laptop.
+
+## 13.103.19 — Lumi 11.0.46 artifact provenance results (2026-12-30)
+
+### Verified online evidence
+- The correction in 13.103.18 was executed: audit ran in GitHub Actions on a hosted Windows runner, not on the operator's laptop.
+- H5P audit workflow run #4 / run ID `52585657313`: SUCCESS on exact H5P `main` SHA `46cfeb475332fd59e1a8179e49f4b76b0929804d`.
+- H5P repository CI #31 / run ID `52585654017`: SUCCESS on the same SHA.
+- Audit artifact ID `18172061646`, SHA-256 `2ab1b93aa0b03e633d2cafc00b01b87fc0e1625b36f579d303dab418189c1cc0`.
+- Nine exact `@lumieducation/*@11.0.46` tarballs: SHA-512 and SHA-1 registry digest checks PASS 9/9; npm registry ECDSA signature verification PASS 9/9; Cosign SLSA provenance verification PASS 9/9.
+- All nine provenance statements identify the official Lumi repository/workflow and GitHub Actions OIDC issuer. npm metadata reports GitHub Actions trusted publishing for all nine.
+- npm `gitHead` `26e254d5d1d6850a6137976f9b926822f518d5ae` reconciles to attested source commit `bd1f88a6fb1d7197c9dfce47156bc4c94fc44459`: the latter is the parent of the release commit, and the release commit changes only package version/changelog/package-lock metadata, not implementation source files.
+- No Lumi package was installed or extracted.
+
+### Remaining P0 closure
+- P0 **registry artifact integrity/signature/provenance subgate: PASS**.
+- P0 **overall supply-chain closure: OPEN**. Preliminary upstream lockfile traversal identifies 433 package entries and 11 unresolved optional/peer dependency references. Complete transitive SBOM, optional/peer reconciliation, full license/notice verification and vulnerability/advisory assessment remain outstanding.
+- Published `@lumieducation/h5p-react@11.0.46` has a missing `license` field in its package metadata/lockfile, while its tarball contains a GPLv3 LICENSE file. Record as a metadata discrepancy; do not infer an alternate license. Eight other candidate packages declare `GPL-3.0-or-later`; all nine include a GPLv3 license file.
+- H5P evidence is recorded in `cadas-h5p-production/docs/POC-EVIDENCE.md`, commit `f35fd0a00b36f2bd94751aff3a4d4a52f7ec21fd`.
+- Keep P1 NOT STARTED and do not install Lumi dependencies until P0 overall closure is complete and reviewed. Keep E2E, isolated-origin security and release gates unchanged.
+- No Neon Production operation, Vercel deployment, cloud provisioning, paid service, genuine Lumi export request or package installation occurred.
