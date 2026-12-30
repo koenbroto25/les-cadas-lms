@@ -68,7 +68,7 @@ test('Tutor can open a canonical deep link, refresh it, and is redirected away f
   const nav = page.getByRole('navigation', { name: 'Navigasi utama' });
   await expect(page).toHaveURL(/\/workspace\/teacher\/my-classes$/);
   await expect(nav.getByRole('button', { name: 'Kelas saya', exact: true })).toHaveAttribute('aria-current', 'page');
-  await page.getByLabel('Kelas').click();
+  await page.getByRole('textbox', { name: 'Kelas' }).click();
   await expect(page.getByRole('option', { name: 'Kelas Acceptance · 2026/2027' })).toBeVisible();
 
   await page.reload();
@@ -103,8 +103,8 @@ test('Tutor dashboard reports a metrics API error and recovers on retry', async 
   }] });
   await page.goto('/');
   await session.login();
-  await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText('Coba lagi');
+  await expect(page.locator('.management-alert.error')).toBeVisible();
+  await expect(page.locator('.management-alert.error')).toContainText('Coba lagi');
   await page.getByRole('button', { name: 'Coba lagi' }).click();
   await expect(page.locator('.stat-card').nth(0).locator('strong')).toHaveText('1');
   await expect(page.locator('.stat-card').nth(1).locator('strong')).toHaveText('2');
