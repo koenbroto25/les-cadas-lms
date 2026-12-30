@@ -148,3 +148,35 @@ H5P is FINAL only when all of the following are evidenced:
 - operator separately approves Vercel/GitHub connection, deployment, DNS update and activation.
 
 Until then: **NO-GO; H5P remains FAIL-CLOSED.**
+
+## 7. Implementation update — 2026-12-30
+
+This section supersedes the source-status snapshot in Section 5 where later commits provide newer evidence. Earlier baseline statements remain historical.
+
+### Implemented in repository
+- Dedicated local content-host service factory and loopback runner with injected asset reader, scoped signed-grant verification, safe error handling and security response headers.
+- Student grant issuer and Tutor/Admin preview grant issuer, each with role/resource checks and short-lived package-scoped grants.
+- H5P player integration that requests grants and fetches content-host assets without sending LMS credentials cross-origin.
+- Exact-parent-origin non-credentialed CORS policy and local two-origin Playwright smoke coverage.
+- HMAC-SHA256 grants bound to material, storage key, subject and asset prefix, with expiry and signature checks.
+- Local revocation registry plus an Upstash Redis REST adapter and mocked cross-instance adapter tests.
+- Operations runbook describing storage contract, revocation configuration, monitoring and rollback.
+- OpenAPI inventory expanded to 67 operations, including the two H5P grant endpoints.
+
+### Current source acceptance gaps
+- The Upstash adapter is source code only; no shared Redis instance/token is provisioned and no production content-host runtime is wired to it.
+- Content-host runtime still has a filesystem-backed local runner and injected read contract; a production-compatible least-privilege storage adapter remains open.
+- Local browser origins are not proof of different registrable domains, production TLS, cookie-domain separation, actual iframe sandbox/CSP enforcement or complete postMessage origin/source validation.
+- Health/readiness and monitoring/rollback need operational dependency checks and an approved live drill.
+- Tutor Dashboard availability and genuine Lumi package UAT remain pending. Do not request exports before Tutor Dashboard access and explicit operator approval.
+
+### Latest CI correction checkpoint
+- CI #1191 / run `52775077870` failed on SHA `0d7b867282404588b5f36c0a5ab8a98892b46b6b`: typecheck and H5P archive validation passed; backend contract tests had 6 failures (218/224 passed), so later frontend/browser/build steps were skipped.
+- Root causes were an Express 5 wildcard parameter mismatch, a Redis test using an expired historical timestamp, stale OpenAPI route counts (65 vs 67), and stale protected-operation count (56 vs 58).
+- Source/test remediations were committed directly to `main`. The named wildcard route, clock-relative Redis TTL test and inventory assertions are included in the remediation sequence.
+- Exact-SHA CI after these corrections is still required. Do not infer success from an earlier or cancelled run.
+
+### Release decision
+The repository implementation has progressed substantially, but H5P is **not production-ready**. Keep `isH5PContentIsolationReady()` false and all preview/publication/student delivery gates fail-closed until production storage, durable revocation runtime, real two-origin security acceptance, UAT and operations evidence are complete.
+
+No Vercel connection/deployment, DNS/TLS provisioning, Neon Production access/mutation or infrastructure activation is authorized by this implementation update.
