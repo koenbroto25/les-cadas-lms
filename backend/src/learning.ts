@@ -4,6 +4,7 @@ import { withSystemUserContext, withUserContext } from './db';
 import { getH5PPackageStorage, MAX_H5P_PACKAGE_BYTES, type StoredH5PPackage } from './h5p-storage';
 import { isH5PContentIsolationReady } from './h5p-isolation';
 import { authorizeRole } from './authorization';
+import { issueH5PGrant } from './h5p-grants';
 
 const router = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -290,6 +291,40 @@ router.get('/teacher/materials/:materialId/h5p-preview/*', requireRole('teacher'
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Cache-Control', 'private, no-store');
     response.status(200).send(asset.bytes);
+  } catch (error) { next(error); }
+});
+
+
+// Short-lived student grant for the isolated content host. This does not enable the
+// legacy same-origin asset route or publication gate.
+router.post('/student/materials/:materialId/h5p-grant', requireRole('student'), async (request, response, next) => {
+  try {
+    const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
+    if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
+    const secret = process.env.H5P_GRANT_SECRET ?? '';
+    const contentHost = process.env.H5P_CONTENT_BASE_URL ?? '';
+    if (secret.length < 32 || !/^https:\/\//.test(contentHost)) {
+      response.status(503).json({ error: 'h5p_content_host_not_configured' }); return;
+    }
+    const packageRow = await withUserContext(actor(request), async client => {
+      const result = await client.query(
+        "SELECT hp.storage_key FROM h5p_packages hp JOIN learning_materials lm ON lm.id=hp.material_id " +
+        "JOIN class_subjects cs ON cs.id=lm.class_subject_id JOIN classes c ON c.id=cs.class_id " +
+        "JOIN class_enrollments ce ON ce.class_id=c.id " +
+        "WHERE lm.id=$1 AND lm.content_kind='h5p' AND lm.publication_status='published' " +
+        "AND c.is_active=true AND ce.student_id=$2 AND ce.status='active'",
+        [materialId, actor(request).id],
+      );
+      return result.rows[0] ?? null;
+    });
+    if (!packageRow) { response.status(404).json({ error: 'published_enrolled_h5p_package_not_found' }); return; }
+    const grant = issueH5PGrant({
+      materialId, storageKey: packageRow.storage_key, subjectId: actor(request).id,
+      secret, ttlSeconds: 120,
+    });
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.setHeader('Referrer-Policy', 'no-referrer');
+    response.status(200).json({ contentHost: contentHost.replace(/\/$/, ''), grant, expiresIn: 120 });
   } catch (error) { next(error); }
 });
 
