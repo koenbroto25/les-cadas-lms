@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.109
-- Update dokumentasi: 2026-12-30. H5P domain decision and implementation checkpoint added in Section 13.71. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
+- Versi: 1.110
+- Update dokumentasi: 2026-12-30. Section 13.80 corrects the H5P storage decision to Vercel Blob, records CI #1199 failure/root cause, and updates the current implementation gates. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
 
@@ -6431,3 +6431,44 @@ Do not enable H5P delivery or publication. Do not provision shared infrastructur
 | Production activation | **NO-GO** |
 
 **Release disposition: NO-GO / NOT PRODUCTION-READY.** Keep all H5P delivery gates closed. No Vercel connection/deployment, DNS/TLS mutation, Neon Production access/mutation, or infrastructure provisioning was performed.
+
+
+## 13.80 — H5P Vercel Blob decision and CI #1199 correction (2026-12-30)
+
+### Architecture decision — authoritative correction
+- **Selected package/asset storage: Vercel Blob.** This is the chosen H5P object-storage target; do not continue designing a separate storage gateway or use Neon bytea as the production package/asset store.
+- Neon remains the source of truth for H5P metadata, package/version references, ownership, publication state and authorization. Store only immutable Blob object identifiers/URLs and integrity metadata in Neon; do not store H5P archive or extracted asset bytes in Neon.
+- The LMS backend is the only component allowed to upload/replace package objects. The isolated H5P content host is read-only and must retrieve only grant-scoped immutable objects. Never expose a Blob write token, Vercel token, LMS cookie or database credential to the browser/content host.
+- Blob access must be private/authenticated through a server-side read adapter; never treat a public, guessable Blob URL as authorization. Verify the exact supported Vercel Blob access mode/API and SDK version before implementation. Keep package SHA-256, per-asset integrity, immutable versioning, orphan reconciliation and retention semantics.
+- This decision does **not** authorize Vercel project connection, deployment, Blob store provisioning, paid activation, DNS/TLS changes or H5P release. No Blob store or credentials are currently evidenced as provisioned in this repository audit.
+
+### CI #1199 exact result and correction
+- CI #1199 / run `52780739749` on SHA `03adca0559ce6faeb8b1294be5e53dc937f4a5d0`: **FAILED on Linux and Windows** during workspace typecheck; later tests/build steps were skipped.
+- Root cause: the Express route regex in `backend/src/h5p-content-host.ts` was committed with doubled backslashes, producing invalid TypeScript regular-expression syntax (TS1127 and follow-on parser errors at lines 59 and 64).
+- Corrected both OPTIONS and GET matchers to Express 4-compatible regex literals:
+  `/^\\/asset\\/([^/]+)\\/(.+)$/`.
+- Fix committed directly to `main`; exact SHA: `3e63983e6e8f82b53ea431b5bc1c68b250360c42`. Exact-SHA CI must be checked before claiming typecheck/tests/build pass.
+
+### Status after this checkpoint
+| Work item | Status | Evidence / remaining |
+|---|---|---|
+| Vercel Blob architecture decision | **DECIDED** | This section is the authoritative storage target; no gateway alternative. |
+| Vercel Blob package/asset adapter | **NOT IMPLEMENTED** | SDK/API/version and private read/write flow must be implemented and tested; no store/token provisioning evidenced. |
+| Existing Neon bytea storage | **LEGACY SOURCE IMPLEMENTATION — NOT TARGET** | Must be retired from production H5P package/asset persistence after Blob adapter and metadata migration path are verified. |
+| Content-host Blob read adapter | **NOT IMPLEMENTED** | Must be read-only, grant-scoped, private and least-privilege. |
+| Shared revocation | **ADAPTER SOURCE EXISTS; RUNTIME NOT WIRED** | Upstash REST adapter and mocked tests exist; runtime config, failure behavior and restart/multi-instance tests remain. |
+| CI after route correction | **PENDING** | Verify exact SHA `3e63983e6e8f82b53ea431b5bc1c68b250360c42`. |
+| Real registrable-domain/TLS browser test | **NOT PROVEN** | Local 127.0.0.1/localhost smoke is not production-origin proof. |
+| Monitoring/alerting/rollback | **RUNBOOK ONLY / NOT EXECUTED** | Add observable health/metrics and conduct a controlled drill only after infrastructure approval. |
+| Tutor Dashboard, UAT and genuine Lumi compatibility | **PENDING** | Do not request Lumi export before dashboard access and explicit approval. |
+| H5P production activation | **NO-GO** | Keep readiness false and all preview/publication/student delivery fail-closed. |
+
+### Immediate source-only execution order
+1. Verify CI for the route correction SHA and fix all exact failures.
+2. Implement Vercel Blob adapter and tests using a pinned, verified SDK/API contract; no public write token or direct database access in the content host.
+3. Wire the shared revocation adapter through explicit production configuration, fail closed when unavailable, and add restart/multi-instance contract tests.
+4. Complete browser tests for cookie absence, CSP, CORS, iframe sandbox and postMessage origin/source checks. Local hostnames remain only a harness, not production proof.
+5. Add health/readiness and privacy-safe operational telemetry; document alert thresholds and rollback procedure. Live alert delivery and rollback execution remain approval-gated.
+6. Keep external-domain/TLS acceptance, Tutor UAT, Blob provisioning and activation as explicit operator release gates.
+
+No Vercel connection/deployment, Blob provisioning, DNS/TLS mutation, Neon Production access/mutation or paid infrastructure activation was performed. Release remains **NO-GO / NOT PRODUCTION-READY**.
