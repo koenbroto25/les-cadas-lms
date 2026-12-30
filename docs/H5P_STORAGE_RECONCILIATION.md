@@ -68,3 +68,11 @@ No Neon Production access, migration execution, schema/grant/RLS mutation, packa
 - Application source uses PostgreSQL BYTEA archive/asset storage. Neon Object Storage is enabled but no bucket exists and the app does not use it.
 - No data write, migration, grant/RLS change, or recovery operation was performed. There were no H5P records to reconcile.
 - BYTEA remains the initial design; delivery remains fail-closed pending isolated content-origin acceptance. Backup/restore remains unverified.
+
+
+## H5P archive CI checkpoint — 2026-12-30
+
+- CI #1150 ran the archive suite on `10a3823873d1d8f0eebc32c0e1f8ce23050222b3`: 15 tests passed; both synthetic fixture packages built and validated.
+- CRC corruption is now deterministic by altering the central-directory CRC field rather than a compressed payload byte.
+- Follow-up source commit adds truncated-archive and encrypted-member flag tests. Their CI result is pending and must be checked against the exact current `main` SHA.
+- CI #1150's overall workflow failure came later from two unrelated API contract tests. This does not certify the entire LMS CI as green.

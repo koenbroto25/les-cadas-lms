@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.106
+- Versi: 1.107
 - Update dokumentasi: 2026-12-30. H5P domain decision and implementation checkpoint added in Section 13.71. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
@@ -6166,3 +6166,33 @@ This checkpoint supersedes the earlier 10/65 contract count. It records source w
 - No Neon Production access, migration, seed, write, backup or restore.
 - The domain decision is approved by the operator; external infrastructure actions still require their own explicit authorization.
 - Release remains **NO-GO** and H5P delivery remains **FAIL-CLOSED**.
+
+
+## 13.72 — H5P archive hardening and CI reconciliation (2026-12-30)
+
+### Evidence from CI #1150
+- H5P archive safety suite completed: **15 tests passed**.
+- Both synthetic fixture packages were built and validated successfully.
+- The deterministic central-directory CRC corruption test now behaves as intended.
+- CI #1150 still failed later in the backend test suite on two unrelated OpenAPI tests: the role-matrix mismatch assertion and the Auth forgot-password response contract assertion. Those failures are not H5P failures and remain assigned to the API contract lane.
+- CI #1150 was run against SHA `10a3823873d1d8f0eebc32c0e1f8ce23050222b3`. The later H5P fixture extension below requires its own CI result.
+
+### Applied after CI #1150
+- Added deterministic truncated-archive rejection coverage.
+- Added encrypted-member-flag rejection coverage.
+- Archive safety suite is now expected to contain **17 tests**. Do not mark the new two tests passed until CI reports the exact SHA result.
+- H5P upload, storage and delivery logic was not enabled or loosened. `isH5PContentIsolationReady()` remains unconditionally false.
+
+### H5P status
+| Area | Evidence/status |
+|---|---|
+| ZIP validation | 15 tests passed in CI #1150; 2 new tests await CI |
+| Fixture compatibility | Two synthetic fixtures built and validated in CI #1150 |
+| Storage adapter | Source and mocked contract tests exist; no live Production DB acceptance |
+| Immutable package/version lifecycle | Source-level transaction and migration tests exist; Production RLS/grants and recovery remain unverified |
+| Content origin | Permanent hostname `h5p.lescadas.site` documented; hosting target, DNS and TLS not provisioned |
+| Cross-origin authorization | Not implemented |
+| Browser security acceptance | Not closed |
+| Product/Tutor acceptance | Not closed; do not request genuine Lumi exports before Tutor Dashboard access and operator approval |
+
+Release remains **NO-GO**. Keep preview, publication and student delivery **FAIL-CLOSED**. No DNS, hosting, Vercel deployment, Neon Production access or database mutation was performed.
