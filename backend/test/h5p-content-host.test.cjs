@@ -22,13 +22,16 @@ function token() {
 }
 
 test('serves scoped asset and applies isolated-origin response policy', async () => {
-  const response = await request(app).get('/asset/' + token() + '/content/content.json');
+  const response = await request(app).get('/asset/' + token() + '/content/content.json').set('Origin', 'https://app.lescadas.net');
   assert.equal(response.status, 200);
   assert.equal(response.text, '{"ok":true}');
   assert.equal(response.headers['x-content-type-options'], 'nosniff');
   assert.equal(response.headers['cache-control'], 'private, no-store, max-age=0');
   assert.match(response.headers['content-security-policy'], /frame-ancestors https:\/\/app\.lescadas\.net/);
-  assert.equal(response.headers['access-control-allow-origin'], undefined);
+  assert.equal(response.headers['access-control-allow-origin'], 'https://app.lescadas.net');
+  const hostile = await request(app).get('/health').set('Origin', 'https://evil.example');
+  assert.equal(hostile.headers['access-control-allow-origin'], undefined);
+  assert.equal(hostile.headers['access-control-allow-credentials'], undefined);
   assert.equal(response.headers['set-cookie'], undefined);
 });
 
