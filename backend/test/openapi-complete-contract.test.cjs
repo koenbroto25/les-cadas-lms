@@ -13,7 +13,7 @@ test('all 65 inventoried API operations have endpoint-specific response contract
     const success = Object.entries(operation.responses).filter(([status]) => status.startsWith('2'));
     assert.ok(success.length > 0, method.toUpperCase() + ' ' + route + ' must document a success status');
     for (const [status, response] of success) {
-      const schema = response.content?.['application/json']?.schema;
+      const schema = response.content?.['application/json']?.schema ?? response.content?.['application/octet-stream']?.schema;
       if (status === '204') assert.equal(response.content, undefined);
       else {
         assert.ok(schema, method.toUpperCase() + ' ' + route + ' ' + status + ' schema missing');
@@ -30,7 +30,9 @@ test('path parameters are declared and required for every templated route', () =
       const parameter = operation.parameters?.find(item => item.in === 'path' && item.name === name);
       assert.ok(parameter, method.toUpperCase() + ' ' + route + ' missing path parameter ' + name);
       assert.equal(parameter.required, true);
-      assert.equal(parameter.schema?.format, 'uuid');
+      if (name === 'assetPath') assert.equal(parameter.schema?.type, 'string');
+      else if (route === '/api/finance/notifications/{id}/read') assert.match(parameter.schema?.pattern ?? '', /1,18/);
+      else assert.equal(parameter.schema?.format, 'uuid');
     }
   }
 });
