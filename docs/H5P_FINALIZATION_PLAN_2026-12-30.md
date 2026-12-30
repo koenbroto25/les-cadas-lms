@@ -255,3 +255,20 @@ This section supersedes any earlier provider-neutral or “provider not selected
 | Release activation | NO-GO; all H5P delivery remains fail-closed |
 
 The code-only session cannot complete external provisioning, live domain/TLS acceptance, live alerting/rollback, or Tutor UAT without the required access and explicit approval. Do not mark those gates complete or weaken the fail-closed state.
+
+
+## 12. Operator decision update — deploy first, then Tutor/Student UAT (2026-12-30)
+
+The Owner explicitly clarified that Tutor/Student UAT must **not** block the initial deployment. The intended live validation sequence is:
+1. Complete the pre-deployment technical gates and final audit.
+2. Obtain explicit Owner approval before deployment; this update does not itself authorize deployment or reconnect automatic Vercel deployments.
+3. After deployment, the Owner creates the first Admin account.
+4. Admin registers teachers, students and other users.
+5. Owner/Admin conduct manual Tutor/Student UAT on the deployed application, validating functionality, role permissions, real workflows and UX.
+6. Track findings as post-deployment acceptance issues and fix/retest them according to severity.
+
+This supersedes any earlier wording in this plan that treats Tutor Dashboard access, Tutor/Student UAT or real-user onboarding as a prerequisite to deployment. **UAT is post-deployment acceptance, not a pre-deployment blocker.**
+
+This does not waive technical security requirements for H5P active content. H5P uploaded-package playback/publication must remain fail-closed until the isolated content origin, private Blob access, scoped grants, shared revocation, browser security and operational readiness are implemented and proven. Genuine Lumi package interoperability can be validated after the deployed Tutor workflow is available and the Owner approves providing sample packages.
+
+Latest CI evidence: run #1207 (`52784523643`) on SHA `115224664d8d7297a527ce847fa172f8ec751851`: Windows clean-clone checks/build pass; Linux fixture/typecheck/backend (224/224)/frontend (11/11) pass; Linux Playwright fails before assertions because `frontend/tests/h5p-two-origin.spec.ts` imports `backend/dist/h5p-content-host.js`, whose top-level Express import triggers the Node module-link error in the Express transitive dependency chain. Root cause is not yet proven. Preserve the two-origin test and isolate the loader failure before changing dependencies.
