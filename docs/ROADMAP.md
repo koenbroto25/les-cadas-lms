@@ -6284,3 +6284,44 @@ The repository-only documentation and baseline audit are complete in this sessio
 7. Obtain separate operator decisions for Vercel/GitHub connection, deployment, DNS mutation and H5P activation.
 
 **Release disposition: NO-GO / NOT PRODUCTION-READY.** H5P preview, publication and student delivery remain fail-closed. No Vercel connection, deployment, DNS change, TLS provisioning or Neon Production access/mutation was performed.
+
+
+## 13.75 — H5P local grant and content-host implementation checkpoint (2026-12-30)
+
+### Applied on main
+- Added `backend/src/h5p-grants.ts`: HMAC-SHA256 signed, short-lived grants (maximum five minutes), bound to material UUID, content-addressed storage key, subject UUID and optional asset prefix. Verification rejects malformed/tampered/expired grants, material mismatch, invalid paths and revoked IDs.
+- Added `LocalH5PGrantRevocations` for deterministic local testing. This is **not** a production revocation backend: state is process-local and is lost on restart; multi-instance deployment requires a shared durable revocation adapter.
+- Added `backend/src/h5p-content-host.ts`: local Express service factory and standalone loopback runner, injected read-only asset reader, grant verification, restrictive response headers, no credentialed CORS, no cookies, no-store cache and parent-origin frame-ancestors policy.
+- Added student grant issuer route `POST /api/student/materials/:materialId/h5p-grant`. It checks authenticated student identity, active enrollment, active class, published H5P material and current package row before issuing a 120-second grant. The route requires `H5P_GRANT_SECRET` (32+ characters) and `H5P_CONTENT_BASE_URL` (HTTPS).
+- Added backend tests for grant signing/expiry/scope/revocation and local content-host headers/asset access.
+- Added `npm run h5p:content-host --workspace @les-cadas/backend` as a local runner. It binds to loopback only and uses the filesystem adapter; it is not a production deployment path.
+
+### Security limitations still open
+- The grant issuer is implemented for the student path only. Tutor preview grants are not implemented.
+- The content host local runner uses process-local revocation and filesystem storage. No durable/shared revocation service or production storage adapter integration is present.
+- The local host's response policy is a starting baseline, not a completed CSP/sandbox acceptance. No actual H5P iframe has yet been exercised across two distinct origins.
+- No end-to-end player URL/manifest integration has been made; existing legacy same-origin routes and publication gate remain fail-closed.
+- No true two-origin Playwright test, browser cookie-isolation proof, sandbox/postMessage contract test, storage fault-injection suite, or new adversarial ZIP fixture expansion has been completed in this checkpoint.
+- Monitoring/alerting/rollback are still runbook-only; no deployment or rollback drill has occurred.
+- Tutor Dashboard access, real Tutor/Student UAT and genuine Lumi compatibility remain pending.
+
+### CI evidence
+- CI #1159 / run `52767521646`: SUCCESS on docs audit SHA `474462653c8a21b7ada01b6647cb21d3a3b00439`.
+- CI #1164 / run `52768087736`: in progress for the content-host implementation commit `8a5d1e8bab1c1862c8effbcc4212f9c546adcb97`.
+- CI #1165 / run `52768119662`: queued for LMS grant issuer commit `7bbc88a80deecec3bddbe35d83ce6031158e77ad`. Do not claim source validation until this exact SHA is green.
+
+### Gate disposition
+| Gate | Status after this checkpoint |
+|---|---|
+| Local content-host service | **IMPLEMENTED LOCALLY; CI/HTTP acceptance pending** |
+| LMS student grant issuer | **IMPLEMENTED; exact-SHA CI pending** |
+| Content-host grant verifier | **IMPLEMENTED locally; durable revocation not implemented** |
+| Tutor grant issuer | **NOT IMPLEMENTED** |
+| Two-origin browser isolation | **NOT IMPLEMENTED / NOT PROVEN** |
+| CSP/CORS/cookie/cache/MIME/sandbox | **PARTIAL LOCAL BASELINE; browser acceptance open** |
+| Storage fault injection and expanded ZIP adversarial tests | **NOT IMPLEMENTED IN THIS CHECKPOINT** |
+| Monitoring/rollback | **RUNBOOK PREPARATION ONLY** |
+| Tutor/Student UAT and genuine Lumi | **BLOCKED until Tutor Dashboard and approved real packages are available** |
+| Release acceptance | **NO-GO** |
+
+Keep `isH5PContentIsolationReady()` false. Do not enable preview, publication or student delivery. Do not connect Vercel to GitHub, deploy, change DNS, provision TLS, or access/mutate Neon Production. Release remains **NO-GO** until two-origin security, durable revocation, supported-package compatibility, UAT and operations evidence are complete.
