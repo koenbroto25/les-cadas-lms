@@ -6,6 +6,7 @@ import { extname, join, relative, resolve, sep } from 'node:path';
 import type { AuthUser } from './auth';
 import type { PoolClient } from 'pg';
 import { withUserContext } from './db';
+import { H5PPrivateBlobStore, createVercelPrivateBlobStore, type H5PBlobManifest } from './h5p-blob-store';
 
 export const MAX_H5P_PACKAGE_BYTES = 20 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -15,7 +16,7 @@ export type H5PPackageMetadata = {
   title: string; mainLibrary: string; mainLibraryVersion: string;
   libraryCount: number; fileCount: number; uncompressedBytes: number;
 };
-export type StoredH5PPackage = { storageKey: string; sha256: string; metadata: H5PPackageMetadata; created: boolean };
+export type StoredH5PPackage = { storageKey: string; sha256: string; metadata: H5PPackageMetadata; created: boolean; storageBackend?: 'neon_bytea' | 'vercel_blob'; storageObjectPrefix?: string; storageManifest?: H5PBlobManifest; createdPaths?: string[] };
 export type H5PAsset = { bytes: Buffer; contentType: string };
 export type PreparedH5PPackage = {
   storageKey: string;
@@ -27,7 +28,7 @@ export interface H5PPackageStorage {
   save(materialId: string, archive: Buffer, actor: AuthUser): Promise<StoredH5PPackage>;
   prepare?(materialId: string, archive: Buffer, actor: AuthUser): Promise<PreparedH5PPackage>;
   readAsset(storageKey: string, relativePath: string, actor: AuthUser): Promise<H5PAsset | null>;
-  remove(storageKey: string): Promise<void>;
+  remove(storageKey: string, createdPaths?: string[]): Promise<void>;
 }
 
 function findPython(): string {
@@ -211,7 +212,78 @@ export class NeonH5PPackageStorage implements H5PPackageStorage {
 
   // Neon storage rows are immutable to the runtime role. Failed transactions roll back
   // blob and asset inserts together with package metadata; no compensating delete is needed.
-  async remove(_storageKey: string): Promise<void> { /* immutable by design */ }
+  async remove(_storageKey: string, _createdPaths?: string[]): Promise<void> { /* immutable by design */ }
+}
+
+
+/**
+ * Private Blob package adapter. Validation/extraction is identical to the BYTEA
+ * adapter; objects are staged and read-verified before the caller commits SQL metadata.
+ * Rollback removes only paths created by this upload attempt.
+ */
+export class VercelBlobH5PPackageStorage extends NeonH5PPackageStorage {
+  private blobStorePromise: Promise<H5PPrivateBlobStore> | null = null;
+
+  private blobStore(): Promise<H5PPrivateBlobStore> {
+    if (!this.blobStorePromise) this.blobStorePromise = createVercelPrivateBlobStore();
+    return this.blobStorePromise;
+  }
+
+  override async prepare(materialId: string, archive: Buffer, _actor: AuthUser): Promise<PreparedH5PPackage> {
+    if (!UUID.test(materialId)) throw new Error('invalid_material_id');
+    if (!Buffer.isBuffer(archive) || archive.length === 0 || archive.length > MAX_H5P_PACKAGE_BYTES) {
+      throw new Error('h5p_archive_size_invalid');
+    }
+    const stage = await mkdtemp(join(tmpdir(), 'les-cadas-h5p-'));
+    try {
+      const archivePath = join(stage, 'package.h5p');
+      const extractedPath = join(stage, 'content');
+      await writeFile(archivePath, archive, { flag: 'wx' });
+      const scripts = join(__dirname, '../scripts');
+      const validated = await runPython(join(scripts, 'validate_h5p_packages.py'), [archivePath]);
+      const parsed = JSON.parse(validated.trim().split('\n').at(-1) ?? '{}') as H5PPackageMetadata & { status?: string };
+      if (parsed.status !== 'valid' || typeof parsed.title !== 'string' || typeof parsed.mainLibrary !== 'string'
+        || typeof parsed.mainLibraryVersion !== 'string') throw new Error('h5p_package_invalid:metadata_missing');
+      await runPython(join(scripts, 'extract_h5p_package.py'), [archivePath, extractedPath]);
+      const assets = await collectAssetFiles(extractedPath);
+      if (assets.length === 0) throw new Error('h5p_package_invalid:assets_missing');
+      const sha256 = createHash('sha256').update(archive).digest('hex');
+      const storageKey = materialId + '/' + sha256;
+      const metadata: H5PPackageMetadata = {
+        title: parsed.title, mainLibrary: parsed.mainLibrary, mainLibraryVersion: parsed.mainLibraryVersion,
+        libraryCount: parsed.libraryCount, fileCount: parsed.fileCount, uncompressedBytes: parsed.uncompressedBytes,
+      };
+      let persisted = false;
+      return {
+        storageKey, sha256, metadata,
+        persist: async (_client: PoolClient) => {
+          if (persisted) throw new Error('h5p_package_already_persisted');
+          persisted = true;
+          const staged = await (await this.blobStore()).stagePackage({
+            storageKey, archive,
+            assets: assets.map(asset => ({ path: asset.path, bytes: asset.bytes, contentType: asset.contentType })),
+          });
+          return {
+            storageKey, sha256, metadata, created: staged.createdPaths.length > 0,
+            storageBackend: 'vercel_blob', storageObjectPrefix: 'h5p/' + storageKey + '/',
+            storageManifest: staged.manifest, createdPaths: staged.createdPaths,
+          };
+        },
+      };
+    } finally {
+      await rm(stage, { recursive: true, force: true }).catch(() => undefined);
+    }
+  }
+
+  override async readAsset(storageKey: string, relativePath: string, _actor: AuthUser): Promise<H5PAsset | null> {
+    if (!STORAGE_KEY.test(storageKey)) throw new Error('invalid_h5p_storage_key');
+    const assetPath = normalizeH5PAssetPath(relativePath);
+    return (await this.blobStore()).readManifestAsset(storageKey, assetPath);
+  }
+
+  override async remove(_storageKey: string, createdPaths: string[] = []): Promise<void> {
+    if (createdPaths.length) await (await this.blobStore()).removeCreated(createdPaths);
+  }
 }
 
 export class FileSystemH5PPackageStorage implements H5PPackageStorage {
@@ -276,13 +348,14 @@ export class FileSystemH5PPackageStorage implements H5PPackageStorage {
     return target;
   }
 
-  async remove(storageKey: string): Promise<void> {
+  async remove(storageKey: string, _createdPaths?: string[]): Promise<void> {
     if (!STORAGE_KEY.test(storageKey)) throw new Error('invalid_h5p_storage_key');
     await rm(join(this.root, storageKey), { recursive: true, force: true });
   }
 }
 
 export function getH5PPackageStorage(): H5PPackageStorage | null {
+  if (process.env.H5P_STORAGE_BACKEND === 'vercel_blob') return new VercelBlobH5PPackageStorage();
   if (process.env.NODE_ENV === 'production') return new NeonH5PPackageStorage();
   const configured = process.env.H5P_STORAGE_DIR?.trim();
   return configured ? new FileSystemH5PPackageStorage(configured) : null;
