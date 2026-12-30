@@ -229,3 +229,29 @@ This section supersedes any earlier provider-neutral or “provider not selected
 - Upstash revocation code exists but is not injected into a production content-host runtime. Readiness, multi-instance/restart proof and failure-mode tests remain open.
 - Real separate registrable-domain/TLS browser acceptance, monitoring/alert delivery, rollback drill, Tutor UAT and genuine Lumi compatibility remain open. H5P remains fail-closed and NO-GO.
 - No Vercel deployment/connection, Blob store provisioning, DNS/TLS mutation, Neon Production mutation or paid activation was performed.
+
+
+## 10. CI #1205 result — 2026-12-30
+
+- Exact run: [CI #1205](https://github.com/koenbroto25/les-cadas-lms/actions/runs/52783670914), SHA `0f8012df3abe1e9b525173d679e62772e21a9bc0`.
+- Windows clean-clone/typecheck/backend tests/frontend tests/production build: **PASS**.
+- Linux archive validation, workspace typecheck, backend pure contract tests (224/224) and frontend unit tests (11/11): **PASS**.
+- Linux Playwright H5P browser step: **FAIL before browser assertions**. Node reports `request for './index.js' is from a module not been linked`, with stack entering `backend/dist/h5p-content-host.js` while loading Express transitive dependencies (`get-intrinsic`, `side-channel`, `qs`). Linux production build was skipped.
+- The lazy `h5p-storage` import correction did not fix this module-link failure. Root cause is not yet isolated; no speculative dependency pin or replacement is authorized as a verified fix.
+- Next code-only action: reproduce on Node 22/Linux, isolate the import path with a minimal regression test, apply a targeted correction, and rerun CI on the exact resulting SHA.
+
+## 11. Finalization status — hard release gates
+
+| Workstream | Status |
+|---|---|
+| Grant issuance/player source and fixture contracts | Implemented; latest Linux contract tests pass |
+| Content-host route/security source | Implemented; browser acceptance not passed |
+| Vercel Blob adapter | Not implemented or provisioned |
+| Neon metadata-only schema and byte-storage cutover | Not implemented; Production remains untouched |
+| Upstash shared revocation runtime | Adapter source exists; not wired/configured |
+| Real separate-domain/TLS browser acceptance | Not proven |
+| Monitoring and rollback | Runbook only; no live alert or rollback drill |
+| Tutor Dashboard/UAT and genuine Lumi compatibility | Pending; do not ask for package export before dashboard access |
+| Release activation | NO-GO; all H5P delivery remains fail-closed |
+
+The code-only session cannot complete external provisioning, live domain/TLS acceptance, live alerting/rollback, or Tutor UAT without the required access and explicit approval. Do not mark those gates complete or weaken the fail-closed state.
