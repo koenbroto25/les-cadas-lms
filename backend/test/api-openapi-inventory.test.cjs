@@ -32,9 +32,13 @@ test('all request-body schema references resolve to declared components', () => 
  const spec=JSON.parse(fs.readFileSync(path.join(root,'docs/openapi.json'),'utf8'));
  const schemas=spec.components?.schemas ?? {};
  for (const [route,methods] of Object.entries(spec.paths)) for (const [method,operation] of Object.entries(methods)) {
-  const schema=operation.requestBody?.content?.['application/json']?.schema;
-  const ref=schema?.$ref;
-  if (ref) assert.ok(schemas[ref.split('/').at(-1)], method.toUpperCase()+' '+route+' references missing '+ref);
+  const requestSchema=operation.requestBody?.content?.['application/json']?.schema;
+  const requestRef=requestSchema?.$ref;
+  if (requestRef) assert.ok(schemas[requestRef.split('/').at(-1)], method.toUpperCase()+' '+route+' request references missing '+requestRef);
+  for (const [status,response] of Object.entries(operation.responses ?? {})) {
+   const responseRef=response.content?.['application/json']?.schema?.$ref;
+   if (responseRef) assert.ok(schemas[responseRef.split('/').at(-1)], method.toUpperCase()+' '+route+' '+status+' response references missing '+responseRef);
+  }
  }
 });
 
@@ -47,5 +51,7 @@ test('OpenAPI operation identifiers are unique and inventory-only debt remains e
  const inventoryOnly = operations.filter(({ operation }) => operation['x-schema-status'] === 'inventory-only; endpoint-specific request/response schemas remain to be completed');
  const responsePending = operations.filter(({ operation }) => operation['x-schema-status'] === 'request-defined-response-pending');
  assert.equal(inventoryOnly.length, 62, 'update the API gap report when endpoint schema coverage changes');
- assert.equal(responsePending.length, 3, 'update the API gap report when endpoint schema coverage changes');
+ assert.equal(responsePending.length, 0, 'request-defined operations must have endpoint-specific response schemas');
+  const complete = operations.filter(({ operation }) => operation['x-schema-status'] === 'request-response-defined');
+  assert.equal(complete.length, 3, 'update the API gap report when endpoint schema coverage changes');
 });
