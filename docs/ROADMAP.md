@@ -6196,3 +6196,52 @@ This checkpoint supersedes the earlier 10/65 contract count. It records source w
 | Product/Tutor acceptance | Not closed; do not request genuine Lumi exports before Tutor Dashboard access and operator approval |
 
 Release remains **NO-GO**. Keep preview, publication and student delivery **FAIL-CLOSED**. No DNS, hosting, Vercel deployment, Neon Production access or database mutation was performed.
+
+
+## 13.73 — H5P finalization roadmap and deployment-control decision (2026-12-30)
+
+**Correction to the prior Vercel checkpoint:** Vercel is intentionally not connected to GitHub by operator decision. This is a deliberate safety control so routine repository edits and commits do not trigger automatic deployments. The missing GitHub Login Connection is therefore **not an H5P engineering blocker** and must not be presented as a task for the operator during code-first finalization. Do not request that the operator connect Vercel to GitHub now. Do not create a Git-linked Vercel project, enable automatic deployments, or use a manual deployment workaround.
+
+### Verified baseline
+- GitHub branch inventory: **main only**.
+- Baseline SHA: `0a0d3c6075c60cefd110d1fecc1607460c898a30`.
+- CI #1156 / run `52764569300`: **SUCCESS** on the exact SHA above.
+- Linux job passed archive validation, workspace install, Chromium setup, typecheck, backend pure contract tests, frontend unit tests, mocked H5P browser playback/xAPI forwarding and production build.
+- Windows clean-clone job passed dependency install, typecheck, backend pure contract tests, frontend unit tests and production build.
+- This CI does not prove live PostgreSQL/RLS, real-user UAT, genuine Lumi compatibility, separate-origin hosting, DNS/TLS, or production operations.
+- No Vercel project/deployment, DNS change, TLS provisioning, Neon Production access/mutation, migration, seed, backup or restore was performed.
+
+### Corrected execution strategy
+The project must be made technically deployable **without connecting GitHub to Vercel**. Repository-side implementation, tests and deployment documentation continue on `main`; deployment activation is a separate later operator decision.
+
+| Lane | Scope | Status now | Next deliverable / exit evidence |
+|---|---|---|---|
+| H5P-A | ZIP/package safety | SOURCE BASELINE + CI PASS | Expand adversarial malformed-header, data-descriptor, compression-bomb, file-count, expanded-size and extraction tests; exact-SHA CI evidence. |
+| H5P-B | Immutable storage/version lifecycle | SOURCE ADAPTER PRESENT; LIVE ACCEPTANCE OPEN | Complete source/migration/RLS crosswalk and mocked lifecycle fault tests. No Production DB access. |
+| H5P-C | Dedicated content-host service | NOT IMPLEMENTED | Build portable Node service in repository with read-only storage adapter, strict path/MIME policy, health endpoint and local HTTP tests. No Vercel connection/deployment. |
+| H5P-D | Scoped asset authorization | NOT IMPLEMENTED CROSS-ORIGIN | Implement short-lived opaque grant contract, LMS authorization checks, expiry/revocation and negative tests. |
+| H5P-E | Browser isolation | NOT CLOSED | Two-origin browser tests for cookie isolation, CSP/CORS, nosniff, cache, sandbox and strict postMessage. |
+| H5P-F | Deployment/operations | DOCUMENTED; NOT PROVISIONED | Prepare manual/operator-controlled deployment runbook, environment/secret policy, health checks and rollback. DNS target must come from the provider, never be guessed. |
+| H5P-G | Product acceptance | NOT CLOSED | Tutor preview, student delivery, xAPI, real UAT and genuine Lumi compatibility after Tutor Dashboard access and explicit approval. |
+
+### Critical path and parallel execution
+1. Run H5P-A and H5P-B in parallel using deterministic fixtures and mocked tests only.
+2. Implement H5P-C as a deployable service without creating or connecting a Vercel project.
+3. In parallel, specify and implement H5P-D's grant contract and parent-player message schema; do not enable delivery.
+4. Integrate C+D, then complete H5P-E browser security tests using controlled local origins.
+5. Complete H5P-F runbook and operational readiness. Keep domain attachment, DNS/TLS and hosting activation separate from code completion.
+6. Complete H5P-G product/UAT gates when the Tutor Dashboard is actually accessible; do not request Lumi exports before that condition and explicit approval.
+7. At the final release checkpoint, ask for separate decisions on (a) Vercel/GitHub connection or another controlled deploy method, (b) deployment, (c) Hostinger CNAME change, and (d) enabling H5P delivery. No decision is implied by approval of another.
+
+### Non-negotiable deployment controls
+- No GitHub-to-Vercel integration while repository work is ongoing; no automatic deploy on every commit.
+- No Vercel project/deployment until the operator deliberately opens the release integration gate.
+- If Vercel is later selected, use a deployment-control design that prevents ordinary pushes from deploying (for example, explicit/manual production promotion or an approved release-only workflow); verify the provider's actual controls before relying on them.
+- Do not alter Hostinger DNS until the exact CNAME target is issued and operator explicitly approves the DNS change. Preserve all existing records.
+- Do not enable H5P preview/publication/student delivery until isolated-origin, grant, browser and product acceptance gates pass.
+- Keep GitHub `main` only and preserve all Production DB restrictions.
+
+### Reference execution plan
+Detailed work packages, dependencies, implementation sequence and definition-of-final are recorded in `docs/H5P_FINALIZATION_PLAN_2026-12-30.md`. That plan is the H5P execution companion to this master roadmap.
+
+**Release disposition: NO-GO / NOT PRODUCTION-READY.** CI #1156 is green, but it is a repository regression checkpoint, not proof of isolated-origin or production H5P acceptance. H5P remains FAIL-CLOSED.
