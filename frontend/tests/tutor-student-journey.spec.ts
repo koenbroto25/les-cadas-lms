@@ -108,10 +108,10 @@ test('Tutor uploads H5P draft while preview and publication stay fail-closed; St
   expect(uploadRequests).toBe(2);
 
   await recoveryCard.getByRole('button', { name: 'Pratinjau H5P' }).click();
-  await expect(page.getByRole('alert')).toContainText('Publikasi dan pemutaran H5P masih dikunci');
+  await expect(recoveryCard.getByRole('alert')).toContainText('Paket H5P unggahan sementara dinonaktifkan demi keamanan');
   expect(previewRequests).toBe(1);
   await recoveryCard.getByRole('button', { name: 'Publikasikan' }).click();
-  await expect(page.getByRole('alert')).toContainText('Publikasi dan pemutaran H5P masih dikunci');
+  await expect(page.getByText('Publikasi dan pemutaran H5P masih dikunci sampai isolasi keamanan konten diaktifkan dan diverifikasi.', { exact: true })).toBeVisible();
   expect(publishRequests).toBe(1);
   await expect(recoveryCard.getByText('draft', { exact: true })).toBeVisible();
 
