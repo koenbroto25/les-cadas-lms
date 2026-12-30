@@ -82,7 +82,7 @@ export function createH5PContentHost(options: H5PContentHostOptions): (request: 
       return;
     }
 
-    const match = request.method === 'GET' ? /^\\/asset\\/([^/]+)\\/(.+)$/.exec(pathname) : null;
+    const match = request.method === 'GET' ? /^\/asset\/([^/]+)\/(.+)$/.exec(pathname) : null;
     if (!match) {
       sendJson(response, 404, { error: 'not_found' });
       return;
@@ -148,5 +148,5 @@ if (require.main === module) {
   });
   const port = Number(process.env.H5P_CONTENT_PORT ?? 4179);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('H5P_CONTENT_PORT_invalid');
-  createServer(app).listen(port, '127.0.0.1', () => process.stdout.write('Local H5P content host listening on 127.0.0.1:' + port + '\\n'));
+  createServer(app).listen(port, '127.0.0.1', () => process.stdout.write('Local H5P content host listening on 127.0.0.1:' + port + '\n'));
 }
