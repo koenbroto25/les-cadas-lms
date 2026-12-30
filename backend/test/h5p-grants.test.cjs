@@ -80,7 +80,9 @@ test('shared Redis REST revocation adapter persists and reads revocation across 
     assert.equal(await secondInstance.isRevoked(issued.jti), false);
     await firstInstance.revoke(issued.jti, 1120);
     assert.equal(await secondInstance.isRevoked(issued.jti), true);
-    assert.match(calls[0].url, /EX=70$/);
+    const setCall = calls.find(call => call.url.includes('/set/'));
+    assert.ok(setCall, 'revocation must persist through Redis SET');
+    assert.match(setCall.url, /EX=70$/);
   } finally {
     global.fetch = originalFetch;
   }
