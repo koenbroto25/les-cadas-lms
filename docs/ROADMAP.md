@@ -6622,4 +6622,4 @@ Continue source-only work directly on `main`. No Vercel deployment/connection, B
 4. After deployment, Owner creates the first Admin; Admin registers Teachers and Students.
 5. Tutor/Student manual UAT and UX/accessibility review occur after deployment. They are not prerequisites to the initial deployment. H5P uploaded-content playback remains separately disabled until its storage, revocation and isolated-origin security gates are actually met.
 
-**Current disposition: NO-GO / NOT PRODUCTION-READY.** The exact latest CI result is pending and several production architecture/operations gates remain unimplemented or approval-gated. Keep H5P delivery fail-closed.
+**Current disposition: NO-GO / NOT PRODUCTION-READY.** Audit snapshot: latest documentation commit follows source SHA `89533b3d4136fdc6e8f3ee070dcae5ff1e283bdc`; verify a new exact-SHA CI run after this documentation commit before release. Several production architecture/operations gates remain unimplemented or approval-gated. Keep H5P delivery fail-closed.
