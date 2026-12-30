@@ -6536,3 +6536,41 @@ Source-level work continues on the single `main` branch. No Vercel project conne
 Continue source-only remediation directly on the sole `main` branch. Do not connect GitHub to Vercel, deploy, provision Blob/Redis, mutate DNS/TLS, access or mutate Neon Production, activate paid infrastructure, or request genuine Lumi exports. These actions remain outside the current authorization. This is a hard external boundary, not work that can be truthfully marked complete in a code-only session.
 
 **Release disposition: NO-GO / NOT PRODUCTION-READY.**
+
+
+## 13.83 — UAT sequencing correction and finalization continuation (2026-12-30)
+
+### Operator decision — UAT is post-deployment, not a pre-deployment blocker
+The Owner clarified the operating sequence: deploy the LMS after the technical release gates and explicit deployment approval; then the Owner creates the first Admin; the Admin registers teachers, students and other users. Tutor/Student manual UAT is performed on the deployed application and is used to validate real workflows, functionality, permissions and UX.
+
+This decision supersedes earlier roadmap/plan wording that placed Tutor Dashboard access, Tutor/Student UAT or genuine Lumi interoperability in the pre-deployment critical path:
+1. **Pre-deployment technical gate:** source correctness, CI, security, production configuration readiness, storage and revocation architecture, backup/rollback preparation.
+2. **Controlled deployment:** only after the technical audit and explicit Owner approval. This does not authorize deployment now or reconnecting automatic Vercel deployments.
+3. **Post-deployment UAT:** Owner creates Admin; Admin provisions teachers/students; Owner/Admin conduct manual role-based functional and UX validation; findings are triaged and fixed.
+4. **H5P content acceptance:** genuine Lumi package interoperability is tested after the Tutor workflow is accessible and the Owner explicitly approves providing packages. H5P playback must remain fail-closed until isolated-origin/storage/revocation security gates are genuinely met.
+
+Tutor/Student UAT is therefore **POST-DEPLOYMENT ACCEPTANCE**, not a deployment blocker. This does not waive technical security gates for H5P active content, nor does it authorize real-user onboarding before the Owner approves deployment.
+
+### Latest CI #1207 evidence and root-cause narrowing
+- CI #1207 / run `52784523643`, exact SHA `115224664d8d7297a527ce847fa172f8ec751851`.
+- Windows clean-clone typecheck, backend tests, frontend tests and production build: **PASS**.
+- Linux fixture validation, typecheck, backend pure contract tests (**224/224**) and frontend unit tests (**11/11**): **PASS**.
+- Linux Playwright fails before browser assertions with `request for './index.js' is from a module not been linked`.
+- The import path is now narrowed: `frontend/tests/h5p-two-origin.spec.ts` directly imports `../../backend/dist/h5p-content-host.js`; that module's top-level Express import triggers the failing CommonJS transitive dependency chain (`get-intrinsic → side-channel-map → side-channel → qs → express`). The prior lazy import of `h5p-storage` was unrelated and did not resolve this.
+- This is a concrete test/runtime boundary to isolate. Do not claim an Express defect or pin/replace transitive packages until a minimal reproduction proves the cause. The two-origin test must continue exercising the actual content-host behavior; do not delete or skip it to make CI green.
+
+### Current execution status
+| Work item | Status |
+|---|---|
+| Tutor/Student UAT sequencing | **DECIDED: post-deployment** |
+| Linux Playwright module-link failure | **OPEN; import path narrowed to two-origin test importing content host** |
+| Vercel Blob private adapter | **NOT IMPLEMENTED / NOT PROVISIONED** |
+| Metadata-only migration and byte-storage reconciliation | **NOT IMPLEMENTED** |
+| Shared revocation runtime/readiness integration | **NOT IMPLEMENTED / NOT CONFIGURED** |
+| Browser security acceptance | **PARTIAL; two-origin test blocked at module load; real registrable-domain/TLS not proven** |
+| Monitoring and rollback drill | **RUNBOOK ONLY; live drill not executed** |
+| Tutor/Student manual UAT | **POST-DEPLOYMENT; not a pre-deployment blocker** |
+| Genuine Lumi interoperability | **POST-DASHBOARD; package sample requires Owner approval** |
+| Deployment | **NOT AUTHORIZED by this update; prior explicit approval requirement remains** |
+
+Continue source-only work directly on `main`. No Vercel deployment/connection, Blob/Redis provisioning, DNS/TLS mutation, Neon Production access/mutation or paid infrastructure activation is implied by this decision.
