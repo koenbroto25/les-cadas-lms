@@ -52,7 +52,7 @@ Status: implementation plan and schema contract. This is not evidence of provisi
 
 - Dedicated host must be a different registrable domain from the LMS, not merely a subdomain.
 - Host serves only content-host routes and must not mount LMS auth/session/API middleware or connect to Neon.
-- It receives private Blob read capability and Upstash revocation capability only. No Blob write permission.
+- It must receive only private Blob read capability and Upstash revocation capability. The current shared SDK factory exposes put/list/delete as well as get and therefore does NOT establish a read-only boundary; the current runtime must not be deployed until a constrained read-only delivery credential/proxy is implemented and verified.
 - Enforce exact configured parent origin, non-credentialed CORS, restrictive CSP, nosniff, private/no-store cache, path normalization, bounded request sizes, and strict grant scope.
 - Verify TLS, Host header, CORS preflight, iframe sandbox, cookie absence, postMessage source/origin/schema, expiry and cross-instance revocation in a real browser on two distinct registrable domains.
 
@@ -73,6 +73,16 @@ Alert on any integrity failure, sustained readiness failure, revocation dependen
 - Rollback: set H5P readiness false, route reads to verified legacy BYTEA rows, preserve Blob objects for investigation, and restore metadata snapshot if needed. Never delete Blob objects as an immediate rollback action.
 - A rollback drill must prove one package can be restored and played through the legacy path before H5P activation.
 
+## Implementation status (2026-12-31)
+
+- `VercelBlobH5PPackageStorage` is integrated behind the explicit `H5P_STORAGE_BACKEND=vercel_blob` opt-in. It validates/extracts the archive, stages immutable private objects, reads assets through the manifest, and reports only newly-created paths for compensating cleanup.
+- `learning.ts` persists Blob backend/prefix/manifest/state metadata for package and version rows in the same SQL transaction. The default `neon_bytea` path retains the pre-migration SQL shape, so existing BYTEA upload does not require migration 016.
+- LMS endpoint `POST /h5p-grants/revoke` verifies the signed grant and expiry, requires the authenticated actor to match `subjectId`, and writes the JTI to the shared Upstash revocation store. A failed revocation dependency returns 503.
+- Adapter and upload-route source changes are committed, but this is not yet proof of a passing CI run or a database-backed rollback rehearsal.
+- Migration 016 remains unapplied. No private Blob store or Upstash resource is provisioned by this work.
+- The isolated content-host currently uses the shared Blob SDK factory, which exposes write/delete operations. A genuine read-only boundary is unresolved; do not deploy that runtime.
+- Real distinct-registrable-domain/TLS/browser security checks, Neon transaction rollback against an approved disposable DB, Blob restore drill, and full cutover rehearsal remain pending.
+
 ## Current release gate
 
-No Blob adapter, private store, production Upstash runtime, separate-domain deployment, live TLS/browser acceptance, backup/restore drill, or rollback drill is claimed by this document. Do not deploy, provision, mutate Production, change DNS/TLS, or enable H5P without separate Owner approval.
+**NO-GO.** Do not deploy, provision, mutate Production, change DNS/TLS, apply migration 016, or enable H5P without separate Owner approval. First obtain a passing CI run, then run the transaction/rollback contract suite. A DB-backed rehearsal may run only against an explicitly approved non-production database and private Blob test store; absent those resources, report it as blocked rather than simulating success.
