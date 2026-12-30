@@ -129,3 +129,46 @@ Release remains NO-GO until required external and human acceptance gates are sat
 - 2026-12-30: Established this execution record as the current marathon addendum. Historical roadmap entries remain historical unless explicitly superseded by this dated record.
 
 **Current disposition:** Wave 0 PASS. Wave 1 source baseline PASS with targeted acceptance work in progress. Wave 2 implementation baseline exists with isolation/accessibility gates open. Waves 3–5 remain pending their consolidated acceptance evidence. Product is not declared production-ready.
+
+
+## 10. Exact-SHA integration and regression update — 2026-12-30
+
+### CI #1105 — PASS
+- Exact commit: `635acaea8a4aec6b7572cac69902c84e093069c5`.
+- Workflow run: `52693007384` — https://github.com/koenbroto25/les-cadas-lms/actions/runs/52693007384
+- Windows clean-clone job: PASS (typecheck, backend pure contract tests, frontend unit tests, production build).
+- Linux static/browser job: PASS (H5P archive fixture validation, typecheck, backend pure contract tests, frontend unit tests, browser suite, production build).
+- The final browser suite passed after correcting the H5P fail-closed journey assertions to verify the actual visible upload/preview error and the retained draft state, and to assert the publication request was rejected. No H5P asset URL was rewritten to a same-origin fixture to bypass the isolation policy.
+- Earlier CI #1103 and #1104 failed on test assertion mismatches. Their failure evidence was inspected and the assertions corrected; they are not counted as passing runs.
+
+### Integration acceptance recorded
+- Tutor authoring journey: synthetic draft creation, upload retry/validation fixture, preview blocked, publication rejected, draft retained.
+- Student side: unpublished H5P draft is not exposed and no H5P iframe is rendered.
+- R2 Admin route acceptance: in-memory tests cover filtered/paginated user list, invalid filter and non-Admin denial before DB transaction, create validation/audit, and Owner/self-deactivation protections.
+- R5 archive safety fixtures: data-descriptor ZIP accepted; symlink, high compression ratio and duplicate archive paths rejected.
+- Existing role workspace, route-boundary, Tutor roster-scope, Guardian and xAPI suites remain part of CI coverage.
+
+### Updated wave disposition
+| Wave | Status | Evidence / remaining boundary |
+|---|---|---|
+| Wave 0 | PASS | Baseline audit and exact-SHA CI recorded. |
+| Wave 1 (R1–R4, R6) | AUTOMATED REPOSITORY ACCEPTANCE PASS | Selected Owner/Admin/Tutor/Student and backend role-boundary contracts pass CI. This does not prove real-account UAT or populated Production RLS. |
+| Wave 2 (R5, R7) | AUTOMATED REPOSITORY ACCEPTANCE PASS / HUMAN A11Y OPEN | H5P archive and selected UI/accessibility automation pass. Manual screen-reader, keyboard-only, zoom and device review remains NOT VERIFIED. |
+| Wave 3 | INTEGRATED MOCKED JOURNEY PASS; LIVE INTEGRATION NOT VERIFIED | Cross-role synthetic Tutor/Student and H5P fail-closed path passes. Real shared database/account integration remains unverified. |
+| Wave 4 | AUTOMATED REGRESSION PASS; MANUAL/PRODUCTION GATES OPEN | CI #1105 passes on Linux and Windows. Live RLS, real-account browser UAT, manual accessibility and backup/restore evidence remain open. |
+| Wave 5 | DOCUMENTED RELEASE READINESS: NO-GO | Exact-SHA evidence recorded; external approval gates remain unresolved. |
+
+### Final blockers and operational approval boundary
+- **B-H5P-ORIGIN — BLOCKED:** no dedicated different-registrable-domain origin and no browser security proof. Keep preview/publication/Student delivery fail-closed.
+- **B-LIVE-UAT — NOT VERIFIED:** no approved reachable non-production environment and real role-account evidence.
+- **B-RLS — NOT VERIFIED / APPROVAL-GATED:** no live populated-data PostgreSQL/RLS/concurrency verification. No Production DB write or migration performed.
+- **B-A11Y-HUMAN — NOT VERIFIED:** no manual keyboard/screen-reader/device sign-off.
+- **B-BACKUP — NOT VERIFIED / APPROVAL-GATED:** no executed backup/restore drill or measured recovery evidence.
+- **B-LUMI — PENDING ACCEPTANCE:** genuine Lumi exports remain unrequested until Tutor Dashboard access is proven and operator approval is explicit.
+
+**Operational decision:** Release remains **NO-GO**. CI #1105 is repository-level evidence only. Production DB verification, isolated H5P deployment and Vercel deployment each require a separate explicit operator decision after reviewing their respective readiness evidence. None was performed or authorized by this execution.
+
+### Controls retained
+- Existing GitHub `main` only; no additional branch.
+- No Vercel deployment, DNS/TLS/hosting changes, cloud provisioning, paid activation, Neon Production mutation/migration/seed, or production credential access.
+- H5P delivery remains fail-closed.
