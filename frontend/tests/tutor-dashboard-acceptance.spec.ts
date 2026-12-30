@@ -14,6 +14,7 @@ async function json(route: Route, body: unknown, status = 200) {
 async function tutorSession(page: Page, options: { classes?: unknown[]; failFirstMetrics?: boolean; failClassCall?: number } = {}) {
   let authenticated = false;
   let apiCalls = 0;
+  let failNextClassRequest = false;
   const classes = options.classes ?? [];
   await page.route('**/api/**', async route => {
     const request = route.request();
@@ -33,7 +34,8 @@ async function tutorSession(page: Page, options: { classes?: unknown[]; failFirs
       apiCalls += 1;
       // React StrictMode intentionally mounts effects twice in the browser test
       // build. Fail the initial dashboard attempts, then let an explicit retry pass.
-      if ((options.failFirstMetrics && apiCalls <= 2) || apiCalls === options.failClassCall) {
+      if ((options.failFirstMetrics && apiCalls <= 2) || failNextClassRequest || apiCalls === options.failClassCall) {
+        failNextClassRequest = false;
         return json(route, { error: 'teacher_metrics_unavailable' }, 503);
       }
       return json(route, { classes });
@@ -51,6 +53,7 @@ async function tutorSession(page: Page, options: { classes?: unknown[]; failFirs
       await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
     },
     getApiCalls: () => apiCalls,
+    failNextClassRequest: () => { failNextClassRequest = true; },
   };
 }
 
@@ -115,7 +118,7 @@ test('Tutor dashboard reports a metrics API error and recovers on retry', async 
 });
 
 test('Tutor class list distinguishes loading from empty and retries a failed assignment request', async ({ page }) => {
-  const session = await tutorSession(page, { failClassCall: 3, classes: [{
+  const session = await tutorSession(page, { classes: [{
     id: 'b1e8e7d2-7c11-4d7f-8c89-17a6b5f4a001',
     name: 'Kelas Setelah Retry',
     school_level: 'SD',
@@ -127,7 +130,8 @@ test('Tutor class list distinguishes loading from empty and retries a failed ass
   }] });
   await page.goto('/');
   await session.login();
-  await expect.poll(() => session.getDashboardCalls()).toBe(1);
+  await expect(page.locator('.topbar-role')).toHaveText('Tutor');
+  session.failNextClassRequest();
   await page.getByRole('button', { name: 'Kelas saya', exact: true }).click();
   await expect.poll(() => session.getApiCalls()).toBeGreaterThanOrEqual(3);
   await expect(page.getByText('Coba lagi', { exact: true })).toBeVisible();
