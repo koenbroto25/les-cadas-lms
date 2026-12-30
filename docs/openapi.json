@@ -6347,7 +6347,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^\\\\d{1,18}$"
+              "pattern": "^[0-9]{1,18}$"
             }
           }
         ],
