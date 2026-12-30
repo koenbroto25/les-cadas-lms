@@ -158,7 +158,11 @@ export class H5PPrivateBlobStore {
     let parsed: { version: 1; storageKey: string; package: H5PBlobManifestEntry; assets: H5PBlobManifestEntry[] };
     try { parsed = JSON.parse(bytes.toString('utf8')); } catch { throw new Error('h5p_blob_manifest_invalid'); }
     if (parsed.version !== 1 || parsed.storageKey !== storageKey || !Array.isArray(parsed.assets)
-      || parsed.package?.pathname !== prefix + 'package.h5p') throw new Error('h5p_blob_manifest_invalid');
+      || parsed.package?.pathname !== prefix + 'package.h5p' || !SHA256.test(parsed.package?.sha256 ?? '')
+      || !Number.isInteger(parsed.package?.bytes) || parsed.assets.some(item =>
+        !item || typeof item.pathname !== 'string' || !item.pathname.startsWith(prefix + 'assets/')
+        || !SHA256.test(item.sha256) || !Number.isInteger(item.bytes) || item.bytes < 0
+        || typeof item.contentType !== 'string')) throw new Error('h5p_blob_manifest_invalid');
     return {
       ...parsed, manifestPathname: pathname, manifestSha256: digest(bytes),
     };
@@ -197,7 +201,7 @@ export class H5PPrivateBlobStore {
         const uploadedAt = item.uploadedAt ? new Date(item.uploadedAt) : null;
         if (uploadedAt && Number.isFinite(uploadedAt.getTime()) && uploadedAt < olderThan) candidates.push(item.pathname);
       }
-      cursor = page.hasMore ? page.cursor : undefined;
+      if (page.hasMore && !page.cursor) throw new Error('h5p_blob_list_pagination_invalid');\n      cursor = page.hasMore ? page.cursor : undefined;
     } while (cursor);
     return candidates;
   }
@@ -205,7 +209,7 @@ export class H5PPrivateBlobStore {
 
 /** Production SDK binding. Requires a private store connected through Vercel OIDC or a server-only read/write token. */
 export async function createVercelPrivateBlobStore(): Promise<H5PPrivateBlobStore> {
-  if (!process.env.BLOB_STORE_ID || (!process.env.VERCEL_OIDC_TOKEN && !process.env.BLOB_READ_WRITE_TOKEN)) {
+  const oidcReady = Boolean(process.env.VERCEL_OIDC_TOKEN && process.env.BLOB_STORE_ID);\n  const tokenReady = Boolean(process.env.BLOB_READ_WRITE_TOKEN);\n  if (!oidcReady && !tokenReady) {
     throw new Error('h5p_private_blob_credentials_missing');
   }
   const sdk = await import('@vercel/blob');
