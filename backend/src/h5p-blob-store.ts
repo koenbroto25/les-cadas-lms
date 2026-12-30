@@ -74,11 +74,16 @@ export class H5PPrivateBlobStore {
         throw new Error('h5p_blob_immutable_conflict');
       }
     }
-    const readback = await this.client.get(pathname, { access: 'private' });
-    if (!readback || readback.statusCode !== 200) throw new Error('h5p_blob_readback_failed');
-    const actual = await streamToBuffer(readback.stream);
-    if (actual.length !== bytes.length || digest(actual) !== sha256) {
-      throw new Error('h5p_blob_integrity_mismatch');
+    try {
+      const readback = await this.client.get(pathname, { access: 'private' });
+      if (!readback || readback.statusCode !== 200) throw new Error('h5p_blob_readback_failed');
+      const actual = await streamToBuffer(readback.stream);
+      if (actual.length !== bytes.length || digest(actual) !== sha256) {
+        throw new Error('h5p_blob_integrity_mismatch');
+      }
+    } catch (error) {
+      if (created) await this.client.del([pathname]).catch(() => undefined);
+      throw error;
     }
     return { entry: { pathname, sha256, bytes: bytes.length, contentType }, created };
   }
