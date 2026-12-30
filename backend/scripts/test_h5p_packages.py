@@ -161,5 +161,35 @@ class H5PPackageValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(PackageValidationError, "library_resource_missing"):
                 validate(str(malformed))
 
+    def test_rejects_non_object_dependency_entries(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            package = write_package(Path(temporary), QUIZZES[0])
+            malformed = Path(temporary) / "invalid-dependency-shape.h5p"
+            with zipfile.ZipFile(package) as source, zipfile.ZipFile(malformed, "w") as target:
+                for item in source.infolist():
+                    if item.filename == "h5p.json":
+                        manifest = json.loads(source.read(item.filename))
+                        manifest["preloadedDependencies"] = ["H5P.NotAnObject"]
+                        target.writestr(item.filename, json.dumps(manifest))
+                    else:
+                        target.writestr(item, source.read(item.filename))
+            with self.assertRaisesRegex(PackageValidationError, "dependency_entry_invalid"):
+                validate(str(malformed))
+
+    def test_rejects_unsafe_declared_library_resource_path(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            package = write_package(Path(temporary), QUIZZES[0])
+            malformed = Path(temporary) / "unsafe-resource-path.h5p"
+            with zipfile.ZipFile(package) as source, zipfile.ZipFile(malformed, "w") as target:
+                for item in source.infolist():
+                    if item.filename.endswith("/library.json"):
+                        library = json.loads(source.read(item.filename))
+                        library["preloadedJs"] = [{"path": "../outside.js"}]
+                        target.writestr(item.filename, json.dumps(library))
+                    else:
+                        target.writestr(item, source.read(item.filename))
+            with self.assertRaisesRegex(PackageValidationError, "library_resource_path_invalid"):
+                validate(str(malformed))
+
 if __name__ == "__main__":
     unittest.main()

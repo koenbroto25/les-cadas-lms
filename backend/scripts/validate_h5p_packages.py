@@ -37,6 +37,14 @@ def validate(path: str) -> dict:
         names = [entry.filename for entry in infos]
         if len(names) != len(set(names)):
             raise PackageValidationError("duplicate_archive_path")
+        # Read every member, not only JSON metadata: this verifies local headers,
+        # decompression and CRC for all executable and non-executable resources.
+        try:
+            corrupt_member = archive.testzip()
+        except (zipfile.BadZipFile, RuntimeError, OSError):
+            raise PackageValidationError("archive_member_corrupt") from None
+        if corrupt_member is not None:
+            raise PackageValidationError("archive_member_corrupt")
         total = 0
         for entry in infos:
             name = entry.filename
@@ -68,8 +76,12 @@ def validate(path: str) -> dict:
             raise PackageValidationError("manifest_title_invalid")
         if not isinstance(manifest["embedTypes"], list) or not manifest["embedTypes"]:
             raise PackageValidationError("embed_types_invalid")
+        if not isinstance(manifest["mainLibrary"], str) or not manifest["mainLibrary"].strip():
+            raise PackageValidationError("main_library_invalid")
         if not isinstance(manifest["preloadedDependencies"], list) or not manifest["preloadedDependencies"]:
             raise PackageValidationError("dependencies_invalid")
+        if any(not isinstance(item, dict) for item in manifest["preloadedDependencies"]):
+            raise PackageValidationError("dependency_entry_invalid")
         if not isinstance(content, dict):
             raise PackageValidationError("content_json_invalid")
 
@@ -90,6 +102,8 @@ def validate(path: str) -> dict:
             if library.get("runnable") not in (0, 1):
                 raise PackageValidationError("library_runnable_invalid")
             folder = entry_name.rsplit("/", 1)[0]
+            if not isinstance(library.get("preloadedJs", []), list) or not isinstance(library.get("preloadedCss", []), list):
+                raise PackageValidationError("library_resources_invalid")
             if not folder.endswith(f"{machine}-{version[0]}.{version[1]}"):
                 raise PackageValidationError("library_folder_mismatch")
             libraries[machine] = (version, folder, library)
@@ -114,8 +128,15 @@ def validate(path: str) -> dict:
                 raise PackageValidationError("library_semantics_invalid")
             for resource_type in ("preloadedJs", "preloadedCss"):
                 for resource in actual[2].get(resource_type, []):
+                    if not isinstance(resource, dict):
+                        raise PackageValidationError("library_resource_invalid")
                     relative = resource.get("path", "")
-                    if not relative or f"{folder}/{relative}" not in names:
+                    if (not isinstance(relative, str) or not relative or relative.startswith("/")
+                        or "\\" in relative or "\x00" in relative
+                        or any(part in ("", ".", "..") for part in relative.split("/"))
+                        or ":" in relative.split("/")[0]):
+                        raise PackageValidationError("library_resource_path_invalid")
+                    if f"{folder}/{relative}" not in names:
                         raise PackageValidationError("library_resource_missing")
         return {
             "status": "valid",
