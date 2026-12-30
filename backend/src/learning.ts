@@ -169,13 +169,15 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher', 
         [materialId, uploaded.sha256],
       );
       let versionNumber: number;
+      const blobBacked = uploaded.storageBackend === 'vercel_blob';
       if (prior.rowCount) {
         versionNumber = prior.rows[0].version_number;
-        await client.query(
-          'UPDATE h5p_package_versions SET storage_backend=$3, storage_object_prefix=$4, storage_manifest=$5::jsonb, storage_state=$6 WHERE material_id=$1 AND package_sha256=$2',
-          [materialId, uploaded.sha256, uploaded.storageBackend ?? 'neon_bytea', uploaded.storageObjectPrefix ?? null,
-            JSON.stringify(uploaded.storageManifest ?? {}), 'ready'],
-        );
+        if (blobBacked) {
+          await client.query(
+            'UPDATE h5p_package_versions SET storage_backend=$3, storage_object_prefix=$4, storage_manifest=$5::jsonb, storage_state=$6 WHERE material_id=$1 AND package_sha256=$2',
+            [materialId, uploaded.storageBackend, uploaded.storageObjectPrefix, JSON.stringify(uploaded.storageManifest), 'ready'],
+          );
+        }
       } else {
         const next = await client.query(
           'SELECT COALESCE(max(version_number), 0)::int + 1 AS version_number FROM h5p_package_versions WHERE material_id=$1',
@@ -188,14 +190,22 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher', 
           fileCount: uploaded.metadata.fileCount,
           uncompressedBytes: uploaded.metadata.uncompressedBytes,
         };
-        await client.query(
-          'INSERT INTO h5p_package_versions (material_id, version_number, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by, storage_backend, storage_object_prefix, storage_manifest, storage_state) ' +
-          'VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12::jsonb,$13)',
-          [materialId, versionNumber, uploaded.metadata.title, uploaded.metadata.mainLibraryVersion, uploaded.metadata.mainLibrary,
-            uploaded.storageKey, uploaded.sha256, JSON.stringify(versionMetadata), actor(request).id,
-            uploaded.storageBackend ?? 'neon_bytea', uploaded.storageObjectPrefix ?? null,
-            JSON.stringify(uploaded.storageManifest ?? {}), 'ready'],
-        );
+        if (blobBacked) {
+          await client.query(
+            'INSERT INTO h5p_package_versions (material_id, version_number, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by, storage_backend, storage_object_prefix, storage_manifest, storage_state) ' +
+            'VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12::jsonb,$13)',
+            [materialId, versionNumber, uploaded.metadata.title, uploaded.metadata.mainLibraryVersion, uploaded.metadata.mainLibrary,
+              uploaded.storageKey, uploaded.sha256, JSON.stringify(versionMetadata), actor(request).id,
+              uploaded.storageBackend, uploaded.storageObjectPrefix, JSON.stringify(uploaded.storageManifest), 'ready'],
+          );
+        } else {
+          await client.query(
+            'INSERT INTO h5p_package_versions (material_id, version_number, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by) ' +
+            'VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9)',
+            [materialId, versionNumber, uploaded.metadata.title, uploaded.metadata.mainLibraryVersion, uploaded.metadata.mainLibrary,
+              uploaded.storageKey, uploaded.sha256, JSON.stringify(versionMetadata), actor(request).id],
+          );
+        }
       }
       const metadata = {
         mainLibrary: uploaded.metadata.mainLibrary,
@@ -203,17 +213,29 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher', 
         fileCount: uploaded.metadata.fileCount,
         uncompressedBytes: uploaded.metadata.uncompressedBytes,
       };
-      await client.query(
-        'INSERT INTO h5p_packages (material_id, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by, storage_backend, storage_object_prefix, storage_manifest, storage_state) ' +
-        'VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11::jsonb,$12) ' +
-        'ON CONFLICT (material_id) DO UPDATE SET package_name=EXCLUDED.package_name, package_version=EXCLUDED.package_version, ' +
-        'content_type=EXCLUDED.content_type, storage_key=EXCLUDED.storage_key, package_sha256=EXCLUDED.package_sha256, ' +
-        'library_metadata=EXCLUDED.library_metadata, uploaded_by=EXCLUDED.uploaded_by',
-        [materialId, uploaded.metadata.title, uploaded.metadata.mainLibraryVersion, uploaded.metadata.mainLibrary,
-          uploaded.storageKey, uploaded.sha256, JSON.stringify(metadata), actor(request).id,
-          uploaded.storageBackend ?? 'neon_bytea', uploaded.storageObjectPrefix ?? null,
-          JSON.stringify(uploaded.storageManifest ?? {}), 'ready'],
-      );
+      if (blobBacked) {
+        await client.query(
+          'INSERT INTO h5p_packages (material_id, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by, storage_backend, storage_object_prefix, storage_manifest, storage_state) ' +
+          'VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11::jsonb,$12) ' +
+          'ON CONFLICT (material_id) DO UPDATE SET package_name=EXCLUDED.package_name, package_version=EXCLUDED.package_version, ' +
+          'content_type=EXCLUDED.content_type, storage_key=EXCLUDED.storage_key, package_sha256=EXCLUDED.package_sha256, ' +
+          'library_metadata=EXCLUDED.library_metadata, uploaded_by=EXCLUDED.uploaded_by, storage_backend=EXCLUDED.storage_backend, ' +
+          'storage_object_prefix=EXCLUDED.storage_object_prefix, storage_manifest=EXCLUDED.storage_manifest, storage_state=EXCLUDED.storage_state',
+          [materialId, uploaded.metadata.title, uploaded.metadata.mainLibraryVersion, uploaded.metadata.mainLibrary,
+            uploaded.storageKey, uploaded.sha256, JSON.stringify(metadata), actor(request).id,
+            uploaded.storageBackend, uploaded.storageObjectPrefix, JSON.stringify(uploaded.storageManifest), 'ready'],
+        );
+      } else {
+        await client.query(
+          'INSERT INTO h5p_packages (material_id, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by) ' +
+          'VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8) ' +
+          'ON CONFLICT (material_id) DO UPDATE SET package_name=EXCLUDED.package_name, package_version=EXCLUDED.package_version, ' +
+          'content_type=EXCLUDED.content_type, storage_key=EXCLUDED.storage_key, package_sha256=EXCLUDED.package_sha256, ' +
+          'library_metadata=EXCLUDED.library_metadata, uploaded_by=EXCLUDED.uploaded_by',
+          [materialId, uploaded.metadata.title, uploaded.metadata.mainLibraryVersion, uploaded.metadata.mainLibrary,
+            uploaded.storageKey, uploaded.sha256, JSON.stringify(metadata), actor(request).id],
+        );
+      }
       await client.query(
         "UPDATE learning_materials SET content_kind='h5p', content_data=$2::jsonb, updated_at=now() WHERE id=$1",
         [materialId, JSON.stringify({ packageAvailable: true, packageVersion: versionNumber, packageSha256: uploaded.sha256 })],
