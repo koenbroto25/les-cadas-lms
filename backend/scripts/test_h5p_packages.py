@@ -106,12 +106,23 @@ class H5PPackageValidationTests(unittest.TestCase):
             package = write_package(Path(temporary), QUIZZES[0])
             corrupted = Path(temporary) / "crc-corrupted.h5p"
             data = bytearray(package.read_bytes())
-            with zipfile.ZipFile(package) as archive:
-                info = next(item for item in archive.infolist() if item.filename == "content/content.json")
-                offset = info.header_offset
-                name_length, extra_length = struct.unpack_from("<HH", data, offset + 26)
-                data_offset = offset + 30 + name_length + extra_length
-                data[data_offset] ^= 0x01
+            # Corrupt the expected CRC in the central-directory entry. Flipping
+            # a compressed payload byte is not deterministic: some deflate streams
+            # can still decode to the same output after a bit change.
+            signature = b"PK\\x01\\x02"
+            offset = data.find(signature)
+            changed = False
+            while offset >= 0 and offset + 46 <= len(data):
+                name_length, extra_length, comment_length = struct.unpack_from("<HHH", data, offset + 28)
+                name_start = offset + 46
+                name = bytes(data[name_start:name_start + name_length]).decode("utf-8")
+                if name == "content/content.json":
+                    data[offset + 16] ^= 0x01
+                    changed = True
+                    break
+                offset = data.find(signature, name_start + name_length + extra_length + comment_length)
+            if not changed:
+                self.fail("content/content.json central-directory entry not found")
             corrupted.write_bytes(data)
             with self.assertRaises(PackageValidationError):
                 validate(str(corrupted))
