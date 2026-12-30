@@ -63,7 +63,8 @@ export function createH5PContentHost(options: H5PContentHostOptions): Express {
 
   app.get('/asset/:grant/*', async (request, response) => {
     const token = request.params.grant;
-    const assetPath = request.params['']?.join('/') ?? '';
+    const wildcard = request.params[''];
+    const assetPath = Array.isArray(wildcard) ? wildcard.join('/') : (wildcard ?? '');
     const grant = verifyH5PGrant(token, options.secret, {
       expectedAssetPath: assetPath,
       isRevoked: options.isRevoked,
