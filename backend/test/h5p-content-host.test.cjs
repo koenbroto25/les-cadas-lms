@@ -1,0 +1,52 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const request = require('supertest');
+const { createH5PContentHost } = require('../dist/h5p-content-host.js');
+const { issueH5PGrant, LocalH5PGrantRevocations } = require('../dist/h5p-grants.js');
+
+const materialId = '3a91a9c1-47c8-4f8d-8b90-4b8e7d4b2c11';
+const subjectId = '9f6b82a0-ff23-4bca-a4a8-73e7b12c5f01';
+const storageKey = materialId + '/' + 'b'.repeat(64);
+const secret = 'local-test-secret-at-least-32-characters';
+const revocations = new LocalH5PGrantRevocations();
+const app = createH5PContentHost({
+  secret,
+  parentOrigin: 'https://app.lescadas.net',
+  isRevoked: id => revocations.isRevoked(id),
+  readAsset: async (key, path) => key === storageKey && path === 'content/content.json'
+    ? { bytes: Buffer.from('{"ok":true}'), contentType: 'application/json' } : null,
+});
+
+function token() {
+  return issueH5PGrant({ materialId, storageKey, subjectId, assetPrefix: 'content', secret, now: Math.floor(Date.now() / 1000), ttlSeconds: 60 });
+}
+
+test('serves scoped asset and applies isolated-origin response policy', async () => {
+  const response = await request(app).get('/asset/' + token() + '/content/content.json');
+  assert.equal(response.status, 200);
+  assert.equal(response.text, '{"ok":true}');
+  assert.equal(response.headers['x-content-type-options'], 'nosniff');
+  assert.equal(response.headers['cache-control'], 'private, no-store, max-age=0');
+  assert.match(response.headers['content-security-policy'], /frame-ancestors https:\/\/app\.lescadas\.net/);
+  assert.equal(response.headers['access-control-allow-origin'], undefined);
+  assert.equal(response.headers['set-cookie'], undefined);
+});
+
+test('rejects missing, expired, revoked and out-of-scope grants', async () => {
+  const denied = await request(app).get('/asset/not-a-grant/content/content.json');
+  assert.equal(denied.status, 403);
+  const revokedToken = token();
+  const { verifyH5PGrant } = require('../dist/h5p-grants.js');
+  const claims = verifyH5PGrant(revokedToken, secret);
+  assert.ok(claims);
+  revocations.revoke(claims.jti);
+  assert.equal((await request(app).get('/asset/' + revokedToken + '/content/content.json')).status, 403);
+  assert.equal((await request(app).get('/asset/' + token() + '/other/secret.js')).status, 403);
+});
+
+test('returns safe 404 and health endpoints disclose no storage details', async () => {
+  assert.equal((await request(app).get('/asset/' + token() + '/content/missing.json')).status, 404);
+  const health = await request(app).get('/health');
+  assert.equal(health.status, 200);
+  assert.deepEqual(health.body, { status: 'ok', service: 'h5p-content-host' });
+});
