@@ -72,7 +72,7 @@ SELECT
   hp.storage_manifest,
   hp.storage_state,
   hp.package_sha256,
-  hp.updated_at
+  hp.created_at AS updated_at
 FROM public.h5p_packages hp
 WHERE hp.storage_backend = 'vercel_blob'
 UNION ALL
