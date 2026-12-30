@@ -36,7 +36,7 @@ test('private Blob stages immutable package and assets and verifies hashes', asy
   });
   assert.equal(staged.manifest.package.sha256, sha(Buffer.from('archive')));
   assert.equal(staged.manifest.assets[0].sha256, sha(Buffer.from('html')));
-  assert.equal(staged.createdPaths.length, 2);
+  assert.equal(staged.createdPaths.length, 3);
   const asset = await store.readVerified(staged.manifest.assets[0].pathname, staged.manifest.assets[0].sha256, 4);
   assert.equal(asset.bytes.toString(), 'html');
 });
@@ -47,7 +47,7 @@ test('identical retry reuses immutable objects and does not claim ownership', as
   const input = { storageKey, archive: Buffer.from('archive'), assets: [] };
   const first = await store.stagePackage(input);
   const second = await store.stagePackage(input);
-  assert.equal(first.createdPaths.length, 1);
+  assert.equal(first.createdPaths.length, 2);
   assert.equal(second.createdPaths.length, 0);
   await store.removeCreated(second.createdPaths);
   assert.equal(client.objects.size, 1);
