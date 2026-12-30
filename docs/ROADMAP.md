@@ -6325,3 +6325,35 @@ The repository-only documentation and baseline audit are complete in this sessio
 | Release acceptance | **NO-GO** |
 
 Keep `isH5PContentIsolationReady()` false. Do not enable preview, publication or student delivery. Do not connect Vercel to GitHub, deploy, change DNS, provision TLS, or access/mutate Neon Production. Release remains **NO-GO** until two-origin security, durable revocation, supported-package compatibility, UAT and operations evidence are complete.
+
+
+## 13.76 — H5P grant/player/two-origin follow-up (2026-12-30)
+
+### Applied on main after 13.75
+- Added a Tutor/Admin preview grant endpoint. It requires teacher/admin role and checks the teacher-class assignment (admin exception), H5P draft state and package existence before issuing a 120-second scoped grant.
+- Updated `H5PActivityPlayer` so uploaded packages request a short-lived grant from the student or Tutor endpoint and use the returned content-host URL for H5P manifest, library and content assets. Content-host fetch uses `credentials: omit`, CORS mode and no-store.
+- Restricted content-host CORS to the exact configured LMS parent origin, with GET/OPTIONS only, explicit allowed request headers, no credential support and `Vary: Origin`.
+- Added a Playwright test that launches a local content host on a different browser origin and fetches a grant-scoped asset from the LMS test page. This is a local cross-origin smoke test, not production registrable-domain/TLS acceptance.
+- Existing same-origin H5P routes and `isH5PContentIsolationReady()` remain fail-closed. The new player path does not itself switch the readiness gate on.
+
+### Important implementation boundary
+- Grant revocation is still process-local. A durable, shared revocation service cannot be safely selected or provisioned without an approved shared-store contract and credentials. Do not claim restart-safe or multi-instance revocation.
+- Content-host storage is still an injected reader contract. The standalone runner uses local filesystem storage. The current Neon adapter depends on LMS request/RLS context and must not be copied into the isolated host as a direct privileged database connection. A dedicated least-privilege shared storage read adapter remains open.
+- The new browser test uses distinct local origins (`127.0.0.1` and `localhost`) and proves CORS asset fetch in a controlled harness. It does not prove registrable-domain separation, real cookie-domain isolation, iframe sandbox, CSP behavior across production TLS origins, or deployed host routing.
+- Monitoring/alerting and rollback are not implemented as live operational controls. A runbook and deployment smoke/rollback evidence are still required.
+- Tutor grant endpoint and frontend grant path are source changes only until exact-SHA CI passes.
+
+### Updated gate status
+| Gate | Status |
+|---|---|
+| Revocation durable across restart/multiple instances | **OPEN — no shared durable backend** |
+| Tutor/Admin preview grant | **IMPLEMENTED; CI/UAT pending** |
+| Student grant and frontend grant-based player path | **IMPLEMENTED; CI/browser acceptance pending** |
+| Content-host exact-origin CORS | **IMPLEMENTED locally; browser/CI pending** |
+| Two-origin browser test | **ADDED; exact-SHA CI pending; production isolation unproven** |
+| Production-compatible storage adapter | **OPEN — only local filesystem runner and injected contract** |
+| Monitoring/alerting/rollback drill | **OPEN — runbook/operational evidence absent** |
+| UAT and genuine Lumi | **BLOCKED pending Tutor Dashboard and approved real packages** |
+| Release acceptance | **NO-GO** |
+
+Do not enable H5P delivery or publication. Do not provision shared infrastructure, connect Vercel, deploy, change DNS, or access/mutate Neon Production. The next required source milestone is a durable revocation/storage adapter design that preserves the isolated host's no-LMS-session/no-privileged-database boundary, followed by exact-SHA CI and real two-origin acceptance.
