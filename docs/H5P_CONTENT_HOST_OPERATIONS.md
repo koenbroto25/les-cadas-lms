@@ -6,7 +6,7 @@ Status: implementation contract / pre-deployment runbook. This document does not
 
 - The content host is a separate, cookie-isolated origin. It must never receive LMS session cookies, the LMS database URL, or a database-owner credential.
 - Asset requests carry a short-lived HMAC grant (maximum 300 seconds). The host validates signature, expiry, material/storage binding and asset path before reading bytes.
-- CORS must allow only the exact LMS parent origin. Credentialed CORS is prohibited.
+- CORS must allow only the exact LMS parent origin. Credentialed CORS is prohibited. OPTIONS preflight is limited to the scoped asset route, the exact parent origin, GET and the allowlisted request headers.
 - The LMS remains the authority for user, enrollment, class, publication and package authorization.
 - The content host remains fail-closed if grant verification, revocation lookup or asset retrieval fails.
 
@@ -24,7 +24,7 @@ Important: adapter implementation and mocked multi-instance contract tests are s
 
 ## Storage adapter contract
 
-The content-host factory accepts an injected `readAsset(storageKey, assetPath)` reader. A production reader must:
+The content-host factory accepts an injected `readAsset(storageKey, assetPath)` reader and an explicit `isReady()` dependency probe. A production reader must:
 1. Read immutable, content-addressed package assets from shared storage.
 2. Be read-only and restricted to the exact storage key/path authorized by the verified grant.
 3. Use a dedicated service identity with minimum read permissions; never use the LMS session cookie or a database-owner credential.
@@ -38,7 +38,7 @@ The existing Neon adapter is not directly suitable for the content-host because 
 
 Monitor these endpoints and signals once a host is deployed:
 - `GET /health`: process liveness only; expected HTTP 200.
-- `GET /ready`: current implementation returns a static ready response and is not sufficient as a production dependency check. Do not use it as the sole release probe until it is upgraded to verify revocation and storage dependencies.
+- `GET /ready`: returns HTTP 200 only when the host is configured with an explicit `isReady()` callback that verifies required storage and shared revocation dependencies. Missing, false or throwing probes return HTTP 503. The current local runner does not wire a production dependency probe, so it remains not-ready; do not infer production readiness from liveness.
 - HTTP 403 rate: expired/invalid grants or abuse; investigate spikes without logging full grant tokens.
 - HTTP 404 rate: stale/missing assets or package mismatch.
 - HTTP 503 rate: revocation/storage dependency outage; alert immediately.

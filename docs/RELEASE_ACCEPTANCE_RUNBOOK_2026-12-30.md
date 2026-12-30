@@ -17,11 +17,11 @@
 
 | Gate | Preparation / procedure | Required evidence | Current state |
 |---|---|---|---|
-| API contract | Validate all 65 operations against route handlers; verify all request/response refs and schema constraints | Exact-SHA CI, zero unresolved schema refs, endpoint contract review | PARTIAL: 3/65 complete |
+| Exact-SHA CI | Run Linux and Windows jobs against the exact latest main SHA | Both jobs green, including browser tests and production build | OPEN: CI #1218 pending on 89533b3d4136fdc6e8f3ee070dcae5ff1e283bdc |\n| API contract | Validate all operations against route handlers; verify request/response refs and schema constraints | Exact-SHA CI, zero unresolved schema refs, endpoint contract review | PARTIAL: prior audit 3/65 complete |
 | Route security | Review each route's auth, role, ownership, service, SQL and RLS | Complete route matrix and positive/negative tests per route | PARTIAL |
 | H5P archive | Run deterministic valid/invalid fixtures, ZIP CRC, path, symlink, ratio, file/size and dependency checks | CI output and exact-SHA fixtures | IN PROGRESS; H5P validator hardening committed, CI pending |
 | H5P isolation | Provision only after approval; separate registrable domain, no LMS cookies, scoped grants, exact-origin bridge, CSP/CORS/cache review | Cross-origin browser and security signoff | BLOCKED; fail-closed |
-| Role UAT | Use approved test accounts for Owner, Admin, Tutor, Student, Guardian and Finance | Signed test cases, sanitized screenshots/logs, defects and retest record | NOT EXECUTED |
+| Role UAT | Use approved test accounts for Owner, Admin, Tutor, Student, Guardian and Finance after deployment | Signed test cases, sanitized screenshots/logs, defects and retest record | POST-DEPLOYMENT ACCEPTANCE; NOT EXECUTED |
 | Accessibility | Keyboard-only, screen reader, 200% zoom/reflow, contrast, focus order, desktop/tablet/mobile | Human reviewer checklist and defect closure | NOT EXECUTED |
 | PostgreSQL/RLS | Run authorized positive/negative role and ownership tests, transaction rollback and concurrency tests | Approved execution record and sanitized SQL/test evidence | APPROVAL-GATED / NOT EXECUTED |
 | Backup | Operator-run encrypted logical backup to approved off-repository storage; verify integrity and retention | Backup metadata, checksum, access controls, restore procedure | NOT EXECUTED |
@@ -62,4 +62,4 @@ For each role, record: test ID, preconditions, actor role, action, expected resu
 
 ## Release decision
 
-Any unresolved H5P isolation, live RLS, role UAT, manual accessibility, backup/recovery or operator signoff gate means **NO-GO**. CI green is necessary repository evidence, not production acceptance.
+Any unresolved pre-deployment technical gate (including exact-SHA CI, H5P isolation/storage/revocation architecture, live RLS/configuration readiness, and backup/rollback preparation) means **NO-GO**. Tutor/Student role UAT and manual UX/accessibility review are post-deployment acceptance activities under the Owner's approved sequence, not prerequisites to the initial deployment. H5P uploaded-content playback remains disabled until its dedicated security gates pass. CI green is necessary repository evidence, not production acceptance.
