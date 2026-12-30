@@ -8,13 +8,14 @@
     "test": "npm run build && node --test test/*.test.cjs",
     "build": "tsc -p tsconfig.json",
     "provision:first-admin": "npm run build && node dist/provision-admin.js --confirm-production",
-    "h5p:content-host": "npm run build && node dist/h5p-content-host.js"
+    "h5p:content-host": "npm run build && node dist/h5p-content-host-runtime.js"
   },
   "dependencies": {
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "@vercel/blob": "2.5.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.0",
