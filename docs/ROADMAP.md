@@ -5848,3 +5848,35 @@ The immediate target is **Engineering trial READY**. It can be achieved without 
 - No Vercel deployment, hosting/DNS/TLS change, cloud provisioning, paid activation, Neon Production mutation, migration, seed or credential read.
 - No genuine Lumi export requested.
 - H5P delivery remains fail-closed pending isolated-origin acceptance.
+
+
+---
+
+## 13.61 — Parallel marathon status reconciliation (2026-12-30)
+
+This dated section supersedes earlier Tutor T2 status snapshots that predate the final exact-SHA CI #1097 run. Historical entries remain preserved as historical evidence.
+
+### Current source-of-truth checkpoint
+- GitHub `main` baseline: `567d13b9701a87dc3951109e21c96dd37699534`.
+- CI #1097 / run `52678880774`: PASS on the exact baseline SHA; Linux and Windows jobs both completed successfully.
+- Exact-SHA evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/52678880774
+- Detailed parallel execution record: [MARATHON_EXECUTION_2026-12-30.md](MARATHON_EXECUTION_2026-12-30.md).
+- Tutor T2 exact-SHA acceptance reconciliation: [TUTOR_DASHBOARD_AUDIT_2026-12-30.md](TUTOR_DASHBOARD_AUDIT_2026-12-30.md).
+
+### Wave status
+| Wave | Status | Evidence / remaining gate |
+|---|---|---|
+| Wave 0 — baseline audit | PASS | Repository, role-workspace, backend, H5P and CI source inventory recorded in marathon execution record |
+| Wave 1 — R1/R2/R3/R4/R6 | Source baseline PASS; targeted acceptance closure IN PROGRESS | Existing Owner/Admin/Tutor/Student workspaces and backend role guards found; remaining role/API/RLS traceability and live acceptance are not yet closed |
+| Wave 2 — R5/R7 | Implementation baseline exists; acceptance IN PROGRESS | H5P archive/storage contracts and selected accessibility automation exist; isolation and human accessibility gates remain open |
+| Wave 3 — integration | NOT STARTED as consolidated gate | Requires Wave 1–2 acceptance closure |
+| Wave 4 — regression/security/accessibility/browser UAT | PARTIAL automated baseline | CI #1097 PASS; live PostgreSQL/RLS, real-account UAT and manual accessibility remain unverified |
+| Wave 5 — final audit/release readiness | NOT STARTED | Requires Wave 4 evidence and external approvals |
+
+### Current controls and release disposition
+- Continue on existing `main` only; no branches or PR workflow.
+- No Vercel deployment, hosting/DNS/TLS provisioning, paid/cloud provisioning, Neon Production mutation/migration/seed, or production credential access without separate explicit approval.
+- H5P preview, publication and Student delivery remain fail-closed until a dedicated different-registrable-domain content origin and all security acceptance criteria are evidenced.
+- Do not request genuine Lumi exports until Tutor Dashboard is accessible through an approved environment and the operator explicitly approves.
+- CI PASS is repository-level evidence; it does not certify live database behavior, real-user workflows, genuine Lumi interoperability, backup restoration or human accessibility.
+- Product disposition remains **IN PROGRESS / NOT PRODUCTION-READY**.
