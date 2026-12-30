@@ -13,6 +13,8 @@ export type H5PContentHostOptions = {
   readAsset: H5PContentAssetReader;
   isRevoked?: (jti: string) => boolean;
   isGrantRevoked?: (jti: string) => Promise<boolean>;
+  /** A dependency-aware readiness probe. Without one, readiness remains fail-closed. */
+  isReady?: () => Promise<boolean>;
 };
 
 const MIME = new Set([
@@ -59,12 +61,6 @@ export function createH5PContentHost(options: H5PContentHostOptions): (request: 
       "frame-ancestors " + parent.origin + "; base-uri 'none'; form-action 'none'; object-src 'none'");
     response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
-    if (request.method === 'OPTIONS') {
-      response.statusCode = 204;
-      response.end();
-      return;
-    }
-
     let pathname: string;
     try {
       pathname = new URL(request.url ?? '/', 'http://h5p-content-host.invalid').pathname;
@@ -73,12 +69,38 @@ export function createH5PContentHost(options: H5PContentHostOptions): (request: 
       return;
     }
 
+    if (request.method === 'OPTIONS') {
+      const assetRoute = /^\\/asset\\/[^/]+\\/.+$/.test(pathname);
+      const requestedMethod = request.headers['access-control-request-method'];
+      const requestedHeaders = (request.headers['access-control-request-headers'] ?? '')
+        .split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
+      const headersAllowed = requestedHeaders.every(value => value === 'accept' || value === 'content-type');
+      if (!assetRoute) {
+        sendJson(response, 404, { error: 'not_found' });
+        return;
+      }
+      if (origin !== parent.origin || requestedMethod !== 'GET' || !headersAllowed) {
+        sendJson(response, 403, { error: 'cors_preflight_denied' });
+        return;
+      }
+      response.statusCode = 204;
+      response.end();
+      return;
+    }
+
     if (request.method === 'GET' && pathname === '/health') {
       sendJson(response, 200, { status: 'ok', service: 'h5p-content-host' });
       return;
     }
     if (request.method === 'GET' && pathname === '/ready') {
-      sendJson(response, 200, { status: 'ready' });
+      void (async () => {
+        try {
+          const ready = options.isReady ? await options.isReady() : false;
+          sendJson(response, ready ? 200 : 503, ready ? { status: 'ready' } : { status: 'not_ready' });
+        } catch {
+          sendJson(response, 503, { status: 'not_ready' });
+        }
+      })();
       return;
     }
 
