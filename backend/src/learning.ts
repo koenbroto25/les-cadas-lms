@@ -300,6 +300,7 @@ router.get('/teacher/materials/:materialId/h5p-preview/*', requireRole('teacher'
 // Tutor preview grant: only the assigned tutor (or admin) may preview a draft package.
 router.post('/teacher/materials/:materialId/h5p-grant', requireRole('teacher', 'admin'), async (request, response, next) => {
   try {
+    if (!isH5PContentIsolationReady()) { response.status(503).json({ error: 'h5p_isolated_origin_required' }); return; }
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
     if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
     const secret = process.env.H5P_GRANT_SECRET ?? '';
@@ -330,6 +331,7 @@ router.post('/teacher/materials/:materialId/h5p-grant', requireRole('teacher', '
 
 router.post('/student/materials/:materialId/h5p-grant', requireRole('student'), async (request, response, next) => {
   try {
+    if (!isH5PContentIsolationReady()) { response.status(503).json({ error: 'h5p_isolated_origin_required' }); return; }
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
     if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
     const secret = process.env.H5P_GRANT_SECRET ?? '';
