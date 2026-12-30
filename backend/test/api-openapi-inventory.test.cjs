@@ -21,7 +21,7 @@ test('OpenAPI route entries declare cookie security, role annotations and schema
  assert.equal(spec.openapi,'3.1.0'); assert.ok(spec.components.securitySchemes.cookieAuth);
  for (const operations of Object.values(spec.paths)) for (const op of Object.values(operations)) {
   assert.ok(Array.isArray(op['x-required-roles']));
-  assert.ok(['inventory-only; endpoint-specific request/response schemas remain to be completed','request-defined-response-pending','request-response-defined'].includes(op['x-schema-status']));
+  assert.equal(op['x-schema-status'], 'request-response-defined');
  }
  assert.equal(spec.paths['/api/auth/admin/bootstrap'].post['x-bootstrap-token-field'],'bootstrapToken');
  assert.equal(spec.paths['/api/auth/owner/bootstrap'].post['x-bootstrap-token-field'],'bootstrapToken');
@@ -42,7 +42,7 @@ test('all request-body schema references resolve to declared components', () => 
  }
 });
 
-test('OpenAPI operation identifiers are unique and inventory-only debt remains explicit', () => {
+test('OpenAPI operation identifiers are unique and all 65 endpoint envelopes are defined', () => {
  const spec = JSON.parse(fs.readFileSync(path.join(root,'docs/openapi.json'),'utf8'));
  const operations = Object.entries(spec.paths).flatMap(([path, methods]) => Object.entries(methods).map(([method, operation]) => ({ path, method, operation })));
  const ids = operations.map(({ operation }) => operation.operationId);
@@ -50,8 +50,8 @@ test('OpenAPI operation identifiers are unique and inventory-only debt remains e
  assert.equal(new Set(ids).size, ids.length, 'operationId values must be unique for generated clients and traceability');
  const inventoryOnly = operations.filter(({ operation }) => operation['x-schema-status'] === 'inventory-only; endpoint-specific request/response schemas remain to be completed');
  const responsePending = operations.filter(({ operation }) => operation['x-schema-status'] === 'request-defined-response-pending');
- assert.equal(inventoryOnly.length, 62, 'update the API gap report when endpoint schema coverage changes');
+ assert.equal(inventoryOnly.length, 0, 'all 65 endpoint envelopes must be defined');
  assert.equal(responsePending.length, 0, 'request-defined operations must have endpoint-specific response schemas');
   const complete = operations.filter(({ operation }) => operation['x-schema-status'] === 'request-response-defined');
-  assert.equal(complete.length, 3, 'update the API gap report when endpoint schema coverage changes');
+  assert.equal(complete.length, 65, 'all 65 operations must carry endpoint-specific success contracts');
 });
