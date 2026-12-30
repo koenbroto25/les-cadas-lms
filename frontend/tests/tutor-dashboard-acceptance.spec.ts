@@ -13,7 +13,8 @@ async function json(route: Route, body: unknown, status = 200) {
 
 async function tutorSession(page: Page, options: { classes?: unknown[]; failFirstMetrics?: boolean; failClassCall?: number } = {}) {
   let authenticated = false;
-  let metricCalls = 0;
+  let dashboardCalls = 0;
+  let workspaceCalls = 0;
   const classes = options.classes ?? [];
   await page.route('**/api/**', async route => {
     const request = route.request();
@@ -30,9 +31,21 @@ async function tutorSession(page: Page, options: { classes?: unknown[]; failFirs
       return route.fulfill({ status: 204, body: '' });
     }
     if (url.pathname === '/api/teacher/classes') {
-      metricCalls += 1;
-      if ((options.failFirstMetrics && metricCalls === 1) || metricCalls === options.failClassCall) {
-        return json(route, { error: 'teacher_metrics_unavailable' }, 503);
+      // Dashboard loads this endpoint while the Tutor overview is selected.
+      // Once the user opens the class/material workspace, that component
+      // issues its own request to the same endpoint; track the two separately.
+      const isDashboardRequest = !new URL(page.url()).pathname.endsWith('/materials') &&
+        !['/workspace/teacher/my-classes','/workspace/teacher/materials'].includes(new URL(page.url()).pathname);
+      if (isDashboardRequest) {
+        dashboardCalls += 1;
+        if (options.failFirstMetrics && dashboardCalls === 1) {
+          return json(route, { error: 'teacher_metrics_unavailable' }, 503);
+        }
+      } else {
+        workspaceCalls += 1;
+        if (workspaceCalls === options.failClassCall) {
+          return json(route, { error: 'teacher_class_list_unavailable' }, 503);
+        }
       }
       return json(route, { classes });
     }
@@ -48,7 +61,8 @@ async function tutorSession(page: Page, options: { classes?: unknown[]; failFirs
       await page.getByLabel('Password').fill('Tutor-Acceptance-Password-2026!');
       await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
     },
-    getMetricCalls: () => metricCalls,
+    getDashboardCalls: () => dashboardCalls,
+    getWorkspaceCalls: () => workspaceCalls,
   };
 }
 
@@ -103,13 +117,13 @@ test('Tutor dashboard reports a metrics API error and recovers on retry', async 
   }] });
   await page.goto('/');
   await session.login();
-  await expect.poll(() => session.getMetricCalls()).toBe(1);
+  await expect.poll(() => session.getDashboardCalls()).toBe(1);
   await expect(page.getByText('Coba lagi', { exact: true })).toBeVisible();
   await page.getByText('Coba lagi', { exact: true }).click();
   await expect(page.locator('.stat-card').nth(0).locator('strong')).toHaveText('1');
   await expect(page.locator('.stat-card').nth(1).locator('strong')).toHaveText('2');
   await expect(page.locator('.stat-card').nth(2).locator('strong')).toHaveText('3');
-  expect(session.getMetricCalls()).toBe(2);
+  expect(session.getDashboardCalls()).toBe(2);
 });
 
 test('Tutor class list distinguishes loading from empty and retries a failed assignment request', async ({ page }) => {
@@ -125,12 +139,12 @@ test('Tutor class list distinguishes loading from empty and retries a failed ass
   }] });
   await page.goto('/');
   await session.login();
-  await expect.poll(() => session.getMetricCalls()).toBe(1);
+  await expect.poll(() => session.getDashboardCalls()).toBe(1);
   await page.getByRole('button', { name: 'Kelas saya', exact: true }).click();
-  await expect.poll(() => session.getMetricCalls()).toBe(2);
+  await expect.poll(() => session.getWorkspaceCalls()).toBe(1);
   await expect(page.getByText('Coba lagi', { exact: true })).toBeVisible();
   await expect(page.getByText('Memuat kelas yang ditugaskan...')).toHaveCount(0);
   await page.getByText('Coba lagi', { exact: true }).click();
   await expect(page.getByText('Kelas Setelah Retry')).toBeVisible();
-  expect(session.getMetricCalls()).toBe(3);
+  expect(session.getWorkspaceCalls()).toBe(2);
 });
