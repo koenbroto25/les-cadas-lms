@@ -131,8 +131,10 @@ test('Tutor class list distinguishes loading from empty and retries a failed ass
   await page.goto('/');
   await session.login();
   await expect(page.locator('.topbar-role')).toHaveText('Tutor');
-  session.failNextClassRequest();
   await page.getByRole('button', { name: 'Kelas saya', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Kelas dan materi' })).toBeVisible();
+  session.failNextClassRequest();
+  await page.reload();
   await expect.poll(() => session.getApiCalls()).toBeGreaterThanOrEqual(3);
   await expect(page.getByText('Coba lagi', { exact: true })).toBeVisible();
   await expect(page.getByText('Memuat kelas yang ditugaskan...')).toHaveCount(0);
