@@ -92,10 +92,9 @@ test('Tutor package version history is scoped to assigned classes and omits stor
 
 test('Tutor draft preview assets require assigned Tutor access and remain separate from Student assets', () => {
   const learning = read('backend/src/learning.ts');
-  const route = learning.slice(
-    learning.indexOf("router.get('/teacher/materials/:materialId/h5p-preview/*'"),
-    learning.indexOf("router.get('/student/materials/:materialId/h5p-content/*'"),
-  );
+  const previewStart = learning.indexOf("router.get('/teacher/materials/:materialId/h5p-preview/*'");
+  const previewEnd = learning.indexOf('// Short-lived student grant', previewStart);
+  const route = learning.slice(previewStart, previewEnd);
   assert.match(route, /requireRole\('teacher', 'admin'\)/);
   assert.match(route, /ct\.teacher_id\s*=\s*\$2/);
   assert.match(route, /storage\.readAsset\(packageRow\.storage_key, relativePath, actor\(request\)\)/);
