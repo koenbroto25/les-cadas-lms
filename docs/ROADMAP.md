@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.103
+- Versi: 1.104
 - Update dokumentasi: 2026-12-30. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
@@ -6063,3 +6063,34 @@ Detailed evidence and exact reasons: `docs/FINALIZATION_CLOSURE_2026-12-30.md`.
 - Do not request genuine Lumi exports before the approved Tutor Dashboard is accessible and the operator explicitly authorizes the interoperability step.
 
 **Release disposition: NO-GO / NOT PRODUCTION-READY.** CI #1122 is a successful source/CI checkpoint only; it does not close the open workstreams or release gates. The implementation marathon starts from this reconciled baseline, and each later status change must cite its own commit and exact-SHA CI/test evidence.
+
+
+## 13.69 — Implementation marathon progress checkpoint (2026-12-30)
+
+**Scope applied in this pass:** roadmap reconciliation, Auth API contract expansion, static Auth contract assertions, and generated role-denial coverage from the OpenAPI inventory. This is a partial implementation checkpoint, not completion of all lanes.
+
+### Applied source/document changes
+- `docs/ROADMAP.md`: reconciled baseline in Section 13.68 and updated this execution checkpoint.
+- `docs/openapi.json`: seven Auth operations now have endpoint-specific request/response schemas (login, password change, Admin bootstrap status, password recovery request, password reset, current user, logout). Previously defined Admin and Owner bootstrap contracts remain. Total endpoint-specific contracts: **10/65**; remaining inventory-only: **55/65**.
+- `backend/test/openapi-auth-contract.test.cjs`: added static assertions for Auth request fields/limits and success response shapes.
+- `backend/test/openapi-role-matrix.integration.test.cjs`: added a data-driven negative-role test generated from OpenAPI for all **56 role-protected operations**, testing mismatched roles before any database transaction. This test is committed but awaits exact-SHA CI execution.
+- `docs/API_ROUTE_TRACEABILITY_2026-12-30.md`: updated Auth contract status and recorded only confirmed SQL-function/migration links. Unknown function-to-migration mappings remain explicitly pending.
+
+### Lane status after this pass
+| Lane | Status | Evidence / outstanding |
+|---|---|---|
+| A — API contracts | IN PROGRESS | 10/65 endpoint-specific contracts. Remaining 55 require handler-derived schemas and response/error coverage. |
+| B — SQL/RLS traceability | IN PROGRESS | Auth function mapping improved; several function-to-migration links and all other route families remain open. No live RLS proof. |
+| C — H5P security | PARTIAL / FAIL-CLOSED | Existing validator covers CRC/member reads, traversal, duplicate paths, symlinks, compression ratio, dependencies/resources and data-descriptor fixtures. Separate registrable-domain origin is not implemented. |
+| D — Role/resource matrix | IN PROGRESS | New generated negative-role test covers 56 role-protected operations; positive journeys, object ownership, populated data and live RLS remain open. |
+| E — Regression/accessibility | IN PROGRESS | Auth contract and route-role tests added. Existing H5P adversarial fixture suite remains; CI execution for this pass and human accessibility are outstanding. |
+| F — Acceptance/release | NOT CLOSED | No live UAT, live RLS, manual accessibility, approved backup/restore or release signoff. |
+
+### Verification and safety
+- Latest source checkpoint before this roadmap update: `1ab1f5e0bb3cc8d470458beb9fa59542b1aeab67`.
+- Combined status currently reports a **pending Vercel check** for that SHA; this is not a successful test result and no Vercel deployment action was intentionally performed. Do not treat it as approval to deploy.
+- No local execution result is claimed. The new tests are committed but remain unverified until CI runs against the exact commit SHA.
+- No Neon Production connection, read, write, migration, seed, bootstrap, backup or restore was performed.
+- No H5P origin infrastructure, DNS/TLS, cloud hosting or paid service was provisioned.
+
+**Release disposition: NO-GO / NOT PRODUCTION-READY.** Continue remaining code-first lanes only within the established main-branch and no-deployment/no-Production-DB constraints. Keep H5P active content fail-closed and do not request genuine Lumi exports before approved Tutor Dashboard access is available.
