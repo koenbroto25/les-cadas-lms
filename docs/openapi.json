@@ -3,7 +3,7 @@
   "info": {
     "title": "LES CADAS LMS API",
     "version": "inventory-2026-12-27",
-    "description": "Source-derived inventory of all 65 Express API route declarations. Role annotations and common error conventions are captured. Request/response schemas remain inventory-only until endpoint-specific schemas are completed."
+    "description": "Source-derived inventory of all 65 Express API route declarations. Three operations now have endpoint-specific request and response schemas; remaining request/response schema debt is explicitly tracked."
   },
   "servers": [
     {
@@ -228,15 +228,25 @@
         "x-required-roles": [
           "public-or-token"
         ],
-        "x-schema-status": "request-defined-response-pending",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
-          "200": {
-            "description": "Successful request",
+          "201": {
+            "description": "Bootstrap completed",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "first_admin_created"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -265,6 +275,16 @@
           },
           "500": {
             "description": "Unexpected server error"
+          },
+          "503": {
+            "description": "Database or recovery dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -290,15 +310,25 @@
         "x-required-roles": [
           "public-or-token"
         ],
-        "x-schema-status": "request-defined-response-pending",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
-          "200": {
-            "description": "Successful request",
+          "201": {
+            "description": "Bootstrap completed",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "first_owner_created"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -327,6 +357,16 @@
           },
           "500": {
             "description": "Unexpected server error"
+          },
+          "503": {
+            "description": "Database or recovery dependency unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -3998,7 +4038,7 @@
         "x-required-roles": [
           "owner"
         ],
-        "x-schema-status": "request-defined-response-pending",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "id",
@@ -4011,11 +4051,28 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Expense decision result (null when the target is no longer actionable)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "result"
+                  ],
+                  "properties": {
+                    "result": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": true
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -4345,6 +4402,68 @@
             "type": "string",
             "minLength": 3,
             "maxLength": 500
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminBootstrapRequest": {
+        "type": "object",
+        "required": [
+          "bootstrapToken",
+          "email",
+          "fullName",
+          "password"
+        ],
+        "properties": {
+          "bootstrapToken": {
+            "type": "string",
+            "minLength": 32
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 256
+          }
+        },
+        "additionalProperties": false
+      },
+      "OwnerBootstrapRequest": {
+        "type": "object",
+        "required": [
+          "bootstrapToken",
+          "email",
+          "fullName",
+          "password"
+        ],
+        "properties": {
+          "bootstrapToken": {
+            "type": "string",
+            "minLength": 32
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          },
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 160
+          },
+          "password": {
+            "type": "string",
+            "minLength": 12,
+            "maxLength": 256
           }
         },
         "additionalProperties": false

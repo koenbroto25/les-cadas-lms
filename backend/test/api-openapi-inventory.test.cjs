@@ -21,13 +21,23 @@ test('OpenAPI route entries declare cookie security, role annotations and schema
  assert.equal(spec.openapi,'3.1.0'); assert.ok(spec.components.securitySchemes.cookieAuth);
  for (const operations of Object.values(spec.paths)) for (const op of Object.values(operations)) {
   assert.ok(Array.isArray(op['x-required-roles']));
-  assert.ok(['inventory-only; endpoint-specific request/response schemas remain to be completed','request-defined-response-pending'].includes(op['x-schema-status']));
+  assert.ok(['inventory-only; endpoint-specific request/response schemas remain to be completed','request-defined-response-pending','request-response-defined'].includes(op['x-schema-status']));
  }
  assert.equal(spec.paths['/api/auth/admin/bootstrap'].post['x-bootstrap-token-field'],'bootstrapToken');
  assert.equal(spec.paths['/api/auth/owner/bootstrap'].post['x-bootstrap-token-field'],'bootstrapToken');
  assert.ok(!spec.paths['/api/auth/admin/bootstrap'].post.parameters.some(p=>p.in==='header'&&p.name.includes('Bootstrap-Token')));
  //
 });
+test('all request-body schema references resolve to declared components', () => {
+ const spec=JSON.parse(fs.readFileSync(path.join(root,'docs/openapi.json'),'utf8'));
+ const schemas=spec.components?.schemas ?? {};
+ for (const [route,methods] of Object.entries(spec.paths)) for (const [method,operation] of Object.entries(methods)) {
+  const schema=operation.requestBody?.content?.['application/json']?.schema;
+  const ref=schema?.$ref;
+  if (ref) assert.ok(schemas[ref.split('/').at(-1)], method.toUpperCase()+' '+route+' references missing '+ref);
+ }
+});
+
 test('OpenAPI operation identifiers are unique and inventory-only debt remains explicit', () => {
  const spec = JSON.parse(fs.readFileSync(path.join(root,'docs/openapi.json'),'utf8'));
  const operations = Object.entries(spec.paths).flatMap(([path, methods]) => Object.entries(methods).map(([method, operation]) => ({ path, method, operation })));
