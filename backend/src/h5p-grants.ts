@@ -25,7 +25,8 @@ function canonicalPrefix(value: string): string {
   if (value.length > 512 || value.startsWith('/') || value.includes('\\') || value.includes('\0')) {
     throw new Error('invalid_h5p_grant_scope');
   }
-  const parts = value.split('/');
+  const normalized = value.endsWith('/') ? value.slice(0, -1) : value;
+  const parts = normalized.split('/');
   if (parts.some(part => !part || part === '.' || part === '..' || part.includes(':'))) {
     throw new Error('invalid_h5p_grant_scope');
   }
