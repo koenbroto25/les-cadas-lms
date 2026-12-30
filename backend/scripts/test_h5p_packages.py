@@ -109,7 +109,7 @@ class H5PPackageValidationTests(unittest.TestCase):
             # Corrupt the expected CRC in the central-directory entry. Flipping
             # a compressed payload byte is not deterministic: some deflate streams
             # can still decode to the same output after a bit change.
-            signature = b"PK\\x01\\x02"
+            signature = b"PK\x01\x02"
             offset = data.find(signature)
             changed = False
             while offset >= 0 and offset + 46 <= len(data):
