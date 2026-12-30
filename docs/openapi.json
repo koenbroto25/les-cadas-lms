@@ -3352,14 +3352,12 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Raw H5P asset bytes; delivered only when isolated content origin readiness is true.",
             "content": {
-              "application/json": {
+              "application/octet-stream": {
                 "schema": {
-                  "type": "object",
-                  "required": [],
-                  "properties": {},
-                  "additionalProperties": false
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -3430,14 +3428,12 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Raw H5P asset bytes; delivered only when isolated content origin readiness is true.",
             "content": {
-              "application/json": {
+              "application/octet-stream": {
                 "schema": {
-                  "type": "object",
-                  "required": [],
-                  "properties": {},
-                  "additionalProperties": false
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -3986,18 +3982,46 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "xAPI event recorded or recognized as an idempotent duplicate.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [],
-                  "properties": {
-                    "status": {
-                      "type": "string"
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "status"
+                      ],
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "const": "duplicate"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "attemptNumber",
+                        "eventNumber"
+                      ],
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "const": "recorded"
+                        },
+                        "attemptNumber": {
+                          "type": "integer"
+                        },
+                        "eventNumber": {
+                          "type": "integer"
+                        }
+                      },
+                      "additionalProperties": false
                     }
-                  },
-                  "additionalProperties": false
+                  ]
                 }
               }
             }
@@ -6323,7 +6347,7 @@
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "pattern": "^\\\\d{1,18}$"
             }
           }
         ],
@@ -6378,20 +6402,7 @@
           {
             "cookieAuth": []
           }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [],
-                "properties": {},
-                "additionalProperties": false
-              }
-            }
-          }
-        }
+        ]
       }
     }
   },
