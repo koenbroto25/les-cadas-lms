@@ -33,15 +33,17 @@ export function createH5PContentHost(options: H5PContentHostOptions): Express {
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
-  app.use((_request, response, next) => {
+  app.use((request, response, next) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Referrer-Policy', 'no-referrer');
     response.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     // Public, non-credentialed CORS is restricted to the one configured LMS origin.
     // No cookies or Authorization headers are accepted by this service.
-    response.setHeader('Access-Control-Allow-Origin', parent.origin);
-    response.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    response.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type');
+    if (request.headers.origin === parent.origin) {
+      response.setHeader('Access-Control-Allow-Origin', parent.origin);
+      response.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+      response.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type');
+    }
     response.setHeader('Vary', 'Origin');
     response.setHeader('Cache-Control', 'private, no-store, max-age=0');
     response.setHeader('Pragma', 'no-cache');
