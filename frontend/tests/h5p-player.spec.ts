@@ -79,6 +79,8 @@ test('uploaded H5P package explains that playback is paused until isolated conte
   ] } }));
   await page.route('**/api/student/progress', route => route.fulfill({ json: { progress: [] } }));
   await page.route('**/api/student/materials/*/open', route => route.fulfill({ status: 200, json: { status: 'opened' } }));
+  await page.route('**/api/student/materials/' + packageMaterial + '/h5p-grant', route =>
+    route.fulfill({ status: 503, json: { error: 'h5p_isolated_origin_required' } }));
   let manifestRequests = 0;
   await page.route('**/api/student/materials/' + packageMaterial + '/h5p-content/h5p.json', async route => {
     manifestRequests += 1;
