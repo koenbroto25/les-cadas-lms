@@ -108,10 +108,17 @@ export class H5PPrivateBlobStore {
         if (result.created) createdPaths.push(result.entry.pathname);
         assets.push(result.entry);
       }
+      const manifestPathname = prefix + 'manifest.json';
+      const manifestBody = Buffer.from(JSON.stringify({
+        version: 1, storageKey: input.storageKey, package: archiveResult.entry, assets,
+      }), 'utf8');
+      const manifestResult = await this.putVerified(manifestPathname, manifestBody, 'application/json', prefix);
+      if (manifestResult.created) createdPaths.push(manifestPathname);
       return {
         manifest: {
           version: 1, storageKey: input.storageKey,
           package: archiveResult.entry, assets,
+          manifestPathname, manifestSha256: manifestResult.entry.sha256,
         },
         createdPaths,
       };
@@ -131,6 +138,31 @@ export class H5PPrivateBlobStore {
       throw new Error('h5p_blob_integrity_mismatch');
     }
     return { bytes, contentType: result.blob?.contentType ?? 'application/octet-stream' };
+  }
+
+
+  async readManifest(storageKey: string): Promise<H5PBlobManifest | null> {
+    const prefix = objectPrefix(storageKey);
+    const pathname = prefix + 'manifest.json';
+    const result = await this.client.get(pathname, { access: 'private' });
+    if (!result || result.statusCode === 404) return null;
+    if (result.statusCode !== 200) throw new Error('h5p_blob_manifest_read_failed');
+    const bytes = await streamToBuffer(result.stream);
+    let parsed: Omit<H5PBlobManifest, 'manifestPathname' | 'manifestSha256'>;
+    try { parsed = JSON.parse(bytes.toString('utf8')); } catch { throw new Error('h5p_blob_manifest_invalid'); }
+    if (parsed.version !== 1 || parsed.storageKey !== storageKey || !Array.isArray(parsed.assets)
+      || parsed.package?.pathname !== prefix + 'package.h5p') throw new Error('h5p_blob_manifest_invalid');
+    return {
+      ...parsed, manifestPathname: pathname, manifestSha256: digest(bytes),
+    };
+  }
+
+  async readManifestAsset(storageKey: string, relativePath: string): Promise<{ bytes: Buffer; contentType: string } | null> {
+    const manifest = await this.readManifest(storageKey);
+    if (!manifest) return null;
+    const entry = manifest.assets.find(item => item.pathname === objectPrefix(storageKey) + 'assets/' + relativePath);
+    if (!entry) return null;
+    return this.readVerified(entry.pathname, entry.sha256, entry.bytes);
   }
 
   async removeCreated(pathnames: string[]): Promise<void> {
