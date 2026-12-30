@@ -53,3 +53,21 @@ test('returns safe 404 and health endpoints disclose no storage details', async 
   assert.equal(health.status, 200);
   assert.deepEqual(health.body, { status: 'ok', service: 'h5p-content-host' });
 });
+
+
+test('fails closed when shared asynchronous revocation store marks a grant revoked', async () => {
+  const shared = new Set();
+  const asyncApp = createH5PContentHost({
+    secret,
+    parentOrigin: 'https://app.lescadas.net',
+    isGrantRevoked: async id => shared.has(id),
+    readAsset: async () => ({ bytes: Buffer.from('asset'), contentType: 'text/plain' }),
+  });
+  const issued = token();
+  const { verifyH5PGrant } = require('../dist/h5p-grants.js');
+  const claims = verifyH5PGrant(issued, secret);
+  assert.ok(claims);
+  shared.add(claims.jti);
+  const response = await request(asyncApp).get('/asset/' + issued + '/content/content.json');
+  assert.equal(response.status, 403);
+});
