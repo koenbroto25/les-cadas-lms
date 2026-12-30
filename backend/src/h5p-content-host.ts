@@ -70,7 +70,7 @@ export function createH5PContentHost(options: H5PContentHostOptions): (request: 
     }
 
     if (request.method === 'OPTIONS') {
-      const assetRoute = /^\\/asset\\/[^/]+\\/.+$/.test(pathname);
+      const assetRoute = /^\/asset\/[^/]+\/.+$/.test(pathname);
       const requestedMethod = request.headers['access-control-request-method'];
       const requestedHeaders = (request.headers['access-control-request-headers'] ?? '')
         .split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
