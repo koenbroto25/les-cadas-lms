@@ -37,6 +37,12 @@ export function createH5PContentHost(options: H5PContentHostOptions): Express {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Referrer-Policy', 'no-referrer');
     response.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    // Public, non-credentialed CORS is restricted to the one configured LMS origin.
+    // No cookies or Authorization headers are accepted by this service.
+    response.setHeader('Access-Control-Allow-Origin', parent.origin);
+    response.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    response.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type');
+    response.setHeader('Vary', 'Origin');
     response.setHeader('Cache-Control', 'private, no-store, max-age=0');
     response.setHeader('Pragma', 'no-cache');
     response.setHeader('Content-Security-Policy',
@@ -46,6 +52,8 @@ export function createH5PContentHost(options: H5PContentHostOptions): Express {
     response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     next();
   });
+
+  app.options('/asset/:grant/*', (_request, response) => response.status(204).end());
 
   app.get('/health', (_request, response) => response.status(200).json({ status: 'ok', service: 'h5p-content-host' }));
   app.get('/ready', (_request, response) => response.status(200).json({ status: 'ready' }));
