@@ -218,3 +218,14 @@ This section supersedes any earlier provider-neutral or “provider not selected
 3. Wire Upstash revocation runtime with fail-closed configuration and restart/multi-instance tests.
 4. Complete browser security tests and operational health/metrics/runbook updates.
 5. Keep real DNS/TLS, live monitoring/alert delivery, rollback execution, Tutor UAT and H5P activation as separately authorized release gates.
+
+
+## 9. CI #1202 and latest source correction — 2026-12-30
+
+- CI #1202 / run `52782099208` on `6798d13843761ffe9d6571308c55d398d730a92c`: Windows clean-clone/typecheck/backend/frontend/build passed; Linux static/browser failed at H5P Playwright startup. Archive validation, typecheck, backend contract tests and frontend unit tests passed on Linux; production build was skipped after browser failure.
+- The browser failure was a Node module-link error originating from eager loading of the local `h5p-storage` adapter through `h5p-content-host`. The filesystem adapter import is now lazy and only loaded by the standalone local runner. Fix commit: `b04af3f77e0aab522dc5d9c39b3a125799a12265`. Exact-SHA CI must confirm the correction.
+- CI #1200 and #1201 were cancelled and do not count as passes.
+- Vercel Blob is the selected provider, but the repository still has no `@vercel/blob` dependency/adapter and `NeonH5PPackageStorage` still persists archive and extracted asset bytes in Neon tables. This is a real implementation gap, not merely provisioning. A safe cutover needs private Blob `put/get`, immutable object naming, integrity checks, metadata-only DB references and a migration/reconciliation plan. Do not switch production reads or delete existing data before a verified cutover.
+- Upstash revocation code exists but is not injected into a production content-host runtime. Readiness, multi-instance/restart proof and failure-mode tests remain open.
+- Real separate registrable-domain/TLS browser acceptance, monitoring/alert delivery, rollback drill, Tutor UAT and genuine Lumi compatibility remain open. H5P remains fail-closed and NO-GO.
+- No Vercel deployment/connection, Blob store provisioning, DNS/TLS mutation, Neon Production mutation or paid activation was performed.
