@@ -140,6 +140,8 @@ test('Tutor class list distinguishes loading from empty and retries a failed ass
   await expect(page.getByText('Memuat kelas yang ditugaskan...')).toHaveCount(0);
   session.allowClassRequests();
   await page.getByText('Coba lagi', { exact: true }).click();
-  await expect(page.getByText('Kelas Setelah Retry')).toBeVisible();
   await expect.poll(() => session.getApiCalls()).toBeGreaterThanOrEqual(4);
+  await expect(page.getByText('Coba lagi', { exact: true })).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Kelas' }).click();
+  await expect(page.getByRole('option', { name: 'Kelas Setelah Retry · 2026/2027' })).toBeVisible();
 });
