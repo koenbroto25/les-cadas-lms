@@ -56,14 +56,14 @@ export function createH5PContentHost(options: H5PContentHostOptions): Express {
     next();
   });
 
-  app.options('/asset/:grant/*', (_request, response) => response.status(204).end());
+  app.options('/asset/:grant/*assetPath', (_request, response) => response.status(204).end());
 
   app.get('/health', (_request, response) => response.status(200).json({ status: 'ok', service: 'h5p-content-host' }));
   app.get('/ready', (_request, response) => response.status(200).json({ status: 'ready' }));
 
-  app.get('/asset/:grant/*', async (request, response) => {
+  app.get('/asset/:grant/*assetPath', async (request, response) => {
     const token = request.params.grant;
-    const wildcard = request.params[''];
+    const wildcard = request.params.assetPath;
     const assetPath = Array.isArray(wildcard) ? wildcard.join('/') : (wildcard ?? '');
     const grant = verifyH5PGrant(token, options.secret, {
       expectedAssetPath: assetPath,
