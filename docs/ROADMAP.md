@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.105
-- Update dokumentasi: 2026-12-30. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
+- Versi: 1.106
+- Update dokumentasi: 2026-12-30. H5P domain decision and implementation checkpoint added in Section 13.71. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
 
@@ -6123,3 +6123,46 @@ This checkpoint supersedes the earlier 10/65 contract count. It records source w
 - Vercel status checks are not deployment authorization. No manual Vercel deployment, Production DB access/mutation, migration, seed, bootstrap, backup/restore or content-domain provisioning was performed.
 
 **Release: NO-GO.** Source-level coverage is materially expanded, but field-level API model closure, isolated H5P origin, live RLS/UAT, recovery evidence and signoff are still not proven.
+
+
+## 13.71 — H5P permanent isolated-origin decision and implementation checkpoint (2026-12-30)
+
+**Decision:** designate `https://h5p.lescadas.site` as the permanent H5P active-content origin for Les Cadas. This is not a temporary preview hostname. The parent LMS domain family documented in the architecture is `lescadas.net`; `lescadas.site` is a separate registrable domain, so the selected H5P hostname can provide the required site boundary when the LMS remains on `lescadas.net`. Before enabling delivery, verify the deployed LMS origin is in fact on the distinct `.net` registrable domain; if it is not, reassess the isolation boundary rather than assuming a subdomain is sufficient.
+
+### Evidence and current state
+- Operator supplied Hostinger screenshots showing `lescadas.site` active through 2027-12-04, nameservers `lunar.dns-parking.com` and `solar.dns-parking.com`, and existing DNS records including `www` CNAME to a Vercel DNS target, mail-related MX/TXT records, and apex A record. Existing records must remain unchanged.
+- DNS form is prepared with CNAME name `h5p`, TTL `300`; **no record has been saved** because the H5P hosting target has not yet been provisioned/identified. Do not invent a CNAME target.
+- Vercel account inspection previously did not expose `lescadas.site` or the expected LMS project under the connected team. Hosting ownership/project access must be resolved before assigning a target.
+- `backend/src/h5p-isolation.ts` still returns `false` unconditionally. This is intentional; do not enable by environment flag or by adding an iframe sandbox attribute.
+- Existing archive validator, package storage adapter, asset validation and synthetic H5P tests remain in place. H5P preview, publication and student asset delivery remain fail-closed.
+
+### Applied in this checkpoint
+- Master roadmap version advanced to **1.106**.
+- H5P isolation architecture updated to the permanent hostname and an explicit DNS/hosting dependency sequence.
+- Static isolation test extended to assert the permanent hostname and the DNS target must not be guessed or treated as configured.
+- A domain setup runbook records the Hostinger record shape and operational sequence without altering DNS.
+
+### H5P execution lanes
+| Lane | Status | Next work |
+|---|---|---|
+| H5P-A — package/archive safety | SOURCE BASELINE PRESENT | Continue adversarial ZIP fixtures, malformed central/local headers, truncation, bomb/ratio and extraction-path regression. |
+| H5P-B — durable storage | SOURCE ADAPTER PRESENT; LIVE ACCEPTANCE OPEN | Verify immutable version lifecycle and grants against source/migrations; do not query or mutate Production without specific approval. |
+| H5P-C — isolated content host | ARCHITECTURE DECIDED; HOSTING/DNS NOT PROVISIONED | Resolve hosting project/ownership; provision separate service; receive actual CNAME target; then add DNS and verify TLS. |
+| H5P-D — authorization bridge | NOT IMPLEMENTED FOR CROSS-ORIGIN | Design short-lived package-scoped grants; content host must not receive LMS cookies/session tokens or access Neon. |
+| H5P-E — browser security acceptance | NOT CLOSED | Add exact-origin/source postMessage validation, strict schemas, CSP/CORS/cache/sandbox checks, credential-isolation and revoked-enrollment tests. |
+| H5P-F — product acceptance | NOT CLOSED | Tutor preview, student delivery, supported library compatibility, UAT and genuine Lumi acceptance remain later gates. Do not request Lumi exports before Tutor Dashboard is accessible and operator approves. |
+
+### DNS and hosting sequence
+1. Keep Hostinger nameservers and all existing DNS records unchanged.
+2. Provision/identify the dedicated H5P content service and its verified custom-domain target.
+3. Add exactly one Hostinger CNAME: name `h5p`, target equal to the provider-issued value, TTL 300/default.
+4. Verify DNS resolution and TLS before configuring the LMS parent-player origin.
+5. Implement and test signed, short-lived, package-scoped asset grants and strict content-host response policy.
+6. Enable H5P preview/publication/student delivery only after every isolation and authorization acceptance item passes.
+
+### Guardrails
+- GitHub `main` only; no new branch.
+- No Vercel deployment, DNS record write, hosting provisioning, paid activation or TLS/domain attachment has been performed in this checkpoint.
+- No Neon Production access, migration, seed, write, backup or restore.
+- The domain decision is approved by the operator; external infrastructure actions still require their own explicit authorization.
+- Release remains **NO-GO** and H5P delivery remains **FAIL-CLOSED**.

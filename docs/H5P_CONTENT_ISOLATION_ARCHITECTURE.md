@@ -1,13 +1,21 @@
 # H5P Active Content Isolation — Security Architecture and Acceptance
 
-Updated: 2026-12-27
-Status: P0 BLOCKER — delivery remains fail-closed.
+Updated: 2026-12-30
+Status: ARCHITECTURE DECIDED — implementation and delivery remain fail-closed.
+
+## Decision and origins
+- Permanent H5P active-content origin: `https://h5p.lescadas.site`.
+- The LMS domain family in the current roadmap is `lescadas.net` / `app.lescadas.net`. The selected `.site` registrable domain is separate from `.net` and is therefore the intended site-isolation boundary.
+- Before activation, verify the actual deployed LMS origin. If it is not under `lescadas.net`, do not assume `h5p.lescadas.site` is cross-site; reassess the registrable-domain boundary.
+- `lescadas.site` is managed in Hostinger. Operator screenshots show nameservers `lunar.dns-parking.com` and `solar.dns-parking.com`; existing DNS records include the current `www` CNAME, apex A, mail MX and verification/SPF/DMARC TXT records. Preserve all existing records.
+- The Hostinger form was prepared for CNAME name `h5p`, TTL `300`. No target is currently known and no record has been saved. Never enter a placeholder or guessed target.
+- A separate deployable H5P content service must be provisioned and provide its verified CNAME target before DNS can be saved. Vercel is a candidate only; connected-account access to the domain/project has not yet been verified.
 
 ## Threat model
 A .h5p package is untrusted active HTML/JavaScript. It must never execute in the same origin/site context as the authenticated LMS application. An iframe alone, a path prefix, a CSP header on the LMS, or an environment flag does not create an adequate cookie boundary.
 
 ## Required architecture
-1. Host learner-facing package HTML and assets on a separate registrable domain (different site / eTLD+1) from lescadas.net. A subdomain such as content.lescadas.net is not sufficient for the site-isolation requirement.
+1. Host learner-facing package HTML and assets on `https://h5p.lescadas.site`, a separate registrable domain/site from the LMS at `lescadas.net`. A subdomain under the LMS registrable domain is not sufficient.
 2. The content host must not set, receive, proxy or share LMS session cookies. LMS cookies remain host-only, Secure, HttpOnly and SameSite=Lax/Strict as appropriate.
 3. LMS API authorization remains server-side. Content-origin requests do not receive LMS cookies or bearer/session tokens. Do not enable credentialed CORS for the content origin.
 4. Parent player integration uses a narrowly typed postMessage contract. The LMS validates exact event.origin, exact event.source === iframe.contentWindow, schema, size and allowed event types. No wildcard target origin.
@@ -17,15 +25,29 @@ A .h5p package is untrusted active HTML/JavaScript. It must never execute in the
 8. The content host must be a separate deployable service/origin with independent DNS, TLS, storage policy and logs. Do not use the LMS Node process to serve untrusted HTML from its authenticated origin.
 
 ## Current implementation
-- backend/src/h5p-isolation.ts returns false unconditionally.
+- `backend/src/h5p-isolation.ts` returns false unconditionally.
 - Tutor preview and Student asset routes return a fail-closed response while isolation is not ready.
 - H5P publication is rejected while isolation is not ready.
 - This is intentional. Do not switch readiness to true by setting an environment variable or by adding an iframe sandbox attribute.
-- No content domain, DNS, hosting or deployment has been provisioned or approved.
+- Existing package validation, immutable storage adapter and synthetic archive tests do not prove isolated-origin delivery.
+- No H5P content host, DNS record, TLS certificate or deployment has been provisioned.
+
+## Hostinger DNS runbook
+1. Keep the current Hostinger nameservers unchanged.
+2. Keep all existing `www`, apex, MX and TXT records unchanged.
+3. Once the H5P hosting provider issues a verified custom-domain target, add one CNAME record:
+   - Type: `CNAME`
+   - Name: `h5p`
+   - Target: exact provider-issued target (not yet available)
+   - TTL: `300` or Hostinger default
+4. Verify `h5p.lescadas.site` resolves to the assigned H5P service and HTTPS/TLS is valid.
+5. Do not point the record at the LMS project or a guessed generic Vercel CNAME.
 
 ## Acceptance checklist
-- [ ] Operator approves a separate registrable domain and hosting target.
-- [ ] Content host is provisioned with TLS and no LMS cookies.
+- [ ] Verify actual LMS deployed hostname is under the distinct `lescadas.net` registrable domain.
+- [ ] Operator-approved H5P hosting project/service is identified and provisioned.
+- [ ] Hostinger CNAME target is supplied by hosting provider, added, and DNS resolution verified.
+- [ ] TLS is active and content host sends no LMS cookies.
 - [ ] LMS signed, short-lived, single-purpose asset grants are implemented; no session token is sent to content origin.
 - [ ] Content host validates grants and serves only package-scoped assets.
 - [ ] Exact-origin/source postMessage bridge and strict schemas pass negative tests.
