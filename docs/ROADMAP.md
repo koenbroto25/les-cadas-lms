@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.107
+- Versi: 1.108
 - Update dokumentasi: 2026-12-30. H5P domain decision and implementation checkpoint added in Section 13.71. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
@@ -6357,3 +6357,33 @@ Keep `isH5PContentIsolationReady()` false. Do not enable preview, publication or
 | Release acceptance | **NO-GO** |
 
 Do not enable H5P delivery or publication. Do not provision shared infrastructure, connect Vercel, deploy, change DNS, or access/mutate Neon Production. The next required source milestone is a durable revocation/storage adapter design that preserves the isolated host's no-LMS-session/no-privileged-database boundary, followed by exact-SHA CI and real two-origin acceptance.
+
+
+## 13.77 — H5P CI correction and implementation status (2026-12-30)
+
+### CI audit and correction
+- CI #1172 / run `52769165109` failed on exact SHA `0b8761a46696d6f05c20c1f4f324e80670747aef` in both Linux and Windows jobs at backend TypeScript typecheck. The exact error was TS7053 in `backend/src/h5p-content-host.ts`: Express wildcard parameter `request.params[0]` was not a valid typed index.
+- Corrected the wildcard extraction to use the Express wildcard parameter array and join its path segments: `request.params['']?.join('/') ?? ''`.
+- Fix committed directly to `main` as `6bd0cae9eed9d4e621924b4db26cf13ebbb313d1`.
+- CI #1173 / run `52770299368` was observed running for the exact fix SHA at this update. It is **not yet a pass**. Recheck the run before marking typecheck/tests/build complete.
+
+### Current implementation status (source-level, not production acceptance)
+| Work item | Status | Remaining acceptance |
+|---|---|---|
+| Student grant issuance | **IMPLEMENTED** | Exact-SHA CI and UAT |
+| Tutor/Admin preview grant issuance | **IMPLEMENTED** | Exact-SHA CI and UAT; verify class-assignment/admin authorization tests |
+| H5P player grant integration | **IMPLEMENTED** | Browser acceptance including actual iframe, xAPI and postMessage origin |
+| Dedicated local content-host service | **IMPLEMENTED LOCALLY** | Exact-SHA CI, hardening and deployable runtime contract |
+| Exact-parent-origin CORS and security headers | **IMPLEMENTED LOCALLY** | Verify preflight/actual browser behavior, CSP and sandbox |
+| Local two-origin browser smoke test | **ADDED** | Exact-SHA CI; does not prove production registrable-domain/TLS isolation or cookie boundary |
+| Revocation durable across restart and multiple instances | **NOT IMPLEMENTED** | Requires an approved shared durable store and adapter; current in-memory registry is test/local only |
+| Production storage adapter for isolated host | **NOT IMPLEMENTED** | Current Neon storage depends on LMS user/RLS context; do not give content host privileged DB access. Define and validate a least-privilege shared read boundary |
+| Monitoring, alerting and rollback drill | **NOT IMPLEMENTED** | Add operational telemetry/runbook and execute only in an approved environment |
+| Real Tutor/Student UAT and genuine Lumi compatibility | **PENDING** | Wait until Tutor Dashboard is accessible; do not request exports before then |
+| Production H5P activation | **NO-GO** | Keep readiness false and existing preview/publication/delivery gates closed |
+
+### Control and safety
+- No production deploy, DNS/TLS provisioning, Vercel reconnection, Neon Production access/mutation or infrastructure activation was performed.
+- No additional branch was created; all source changes were committed directly to `main`.
+- CI must be evaluated against the exact SHA. The preceding failed run must remain in the evidence history and must not be described as a pass.
+- The H5P readiness gate remains false. Release disposition remains **NO-GO / NOT PRODUCTION-READY**.
