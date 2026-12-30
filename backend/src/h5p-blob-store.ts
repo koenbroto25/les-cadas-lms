@@ -159,3 +159,17 @@ export class H5PPrivateBlobStore {
     return candidates;
   }
 }
+
+/** Production SDK binding. Requires a private store connected through Vercel OIDC or a server-only read/write token. */
+export async function createVercelPrivateBlobStore(): Promise<H5PPrivateBlobStore> {
+  if (!process.env.BLOB_STORE_ID || (!process.env.VERCEL_OIDC_TOKEN && !process.env.BLOB_READ_WRITE_TOKEN)) {
+    throw new Error('h5p_private_blob_credentials_missing');
+  }
+  const sdk = await import('@vercel/blob');
+  return new H5PPrivateBlobStore({
+    put: sdk.put as unknown as PrivateBlobClient['put'],
+    get: sdk.get as unknown as PrivateBlobClient['get'],
+    list: sdk.list as unknown as PrivateBlobClient['list'],
+    del: sdk.del as unknown as PrivateBlobClient['del'],
+  });
+}
