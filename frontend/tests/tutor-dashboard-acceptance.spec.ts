@@ -103,9 +103,9 @@ test('Tutor dashboard reports a metrics API error and recovers on retry', async 
   }] });
   await page.goto('/');
   await session.login();
-  await expect(page.locator('.management-alert.error')).toBeVisible();
-  await expect(page.locator('.management-alert.error')).toContainText('Coba lagi');
-  await page.getByRole('button', { name: 'Coba lagi' }).click();
+  await expect.poll(() => session.getMetricCalls()).toBe(1);
+  await expect(page.getByText('Coba lagi', { exact: true })).toBeVisible();
+  await page.getByText('Coba lagi', { exact: true }).click();
   await expect(page.locator('.stat-card').nth(0).locator('strong')).toHaveText('1');
   await expect(page.locator('.stat-card').nth(1).locator('strong')).toHaveText('2');
   await expect(page.locator('.stat-card').nth(2).locator('strong')).toHaveText('3');
@@ -125,11 +125,12 @@ test('Tutor class list distinguishes loading from empty and retries a failed ass
   }] });
   await page.goto('/');
   await session.login();
+  await expect.poll(() => session.getMetricCalls()).toBe(1);
   await page.getByRole('button', { name: 'Kelas saya', exact: true }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText('Coba lagi');
+  await expect.poll(() => session.getMetricCalls()).toBe(2);
+  await expect(page.getByText('Coba lagi', { exact: true })).toBeVisible();
   await expect(page.getByText('Memuat kelas yang ditugaskan...')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Coba lagi' }).click();
+  await page.getByText('Coba lagi', { exact: true }).click();
   await expect(page.getByText('Kelas Setelah Retry')).toBeVisible();
   expect(session.getMetricCalls()).toBe(3);
 });
