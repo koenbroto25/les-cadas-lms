@@ -93,12 +93,24 @@ test('readiness fails closed unless dependency readiness is explicitly proven', 
   assert.equal((await request(app).get('/ready')).status, 503);
   const readyApp = createH5PContentHost({
     secret, parentOrigin: 'https://app.lescadas.net', isReady: async () => true,
+    isGrantRevoked: async () => false,
     readAsset: async () => null,
   });
   assert.equal((await request(readyApp).get('/ready')).status, 200);
   const unavailableApp = createH5PContentHost({
     secret, parentOrigin: 'https://app.lescadas.net', isReady: async () => false,
+    isGrantRevoked: async () => false,
     readAsset: async () => null,
   });
   assert.equal((await request(unavailableApp).get('/ready')).status, 503);
+});
+
+
+test('refuses asset delivery when no revocation adapter is configured', async () => {
+  const unsafeApp = createH5PContentHost({
+    secret, parentOrigin: 'https://app.lescadas.net',
+    readAsset: async () => ({ bytes: Buffer.from('asset'), contentType: 'text/plain' }),
+  });
+  assert.equal((await request(unsafeApp).get('/asset/' + token() + '/content/content.json')).status, 503);
+  assert.equal((await request(unsafeApp).get('/ready')).status, 503);
 });
