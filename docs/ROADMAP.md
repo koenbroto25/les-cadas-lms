@@ -5973,3 +5973,44 @@ Detailed current matrices: [API route traceability](API_ROUTE_TRACEABILITY_2026-
 Detailed evidence and exact reasons: `docs/FINALIZATION_CLOSURE_2026-12-30.md`.
 
 **Release decision: NO-GO.** No Vercel deployment, Neon Production write/migration/seed, account bootstrap, cloud provisioning, backup or restore was performed. Keep one GitHub branch `main` only. Do not request genuine Lumi exports until Tutor Dashboard access is proven and the operator explicitly approves.
+
+---
+
+## 13.65 — W1–W6 parallel marathon execution checkpoint (2026-12-30)
+
+**Execution status: PARTIAL — repository-only work can proceed, but W1–W6 are not all closed.** This section supersedes the six-workstream plan as the latest status snapshot; it does not supersede historical evidence.
+
+### Baseline verified before this checkpoint
+- GitHub branch inventory: **main only**.
+- Baseline HEAD: `070bd64f63c656d25c6c37cac228e9205c1d8419`.
+- CI #1117 / run `52741626638`: **SUCCESS** on that exact SHA.
+- Both jobs passed: Windows clean-clone typecheck/backend/frontend/build; Linux H5P fixture validation, typecheck, backend/frontend tests, mocked H5P browser/xAPI tests and build.
+- CI does not execute live PostgreSQL/Neon RLS, real-user UAT, manual accessibility, backup/restore, or separate-origin hosting security tests.
+
+### W1–W6 status and closure criteria
+
+| Workstream | Current status | Evidence already present | Remaining closure work |
+|---|---|---|---|
+| **W1 — OpenAPI 65 operations** | **PARTIAL — 3/65** | OpenAPI inventory test verifies all 65 source declarations, unique operation IDs, role annotations and schema-reference integrity. Three endpoint-specific request/response contracts exist. | Complete the remaining 62 operations from their actual handlers, including query/path/body constraints, success envelopes, status/error responses and role/security behavior. Add endpoint-level contract tests. Generic catch-all schemas do not count. |
+| **W2 — Route → service → SQL/RLS traceability** | **PARTIAL** | 65-operation/59-path inventory, handler source pointers and selected route/security tests. | For each operation record exact handler and authorization, SQL statements/functions, tables, transaction context, applicable migration-defined RLS policy/predicate, and positive/negative tests. Verify policy behavior with approved PostgreSQL execution; static name matching is not proof. |
+| **W3 — H5P isolated-origin security** | **BLOCKED / NOT IMPLEMENTED** | ZIP integrity/decompression and dependency/resource validation; synthetic browser tests. Existing handlers are on the LMS application origin. | Separate registrable content domain, hosting/DNS/TLS, cookie isolation, short-lived scoped grants, strict CSP/CORS/cache policy, authenticated parent-player bridge, and cross-origin security/browser tests. Infrastructure requires explicit approval. Until then preview/publication/student delivery remain fail-closed. |
+| **W4 — Cross-role integration/UAT** | **PARTIAL AUTOMATION; REAL UAT NOT EXECUTED** | Selected route-boundary matrix covers unauthenticated and mismatched roles; six-role journeys are documented. | Extend positive and negative tests across all 65 operations and all six roles; test ownership, enrollment, state transitions, persistence and cross-role lifecycle. Execute real UAT only in an approved reachable environment with approved test identities. |
+| **W5 — Security/accessibility/regression** | **AUTOMATED BASELINE PASS; HUMAN/LIVE GATES OPEN** | CI #1117 passes Windows/Linux typecheck, backend/frontend tests, H5P synthetic tests and production build. Existing archive fixtures cover selected malformed packages. | Expand adversarial H5P archive cases and route/security regression; execute live RLS/transaction/concurrency checks only with approval; complete keyboard, screen-reader, 200% zoom/reflow and device review with human evidence. |
+| **W6 — Evidence-based release acceptance** | **DOCUMENTED; NOT CLOSED** | Release acceptance runbook and finalization closure report exist; exact-SHA CI evidence recorded. | Consolidate signed evidence for W1–W5, resolve every blocker, verify backup/restore in an approved safe target, complete real UAT and human accessibility, and obtain explicit operator GO. Until then release is NO-GO. |
+
+### Execution order and dependencies
+1. W1 and W2 proceed from handler/migration source inspection; do not invent endpoint schemas or RLS policy mappings.
+2. W4 automated tests consume the route and contract inventories from W1/W2.
+3. W3 remains a separately gated security architecture and infrastructure workstream; no active-content route may be enabled before the boundary is proven.
+4. W5 continuously runs repository regression and records the separate live/human checks that CI cannot perform.
+5. W6 consumes exact-SHA results from all workstreams and may issue GO only when every mandatory gate is closed.
+
+### Non-negotiable controls
+- GitHub `main` only. No additional branch.
+- No Vercel deployment, DNS/TLS/hosting/cloud provisioning, paid activation or other external infrastructure change without explicit approval.
+- No Neon Production credential read, mutation, migration, seed, bootstrap, production-backed test, backup or restore without explicit approval.
+- No alternate database branch or database for CI.
+- H5P active content remains fail-closed; an LMS subdomain is not accepted as the isolated-origin boundary.
+- Do not request genuine Lumi exports until approved Tutor Dashboard access is proven and explicit operator approval is received.
+
+**Release disposition: NO-GO / NOT PRODUCTION-READY.** CI #1117 is a successful repository regression checkpoint, not proof that W1–W6 are complete.
