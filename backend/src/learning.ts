@@ -4,7 +4,7 @@ import { withSystemUserContext, withUserContext } from './db';
 import { getH5PPackageStorage, MAX_H5P_PACKAGE_BYTES, type StoredH5PPackage } from './h5p-storage';
 import { isH5PContentIsolationReady } from './h5p-isolation';
 import { authorizeRole } from './authorization';
-import { issueH5PGrant } from './h5p-grants';
+import { issueH5PGrant, verifyH5PGrant, UpstashH5PGrantRevocations } from './h5p-grants';
 
 const router = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -171,6 +171,11 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher', 
       let versionNumber: number;
       if (prior.rowCount) {
         versionNumber = prior.rows[0].version_number;
+        await client.query(
+          'UPDATE h5p_package_versions SET storage_backend=$3, storage_object_prefix=$4, storage_manifest=$5::jsonb, storage_state=$6 WHERE material_id=$1 AND package_sha256=$2',
+          [materialId, uploaded.sha256, uploaded.storageBackend ?? 'neon_bytea', uploaded.storageObjectPrefix ?? null,
+            JSON.stringify(uploaded.storageManifest ?? {}), 'ready'],
+        );
       } else {
         const next = await client.query(
           'SELECT COALESCE(max(version_number), 0)::int + 1 AS version_number FROM h5p_package_versions WHERE material_id=$1',
@@ -184,10 +189,12 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher', 
           uncompressedBytes: uploaded.metadata.uncompressedBytes,
         };
         await client.query(
-          'INSERT INTO h5p_package_versions (material_id, version_number, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by) ' +
-          'VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9)',
+          'INSERT INTO h5p_package_versions (material_id, version_number, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by, storage_backend, storage_object_prefix, storage_manifest, storage_state) ' +
+          'VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12::jsonb,$13)',
           [materialId, versionNumber, uploaded.metadata.title, uploaded.metadata.mainLibraryVersion, uploaded.metadata.mainLibrary,
-            uploaded.storageKey, uploaded.sha256, JSON.stringify(versionMetadata), actor(request).id],
+            uploaded.storageKey, uploaded.sha256, JSON.stringify(versionMetadata), actor(request).id,
+            uploaded.storageBackend ?? 'neon_bytea', uploaded.storageObjectPrefix ?? null,
+            JSON.stringify(uploaded.storageManifest ?? {}), 'ready'],
         );
       }
       const metadata = {
@@ -197,13 +204,15 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher', 
         uncompressedBytes: uploaded.metadata.uncompressedBytes,
       };
       await client.query(
-        'INSERT INTO h5p_packages (material_id, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by) ' +
-        'VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8) ' +
+        'INSERT INTO h5p_packages (material_id, package_name, package_version, content_type, storage_key, package_sha256, library_metadata, uploaded_by, storage_backend, storage_object_prefix, storage_manifest, storage_state) ' +
+        'VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11::jsonb,$12) ' +
         'ON CONFLICT (material_id) DO UPDATE SET package_name=EXCLUDED.package_name, package_version=EXCLUDED.package_version, ' +
         'content_type=EXCLUDED.content_type, storage_key=EXCLUDED.storage_key, package_sha256=EXCLUDED.package_sha256, ' +
         'library_metadata=EXCLUDED.library_metadata, uploaded_by=EXCLUDED.uploaded_by',
         [materialId, uploaded.metadata.title, uploaded.metadata.mainLibraryVersion, uploaded.metadata.mainLibrary,
-          uploaded.storageKey, uploaded.sha256, JSON.stringify(metadata), actor(request).id],
+          uploaded.storageKey, uploaded.sha256, JSON.stringify(metadata), actor(request).id,
+          uploaded.storageBackend ?? 'neon_bytea', uploaded.storageObjectPrefix ?? null,
+          JSON.stringify(uploaded.storageManifest ?? {}), 'ready'],
       );
       await client.query(
         "UPDATE learning_materials SET content_kind='h5p', content_data=$2::jsonb, updated_at=now() WHERE id=$1",
@@ -218,7 +227,7 @@ router.put('/teacher/materials/:materialId/h5p-package', requireRole('teacher', 
     });
     response.status(201).json({ status: 'valid', uploadStatus: 'stored', version: saved.versionNumber, sha256: saved.sha256, validation: { status: 'valid', mainLibrary: saved.metadata.mainLibrary, libraryCount: saved.metadata.libraryCount, fileCount: saved.metadata.fileCount, uncompressedBytes: saved.metadata.uncompressedBytes } });
   } catch (error) {
-    if (storedRef.current?.created && packageStorage) await packageStorage.remove(storedRef.current.storageKey).catch(() => undefined);
+    if (storedRef.current?.created && packageStorage) await packageStorage.remove(storedRef.current.storageKey, storedRef.current.createdPaths).catch(() => undefined);
     if (error instanceof Error && error.message === 'h5p_material_not_found') { response.status(404).json({ error: 'material_not_found' }); return; }
     if (error instanceof Error && error.message === 'h5p_upload_requires_draft') { response.status(409).json({ error: 'h5p_upload_requires_draft' }); return; }
     if (error instanceof Error && error.message.startsWith('h5p_package_invalid:')) {
@@ -327,6 +336,35 @@ router.post('/teacher/materials/:materialId/h5p-grant', requireRole('teacher', '
     response.setHeader('Referrer-Policy', 'no-referrer');
     response.status(200).json({ contentHost: contentHost.replace(/\/$/, ''), grant, expiresIn: 120 });
   } catch (error) { next(error); }
+});
+
+
+/**
+ * Revoke a short-lived H5P grant issued to the authenticated subject.
+ * The HMAC and expiry are verified before the shared Upstash key is written.
+ */
+router.post('/h5p-grants/revoke', requireRole('teacher', 'admin', 'student'), async (request, response) => {
+  const token = request.body?.grant;
+  const secret = process.env.H5P_GRANT_SECRET ?? '';
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL ?? '';
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN ?? '';
+  if (typeof token !== 'string' || token.length > 4096 || secret.length < 32 || !redisUrl || !redisToken) {
+    response.status(503).json({ error: 'h5p_revocation_not_configured' });
+    return;
+  }
+  const grant = verifyH5PGrant(token, secret);
+  if (!grant || grant.subjectId !== actor(request).id) {
+    response.status(403).json({ error: 'h5p_grant_invalid_or_not_owned' });
+    return;
+  }
+  try {
+    const revocations = new UpstashH5PGrantRevocations(redisUrl, redisToken);
+    await revocations.revoke(grant.jti, grant.expiresAt);
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.status(200).json({ status: 'revoked' });
+  } catch {
+    response.status(503).json({ error: 'h5p_revocation_store_unavailable' });
+  }
 });
 
 router.post('/student/materials/:materialId/h5p-grant', requireRole('student'), async (request, response, next) => {
