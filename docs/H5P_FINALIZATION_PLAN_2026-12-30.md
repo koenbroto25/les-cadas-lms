@@ -1,0 +1,150 @@
+# H5P Finalization Plan — Les Cadas LMS
+
+**Tanggal:** 2026-12-30  
+**Status:** Execution plan; no deployment or external infrastructure action is implied.  
+**Source of truth:** `docs/ROADMAP.md`, Section 13.73.
+
+## 1. Operating decision: keep Vercel disconnected during repository work
+
+Vercel is intentionally not connected to GitHub at this stage. This is an operator-controlled release safeguard so that commits and routine edits on `main` cannot trigger automatic Vercel deployments before the product and security gates are complete.
+
+Therefore:
+- Do not treat the missing Vercel GitHub Login Connection as a defect or an implementation blocker.
+- Do not ask the operator to connect GitHub to Vercel during code-first finalization.
+- Do not create a Git-linked Vercel project, install a Vercel GitHub integration, enable automatic deployments, or use a manual deployment workaround.
+- Keep all implementation, tests, documentation and CI on the single GitHub branch `main`.
+- Prepare a deployable service and deployment runbook in the repository without activating deployment.
+- Revisit Vercel only at the explicit release checkpoint, after the operator elects to enable the integration and confirms the desired deployment controls. If deployment is later approved, use a controlled/manual release path or an explicitly configured deployment policy that cannot deploy every repository edit.
+
+This policy preserves the operator's intended separation between source-code completion and production activation.
+
+## 2. Target architecture
+
+- Permanent active-content origin: `https://h5p.lescadas.site`.
+- LMS parent origin must be verified as belonging to a different registrable domain (currently documented domain family: `lescadas.net`). Never infer isolation from a subdomain alone.
+- H5P content host serves only validated, immutable package assets. It must not hold LMS cookies, receive LMS bearer/session tokens, connect to Neon, or make authorization decisions from client-supplied identity.
+- LMS backend remains the authority for actor, enrollment, publication state and package access.
+- Asset delivery uses short-lived, opaque, narrowly scoped grants, validated by the content service. Grants must be revocable/expiring and must not expose reusable LMS credentials.
+- Parent/player communication uses a typed, size-limited, allowlisted `postMessage` contract. Validate exact `event.origin`, exact `event.source`, message schema and permitted event type. Never use wildcard target origin.
+- Content responses require restrictive CSP, `X-Content-Type-Options: nosniff`, no credentialed CORS, no shared service worker, and cache rules that cannot leak learner-specific authorization.
+- Iframe sandbox permissions must be the minimum proven necessary for supported H5P content. Do not combine `allow-scripts` and `allow-same-origin` without a documented threat review.
+
+## 3. Parallel implementation lanes
+
+### Lane A — Archive and package safety
+**Goal:** validate hostile and malformed packages before storage or extraction.
+
+Tasks:
+1. Maintain deterministic valid synthetic fixtures and malformed fixtures.
+2. Cover traversal, absolute paths, duplicate paths, symlinks, encrypted entries, truncated archives, CRC errors, malformed central/local headers, data descriptors, compression bombs/ratios, excessive file counts, oversized expanded data and malformed manifests.
+3. Confirm validator and extractor enforce the same limits and path rules.
+4. Add regression tests for MIME/path normalization and active content response headers.
+5. Keep real Lumi compatibility explicitly pending until Tutor Dashboard is accessible and operator authorizes sample exports.
+
+Exit evidence: all archive safety tests pass on exact `main` SHA in CI; no untrusted package is executed during validation.
+
+### Lane B — Immutable storage and lifecycle
+**Goal:** establish source-level correctness without touching Production.
+
+Tasks:
+1. Audit storage adapter contract, content-addressed keys and SHA-256 checks.
+2. Verify package/version immutability and atomic persistence behavior using pure/mocked tests.
+3. Verify orphan detection, reconciliation snapshots, read-only scan behavior and recovery planner semantics.
+4. Add deterministic tests for duplicate upload, conflicting version, corrupted stored asset, interrupted preparation and idempotent reconciliation.
+5. Map required SQL tables, indexes, constraints and RLS policies to existing migrations; do not query or mutate Neon Production.
+6. Keep any live DB/RLS/concurrency/recovery acceptance explicitly blocked until separately authorized.
+
+Exit evidence: source contract and mocked lifecycle tests pass; migration/policy crosswalk is documented; live database claims remain clearly marked unverified.
+
+### Lane C — Isolated content-host implementation
+**Goal:** implement a deployable, portable content service in the repository without deploying it.
+
+Tasks:
+1. Inspect current repository runtime/tooling and choose a service implementation compatible with the existing Node/TypeScript workspace.
+2. Add a dedicated service directory and explicit build/start/test scripts.
+3. Implement read-only asset serving backed by a storage interface; do not introduce direct Neon access in the content host.
+4. Implement opaque grant verification with expiry, package/version/path scope and signature/key rotation contract. Keep secret material server-side only.
+5. Add strict path normalization, MIME allowlist, response headers, cache policy and safe error responses.
+6. Add health/readiness endpoints that reveal no secrets or package data.
+7. Add unit and HTTP integration tests with fake clock, fake storage and test signing keys.
+8. Add deployment configuration and environment-variable documentation, but do not link the project to Vercel or provision any service.
+
+Exit evidence: local/test harness proves the service contract; build and tests pass in CI; no external deployment exists.
+
+### Lane D — LMS authorization and parent-player bridge
+**Goal:** let the LMS authorize delivery while keeping the content origin untrusted.
+
+Tasks:
+1. Define a typed LMS endpoint to issue a short-lived grant only after checking authenticated actor, active enrollment, published material, package/version state and requested asset scope.
+2. Ensure grant responses never include LMS session tokens, cookies or broad database identifiers.
+3. Define revocation/expiry behavior and replay limits.
+4. Implement strict parent-player message validation: exact origin/source, schema, event allowlist, payload limits and rate limits.
+5. Keep xAPI forwarding on the LMS backend; content origin must not post directly to Neon.
+6. Add positive and negative tests for unauthorized actor, inactive enrollment, unpublished material, expired/replayed grant, path substitution, version substitution and malformed messages.
+7. Do not enable existing preview/publication/student routes until the complete cross-origin acceptance suite passes.
+
+Exit evidence: tests prove each allow/deny case and the existing fail-closed switch remains false until all required gates are signed off.
+
+### Lane E — Browser security and H5P compatibility
+**Goal:** verify the real browser boundary and supported content behavior.
+
+Tasks:
+1. Add browser tests with two distinct origins in a controlled local test environment.
+2. Verify LMS cookies are absent from content-host requests and content host cannot access LMS storage.
+3. Verify strict CORS, CSP, MIME, nosniff, cache, sandbox and postMessage rules.
+4. Verify learner/account/enrollment switches cannot reuse cached grants or assets.
+5. Verify revocation/expiry prevents subsequent asset access.
+6. Test representative synthetic H5P content types and xAPI events.
+7. Run genuine Lumi interoperability only after Tutor Dashboard is accessible and explicit operator approval is received.
+
+Exit evidence: automated browser security suite passes; compatibility claims list exact tested content types and package versions.
+
+### Lane F — Release and operations readiness
+**Goal:** make activation deliberate and reversible.
+
+Tasks:
+1. Document exact environment variables, secret generation/rotation, build/start commands, health checks, logs and rollback.
+2. Verify actual LMS hostname and registrable-domain separation.
+3. Document Hostinger DNS change as a one-record operation: CNAME `h5p` to the exact provider-issued target, TTL 300; preserve all existing records. Do not guess target.
+4. Document TLS verification, domain attachment and post-deployment smoke tests.
+5. Add a deployment checklist that requires explicit operator confirmation for GitHub/Vercel connection, deployment, DNS mutation and H5P activation as separate decisions.
+6. Prepare an operator-controlled deployment method that does not auto-deploy on every commit.
+7. Complete live RLS, UAT, accessibility and recovery evidence only in approved environments.
+8. Activate H5P only after all mandatory gates and final operator GO.
+
+Exit evidence: signed release checklist with exact SHA, CI run, service URL, DNS/TLS evidence, browser security evidence and rollback proof.
+
+## 4. Critical path to final
+
+1. **Repository baseline:** CI green, source inventory and current fail-closed behavior confirmed.
+2. **A + B:** close archive and storage source-level gaps in parallel.
+3. **C:** implement the isolated content service and local contract tests.
+4. **D:** implement LMS grant issuance and parent-player bridge against the agreed contract.
+5. **E:** cross-origin browser security and H5P compatibility tests.
+6. **F:** deployment runbook, domain/DNS/TLS preparation and controlled activation plan.
+7. **Operator release checkpoint:** only then discuss connecting Vercel/GitHub, deployment, DNS change and activation. Each is a separate explicit decision.
+
+## 5. Current evidence and status
+
+- GitHub branch inventory: `main` only.
+- Latest baseline SHA before this plan: `0a0d3c6075c60cefd110d1fecc1607460c898a30`.
+- CI #1156 / run `52764569300`: SUCCESS on that exact SHA. Linux archive validation, typecheck, backend/frontend tests, mocked H5P browser playback/xAPI and production build passed; Windows clean-clone, typecheck, backend/frontend tests and production build passed.
+- H5P active-content isolation remains fail-closed; preview, publication and student delivery are not enabled.
+- Dedicated H5P content origin is documented as `https://h5p.lescadas.site`; no CNAME target, DNS record, TLS certificate or deployed service is verified.
+- Vercel GitHub integration is intentionally disconnected by operator choice. No Vercel project or deployment was created.
+- No DNS mutation, Neon Production access/mutation, migration, seed, production-backed test, backup/restore, paid activation or cloud provisioning is included in this plan.
+
+## 6. Definition of final
+
+H5P is FINAL only when all of the following are evidenced:
+- archive safety and immutable storage lifecycle tests pass;
+- content host is implemented and deployed on the separate registrable domain;
+- LMS-scoped grants and strict parent-player bridge are implemented;
+- CSP/CORS/cookie/cache/sandbox/MIME/postMessage isolation tests pass in a real browser;
+- H5P package compatibility and xAPI behavior are verified for the explicitly supported package set;
+- Tutor/Admin/Student journeys pass UAT;
+- accessibility, operational monitoring, rollback and security review are complete;
+- exact-SHA CI is green;
+- operator separately approves Vercel/GitHub connection, deployment, DNS update and activation.
+
+Until then: **NO-GO; H5P remains FAIL-CLOSED.**
