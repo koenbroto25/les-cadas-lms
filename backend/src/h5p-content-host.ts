@@ -1,5 +1,4 @@
 import express, { type Express } from 'express';
-import { FileSystemH5PPackageStorage } from './h5p-storage';
 import { verifyH5PGrant, LocalH5PGrantRevocations } from './h5p-grants';
 import type { AuthUser } from './auth';
 
@@ -102,6 +101,10 @@ if (require.main === module) {
   if (!root || secret.length < 32 || !parentOrigin) {
     throw new Error('Set H5P_STORAGE_DIR, H5P_GRANT_SECRET (32+ chars), and H5P_PARENT_ORIGIN');
   }
+  // Load the filesystem adapter only for the standalone local runner. Keeping the
+  // content-host factory importable without the LMS storage/DB module avoids coupling
+  // the isolated service and browser harness to the LMS database runtime.
+  const { FileSystemH5PPackageStorage } = require('./h5p-storage') as typeof import('./h5p-storage');
   const storage = new FileSystemH5PPackageStorage(root);
   const revocations = new LocalH5PGrantRevocations();
   const localActor: AuthUser = {
