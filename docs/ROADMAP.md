@@ -5933,3 +5933,27 @@ This section is the current status authority and supersedes earlier historical W
 **Release remains NO-GO / NOT PRODUCTION-READY.** Repository CI is green but does not replace live, human or security-boundary acceptance. Keep H5P preview/publication/Student delivery fail-closed. Keep GitHub `main` only. No deployment, hosting/DNS/TLS, cloud/paid provisioning, Neon Production mutation/migration/seed, backup restore or account bootstrap was performed or authorized. Do not request genuine Lumi exports until Tutor Dashboard access is proven and explicit operator approval is obtained.
 
 Detailed package report: [FINALIZATION_AUDIT_2026-12-30.md](FINALIZATION_AUDIT_2026-12-30.md).
+
+
+---
+
+## 13.63 — Packages A–E execution update (2026-12-30)
+
+### New exact commits
+- H5P validator hardening: `d58f23f190f8db6c4f31fa56190dfe3d9557120a` — archive member CRC/decompression verification, deterministic malformed dependency/resource path rejection, and two additional tests.
+- OpenAPI response closure: `3067ef7876adf476fb8daf26725decefcadf0692` — completed request/response contracts for Admin bootstrap, Owner bootstrap and Owner expense decision; added missing bootstrap request component schemas and a schema-reference resolution test.
+- CI #1111 / run `52740228889` targets the H5P commit; CI #1112 / run `52740315503` targets the OpenAPI commit. Both are pending/in progress at this documentation checkpoint; do not claim PASS until completed on the exact SHA.
+
+### Package status
+| Package | Applied | Remaining | Disposition |
+|---|---|---|---|
+| A — API contract | Three of 65 operations now have endpoint-specific request/response schemas; requestBody reference test added | 62 operations still inventory-only; route-derived endpoint schemas and response examples not complete | PARTIAL |
+| B — Security/H5P | ZIP member integrity/CRC check; malformed dependency shape and unsafe library resource path checks; 14 validator cases expected after CI | Broader archive edge cases, storage adapter immutable lifecycle, isolated-origin host/grants/CSP/browser proof | PARTIAL; delivery fail-closed |
+| C — Traceability | Complete 65-operation/59-path role/source/test evidence index added in `docs/API_ROUTE_TRACEABILITY_2026-12-30.md` | Exact route-to-service-to-SQL/RLS mapping and per-route positive/negative evidence | PARTIAL |
+| D — Product acceptance | Six-role journey checklist prepared in release runbook | Real account workflows, cross-role integration and live persistence acceptance | PREPARED / NOT EXECUTED |
+| E — Release gates | Manual accessibility, UAT, backup/recovery, H5P security and release signoff procedures documented | Execution evidence and explicit approvals | PREPARED / NOT EXECUTED; NO-GO |
+
+### Controls
+No deployment, Vercel change, Neon Production mutation/migration/seed, account bootstrap, cloud provisioning, backup or restore was performed. GitHub `main` only; no new branch. H5P preview/publication/Student delivery remain fail-closed. Do not request genuine Lumi exports before approved Tutor Dashboard access and explicit operator approval.
+
+Detailed current matrices: [API route traceability](API_ROUTE_TRACEABILITY_2026-12-30.md), [Release acceptance runbook](RELEASE_ACCEPTANCE_RUNBOOK_2026-12-30.md).

@@ -123,3 +123,16 @@ Not applied:
 5. Re-run CI on the exact final documentation/code SHA and make a separate release decision only after all required gates have evidence.
 
 **Controls:** GitHub `main` only; no new branch; no Vercel deployment; no Neon Production writes/migrations/seeds; no cloud/paid provisioning; no premature Lumi export request.
+
+
+## Follow-up execution checkpoint — Packages A–E (2026-12-30)
+
+Two implementation commits were applied directly to `main`: H5P validator hardening (`d58f23f`) and OpenAPI closure for three operations (`3067ef7`). The current exact-SHA CI runs #1111 and #1112 are not yet completed at the time of this report update; their results must be checked before treating these changes as verified.
+
+- **A — PARTIAL:** 3/65 operations have endpoint-specific request/response schemas. 62 remain inventory-only. A schema-reference resolution test was added.
+- **B — PARTIAL:** validator now verifies every ZIP member through CRC/decompression and rejects malformed dependency entries and unsafe declared resource paths. H5P remains fail-closed; isolated-origin architecture is not implemented.
+- **C — PARTIAL:** a 65-route traceability inventory and evidence index was added. Exact SQL/RLS mapping and per-route positive/negative test proof remain open.
+- **D — PREPARED / NOT EXECUTED:** role journeys for Owner, Admin LES, Tutor, Student, Guardian and Finance are documented; real-account UAT is not performed.
+- **E — PREPARED / NOT EXECUTED:** release acceptance runbook covers UAT, manual accessibility, PostgreSQL/RLS, backup/recovery, H5P isolation and signoff. No live action was performed.
+
+**Release remains NO-GO.** No Vercel deployment, Neon Production mutation, migration, seed, account bootstrap, cloud provisioning, backup or restore was performed. Keep one GitHub `main` branch and no additional branch. Keep H5P delivery fail-closed.
