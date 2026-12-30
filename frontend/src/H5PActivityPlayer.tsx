@@ -157,19 +157,24 @@ export default function H5PActivityPlayer({
       return;
     }
 
-    const assetRoot = packageAvailable
-      ? (preview ? '/api/teacher/materials/' : '/api/student/materials/')
-        + encodeURIComponent(materialId) + (preview ? '/h5p-preview' : '/h5p-content')
-      : '/h5p-fixtures/' + fixtureKey;
-    const initializationKey = JSON.stringify([materialId, fixtureKey, packageAvailable, preview, assetRoot]);
+    let assetRoot = '/h5p-fixtures/' + fixtureKey;
+    const initializationKey = JSON.stringify([materialId, fixtureKey, packageAvailable, preview, retryKey]);
 
     let initialization = initializationRef.current;
     if (!initialization || initialization.key !== initializationKey) {
       const promise = (async () => {
         mount.replaceChildren();
         if (packageAvailable) {
+          const grantPath = (preview ? '/api/teacher/materials/' : '/api/student/materials/')
+            + encodeURIComponent(materialId) + '/h5p-grant';
+          const grantResponse = await apiPost<{ contentHost: string; grant: string; expiresIn: number }>(grantPath, {});
+          if (!/^https:\/\//.test(grantResponse.contentHost) || !grantResponse.grant || grantResponse.grant.length > 4096) {
+            throw new Error('Layanan konten H5P mengembalikan grant yang tidak valid.');
+          }
+          assetRoot = grantResponse.contentHost.replace(/\/$/, '') + '/asset/' + encodeURIComponent(grantResponse.grant);
           const availability = await fetch(assetRoot + '/h5p.json', {
-            credentials: 'same-origin',
+            credentials: 'omit',
+            mode: 'cors',
             cache: 'no-store',
             headers: { Accept: 'application/json' },
           });
