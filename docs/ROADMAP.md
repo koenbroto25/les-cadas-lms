@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.101
-- Update dokumentasi: 2026-12-29. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
+- Versi: 1.102
+- Update dokumentasi: 2026-12-30. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
 
@@ -5880,3 +5880,56 @@ This dated section supersedes earlier Tutor T2 status snapshots that predate the
 - Do not request genuine Lumi exports until Tutor Dashboard is accessible through an approved environment and the operator explicitly approves.
 - CI PASS is repository-level evidence; it does not certify live database behavior, real-user workflows, genuine Lumi interoperability, backup restoration or human accessibility.
 - Product disposition remains **IN PROGRESS / NOT PRODUCTION-READY**.
+
+
+---
+
+## 13.62 — Finalization packages 1–4 and current release gate (2026-12-30)
+
+This section is the current status authority and supersedes earlier historical Wave/Tutor status snapshots in this roadmap. Historical entries are retained as audit history.
+
+### Exact source and CI checkpoint
+- Code/test checkpoint: `b5a7912c9f171b11b9d53e70fd44de8cb228d58b`.
+- CI #1109 / run `52737422313`: **PASS** on the exact checkpoint SHA — https://github.com/koenbroto25/les-cadas-lms/actions/runs/52737422313
+- Linux: H5P archive validator 12 tests PASS; backend 207 PASS; frontend 11 PASS; browser 73 PASS; typecheck and build PASS.
+- Windows: backend 207 PASS; frontend 11 PASS; typecheck and build PASS.
+- Vite warning remains for the approximately 558.55 kB main JS chunk (>500 kB advisory); it is not a build failure.
+- CI #1107 was green but only 9 H5P validator tests were discovered due test placement; the three tests were moved into the unittest class and CI #1109 proves all 12. CI #1108 was cancelled by the subsequent corrective push and is not counted.
+
+### Finalization package status
+| Package | Status | Applied in this session | Remaining |
+|---|---|---|---|
+| 1. Repository closure/docs | APPLIED / PARTIAL | Current SHA/CI audit, role and route inventory, current Wave matrix and release blockers reconciled | OpenAPI endpoint schemas and full route-to-policy/test traceability |
+| 2. Functional/security | AUTOMATED PASS | Added malformed JSON, missing dependency and missing library-resource H5P tests; all 12 pass; existing 207 backend, 11 frontend and 73 browser suites pass | Live PostgreSQL/RLS/concurrency and full security proof |
+| 3. Live/human acceptance | PREPARED / NOT EXECUTED | Acceptance boundaries, runbooks and checklists audited | Approved environment, real accounts, human accessibility, backup/restore and H5P origin |
+| 4. Release readiness | DOCUMENTED / NO-GO | Exact-SHA evidence and final gate report recorded | All external/human blockers and explicit release approval |
+
+### R1–R7
+- **R1 Owner:** selected workspace/API/role automation PASS; real Owner bootstrap and UAT NOT VERIFIED.
+- **R2 Admin LES:** Admin route integration and negative-role contracts PASS; live operational UAT NOT VERIFIED.
+- **R3 Tutor:** dashboard and T2 automated acceptance PASS (CI #1106); T3 online access NOT VERIFIED.
+- **R4 Student:** enrollment/material/progress/xAPI contracts PASS; live persistence and real-lesson UAT NOT VERIFIED.
+- **R5 H5P:** archive/storage/version/checksum/reconciliation and synthetic browser contracts PASS; isolated-origin security remains BLOCKED.
+- **R6 Backend/security:** route inventory 65 declarations/59 paths and selected route/SQL contracts PASS; complete route-to-RLS traceability and live PostgreSQL proof remain open.
+- **R7 UI/accessibility:** selected five-role axe/browser/responsive checks PASS; manual keyboard/screen-reader/zoom/device signoff NOT VERIFIED.
+
+### OpenAPI and traceability debt
+- `docs/openapi.json` has 65 operations across 59 paths.
+- 62 operations remain inventory-only with endpoint-specific request/response schemas incomplete.
+- Three operations have request schemas but response schemas pending: Admin bootstrap, Owner bootstrap, and Owner expense decision.
+- Full action → backend authorization → SQL scope/RLS policy/function → positive/negative test traceability remains incomplete.
+
+### Blocker register
+| ID | Status | Closure evidence |
+|---|---|---|
+| B-H5P-ORIGIN | BLOCKED | Different-registrable-domain origin, cookie isolation, scoped grants, CSP and cross-origin browser/security proof |
+| B-LIVE-UAT | NOT VERIFIED | Approved reachable non-production environment and real role-account evidence |
+| B-RLS | NOT VERIFIED / APPROVAL-GATED | Authorized live PostgreSQL/RLS/transaction/concurrency evidence |
+| B-A11Y-HUMAN | NOT VERIFIED | Human keyboard, screen-reader, zoom and device acceptance |
+| B-BACKUP | NOT VERIFIED / APPROVAL-GATED | Executed encrypted logical backup and approved restore drill |
+| B-LUMI | PENDING ACCEPTANCE | Tutor Dashboard T3 access PASS plus explicit operator approval, then genuine package tests |
+
+### Release decision and controls
+**Release remains NO-GO / NOT PRODUCTION-READY.** Repository CI is green but does not replace live, human or security-boundary acceptance. Keep H5P preview/publication/Student delivery fail-closed. Keep GitHub `main` only. No deployment, hosting/DNS/TLS, cloud/paid provisioning, Neon Production mutation/migration/seed, backup restore or account bootstrap was performed or authorized. Do not request genuine Lumi exports until Tutor Dashboard access is proven and explicit operator approval is obtained.
+
+Detailed package report: [FINALIZATION_AUDIT_2026-12-30.md](FINALIZATION_AUDIT_2026-12-30.md).

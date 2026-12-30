@@ -290,3 +290,15 @@ Current catalog evidence: 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 poli
 ## Machine-readable OpenAPI inventory
 
 See [docs/openapi.json](openapi.json), OpenAPI 3.1.0. It inventories all 65 route declarations across 59 paths, includes cookie-session security and role annotations, and defines request schemas for Auth login/bootstrap/password and Finance write/decision operations. Other request schemas and endpoint-specific response schemas remain explicitly marked pending; do not treat the inventory as a complete generated client contract.
+
+
+## Current schema and traceability debt — 2026-12-30
+
+The source inventory remains **65 route declarations across 59 unique paths** and is asserted by `backend/test/api-openapi-inventory.test.cjs`. Current OpenAPI 3.1 maturity is:
+- 62 operations: `inventory-only; endpoint-specific request/response schemas remain to be completed`.
+- 3 operations: request schema exists but response schema is pending (Admin bootstrap, Owner bootstrap, Owner expense decision).
+- Cookie-session security and `x-required-roles` annotations are present; they are not substitutes for endpoint-specific schemas.
+
+Selected route-family guard, malformed-ID and cross-role pre-transaction denial tests exist, and source-level SQL scope assertions cover key Tutor/Student/Guardian/xAPI paths. Full action-by-action mapping from every route to middleware, query scope, RLS policy/function, and positive/negative test is still **IN PROGRESS**. Live PostgreSQL/RLS/transaction/concurrency proof remains NOT VERIFIED and approval-gated.
+
+Latest exact-SHA CI #1109 passes on `b5a7912c9f171b11b9d53e70fd44de8cb228d58b`: backend 207, frontend unit 11, browser 73, H5P archive validator 12, typecheck and Linux/Windows builds. This is repository-level evidence only.

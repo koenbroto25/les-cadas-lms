@@ -172,3 +172,38 @@ Release remains NO-GO until required external and human acceptance gates are sat
 - Existing GitHub `main` only; no additional branch.
 - No Vercel deployment, DNS/TLS/hosting changes, cloud provisioning, paid activation, Neon Production mutation/migration/seed, or production credential access.
 - H5P delivery remains fail-closed.
+
+
+---
+
+## 11. Finalization packages 1–4 — current status (2026-12-30)
+
+This section supersedes the earlier Wave status table in sections 2–10.
+
+- Code/test SHA: `b5a7912c9f171b11b9d53e70fd44de8cb228d58b`.
+- CI #1109 / run `52737422313`: PASS on exact SHA; Linux and Windows jobs PASS.
+- H5P archive validation: 12 discovered Python tests PASS, including malformed package JSON, missing dependency and missing declared library resource.
+- Backend: 207 PASS; frontend unit: 11 PASS; browser: 73 PASS; typecheck and builds PASS.
+- The earlier CI #1107 passed with 9 tests because the three added methods were outside the unittest class. This was caught by log review, corrected, and CI #1109 verifies 12 tests. CI #1108 was cancelled by the next correction commit and is not counted.
+
+### Package status
+| Package | Status | Remaining |
+|---|---|---|
+| 1. Repository closure/docs | APPLIED / PARTIAL | OpenAPI endpoint schemas and full route-to-policy/test traceability |
+| 2. Functional/security | AUTOMATED PASS | Live PostgreSQL/RLS/concurrency and broader live security proof |
+| 3. Live/human acceptance | PREPARED / NOT EXECUTED | Approved environment, real role UAT, manual accessibility, backup/restore, isolated H5P origin |
+| 4. Release readiness | DOCUMENTED / NO-GO | All external/human blockers and explicit release approval |
+
+### R1–R7 disposition
+- R1 Owner: selected automated source/role acceptance PASS; real Owner UAT NOT VERIFIED.
+- R2 Admin: route integration and negative-role tests PASS; live Admin UAT NOT VERIFIED.
+- R3 Tutor: automated T2 PASS (CI #1106); online T3 access NOT VERIFIED.
+- R4 Student: progress/xAPI and mocked journey contracts PASS; live persistence NOT VERIFIED.
+- R5 H5P: archive/storage/reconciliation tests PASS; isolated origin BLOCKED.
+- R6 Backend/security: route inventory 65/59 and selected source contracts PASS; full route-to-RLS mapping/live DB proof incomplete.
+- R7 UI/accessibility: selected axe/responsive/browser checks PASS; manual review NOT VERIFIED.
+
+### Current blockers
+B-H5P-ORIGIN BLOCKED; B-LIVE-UAT NOT VERIFIED; B-RLS NOT VERIFIED/APPROVAL-GATED; B-A11Y-HUMAN NOT VERIFIED; B-BACKUP NOT VERIFIED/APPROVAL-GATED; B-LUMI PENDING ACCEPTANCE. See [FINALIZATION_AUDIT_2026-12-30.md](FINALIZATION_AUDIT_2026-12-30.md) for exact closure evidence.
+
+**Release remains NO-GO.** No Vercel deployment, Production DB mutation, migration, seed, cloud provisioning or account bootstrap was performed. H5P delivery remains fail-closed.

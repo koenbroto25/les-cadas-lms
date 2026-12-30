@@ -142,3 +142,17 @@ This dated addendum supersedes the earlier T2 status above, which reflected the 
 - No deployment, hosting/DNS/TLS provisioning, cloud/paid provisioning, Neon Production mutation/migration/seed, or account provisioning was performed.
 
 Evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/52678880774
+
+
+---
+
+## Latest T2 reconciliation — CI #1106 (2026-12-30)
+
+This section supersedes the earlier CI #1097-only T2 checkpoint above.
+
+- Tutor Dashboard T2 automated acceptance: **PASS** on exact documentation/test SHA `7e6790f770c86bbd5ae22dba41b328fbda1362ef`.
+- CI #1106 / run `52700349009`: Linux and Windows jobs PASS — https://github.com/koenbroto25/les-cadas-lms/actions/runs/52700349009.
+- This confirms repository-level automated Tutor dashboard acceptance, including the corrected visible Select-option assertion and retry/error UI assertions.
+- T3 online Tutor access remains **NOT VERIFIED**; no approved accessible environment or real Tutor login evidence was established.
+- Genuine Lumi acceptance remains pending; do not request exports until T3 access is proven and explicit operator approval is given.
+- H5P preview, publication and Student delivery remain fail-closed pending isolated-origin security proof.

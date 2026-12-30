@@ -415,3 +415,28 @@ No Vercel deployment, Neon Production query/migration/schema/data/grant/RLS muta
 | Exact-SHA CI #1013 | PASS | [Run #1013](https://github.com/koenbroto25/les-cadas-lms/actions/runs/52016028173), SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123`. |
 
 **Release disposition:** NOT PRODUCTION-READY. Do not mark P0/P1 complete until the external H5P host, logical backup/restore acceptance, real role UAT and PostgreSQL transaction evidence are completed.
+
+
+---
+
+## Current finalization checkpoint — 2026-12-30
+
+**Current code/test SHA:** `b5a7912c9f171b11b9d53e70fd44de8cb228d58b`  
+**CI #1109:** PASS on exact SHA — https://github.com/koenbroto25/les-cadas-lms/actions/runs/52737422313
+
+| Acceptance area | Status | Current evidence / remaining |
+|---|---|---|
+| Owner/Admin/Tutor/Student/Guardian selected contracts | AUTOMATED PASS | 207 backend, 11 frontend unit and 73 browser tests; real-account UAT remains |
+| H5P archive validation | AUTOMATED PASS | 12 Python tests, including malformed JSON, missing dependency and missing library resource |
+| H5P storage/version/checksum/reconciliation | SOURCE/CONTRACT PASS | Fake-Pool/static contracts and synthetic fixtures; live storage/restore proof remains |
+| OpenAPI | PARTIAL | 65 operations/59 paths; 62 inventory-only, 3 response schemas pending |
+| Route-to-RLS traceability | PARTIAL | Selected source/negative-role/SQL-scope tests; full action mapping and live RLS not proven |
+| Accessibility | AUTOMATED BASELINE PASS | Selected five-role axe/responsive/browser checks; human keyboard/screen-reader/zoom/device signoff remains |
+| Backup/recovery | PREPARED, NOT EXECUTED | Script/runbook and archive checks exist; no logical dump or restore drill evidenced |
+| H5P isolated origin | BLOCKED | No separate registrable domain and cross-origin security proof |
+| Tutor online access / Lumi | NOT VERIFIED / PENDING | T2 automated PASS; T3 online access absent; genuine Lumi acceptance waits for accessible dashboard and explicit approval |
+| Release | NO-GO | External and human gates remain open |
+
+CI #1107 passed but discovered only 9 H5P validator tests due test placement; corrected test registration is verified by CI #1109 with 12 tests. CI #1108 was cancelled by the subsequent corrective push and is not counted.
+
+No Vercel deployment, Neon Production mutation/migration/seed, credential access, hosting/DNS/TLS provisioning, account bootstrap, cloud/paid provisioning or restore operation was performed. Release approval is separate from CI.
