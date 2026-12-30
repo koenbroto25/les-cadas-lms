@@ -10,7 +10,7 @@ test('H5P isolation cannot be enabled by an environment toggle or same-site subd
  assert.doesNotMatch(source, /process\.env|H5P_CONTENT_ORIGIN|ISOLATION_READY/);
  const architecture = fs.readFileSync(path.join(__dirname, '../../docs/H5P_CONTENT_ISOLATION_ARCHITECTURE.md'), 'utf8');
  assert.match(architecture, /separate registrable domain/);
- assert.match(architecture, /https:\\/\\/h5p\\.lescadas\\.site/);
+ assert.ok(architecture.includes('https://h5p.lescadas.site'));
  assert.match(architecture, /exact provider-issued target/);
  assert.match(architecture, /No H5P content host, DNS record, TLS certificate or deployment has been provisioned/);
  assert.match(architecture, /subdomain .* not sufficient/i);
