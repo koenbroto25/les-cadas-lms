@@ -78,7 +78,8 @@ test('shared Redis REST revocation adapter persists and reads revocation across 
     const issued = verifyH5PGrant(grant(), secret, { now: 1050 });
     assert.ok(issued);
     assert.equal(await secondInstance.isRevoked(issued.jti), false);
-    await firstInstance.revoke(issued.jti, 1120);
+    const expiresAt = Math.floor(Date.now() / 1000) + 70;
+    await firstInstance.revoke(issued.jti, expiresAt);
     assert.equal(await secondInstance.isRevoked(issued.jti), true);
     const setCall = calls.find(call => call.url.includes('/set/'));
     assert.ok(setCall, 'revocation must persist through Redis SET');
