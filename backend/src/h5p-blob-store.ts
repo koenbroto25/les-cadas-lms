@@ -14,6 +14,8 @@ export type H5PBlobManifest = {
   storageKey: string;
   package: H5PBlobManifestEntry;
   assets: H5PBlobManifestEntry[];
+  manifestPathname: string;
+  manifestSha256: string;
 };
 type BlobListItem = { pathname: string; uploadedAt?: Date | string; size?: number };
 type BlobPage = { blobs: BlobListItem[]; cursor?: string; hasMore?: boolean };
@@ -148,7 +150,7 @@ export class H5PPrivateBlobStore {
     if (!result || result.statusCode === 404) return null;
     if (result.statusCode !== 200) throw new Error('h5p_blob_manifest_read_failed');
     const bytes = await streamToBuffer(result.stream);
-    let parsed: Omit<H5PBlobManifest, 'manifestPathname' | 'manifestSha256'>;
+    let parsed: { version: 1; storageKey: string; package: H5PBlobManifestEntry; assets: H5PBlobManifestEntry[] };
     try { parsed = JSON.parse(bytes.toString('utf8')); } catch { throw new Error('h5p_blob_manifest_invalid'); }
     if (parsed.version !== 1 || parsed.storageKey !== storageKey || !Array.isArray(parsed.assets)
       || parsed.package?.pathname !== prefix + 'package.h5p') throw new Error('h5p_blob_manifest_invalid');
@@ -160,6 +162,10 @@ export class H5PPrivateBlobStore {
   async readManifestAsset(storageKey: string, relativePath: string): Promise<{ bytes: Buffer; contentType: string } | null> {
     const manifest = await this.readManifest(storageKey);
     if (!manifest) return null;
+    if (!relativePath || relativePath.length > 512 || relativePath.startsWith('/') || relativePath.includes('\\\\')
+      || relativePath.includes('\\0') || relativePath.split('/').some(part => !part || part === '.' || part === '..' || part.includes(':'))) {
+      throw new Error('invalid_h5p_blob_asset_path');
+    }
     const entry = manifest.assets.find(item => item.pathname === objectPrefix(storageKey) + 'assets/' + relativePath);
     if (!entry) return null;
     return this.readVerified(entry.pathname, entry.sha256, entry.bytes);
