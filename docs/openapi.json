@@ -3,7 +3,7 @@
   "info": {
     "title": "LES CADAS LMS API",
     "version": "contracts-source-derived-2026-12-30",
-    "description": "Endpoint-specific response schemas have been added across all inventoried operations. Request bodies are explicitly defined where present and query/path parameters are documented. Dynamic database row payloads remain structurally open where the handler returns raw SQL rows; these are not represented as fully closed row models."
+    "description": "Endpoint-specific response schemas have been added across all inventoried operations. Request bodies are explicitly defined where present and query/path parameters are documented. Dynamic database row payloads remain structurally open where the handler returns raw SQL rows; these are not represented as fully closed row models. Finance payment request contract is explicitly derived from validateFinancePaymentDraft and FinanceService.recordPayment."
   },
   "servers": [
     {
@@ -4865,7 +4865,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful response with endpoint-specific shape.",
+            "description": "Idempotent replay of an already-recorded payment.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4877,10 +4877,42 @@
                   "properties": {
                     "payment": {
                       "type": "object",
-                      "additionalProperties": true
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "invoice_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "amount_idr": {
+                          "type": "integer"
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "cash",
+                            "bank_transfer",
+                            "e_wallet",
+                            "other"
+                          ]
+                        },
+                        "external_reference": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
                     },
                     "replay": {
-                      "type": "boolean"
+                      "type": "boolean",
+                      "const": true
                     }
                   },
                   "additionalProperties": false
@@ -4889,7 +4921,7 @@
             }
           },
           "201": {
-            "description": "Successful response with endpoint-specific shape.",
+            "description": "Payment recorded.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4901,10 +4933,42 @@
                   "properties": {
                     "payment": {
                       "type": "object",
-                      "additionalProperties": true
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "invoice_id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "amount_idr": {
+                          "type": "integer"
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "cash",
+                            "bank_transfer",
+                            "e_wallet",
+                            "other"
+                          ]
+                        },
+                        "external_reference": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
                     },
                     "replay": {
-                      "type": "boolean"
+                      "type": "boolean",
+                      "const": false
                     }
                   },
                   "additionalProperties": false
@@ -4948,7 +5012,44 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "invoiceId",
+                  "amount",
+                  "method",
+                  "idempotencyKey"
+                ],
+                "properties": {
+                  "invoiceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "bank_transfer",
+                      "e_wallet",
+                      "other"
+                    ]
+                  },
+                  "reference": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 160
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._:-]{16,128}$"
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
