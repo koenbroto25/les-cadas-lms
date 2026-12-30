@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "LES CADAS LMS API",
-    "version": "inventory-2026-12-27",
-    "description": "Source-derived inventory of all 65 Express API route declarations. Three operations now have endpoint-specific request and response schemas; remaining request/response schema debt is explicitly tracked."
+    "version": "contracts-auth-2026-12-30",
+    "description": "Source-derived API inventory. Auth operations now have endpoint-specific contracts for login, password change, bootstrap status, password recovery/reset, current user and logout. Remaining endpoint-specific contract debt is tracked in the master roadmap."
   },
   "servers": [
     {
@@ -50,21 +50,60 @@
         "x-required-roles": [
           "public-or-token"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Authenticated user; session is set in an HttpOnly cookie.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "user"
+                  ],
+                  "properties": {
+                    "user": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "email",
+                        "fullName",
+                        "role"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email"
+                        },
+                        "fullName": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "admin",
+                            "teacher",
+                            "student",
+                            "guardian"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid request payload or parameters",
+            "description": "Invalid credential field format.",
             "content": {
               "application/json": {
                 "schema": {
@@ -74,19 +113,24 @@
             }
           },
           "401": {
-            "description": "Authentication required"
+            "description": "Credentials invalid or account inactive.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "403": {
-            "description": "Role or resource access denied"
-          },
-          "404": {
-            "description": "Resource not found"
-          },
-          "409": {
-            "description": "Conflict or idempotency conflict"
-          },
-          "500": {
-            "description": "Unexpected server error"
+          "503": {
+            "description": "Database unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -94,7 +138,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -111,21 +172,36 @@
         "x-required-roles": [
           "authenticated"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Password changed; other sessions revoked.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "otherSessionsRevoked"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "password_changed"
+                    },
+                    "otherSessionsRevoked": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid request payload or parameters",
+            "description": "Password format invalid or unchanged.",
             "content": {
               "application/json": {
                 "schema": {
@@ -135,19 +211,34 @@
             }
           },
           "401": {
-            "description": "Authentication required"
-          },
-          "403": {
-            "description": "Role or resource access denied"
-          },
-          "404": {
-            "description": "Resource not found"
+            "description": "Session or current password invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "409": {
-            "description": "Conflict or idempotency conflict"
+            "description": "Password change was not applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
-          "500": {
-            "description": "Unexpected server error"
+          "503": {
+            "description": "Database unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -160,7 +251,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "currentPassword",
+                  "newPassword"
+                ],
+                "properties": {
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 256
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -177,21 +285,30 @@
         "x-required-roles": [
           "public-or-token"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Whether first Admin bootstrap is available.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "available"
+                  ],
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
           },
-          "400": {
-            "description": "Invalid request payload or parameters",
+          "503": {
+            "description": "Database unavailable.",
             "content": {
               "application/json": {
                 "schema": {
@@ -199,21 +316,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Authentication required"
-          },
-          "403": {
-            "description": "Role or resource access denied"
-          },
-          "404": {
-            "description": "Resource not found"
-          },
-          "409": {
-            "description": "Conflict or idempotency conflict"
-          },
-          "500": {
-            "description": "Unexpected server error"
           }
         }
       }
@@ -392,21 +494,31 @@
         "x-required-roles": [
           "public-or-token"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
-          "200": {
-            "description": "Successful request",
+          "202": {
+            "description": "Enumeration-safe recovery response.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "if_account_exists_email_sent"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid request payload or parameters",
+            "description": "Email is invalid.",
             "content": {
               "application/json": {
                 "schema": {
@@ -415,20 +527,15 @@
               }
             }
           },
-          "401": {
-            "description": "Authentication required"
-          },
-          "403": {
-            "description": "Role or resource access denied"
-          },
-          "404": {
-            "description": "Resource not found"
-          },
-          "409": {
-            "description": "Conflict or idempotency conflict"
-          },
-          "500": {
-            "description": "Unexpected server error"
+          "503": {
+            "description": "Recovery delivery is not configured or unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -436,7 +543,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -453,21 +571,36 @@
         "x-required-roles": [
           "public-or-token"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Password reset; existing sessions revoked.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "sessionsRevoked"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "password_reset"
+                    },
+                    "sessionsRevoked": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
           },
           "400": {
-            "description": "Invalid request payload or parameters",
+            "description": "Reset payload invalid or link invalid/expired.",
             "content": {
               "application/json": {
                 "schema": {
@@ -476,20 +609,15 @@
               }
             }
           },
-          "401": {
-            "description": "Authentication required"
-          },
-          "403": {
-            "description": "Role or resource access denied"
-          },
-          "404": {
-            "description": "Resource not found"
-          },
-          "409": {
-            "description": "Conflict or idempotency conflict"
-          },
-          "500": {
-            "description": "Unexpected server error"
+          "503": {
+            "description": "Database unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "requestBody": {
@@ -497,7 +625,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "token",
+                  "password"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 32,
+                    "maxLength": 128
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 256
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -514,21 +659,60 @@
         "x-required-roles": [
           "authenticated"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Current authenticated user.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "user"
+                  ],
+                  "properties": {
+                    "user": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "email",
+                        "fullName",
+                        "role"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email"
+                        },
+                        "fullName": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "admin",
+                            "teacher",
+                            "student",
+                            "guardian"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
           },
-          "400": {
-            "description": "Invalid request payload or parameters",
+          "401": {
+            "description": "Authentication required or session expired.",
             "content": {
               "application/json": {
                 "schema": {
@@ -537,20 +721,15 @@
               }
             }
           },
-          "401": {
-            "description": "Authentication required"
-          },
-          "403": {
-            "description": "Role or resource access denied"
-          },
-          "404": {
-            "description": "Resource not found"
-          },
-          "409": {
-            "description": "Conflict or idempotency conflict"
-          },
-          "500": {
-            "description": "Unexpected server error"
+          "503": {
+            "description": "Authentication dependency unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -570,21 +749,14 @@
         "x-required-roles": [
           "optional-session"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
-          "200": {
-            "description": "Successful request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
-                }
-              }
-            }
+          "204": {
+            "description": "Session cookie cleared; response has no body."
           },
-          "400": {
-            "description": "Invalid request payload or parameters",
+          "503": {
+            "description": "Session revocation dependency unavailable.",
             "content": {
               "application/json": {
                 "schema": {
@@ -592,21 +764,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "description": "Authentication required"
-          },
-          "403": {
-            "description": "Role or resource access denied"
-          },
-          "404": {
-            "description": "Resource not found"
-          },
-          "409": {
-            "description": "Conflict or idempotency conflict"
-          },
-          "500": {
-            "description": "Unexpected server error"
           }
         },
         "requestBody": {
