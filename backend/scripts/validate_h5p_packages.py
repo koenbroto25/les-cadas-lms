@@ -6,6 +6,7 @@ import json
 import sys
 import stat
 import zipfile
+import zlib
 from pathlib import PurePosixPath
 
 
@@ -41,7 +42,7 @@ def validate(path: str) -> dict:
         # decompression and CRC for all executable and non-executable resources.
         try:
             corrupt_member = archive.testzip()
-        except (zipfile.BadZipFile, RuntimeError, OSError):
+        except (zipfile.BadZipFile, RuntimeError, OSError, EOFError, zlib.error):
             raise PackageValidationError("archive_member_corrupt") from None
         if corrupt_member is not None:
             raise PackageValidationError("archive_member_corrupt")
