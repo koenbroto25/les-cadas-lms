@@ -12,23 +12,23 @@ Each route must ultimately identify: HTTP route → authentication → role/owne
 
 - OpenAPI 3.1: 65 operations across 59 paths.
 - Role annotations are present on all 65 operations.
-- Three operations have endpoint-specific request and response schemas.
-- 62 operations remain inventory-only; do not count generic response schemas as endpoint contracts.
+- Ten operations have endpoint-specific request and response schemas (three previously defined plus seven Auth operations added in the latest implementation pass).
+- 55 operations remain inventory-only; do not count generic response schemas as endpoint contracts.
 - Existing route inventory, route boundary and security matrix tests provide source-level guard evidence, but not complete live PostgreSQL/RLS proof.
 
 ## Route matrix
 
 | Method | Path | Operation ID | Declared roles | Handler source | Existing test evidence | API schema | SQL/RLS mapping |
 |---|---|---|---|---|---|---|---|
-| `POST` | `/api/auth/login` | `auth_post_login` | public-or-token | `backend/src/auth.ts` | authorization.test.cjs; route-boundary-matrix.integration.test.cjs | OPEN | SQL/RLS function mapping still requires endpoint-level evidence |
-| `POST` | `/api/auth/password/change` | `auth_post_password_change` | authenticated | `backend/src/auth.ts` | authorization.test.cjs; route-boundary-matrix.integration.test.cjs | OPEN | SQL/RLS function mapping still requires endpoint-level evidence |
-| `GET` | `/api/auth/admin/bootstrap/status` | `auth_get_admin_bootstrap_status` | public-or-token | `backend/src/auth.ts` | authorization.test.cjs; route-boundary-matrix.integration.test.cjs | OPEN | SQL/RLS function mapping still requires endpoint-level evidence |
+| `POST` | `/api/auth/login` | `auth_post_login` | public-or-token | `backend/src/auth.ts` | authorization.test.cjs; openapi-auth-contract.test.cjs | Defined | `app_auth_lookup_user` (migration 002); session creation function migration mapping pending |
+| `POST` | `/api/auth/password/change` | `auth_post_password_change` | authenticated | `backend/src/auth.ts` | authorization.test.cjs; openapi-auth-contract.test.cjs | Defined | `app_auth_lookup_user` (002), `app_auth_change_password` (004); live RLS proof pending |
+| `GET` | `/api/auth/admin/bootstrap/status` | `auth_get_admin_bootstrap_status` | public-or-token | `backend/src/auth.ts` | openapi-auth-contract.test.cjs | Defined | `app_auth_admin_bootstrap_available()`; migration mapping pending |
 | `POST` | `/api/auth/admin/bootstrap` | `auth_post_admin_bootstrap` | public-or-token | `backend/src/auth.ts` | authorization.test.cjs; route-boundary-matrix.integration.test.cjs | Defined | SQL/RLS function mapping still requires endpoint-level evidence |
 | `POST` | `/api/auth/owner/bootstrap` | `auth_post_owner_bootstrap` | public-or-token | `backend/src/auth.ts` | authorization.test.cjs; route-boundary-matrix.integration.test.cjs | Defined | SQL/RLS function mapping still requires endpoint-level evidence |
-| `POST` | `/api/auth/admin/password/forgot` | `auth_post_admin_password_forgot` | public-or-token | `backend/src/auth.ts` | authorization.test.cjs; route-boundary-matrix.integration.test.cjs | OPEN | SQL/RLS function mapping still requires endpoint-level evidence |
-| `POST` | `/api/auth/admin/password/reset` | `auth_post_admin_password_reset` | public-or-token | `backend/src/auth.ts` | authorization.test.cjs; route-boundary-matrix.integration.test.cjs | OPEN | SQL/RLS function mapping still requires endpoint-level evidence |
-| `GET` | `/api/auth/me` | `auth_get_me` | authenticated | `backend/src/auth.ts` | authorization.test.cjs; route-boundary-matrix.integration.test.cjs | OPEN | SQL/RLS function mapping still requires endpoint-level evidence |
-| `POST` | `/api/auth/logout` | `auth_post_logout` | optional-session | `backend/src/auth.ts` | authorization.test.cjs; route-boundary-matrix.integration.test.cjs | OPEN | SQL/RLS function mapping still requires endpoint-level evidence |
+| `POST` | `/api/auth/admin/password/forgot` | `auth_post_admin_password_forgot` | public-or-token | `backend/src/auth.ts` | openapi-auth-contract.test.cjs | Defined | `app_auth_create_admin_password_reset()`; migration mapping pending |
+| `POST` | `/api/auth/admin/password/reset` | `auth_post_admin_password_reset` | public-or-token | `backend/src/auth.ts` | openapi-auth-contract.test.cjs | Defined | `app_auth_consume_admin_password_reset()`; migration mapping pending |
+| `GET` | `/api/auth/me` | `auth_get_me` | authenticated | `backend/src/auth.ts` | openapi-auth-contract.test.cjs | Defined | `app_auth_lookup_session()` (migration 003); active/unexpired session predicate |
+| `POST` | `/api/auth/logout` | `auth_post_logout` | optional-session | `backend/src/auth.ts` | openapi-auth-contract.test.cjs | Defined | `app_auth_delete_session()`; migration mapping pending; 204 has no body |
 | `GET` | `/api/owner/overview` | `owner_get_overview` | owner | `backend/src/owner.ts` | owner-audit-route.integration.test.cjs; route-boundary-matrix.integration.test.cjs | OPEN | SQL/RLS function mapping still requires endpoint-level evidence |
 | `GET` | `/api/owner/audit` | `owner_get_audit` | owner | `backend/src/owner.ts` | owner-audit-route.integration.test.cjs; route-boundary-matrix.integration.test.cjs | OPEN | SQL/RLS function mapping still requires endpoint-level evidence |
 | `GET` | `/api/admin/users` | `admin_get_users` | admin | `backend/src/admin.ts` | admin-route.integration.test.cjs; route-boundary-matrix.integration.test.cjs | OPEN | SQL/RLS function mapping still requires endpoint-level evidence |
@@ -98,3 +98,22 @@ Each route must ultimately identify: HTTP route → authentication → role/owne
 ## Current disposition
 
 **Traceability is PARTIAL / NOT CLOSED.** The route inventory is complete and role annotations are present. Exact SQL/RLS mapping and per-route positive/negative evidence remain incomplete. Do not mark Package C DONE until those fields are evidenced.
+
+
+## Auth traceability evidence added in this pass
+
+Seven Auth operations now have endpoint-specific OpenAPI request/response contracts and a dedicated static contract test (backend/test/openapi-auth-contract.test.cjs). Schemas were derived from validation branches and response bodies in backend/src/auth.ts. This is contract evidence, not live database proof.
+
+| Operation | Confirmed SQL/function evidence | Migration evidence | Remaining proof |
+|---|---|---|---|
+| Login | app_auth_lookup_user(email); session creation function | Migration 002 defines app_auth_lookup_user; session creation mapping pending | Positive login, invalid credentials, inactive account and live session lifecycle tests |
+| Password change | app_auth_lookup_user(email); app_auth_change_password(user_id, password_hash, current_token_hash) | Migrations 002 and 004 | Live transaction/RLS and other-session revocation proof |
+| Bootstrap status | app_auth_admin_bootstrap_available() | Migration mapping pending | Token/configuration and availability tests |
+| Admin bootstrap | app_auth_bootstrap_first_admin(email, full_name, password_hash) | Migration mapping pending | Explicitly authorized bootstrap acceptance only |
+| Owner bootstrap | app_auth_bootstrap_first_owner(email, full_name, password_hash) | Migration mapping pending | Explicitly authorized bootstrap acceptance only |
+| Password recovery request | app_auth_create_admin_password_reset(email, token_hash, expires_at) | Migration mapping pending | Mail-provider contract and enumeration-safe response tests |
+| Password reset | app_auth_consume_admin_password_reset(token_hash, password_hash) | Migration mapping pending | One-time token, expiry and session-revocation tests |
+| Current user | app_auth_lookup_session(token_hash) | Migration 003 | Live RLS-safe lookup verification |
+| Logout | app_auth_delete_session(token_hash) | Migration mapping pending | Session revocation and cookie-clear integration tests |
+
+Migration 002 defines app_auth_lookup_user; migration 003 defines app_auth_lookup_session; migration 004 defines app_auth_change_password. Other function-to-migration links remain pending until their migration source is inspected. No Production database was queried or changed.
