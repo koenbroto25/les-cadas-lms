@@ -27,7 +27,7 @@ const pool = new OpenApiRoleMatrixPool();
 setPoolForTests(pool);
 
 function concretePath(route) {
-  return route.replace(/\{[^}]+\}/g, '66000000-0000-4000-8000-000000000099').replace(/\\*$/, 'fixture.js');
+  return route.replace(/\{[^}]+\}/g, '66000000-0000-4000-8000-000000000099').replace(/\*$/, 'fixture.js');
 }
 
 const protectedOperations = [];
