@@ -14,7 +14,7 @@ async function json(route: Route, body: unknown, status = 200) {
 async function tutorSession(page: Page, options: { classes?: unknown[]; failFirstMetrics?: boolean; failClassCall?: number } = {}) {
   let authenticated = false;
   let apiCalls = 0;
-  let failNextClassRequest = false;
+  let failClassRequests = false;
   const classes = options.classes ?? [];
   await page.route('**/api/**', async route => {
     const request = route.request();
@@ -34,8 +34,7 @@ async function tutorSession(page: Page, options: { classes?: unknown[]; failFirs
       apiCalls += 1;
       // React StrictMode intentionally mounts effects twice in the browser test
       // build. Fail the initial dashboard attempts, then let an explicit retry pass.
-      if ((options.failFirstMetrics && apiCalls <= 2) || failNextClassRequest || apiCalls === options.failClassCall) {
-        failNextClassRequest = false;
+      if ((options.failFirstMetrics && apiCalls <= 2) || failClassRequests || apiCalls === options.failClassCall) {
         return json(route, { error: 'teacher_metrics_unavailable' }, 503);
       }
       return json(route, { classes });
@@ -53,7 +52,8 @@ async function tutorSession(page: Page, options: { classes?: unknown[]; failFirs
       await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
     },
     getApiCalls: () => apiCalls,
-    failNextClassRequest: () => { failNextClassRequest = true; },
+    failNextClassRequest: () => { failClassRequests = true; },
+    allowClassRequests: () => { failClassRequests = false; },
   };
 }
 
@@ -138,6 +138,7 @@ test('Tutor class list distinguishes loading from empty and retries a failed ass
   await expect.poll(() => session.getApiCalls()).toBeGreaterThanOrEqual(3);
   await expect(page.getByText('Coba lagi', { exact: true })).toBeVisible();
   await expect(page.getByText('Memuat kelas yang ditugaskan...')).toHaveCount(0);
+  session.allowClassRequests();
   await page.getByText('Coba lagi', { exact: true }).click();
   await expect(page.getByText('Kelas Setelah Retry')).toBeVisible();
   await expect.poll(() => session.getApiCalls()).toBeGreaterThanOrEqual(4);
