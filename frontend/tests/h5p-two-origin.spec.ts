@@ -16,7 +16,11 @@ test('serves a grant-scoped asset across distinct browser origins without sendin
     readAsset: async (key, path) => key === storageKey && path === 'content/content.json'
       ? { bytes: Buffer.from('{"origin":"isolated"}'), contentType: 'application/json' } : null,
   });
-  const server = createServer(host);
+  let observedCookie: string | undefined;
+  const server = createServer((request, response) => {
+    observedCookie = request.headers.cookie;
+    host(request, response);
+  });
   await new Promise<void>(resolve => server.listen(0, '0.0.0.0', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('content host did not bind');
@@ -44,6 +48,7 @@ test('serves a grant-scoped asset across distinct browser origins without sendin
     expect(result.status).toBe(200);
     expect(result.body).toBe('{"origin":"isolated"}');
     expect(result.allowOrigin).toBe(lmsOrigin);
+    expect(observedCookie).toBeUndefined();
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
