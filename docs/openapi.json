@@ -1121,11 +1121,21 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Successful response with endpoint-specific shape.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "user"
+                  ],
+                  "properties": {
+                    "user": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1464,11 +1474,21 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Successful response with endpoint-specific shape.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "class"
+                  ],
+                  "properties": {
+                    "class": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1699,11 +1719,21 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Successful response with endpoint-specific shape.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "assigned"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1805,11 +1835,21 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Successful response with endpoint-specific shape.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "enrolled"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2105,11 +2145,34 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Successful response with endpoint-specific shape.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "invitationToken",
+                    "expiresAt",
+                    "instruction"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "invited"
+                    },
+                    "invitationToken": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "instruction": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2286,11 +2349,21 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Successful response with endpoint-specific shape.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "subject"
+                  ],
+                  "properties": {
+                    "subject": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2505,11 +2578,21 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Successful response with endpoint-specific shape.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "assigned"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2835,11 +2918,21 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Successful response with endpoint-specific shape.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "material"
+                  ],
+                  "properties": {
+                    "material": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2974,11 +3067,65 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Successful response with endpoint-specific shape.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "uploadStatus",
+                    "version",
+                    "sha256",
+                    "validation"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "valid"
+                    },
+                    "uploadStatus": {
+                      "type": "string",
+                      "const": "stored"
+                    },
+                    "version": {
+                      "type": "integer"
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "validation": {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "mainLibrary",
+                        "libraryCount",
+                        "fileCount",
+                        "uncompressedBytes"
+                      ],
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "const": "valid"
+                        },
+                        "mainLibrary": {
+                          "type": "string"
+                        },
+                        "libraryCount": {
+                          "type": "integer"
+                        },
+                        "fileCount": {
+                          "type": "integer"
+                        },
+                        "uncompressedBytes": {
+                          "type": "integer"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -4574,11 +4721,25 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Successful response with endpoint-specific shape.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "invoice",
+                    "replay"
+                  ],
+                  "properties": {
+                    "invoice": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "replay": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -4704,11 +4865,25 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Successful response with endpoint-specific shape.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "payment",
+                    "replay"
+                  ],
+                  "properties": {
+                    "payment": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "replay": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -4932,11 +5107,25 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Successful response with endpoint-specific shape.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "proposal",
+                    "replay"
+                  ],
+                  "properties": {
+                    "proposal": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "replay": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -5094,11 +5283,25 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful request",
+            "description": "Successful response with endpoint-specific shape.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "expense",
+                    "replay"
+                  ],
+                  "properties": {
+                    "expense": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "replay": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
