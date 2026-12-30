@@ -32,6 +32,9 @@ test('Tutor uploads H5P draft while preview and publication stay fail-closed; St
     if (pathname.includes('/h5p-content/')) {
       return json(route, { error: 'h5p_isolated_origin_required' }, 409);
     }
+    if (pathname === '/api/teacher/materials/' + materialId + '/h5p-grant') {
+      return json(route, { error: 'h5p_isolated_origin_required' }, 409);
+    }
 
     if (pathname === '/api/auth/me') return json(route, { error: 'authentication_required' }, 401);
     if (pathname === '/api/auth/login' && method === 'POST') {
