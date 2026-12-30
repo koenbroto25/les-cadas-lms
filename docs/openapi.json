@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "LES CADAS LMS API",
-    "version": "contracts-auth-2026-12-30",
-    "description": "Source-derived API inventory. Auth operations now have endpoint-specific contracts for login, password change, bootstrap status, password recovery/reset, current user and logout. Remaining endpoint-specific contract debt is tracked in the master roadmap."
+    "version": "contracts-source-derived-2026-12-30",
+    "description": "Endpoint-specific response schemas have been added across all inventoried operations. Request bodies are explicitly defined where present and query/path parameters are documented. Dynamic database row payloads remain structurally open where the handler returns raw SQL rows; these are not represented as fully closed row models."
   },
   "servers": [
     {
@@ -788,7 +788,7 @@
         "x-required-roles": [
           "owner"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -796,7 +796,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "overview"
+                  ],
+                  "properties": {
+                    "overview": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -844,15 +854,80 @@
         "x-required-roles": [
           "owner"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
-        "parameters": [],
+        "x-schema-status": "request-response-defined",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "entityType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful request",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "audit"
+                  ],
+                  "properties": {
+                    "audit": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -900,15 +975,103 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
-        "parameters": [],
+        "x-schema-status": "request-response-defined",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "isActive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful request",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "users",
+                    "pagination",
+                    "summary"
+                  ],
+                  "properties": {
+                    "users": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "required": [
+                        "page",
+                        "pageSize",
+                        "total",
+                        "totalPages"
+                      ],
+                      "properties": {
+                        "page": {
+                          "type": "integer"
+                        },
+                        "pageSize": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "totalPages": {
+                          "type": "integer"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "summary": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -954,7 +1117,7 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -963,6 +1126,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response with endpoint-specific shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "user"
+                  ],
+                  "properties": {
+                    "user": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1003,7 +1186,39 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "email",
+                  "fullName",
+                  "password",
+                  "role"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 254
+                  },
+                  "fullName": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 256
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "teacher",
+                      "student",
+                      "guardian"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -1020,14 +1235,15 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "userId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -1037,7 +1253,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "user"
+                  ],
+                  "properties": {
+                    "user": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1078,7 +1304,24 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "fullName": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 160
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 256
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -1095,15 +1338,83 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
-        "parameters": [],
+        "x-schema-status": "request-response-defined",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "schoolLevel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "isActive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful request",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "classes",
+                    "pagination",
+                    "summary"
+                  ],
+                  "properties": {
+                    "classes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "summary": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1149,7 +1460,7 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -1158,6 +1469,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response with endpoint-specific shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "class"
+                  ],
+                  "properties": {
+                    "class": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1198,7 +1529,41 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "name",
+                  "schoolLevel",
+                  "grade",
+                  "academicYear"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  },
+                  "schoolLevel": {
+                    "type": "string",
+                    "enum": [
+                      "SD",
+                      "SMP"
+                    ]
+                  },
+                  "grade": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9
+                  },
+                  "academicYear": {
+                    "type": "string",
+                    "pattern": "^\\\\d{4}/\\\\d{4}$"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -1215,14 +1580,15 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "classId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -1232,7 +1598,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "class"
+                  ],
+                  "properties": {
+                    "class": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1273,7 +1649,26 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 1000
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -1290,14 +1685,15 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "classId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -1308,6 +1704,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response with endpoint-specific shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "assigned"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1348,7 +1764,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "teacherId"
+                ],
+                "properties": {
+                  "teacherId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -1365,14 +1791,15 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "classId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -1383,6 +1810,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response with endpoint-specific shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "enrolled"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1423,7 +1870,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "studentId"
+                ],
+                "properties": {
+                  "studentId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -1440,14 +1897,15 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "classId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -1455,7 +1913,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -1465,7 +1924,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "unassigned"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1513,14 +1982,15 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "classId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -1528,7 +1998,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -1538,7 +2009,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "enrollment"
+                  ],
+                  "properties": {
+                    "enrollment": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1579,7 +2060,21 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "suspended",
+                      "completed"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -1596,14 +2091,15 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "guardianId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -1614,6 +2110,39 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response with endpoint-specific shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "invitationToken",
+                    "expiresAt",
+                    "instruction"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "invited"
+                    },
+                    "invitationToken": {
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "instruction": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1654,7 +2183,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "studentId",
+                  "guardianConsentConfirmed"
+                ],
+                "properties": {
+                  "studentId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "guardianConsentConfirmed": {
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -1671,7 +2215,7 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -1679,7 +2223,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "subjects"
+                  ],
+                  "properties": {
+                    "subjects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1725,7 +2282,7 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -1734,6 +2291,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response with endpoint-specific shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "subject"
+                  ],
+                  "properties": {
+                    "subject": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1774,7 +2351,32 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "code",
+                  "name",
+                  "schoolLevel"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9_-]{2,24}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  },
+                  "schoolLevel": {
+                    "type": "string",
+                    "enum": [
+                      "SD",
+                      "SMP",
+                      "TKA"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -1791,14 +2393,15 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "subjectId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -1808,7 +2411,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "subject"
+                  ],
+                  "properties": {
+                    "subject": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1849,7 +2462,19 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -1866,14 +2491,15 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "classId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -1884,6 +2510,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response with endpoint-specific shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "assigned"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -1924,7 +2570,21 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "subjectId"
+                ],
+                "properties": {
+                  "subjectId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "leadTeacherId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -1941,14 +2601,15 @@
         "x-required-roles": [
           "teacher"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "classId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -1958,7 +2619,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "students"
+                  ],
+                  "properties": {
+                    "students": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2007,7 +2681,7 @@
           "admin",
           "teacher"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -2015,7 +2689,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "classes"
+                  ],
+                  "properties": {
+                    "classes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2064,14 +2751,15 @@
           "admin",
           "teacher"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "classId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2081,7 +2769,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "materials"
+                  ],
+                  "properties": {
+                    "materials": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2130,7 +2831,7 @@
           "admin",
           "teacher"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -2139,6 +2840,26 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response with endpoint-specific shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "material"
+                  ],
+                  "properties": {
+                    "material": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2179,7 +2900,49 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "classSubjectId",
+                  "title",
+                  "contentKind"
+                ],
+                "properties": {
+                  "classSubjectId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 180
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000
+                  },
+                  "contentKind": {
+                    "type": "string",
+                    "enum": [
+                      "text",
+                      "link",
+                      "video",
+                      "file",
+                      "h5p"
+                    ]
+                  },
+                  "contentData": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "publicationStatus": {
+                    "type": "string",
+                    "const": "draft"
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -2197,14 +2960,15 @@
           "admin",
           "teacher"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "materialId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2215,6 +2979,70 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response with endpoint-specific shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "uploadStatus",
+                    "version",
+                    "sha256",
+                    "validation"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "valid"
+                    },
+                    "uploadStatus": {
+                      "type": "string",
+                      "const": "stored"
+                    },
+                    "version": {
+                      "type": "integer"
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "validation": {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "mainLibrary",
+                        "libraryCount",
+                        "fileCount",
+                        "uncompressedBytes"
+                      ],
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "const": "valid"
+                        },
+                        "mainLibrary": {
+                          "type": "string"
+                        },
+                        "libraryCount": {
+                          "type": "integer"
+                        },
+                        "fileCount": {
+                          "type": "integer"
+                        },
+                        "uncompressedBytes": {
+                          "type": "integer"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2274,14 +3102,15 @@
           "admin",
           "teacher"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "materialId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2291,7 +3120,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "versions"
+                  ],
+                  "properties": {
+                    "versions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2340,14 +3182,15 @@
           "admin",
           "teacher"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "materialId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -2355,7 +3198,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2365,7 +3209,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [],
+                  "properties": {},
+                  "additionalProperties": false
                 }
               }
             }
@@ -2413,14 +3260,15 @@
         "x-required-roles": [
           "student"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "materialId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -2428,7 +3276,8 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2438,7 +3287,10 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [],
+                  "properties": {},
+                  "additionalProperties": false
                 }
               }
             }
@@ -2487,14 +3339,15 @@
           "admin",
           "teacher"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "materialId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2504,7 +3357,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "material"
+                  ],
+                  "properties": {
+                    "material": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2545,7 +3408,40 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 180
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 2000
+                  },
+                  "contentData": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "publicationStatus": {
+                    "type": "string",
+                    "enum": [
+                      "draft",
+                      "published",
+                      "archived"
+                    ]
+                  },
+                  "sortOrder": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -2562,7 +3458,7 @@
         "x-required-roles": [
           "teacher"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -2570,7 +3466,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "results"
+                  ],
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2618,7 +3527,7 @@
         "x-required-roles": [
           "student"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -2626,7 +3535,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "classes"
+                  ],
+                  "properties": {
+                    "classes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2674,14 +3596,15 @@
         "x-required-roles": [
           "student"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "materialId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2691,7 +3614,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "progress"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "opened"
+                    },
+                    "progress": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2749,7 +3687,7 @@
         "x-required-roles": [
           "student"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -2757,7 +3695,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "materials"
+                  ],
+                  "properties": {
+                    "materials": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2805,7 +3756,7 @@
         "x-required-roles": [
           "student"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -2813,7 +3764,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "progress"
+                  ],
+                  "properties": {
+                    "progress": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2861,14 +3825,15 @@
         "x-required-roles": [
           "student"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "materialId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2878,7 +3843,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [],
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2919,7 +3891,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "statement"
+                ],
+                "properties": {
+                  "statement": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -2936,14 +3918,15 @@
         "x-required-roles": [
           "student"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "materialId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -2953,7 +3936,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "contentUserData"
+                  ],
+                  "properties": {
+                    "contentUserData": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -2999,14 +3992,15 @@
         "x-required-roles": [
           "student"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "materialId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -3016,7 +4010,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "saved"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "saved"
+                    },
+                    "saved": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3057,7 +4066,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "contentUserData"
+                ],
+                "properties": {
+                  "contentUserData": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -3074,7 +4093,7 @@
         "x-required-roles": [
           "guardian"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -3082,7 +4101,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "children"
+                  ],
+                  "properties": {
+                    "children": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3130,14 +4162,15 @@
         "x-required-roles": [
           "guardian"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "studentId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -3147,7 +4180,33 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "child",
+                    "classes",
+                    "progress"
+                  ],
+                  "properties": {
+                    "child": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "classes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "progress": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3193,14 +4252,15 @@
         "x-required-roles": [
           "guardian"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "studentId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -3210,7 +4270,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "revoked"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3258,7 +4328,7 @@
         "x-required-roles": [
           "guardian"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -3266,7 +4336,35 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "child"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "const": "accepted"
+                    },
+                    "child": {
+                      "type": "object",
+                      "required": [
+                        "studentId",
+                        "studentName"
+                      ],
+                      "properties": {
+                        "studentId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "studentName": {
+                          "type": "string"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3307,7 +4405,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 32,
+                    "maxLength": 128
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -3325,7 +4434,7 @@
           "student",
           "guardian"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -3333,7 +4442,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "invoices"
+                  ],
+                  "properties": {
+                    "invoices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3381,7 +4503,7 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -3389,7 +4511,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "invoices"
+                  ],
+                  "properties": {
+                    "invoices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3435,7 +4570,7 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -3444,6 +4579,30 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response with endpoint-specific shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "invoice",
+                    "replay"
+                  ],
+                  "properties": {
+                    "invoice": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "replay": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3484,7 +4643,47 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "studentId",
+                  "packageId",
+                  "periodStart",
+                  "periodEnd",
+                  "dueAt",
+                  "idempotencyKey"
+                ],
+                "properties": {
+                  "studentId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "packageId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "periodStart": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "periodEnd": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "dueAt": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "discountAmount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "minLength": 16,
+                    "maxLength": 128
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -3501,7 +4700,7 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -3510,6 +4709,30 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response with endpoint-specific shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "payment",
+                    "replay"
+                  ],
+                  "properties": {
+                    "payment": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "replay": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3567,7 +4790,7 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -3575,7 +4798,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "students"
+                  ],
+                  "properties": {
+                    "students": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3623,7 +4859,7 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -3631,7 +4867,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "packages"
+                  ],
+                  "properties": {
+                    "packages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3679,7 +4928,7 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -3688,6 +4937,30 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response with endpoint-specific shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "proposal",
+                    "replay"
+                  ],
+                  "properties": {
+                    "proposal": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "replay": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3728,7 +5001,79 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "proposalKind",
+                  "package",
+                  "reason",
+                  "idempotencyKey"
+                ],
+                "properties": {
+                  "proposalKind": {
+                    "type": "string",
+                    "const": "package_create"
+                  },
+                  "package": {
+                    "type": "object",
+                    "required": [
+                      "code",
+                      "name",
+                      "program",
+                      "billingCycle",
+                      "amountIdr",
+                      "version"
+                    ],
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 40
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 160
+                      },
+                      "program": {
+                        "type": "string",
+                        "enum": [
+                          "SD",
+                          "SMP",
+                          "TKA",
+                          "special"
+                        ]
+                      },
+                      "billingCycle": {
+                        "type": "string",
+                        "enum": [
+                          "monthly",
+                          "quarterly",
+                          "custom"
+                        ]
+                      },
+                      "amountIdr": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "version": {
+                        "type": "integer",
+                        "const": 1
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 1000
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "minLength": 16,
+                    "maxLength": 128
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -3745,7 +5090,7 @@
         "x-required-roles": [
           "admin"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -3754,6 +5099,30 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GenericObject"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response with endpoint-specific shape.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "expense",
+                    "replay"
+                  ],
+                  "properties": {
+                    "expense": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "replay": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3794,7 +5163,47 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [
+                  "category",
+                  "description",
+                  "amountIdr",
+                  "expenseDate",
+                  "idempotencyKey"
+                ],
+                "properties": {
+                  "category": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  },
+                  "amountIdr": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "expenseDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "payee": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 160
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "minLength": 16,
+                    "maxLength": 128
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -3811,15 +5220,48 @@
         "x-required-roles": [
           "owner"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
-        "parameters": [],
+        "x-schema-status": "request-response-defined",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful request",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "reconciliation",
+                    "balanced"
+                  ],
+                  "properties": {
+                    "reconciliation": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "balanced": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3867,7 +5309,7 @@
         "x-required-roles": [
           "owner"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -3875,7 +5317,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "dispatch"
+                  ],
+                  "properties": {
+                    "dispatch": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3916,7 +5368,16 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [],
+                "properties": {
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -3933,7 +5394,7 @@
         "x-required-roles": [
           "owner"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -3941,7 +5402,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "overview"
+                  ],
+                  "properties": {
+                    "overview": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -3989,7 +5460,7 @@
         "x-required-roles": [
           "owner"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -3997,7 +5468,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "approvals"
+                  ],
+                  "properties": {
+                    "approvals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -4045,156 +5529,6 @@
         "x-required-roles": [
           "owner"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request payload or parameters",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required"
-          },
-          "403": {
-            "description": "Role or resource access denied"
-          },
-          "404": {
-            "description": "Resource not found"
-          },
-          "409": {
-            "description": "Conflict or idempotency conflict"
-          },
-          "500": {
-            "description": "Unexpected server error"
-          }
-        },
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericObject"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/finance/owner/payments/{id}/reject": {
-      "post": {
-        "operationId": "finance_post_owner_payments_id_reject",
-        "tags": [
-          "Finance"
-        ],
-        "summary": "Finance POST /owner/payments/:id/reject",
-        "x-required-roles": [
-          "owner"
-        ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request payload or parameters",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required"
-          },
-          "403": {
-            "description": "Role or resource access denied"
-          },
-          "404": {
-            "description": "Resource not found"
-          },
-          "409": {
-            "description": "Conflict or idempotency conflict"
-          },
-          "500": {
-            "description": "Unexpected server error"
-          }
-        },
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GenericObject"
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/finance/owner/expenses/{id}/decision": {
-      "post": {
-        "operationId": "finance_post_owner_expenses_id_decision",
-        "tags": [
-          "Finance"
-        ],
-        "summary": "Finance POST /owner/expenses/:id/decision",
-        "x-required-roles": [
-          "owner"
-        ],
         "x-schema-status": "request-response-defined",
         "parameters": [
           {
@@ -4202,13 +5536,14 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Expense decision result (null when the target is no longer actionable)",
+            "description": "Successful request",
             "content": {
               "application/json": {
                 "schema": {
@@ -4218,15 +5553,8 @@
                   ],
                   "properties": {
                     "result": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "additionalProperties": true
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
+                      "type": "object",
+                      "additionalProperties": true
                     }
                   },
                   "additionalProperties": false
@@ -4270,31 +5598,43 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/FinanceExpenseDecision"
+                "type": "object",
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
         }
       }
     },
-    "/api/finance/owner/settings/{id}/decision": {
+    "/api/finance/owner/payments/{id}/reject": {
       "post": {
-        "operationId": "finance_post_owner_settings_id_decision",
+        "operationId": "finance_post_owner_payments_id_reject",
         "tags": [
           "Finance"
         ],
-        "summary": "Finance POST /owner/settings/:id/decision",
+        "summary": "Finance POST /owner/payments/:id/reject",
         "x-required-roles": [
           "owner"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -4304,7 +5644,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "result"
+                  ],
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -4345,7 +5695,229 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/FinanceSettingsDecision"
+                "type": "object",
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/owner/expenses/{id}/decision": {
+      "post": {
+        "operationId": "finance_post_owner_expenses_id_decision",
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Finance POST /owner/expenses/:id/decision",
+        "x-required-roles": [
+          "owner"
+        ],
+        "x-schema-status": "request-response-defined",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Expense decision result (null when the target is no longer actionable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "result"
+                  ],
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload or parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or resource access denied"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "409": {
+            "description": "Conflict or idempotency conflict"
+          },
+          "500": {
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "decision",
+                  "reason"
+                ],
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "approved",
+                      "rejected"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/finance/owner/settings/{id}/decision": {
+      "post": {
+        "operationId": "finance_post_owner_settings_id_decision",
+        "tags": [
+          "Finance"
+        ],
+        "summary": "Finance POST /owner/settings/:id/decision",
+        "x-required-roles": [
+          "owner"
+        ],
+        "x-schema-status": "request-response-defined",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "result"
+                  ],
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request payload or parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Role or resource access denied"
+          },
+          "404": {
+            "description": "Resource not found"
+          },
+          "409": {
+            "description": "Conflict or idempotency conflict"
+          },
+          "500": {
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "decision",
+                  "reason"
+                ],
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "approved",
+                      "rejected",
+                      "changes_requested"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -4366,7 +5938,7 @@
           "student",
           "guardian"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [],
         "responses": {
           "200": {
@@ -4374,7 +5946,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "notifications"
+                  ],
+                  "properties": {
+                    "notifications": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -4426,14 +6011,15 @@
           "student",
           "guardian"
         ],
-        "x-schema-status": "inventory-only; endpoint-specific request/response schemas remain to be completed",
+        "x-schema-status": "request-response-defined",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -4443,7 +6029,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GenericObject"
+                  "type": "object",
+                  "required": [
+                    "notification"
+                  ],
+                  "properties": {
+                    "notification": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": false
                 }
               }
             }
@@ -4484,7 +6080,10 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GenericObject"
+                "type": "object",
+                "required": [],
+                "properties": {},
+                "additionalProperties": false
               }
             }
           }
