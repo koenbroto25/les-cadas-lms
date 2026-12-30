@@ -13,6 +13,7 @@ export type H5PContentHostOptions = {
   parentOrigin: string;
   readAsset: H5PContentAssetReader;
   isRevoked?: (jti: string) => boolean;
+  isGrantRevoked?: (jti: string) => Promise<boolean>;
 };
 
 const MIME = new Set([
@@ -72,6 +73,10 @@ export function createH5PContentHost(options: H5PContentHostOptions): Express {
       return;
     }
     try {
+      if (options.isGrantRevoked && await options.isGrantRevoked(grant.jti)) {
+        response.status(403).json({ error: 'h5p_grant_invalid_or_expired' });
+        return;
+      }
       const asset = await options.readAsset(grant.storageKey, assetPath);
       if (!asset) {
         response.status(404).json({ error: 'h5p_asset_not_found' });
