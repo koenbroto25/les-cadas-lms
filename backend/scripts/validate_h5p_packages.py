@@ -38,6 +38,10 @@ def validate(path: str) -> dict:
         names = [entry.filename for entry in infos]
         if len(names) != len(set(names)):
             raise PackageValidationError("duplicate_archive_path")
+        # Reject encrypted entries before testzip attempts to decrypt/read them.
+        # ZIP encryption is unsupported; this also gives callers a stable error code.
+        if any(entry.flag_bits & 0x1 for entry in infos):
+            raise PackageValidationError("encrypted_archive_not_supported")
         # Read every member, not only JSON metadata: this verifies local headers,
         # decompression and CRC for all executable and non-executable resources.
         try:
@@ -52,8 +56,6 @@ def validate(path: str) -> dict:
             posix = PurePosixPath(name)
             if posix.is_absolute() or ".." in posix.parts or "\\" in name or "\x00" in name or (posix.parts and ":" in posix.parts[0]):
                 raise PackageValidationError("unsafe_archive_path")
-            if entry.flag_bits & 0x1:
-                raise PackageValidationError("encrypted_archive_not_supported")
             if stat.S_ISLNK(entry.external_attr >> 16):
                 raise PackageValidationError("symlink_archive_entry_not_supported")
             total += entry.file_size
