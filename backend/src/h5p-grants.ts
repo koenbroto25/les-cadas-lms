@@ -127,10 +127,10 @@ export class UpstashH5PGrantRevocations {
     this.token = token;
   }
   async revoke(jti: string, expiresAt: number): Promise<void> {
-    if (!UUID.test(jti) || !Number.isInteger(expiresAt)) throw new Error('invalid_h5p_grant_revocation');
-    const ttl = Math.max(1, expiresAt - Math.floor(Date.now() / 1000));
+    if (!UUID.test(jti) || !Number.isInteger(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) throw new Error('invalid_h5p_grant_revocation');
+    const ttl = expiresAt - Math.floor(Date.now() / 1000);
     const response = await fetch(this.url + '/set/h5p:revoked:' + encodeURIComponent(jti) + '/1?EX=' + ttl, {
-      method: 'POST', headers: { Authorization: 'Bearer ' + this.token },
+      method: 'POST', headers: { Authorization: 'Bearer ' + this.token }, signal: AbortSignal.timeout(3000),
     });
     if (!response.ok) throw new Error('h5p_revocation_store_unavailable');
     const body = await response.json() as { result?: unknown };
@@ -139,10 +139,14 @@ export class UpstashH5PGrantRevocations {
   async isRevoked(jti: string): Promise<boolean> {
     if (!UUID.test(jti)) return true;
     const response = await fetch(this.url + '/get/h5p:revoked:' + encodeURIComponent(jti), {
-      method: 'GET', headers: { Authorization: 'Bearer ' + this.token },
+      method: 'GET', headers: { Authorization: 'Bearer ' + this.token }, signal: AbortSignal.timeout(3000),
     });
     if (!response.ok) throw new Error('h5p_revocation_store_unavailable');
     const body = await response.json() as { result?: unknown };
     return body.result !== null && body.result !== undefined;
+  }
+  async check(): Promise<boolean> {
+    await this.isRevoked('00000000-0000-4000-8000-000000000000');
+    return true;
   }
 }
