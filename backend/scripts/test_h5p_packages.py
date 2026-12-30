@@ -161,50 +161,5 @@ class H5PPackageValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(PackageValidationError, "library_resource_missing"):
                 validate(str(malformed))
 
-
 if __name__ == "__main__":
     unittest.main()
-
-    def test_rejects_malformed_package_json(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            package = write_package(Path(temporary), QUIZZES[0])
-            malformed = Path(temporary) / "malformed-json.h5p"
-            with zipfile.ZipFile(package) as source, zipfile.ZipFile(malformed, "w") as target:
-                for item in source.infolist():
-                    target.writestr(item, b"{not-json" if item.filename == "content/content.json" else source.read(item.filename))
-            with self.assertRaisesRegex(PackageValidationError, "package_json_invalid"):
-                validate(str(malformed))
-
-    def test_rejects_declared_dependency_with_missing_library(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            package = write_package(Path(temporary), QUIZZES[0])
-            malformed = Path(temporary) / "missing-dependency.h5p"
-            with zipfile.ZipFile(package) as source, zipfile.ZipFile(malformed, "w") as target:
-                for item in source.infolist():
-                    if item.filename == "h5p.json":
-                        manifest = json.loads(source.read(item.filename))
-                        manifest["preloadedDependencies"].append({
-                            "machineName": "H5P.MissingDependency",
-                            "majorVersion": 1,
-                            "minorVersion": 0,
-                        })
-                        target.writestr(item.filename, json.dumps(manifest))
-                    else:
-                        target.writestr(item, source.read(item.filename))
-            with self.assertRaisesRegex(PackageValidationError, "declared_dependency_missing_or_version_mismatch"):
-                validate(str(malformed))
-
-    def test_rejects_missing_declared_library_resource(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            package = write_package(Path(temporary), QUIZZES[0])
-            malformed = Path(temporary) / "missing-resource.h5p"
-            with zipfile.ZipFile(package) as source, zipfile.ZipFile(malformed, "w") as target:
-                for item in source.infolist():
-                    if item.filename.endswith("/library.json"):
-                        library = json.loads(source.read(item.filename))
-                        library["preloadedJs"] = [{"path": "js/not-present.js"}]
-                        target.writestr(item.filename, json.dumps(library))
-                    else:
-                        target.writestr(item, source.read(item.filename))
-            with self.assertRaisesRegex(PackageValidationError, "library_resource_missing"):
-                validate(str(malformed))
