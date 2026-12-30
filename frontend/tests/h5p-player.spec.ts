@@ -81,6 +81,11 @@ test('uploaded H5P package explains that playback is paused until isolated conte
   await page.route('**/api/student/materials/*/open', route => route.fulfill({ status: 200, json: { status: 'opened' } }));
   await page.route('**/api/student/materials/' + packageMaterial + '/h5p-grant', route =>
     route.fulfill({ status: 503, json: { error: 'h5p_isolated_origin_required' } }));
+  let grantRequests = 0;
+  await page.route('**/api/student/materials/' + packageMaterial + '/h5p-grant', route => {
+    grantRequests += 1;
+    return route.fulfill({ status: 503, json: { error: 'h5p_isolated_origin_required' } });
+  });
   let manifestRequests = 0;
   await page.route('**/api/student/materials/' + packageMaterial + '/h5p-content/h5p.json', async route => {
     manifestRequests += 1;
@@ -93,7 +98,8 @@ test('uploaded H5P package explains that playback is paused until isolated conte
   await expect(page.getByRole('alert')).toContainText('Paket H5P unggahan sementara dinonaktifkan demi keamanan');
   await expect(page.getByRole('alert')).toContainText('origin H5P terisolasi siap');
   await expect(page.locator('iframe.h5p-iframe')).toHaveCount(0);
-  expect(manifestRequests).toBe(1);
+  expect(grantRequests).toBe(1);
+  expect(manifestRequests).toBe(0);
 });
 
 test('recovers from a transient H5P manifest load failure when Tutor/Student retries', async ({ page }) => {

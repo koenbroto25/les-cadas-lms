@@ -13,6 +13,7 @@ test('serves a grant-scoped asset across distinct browser origins without sendin
   const host = createH5PContentHost({
     secret,
     parentOrigin: lmsOrigin,
+    isGrantRevoked: async () => false,
     readAsset: async (key, path) => key === storageKey && path === 'content/content.json'
       ? { bytes: Buffer.from('{"origin":"isolated"}'), contentType: 'application/json' } : null,
   });

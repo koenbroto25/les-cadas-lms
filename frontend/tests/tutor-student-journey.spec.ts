@@ -15,6 +15,7 @@ test('Tutor uploads H5P draft while preview and publication stay fail-closed; St
   let material: Record<string, any> | null = null;
   let uploadRequests = 0;
   let previewRequests = 0;
+  let previewGrantRequests = 0;
   let publishRequests = 0;
 
   await page.route('**/api/**', async route => {
@@ -33,6 +34,7 @@ test('Tutor uploads H5P draft while preview and publication stay fail-closed; St
       return json(route, { error: 'h5p_isolated_origin_required' }, 409);
     }
     if (pathname === '/api/teacher/materials/' + materialId + '/h5p-grant') {
+      previewGrantRequests += 1;
       return json(route, { error: 'h5p_isolated_origin_required' }, 409);
     }
 
@@ -112,7 +114,8 @@ test('Tutor uploads H5P draft while preview and publication stay fail-closed; St
 
   await recoveryCard.getByRole('button', { name: 'Pratinjau H5P' }).click();
   await expect(recoveryCard.getByRole('alert')).toContainText('Paket H5P unggahan sementara dinonaktifkan demi keamanan');
-  expect(previewRequests).toBe(1);
+  expect(previewGrantRequests).toBe(1);
+  expect(previewRequests).toBe(0);
   await recoveryCard.getByRole('button', { name: 'Publikasikan' }).click();
   await expect.poll(() => publishRequests).toBe(1);
   await expect(recoveryCard.getByText('draft', { exact: true })).toBeVisible();
