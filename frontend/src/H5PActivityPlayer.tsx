@@ -296,7 +296,10 @@ export default function H5PActivityPlayer({
       if (initializationRef.current === pendingInitialization) initializationRef.current = null;
       if (!disposed) {
         setStatus('');
-        setError(cause instanceof Error ? cause.message : 'Player H5P tidak dapat dimuat.');
+        const message = cause instanceof ApiError && cause.code === 'h5p_isolated_origin_required'
+          ? 'Paket H5P unggahan sementara dinonaktifkan demi keamanan. Konten akan tersedia kembali setelah origin H5P terisolasi siap.'
+          : cause instanceof Error ? cause.message : 'Player H5P tidak dapat dimuat.';
+        setError(message);
         setCanRetry(true);
       }
     });
