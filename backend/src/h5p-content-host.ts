@@ -1,4 +1,4 @@
-import express, { type Express } from 'express';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { verifyH5PGrant, LocalH5PGrantRevocations } from './h5p-grants';
 import type { AuthUser } from './auth';
 
@@ -22,7 +22,17 @@ const MIME = new Set([
   'application/octet-stream',
 ]);
 
-export function createH5PContentHost(options: H5PContentHostOptions): Express {
+function sendJson(response: ServerResponse, status: number, body: unknown): void {
+  response.statusCode = status;
+  response.setHeader('Content-Type', 'application/json; charset=utf-8');
+  response.end(JSON.stringify(body));
+}
+
+/**
+ * Native Node HTTP handler: importing the security boundary does not load Express
+ * or its transitive dependency graph. The LMS may continue to use Express separately.
+ */
+export function createH5PContentHost(options: H5PContentHostOptions): (request: IncomingMessage, response: ServerResponse) => void {
   if (options.secret.length < 32) throw new Error('h5p_content_host_secret_too_short');
   const parent = new URL(options.parentOrigin);
   if (parent.protocol !== 'https:' && parent.hostname !== '127.0.0.1' && parent.hostname !== 'localhost') {
@@ -30,16 +40,12 @@ export function createH5PContentHost(options: H5PContentHostOptions): Express {
   }
   if (parent.origin === 'null') throw new Error('h5p_content_host_parent_origin_invalid');
 
-  const app = express();
-  app.disable('x-powered-by');
-  app.disable('etag');
-  app.use((request, response, next) => {
+  return (request, response) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Referrer-Policy', 'no-referrer');
     response.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-    // Public, non-credentialed CORS is restricted to the one configured LMS origin.
-    // No cookies or Authorization headers are accepted by this service.
-    if (request.headers.origin === parent.origin) {
+    const origin = request.headers.origin;
+    if (origin === parent.origin) {
       response.setHeader('Access-Control-Allow-Origin', parent.origin);
       response.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
       response.setHeader('Access-Control-Allow-Headers', 'Accept, Content-Type');
@@ -52,45 +58,69 @@ export function createH5PContentHost(options: H5PContentHostOptions): Express {
       "img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; " +
       "frame-ancestors " + parent.origin + "; base-uri 'none'; form-action 'none'; object-src 'none'");
     response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    next();
-  });
 
-  app.options(/^\/asset\/([^/]+)\/(.+)$/, (_request, response) => response.status(204).end());
+    if (request.method === 'OPTIONS') {
+      response.statusCode = 204;
+      response.end();
+      return;
+    }
 
-  app.get('/health', (_request, response) => response.status(200).json({ status: 'ok', service: 'h5p-content-host' }));
-  app.get('/ready', (_request, response) => response.status(200).json({ status: 'ready' }));
+    let pathname: string;
+    try {
+      pathname = new URL(request.url ?? '/', 'http://h5p-content-host.invalid').pathname;
+    } catch {
+      sendJson(response, 400, { error: 'invalid_request_path' });
+      return;
+    }
 
-  app.get(/^\/asset\/([^/]+)\/(.+)$/, async (request, response) => {
-    const token = request.params[0];
-    const assetPath = request.params[1] ?? '';
+    if (request.method === 'GET' && pathname === '/health') {
+      sendJson(response, 200, { status: 'ok', service: 'h5p-content-host' });
+      return;
+    }
+    if (request.method === 'GET' && pathname === '/ready') {
+      sendJson(response, 200, { status: 'ready' });
+      return;
+    }
+
+    const match = request.method === 'GET' ? /^\\/asset\\/([^/]+)\\/(.+)$/.exec(pathname) : null;
+    if (!match) {
+      sendJson(response, 404, { error: 'not_found' });
+      return;
+    }
+
+    let token: string;
+    try { token = decodeURIComponent(match[1]); }
+    catch { sendJson(response, 403, { error: 'h5p_grant_invalid_or_expired' }); return; }
+    const assetPath = match[2] ?? '';
     const grant = verifyH5PGrant(token, options.secret, {
       expectedAssetPath: assetPath,
       isRevoked: options.isRevoked,
     });
     if (!grant) {
-      response.status(403).json({ error: 'h5p_grant_invalid_or_expired' });
+      sendJson(response, 403, { error: 'h5p_grant_invalid_or_expired' });
       return;
     }
-    try {
-      if (options.isGrantRevoked && await options.isGrantRevoked(grant.jti)) {
-        response.status(403).json({ error: 'h5p_grant_invalid_or_expired' });
-        return;
-      }
-      const asset = await options.readAsset(grant.storageKey, assetPath);
-      if (!asset) {
-        response.status(404).json({ error: 'h5p_asset_not_found' });
-        return;
-      }
-      const contentType = MIME.has(asset.contentType) ? asset.contentType : 'application/octet-stream';
-      response.setHeader('Content-Type', contentType);
-      response.status(200).send(asset.bytes);
-    } catch {
-      response.status(503).json({ error: 'h5p_asset_temporarily_unavailable' });
-    }
-  });
 
-  app.use((_request, response) => response.status(404).json({ error: 'not_found' }));
-  return app;
+    void (async () => {
+      try {
+        if (options.isGrantRevoked && await options.isGrantRevoked(grant.jti)) {
+          sendJson(response, 403, { error: 'h5p_grant_invalid_or_expired' });
+          return;
+        }
+        const asset = await options.readAsset(grant.storageKey, assetPath);
+        if (!asset) {
+          sendJson(response, 404, { error: 'h5p_asset_not_found' });
+          return;
+        }
+        response.setHeader('Content-Type', MIME.has(asset.contentType) ? asset.contentType : 'application/octet-stream');
+        response.statusCode = 200;
+        response.end(asset.bytes);
+      } catch {
+        if (!response.headersSent) sendJson(response, 503, { error: 'h5p_asset_temporarily_unavailable' });
+        else response.destroy();
+      }
+    })();
+  };
 }
 
 /** Standalone local-only runner. Production needs a shared storage and revocation adapter. */
@@ -101,9 +131,6 @@ if (require.main === module) {
   if (!root || secret.length < 32 || !parentOrigin) {
     throw new Error('Set H5P_STORAGE_DIR, H5P_GRANT_SECRET (32+ chars), and H5P_PARENT_ORIGIN');
   }
-  // Load the filesystem adapter only for the standalone local runner. Keeping the
-  // content-host factory importable without the LMS storage/DB module avoids coupling
-  // the isolated service and browser harness to the LMS database runtime.
   const { FileSystemH5PPackageStorage } = require('./h5p-storage') as typeof import('./h5p-storage');
   const storage = new FileSystemH5PPackageStorage(root);
   const revocations = new LocalH5PGrantRevocations();
@@ -121,5 +148,5 @@ if (require.main === module) {
   });
   const port = Number(process.env.H5P_CONTENT_PORT ?? 4179);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('H5P_CONTENT_PORT_invalid');
-  app.listen(port, '127.0.0.1', () => process.stdout.write('Local H5P content host listening on 127.0.0.1:' + port + '\n'));
+  createServer(app).listen(port, '127.0.0.1', () => process.stdout.write('Local H5P content host listening on 127.0.0.1:' + port + '\\n'));
 }
