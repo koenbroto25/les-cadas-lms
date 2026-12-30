@@ -71,3 +71,34 @@ test('fails closed when shared asynchronous revocation store marks a grant revok
   const response = await request(asyncApp).get('/asset/' + issued + '/content/content.json');
   assert.equal(response.status, 403);
 });
+
+
+test('restricts preflight to the configured parent origin and asset GET route', async () => {
+  const allowed = await request(app).options('/asset/' + token() + '/content/content.json')
+    .set('Origin', 'https://app.lescadas.net')
+    .set('Access-Control-Request-Method', 'GET');
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers['access-control-allow-origin'], 'https://app.lescadas.net');
+  const hostile = await request(app).options('/asset/' + token() + '/content/content.json')
+    .set('Origin', 'https://evil.example')
+    .set('Access-Control-Request-Method', 'GET');
+  assert.equal(hostile.status, 403);
+  const unrelated = await request(app).options('/health')
+    .set('Origin', 'https://app.lescadas.net')
+    .set('Access-Control-Request-Method', 'GET');
+  assert.equal(unrelated.status, 404);
+});
+
+test('readiness fails closed unless dependency readiness is explicitly proven', async () => {
+  assert.equal((await request(app).get('/ready')).status, 503);
+  const readyApp = createH5PContentHost({
+    secret, parentOrigin: 'https://app.lescadas.net', isReady: async () => true,
+    readAsset: async () => null,
+  });
+  assert.equal((await request(readyApp).get('/ready')).status, 200);
+  const unavailableApp = createH5PContentHost({
+    secret, parentOrigin: 'https://app.lescadas.net', isReady: async () => false,
+    readAsset: async () => null,
+  });
+  assert.equal((await request(unavailableApp).get('/ready')).status, 503);
+});
