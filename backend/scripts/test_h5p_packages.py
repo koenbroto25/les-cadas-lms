@@ -99,6 +99,23 @@ class H5PPackageValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(PackageValidationError, "compression_ratio_exceeded"):
                 validate(str(malicious))
 
+    def test_rejects_crc_corrupted_archive_member(self):
+        import struct
+
+        with tempfile.TemporaryDirectory() as temporary:
+            package = write_package(Path(temporary), QUIZZES[0])
+            corrupted = Path(temporary) / "crc-corrupted.h5p"
+            data = bytearray(package.read_bytes())
+            with zipfile.ZipFile(package) as archive:
+                info = next(item for item in archive.infolist() if item.filename == "content/content.json")
+                offset = info.header_offset
+                name_length, extra_length = struct.unpack_from("<HH", data, offset + 26)
+                data_offset = offset + 30 + name_length + extra_length
+                data[data_offset] ^= 0x01
+            corrupted.write_bytes(data)
+            with self.assertRaises(PackageValidationError):
+                validate(str(corrupted))
+
     def test_rejects_duplicate_archive_paths(self):
         with tempfile.TemporaryDirectory() as temporary:
             package = write_package(Path(temporary), QUIZZES[0])
