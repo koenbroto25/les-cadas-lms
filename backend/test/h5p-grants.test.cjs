@@ -4,6 +4,7 @@ const {
   issueH5PGrant,
   verifyH5PGrant,
   LocalH5PGrantRevocations,
+  UpstashH5PGrantRevocations,
 } = require('../dist/h5p-grants.js');
 
 const materialId = '3a91a9c1-47c8-4f8d-8b90-4b8e7d4b2c11';
@@ -51,4 +52,36 @@ test('supports explicit local revocation and rejects revoked grants', () => {
   assert.equal(verifyH5PGrant(token, secret, { now: 1050, isRevoked: id => revocations.isRevoked(id) }) !== null, true);
   revocations.revoke(verified.jti);
   assert.equal(verifyH5PGrant(token, secret, { now: 1050, isRevoked: id => revocations.isRevoked(id) }), null);
+});
+
+
+test('shared Redis REST revocation adapter persists and reads revocation across instances', async () => {
+  const originalFetch = global.fetch;
+  const values = new Map();
+  const calls = [];
+  global.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method });
+    const parsed = new URL(String(url));
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    if (parts[0] === 'set') {
+      values.set(decodeURIComponent(parts[1]), parts[2]);
+      return new Response(JSON.stringify({ result: 'OK' }), { status: 200 });
+    }
+    if (parts[0] === 'get') {
+      return new Response(JSON.stringify({ result: values.get(decodeURIComponent(parts[1])) ?? null }), { status: 200 });
+    }
+    return new Response('{}', { status: 404 });
+  };
+  try {
+    const firstInstance = new UpstashH5PGrantRevocations('https://redis.example.test', 'x'.repeat(24));
+    const secondInstance = new UpstashH5PGrantRevocations('https://redis.example.test', 'x'.repeat(24));
+    const issued = verifyH5PGrant(grant(), secret, { now: 1050 });
+    assert.ok(issued);
+    assert.equal(await secondInstance.isRevoked(issued.jti), false);
+    await firstInstance.revoke(issued.jti, 1120);
+    assert.equal(await secondInstance.isRevoked(issued.jti), true);
+    assert.match(calls[0].url, /EX=70$/);
+  } finally {
+    global.fetch = originalFetch;
+  }
 });
