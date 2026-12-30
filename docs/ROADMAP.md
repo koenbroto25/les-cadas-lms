@@ -6021,3 +6021,10 @@ Detailed evidence and exact reasons: `docs/FINALIZATION_CLOSURE_2026-12-30.md`.
 - Roadmap status commit: `a2044c29622b9c2eb42cf63e0efae686d30bbba7`.
 - Execution report commit: `ead5725086f571b735a90ec7c30e6c881c04edcd`.
 - No source or database changes are claimed in this documentation checkpoint. W1–W6 remain PARTIAL/OPEN as described in the execution report. Release remains NO-GO.
+
+## 13.67 — Remaining Wave gap mapping and parallel marathon plan (2026-12-30)
+
+- Full Wave 0–5 to W1–W6 mapping, detailed remaining gaps, six parallel lanes, dependencies, checkpoints and definition-of-done: `docs/WAVE_REMAINING_GAP_MAP_AND_PARALLEL_PLAN_2026-12-30.md`.
+- Mapping document commit: `3b43cf048a04ffe265988e89db42f3c5c226adf0`.
+- CI #1120 / run `52742350696`: SUCCESS on the preceding documentation checkpoint `6642b1a7e2fd681b56b487d653e77fe81144503f`. This does not validate the new mapping commit until a CI run for its exact SHA completes.
+- No application source, database, deployment or infrastructure was changed in this mapping checkpoint. Workstream implementation remains open; release remains NO-GO.
