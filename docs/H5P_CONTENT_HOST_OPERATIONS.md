@@ -65,3 +65,12 @@ No live monitoring, alert destination, deployment artifact, traffic switch, or r
 - Execute multi-instance revocation and restart tests.
 - Complete Tutor/Student UAT after the Tutor Dashboard is available.
 - Obtain explicit approval for DNS, hosting and deployment.
+
+## 2026-12-31 — Revocation and readiness hardening
+
+- The content-host refuses asset delivery with HTTP 503 if neither a synchronous local revocation callback nor an asynchronous shared revocation callback is configured.
+- A configured asynchronous revocation lookup that reports revoked denies the grant; lookup failures fail closed with HTTP 503.
+- `GET /ready` returns HTTP 200 only when a revocation callback is configured and the explicit `isReady()` dependency probe resolves true. Missing, false or throwing probes return HTTP 503.
+- The local-only runner does not wire a production dependency probe; it must not be treated as production-ready.
+- OPTIONS preflight is limited to the asset route, exact configured parent origin, GET and allowlisted request headers.
+- CI #1224 (SHA `407b289d1dc4ae70aff669f39760b1de1b7ce9ec`) passed Linux and Windows, including 74 Playwright browser tests. This is repository evidence only, not production-origin acceptance.

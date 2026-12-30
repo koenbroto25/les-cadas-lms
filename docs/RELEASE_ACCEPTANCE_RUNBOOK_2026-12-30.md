@@ -63,3 +63,13 @@ For each role, record: test ID, preconditions, actor role, action, expected resu
 ## Release decision
 
 Any unresolved pre-deployment technical gate (including exact-SHA CI, H5P isolation/storage/revocation architecture, live RLS/configuration readiness, and backup/rollback preparation) means **NO-GO**. Tutor/Student role UAT and manual UX/accessibility review are post-deployment acceptance activities under the Owner's approved sequence, not prerequisites to the initial deployment. H5P uploaded-content playback remains disabled until its dedicated security gates pass. CI green is necessary repository evidence, not production acceptance.
+
+
+## 2026-12-31 — Current exact-SHA verification snapshot
+
+- Latest source SHA: `407b289d1dc4ae70aff669f39760b1de1b7ce9ec`.
+- GitHub Actions CI #1224 / run `52790284873`: PASS. Linux and Windows jobs passed; Linux Playwright browser suite: 74 passed; archive safety, typecheck, backend/frontend tests and production build passed.
+- Vercel combined status remains failed with `build-rate-limit`; no deployment was attempted.
+- Private Blob adapter/provisioning, Neon metadata-only migration/cutover, production Upstash wiring, isolated content-host origin/DNS/TLS, live RLS, monitoring, backup/restore and rollback evidence remain open.
+- Deployment remains approval-gated. Owner creates Admin after deployment; Admin registers Teachers and Students; Tutor/Student UAT is post-deployment acceptance, not an initial deployment prerequisite.
+- Overall release disposition remains **NO-GO** until the remaining production gates are evidenced and Owner explicitly approves deployment.

@@ -272,3 +272,14 @@ This supersedes any earlier wording in this plan that treats Tutor Dashboard acc
 This does not waive technical security requirements for H5P active content. H5P uploaded-package playback/publication must remain fail-closed until the isolated content origin, private Blob access, scoped grants, shared revocation, browser security and operational readiness are implemented and proven. Genuine Lumi package interoperability can be validated after the deployed Tutor workflow is available and the Owner approves providing sample packages.
 
 Latest CI evidence: run #1207 (`52784523643`) on SHA `115224664d8d7297a527ce847fa172f8ec751851`: Windows clean-clone checks/build pass; Linux fixture/typecheck/backend (224/224)/frontend (11/11) pass; Linux Playwright fails before assertions because `frontend/tests/h5p-two-origin.spec.ts` imports `backend/dist/h5p-content-host.js`, whose top-level Express import triggers the Node module-link error in the Express transitive dependency chain. Root cause is not yet proven. Preserve the two-origin test and isolate the loader failure before changing dependencies.
+
+
+## 13. Progress update — exact-SHA CI #1224 (2026-12-31)
+
+Latest source SHA `407b289d1dc4ae70aff669f39760b1de1b7ce9ec` passed GitHub Actions CI #1224 / run `52790284873` on Linux and Windows. The Linux Playwright browser suite passed 74 tests; archive fixture validation, typecheck, backend contract tests, frontend unit tests and production build also passed. Windows clean-clone typecheck, backend/frontend tests and production build passed.
+
+The browser-contract corrections now verify that a denied Student grant and Tutor preview grant do not trigger subsequent asset requests. The two-origin test supplies an explicit revocation callback. The content host fails closed if no revocation adapter is configured; readiness remains 503 unless a revocation adapter and explicit dependency probe are both present.
+
+**Still open:** the selected private Vercel Blob adapter and immutable lifecycle are not implemented/provisioned; Neon metadata-only cutover migration is not applied; Upstash is not wired into a production runtime; no production content-host origin/domain/TLS is configured; live RLS, monitoring, backup/restore and rollback are not verified. The Vercel check remains failed for `build-rate-limit`, and the connected Vercel account context has no linked Les Cadas LMS project.
+
+No deployment, paid service provisioning, DNS/TLS change or Neon Production mutation was performed. Keep H5P delivery fail-closed. Tutor/Student UAT remains post-deployment, after Owner creates Admin and Admin registers users.
