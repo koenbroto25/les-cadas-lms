@@ -51,6 +51,64 @@ class H5PPackageValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(PackageValidationError, "library_semantics_missing"):
                 validate(str(incomplete))
 
+    def test_accepts_zip_data_descriptor_entries(self):
+        import io
+
+        class NonSeekableBuffer(io.BytesIO):
+            def seekable(self):
+                return False
+
+            def seek(self, *args):
+                raise io.UnsupportedOperation("non-seekable fixture")
+
+        with tempfile.TemporaryDirectory() as temporary:
+            package = write_package(Path(temporary), QUIZZES[0])
+            output = NonSeekableBuffer()
+            with zipfile.ZipFile(package) as source, zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as target:
+                for item in source.infolist():
+                    target.writestr(item.filename, source.read(item.filename))
+            data_descriptor_package = Path(temporary) / "data-descriptor.h5p"
+            data_descriptor_package.write_bytes(output.getvalue())
+            with zipfile.ZipFile(data_descriptor_package) as archive:
+                self.assertTrue(any(item.flag_bits & 0x08 for item in archive.infolist()))
+            self.assertEqual(validate(str(data_descriptor_package))["status"], "valid")
+
+    def test_rejects_symlink_archive_entries(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            package = write_package(Path(temporary), QUIZZES[0])
+            malicious = Path(temporary) / "symlink.h5p"
+            with zipfile.ZipFile(package) as source, zipfile.ZipFile(malicious, "w") as target:
+                for item in source.infolist():
+                    target.writestr(item, source.read(item.filename))
+                link = zipfile.ZipInfo("content/linked-resource")
+                link.create_system = 3
+                link.external_attr = (0o120777 << 16)
+                target.writestr(link, "target.js")
+            with self.assertRaisesRegex(PackageValidationError, "symlink_archive_entry_not_supported"):
+                validate(str(malicious))
+
+    def test_rejects_high_compression_ratio_archive_entry(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            package = write_package(Path(temporary), QUIZZES[0])
+            malicious = Path(temporary) / "compression-ratio.h5p"
+            with zipfile.ZipFile(package) as source, zipfile.ZipFile(malicious, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as target:
+                for item in source.infolist():
+                    target.writestr(item.filename, source.read(item.filename))
+                target.writestr("content/repeated.txt", "A" * 200_000)
+            with self.assertRaisesRegex(PackageValidationError, "compression_ratio_exceeded"):
+                validate(str(malicious))
+
+    def test_rejects_duplicate_archive_paths(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            package = write_package(Path(temporary), QUIZZES[0])
+            malicious = Path(temporary) / "duplicate-path.h5p"
+            with zipfile.ZipFile(package) as source, zipfile.ZipFile(malicious, "w") as target:
+                for item in source.infolist():
+                    target.writestr(item.filename, source.read(item.filename))
+                target.writestr("h5p.json", source.read("h5p.json"))
+            with self.assertRaisesRegex(PackageValidationError, "duplicate_archive_path"):
+                validate(str(malicious))
+
     def test_rejects_wrong_extension(self):
         with tempfile.TemporaryDirectory() as temporary:
             package = Path(temporary) / "not-h5p.zip"
