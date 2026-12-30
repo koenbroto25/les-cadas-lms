@@ -41,6 +41,7 @@ export function createH5PContentHost(options: H5PContentHostOptions): (request: 
     throw new Error('h5p_content_host_parent_origin_must_be_https');
   }
   if (parent.origin === 'null') throw new Error('h5p_content_host_parent_origin_invalid');
+  const revocationConfigured = options.isRevoked !== undefined || options.isGrantRevoked !== undefined;
 
   return (request, response) => {
     response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -95,7 +96,7 @@ export function createH5PContentHost(options: H5PContentHostOptions): (request: 
     if (request.method === 'GET' && pathname === '/ready') {
       void (async () => {
         try {
-          const ready = options.isReady ? await options.isReady() : false;
+          const ready = revocationConfigured && options.isReady ? await options.isReady() : false;
           sendJson(response, ready ? 200 : 503, ready ? { status: 'ready' } : { status: 'not_ready' });
         } catch {
           sendJson(response, 503, { status: 'not_ready' });
@@ -114,6 +115,10 @@ export function createH5PContentHost(options: H5PContentHostOptions): (request: 
     try { token = decodeURIComponent(match[1]); }
     catch { sendJson(response, 403, { error: 'h5p_grant_invalid_or_expired' }); return; }
     const assetPath = match[2] ?? '';
+    if (!revocationConfigured) {
+      sendJson(response, 503, { error: 'h5p_revocation_store_unavailable' });
+      return;
+    }
     const grant = verifyH5PGrant(token, options.secret, {
       expectedAssetPath: assetPath,
       isRevoked: options.isRevoked,
