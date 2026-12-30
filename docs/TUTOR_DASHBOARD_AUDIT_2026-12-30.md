@@ -122,3 +122,23 @@ Latest completed acceptance CI: run `52591751961` (workflow #1083), exact SHA `6
 | T3 online Tutor access | BLOCKED / NOT VERIFIED — no authorized non-production URL and real Tutor login evidence |
 | P1 Lumi integration | NOT STARTED |
 | Release | NO-GO |
+
+
+---
+
+## Exact-SHA acceptance reconciliation — 2026-12-30
+
+This dated addendum supersedes the earlier T2 status above, which reflected the state before the final retry-selector assertion and CI rerun.
+
+- Final Tutor browser acceptance test was corrected to open the Mantine class Select before asserting the recovered option. The preceding CI failure showed the option existed in the DOM but was hidden while the dropdown was closed; this was a test visibility issue, not evidence that the class API failed to return the option.
+- Final test commit: `567d13b9701a87dc3951109e21c96dd37699534`.
+- CI #1097, run `52678880774`, completed on that exact SHA with both jobs PASS:
+  - Windows clean-clone, typecheck, tests and production build: PASS.
+  - Linux static, browser, typecheck and production build: PASS.
+- T2 automated functional acceptance: **PASS — exact-SHA CI evidence recorded**.
+- T3 online Tutor access: **NOT VERIFIED**. CI does not establish a deployed accessible Tutor environment or real account login.
+- Genuine Lumi interoperability: **PENDING ACCEPTANCE**; do not request exports until the dashboard is accessible and the operator explicitly approves.
+- H5P preview/publication/delivery remains fail-closed pending different-registrable-domain isolation proof.
+- No deployment, hosting/DNS/TLS provisioning, cloud/paid provisioning, Neon Production mutation/migration/seed, or account provisioning was performed.
+
+Evidence: https://github.com/koenbroto25/les-cadas-lms/actions/runs/52678880774
