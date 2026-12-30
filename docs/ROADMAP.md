@@ -6245,3 +6245,42 @@ The project must be made technically deployable **without connecting GitHub to V
 Detailed work packages, dependencies, implementation sequence and definition-of-final are recorded in `docs/H5P_FINALIZATION_PLAN_2026-12-30.md`. That plan is the H5P execution companion to this master roadmap.
 
 **Release disposition: NO-GO / NOT PRODUCTION-READY.** CI #1156 is green, but it is a repository regression checkpoint, not proof of isolated-origin or production H5P acceptance. H5P remains FAIL-CLOSED.
+
+
+## 13.74 — H5P nine-gate audit and one-session feasibility checkpoint (2026-12-30)
+
+This is an evidence-based audit of the nine requested finalization gates after the H5P finalization plan was committed. It does **not** claim that the product has been made production-ready.
+
+### Exact repository/CI evidence
+- Latest audited main SHA before this checkpoint: `c57baf3913bc684eda9a97ad97c95265fa7ed504`.
+- CI #1158 / run `52765670336`: **SUCCESS** on exact SHA `c57baf3913bc684eda9a97ad97c95265fa7ed504`. This verifies the documentation-only roadmap and plan changes against the existing Linux and Windows CI workflow.
+- GitHub branch inventory remains `main` only.
+- Vercel remains intentionally disconnected from GitHub by operator decision. This is a deployment-control safeguard, not an engineering defect. Do not ask for GitHub Login Connection or create/enable automatic Vercel deployment during code-first work.
+
+### Nine-gate audit
+
+| # | Required final gate | Audited status | Evidence / reason |
+|---|---|---|---|
+| 1 | Package validation and immutable storage pass | **SOURCE/CI BASELINE PASS; FULL ACCEPTANCE OPEN** | Existing validator includes synthetic valid fixtures and tests for traversal, missing content/semantics, data descriptors, symlinks, compression ratio, CRC corruption, truncation, encrypted flags and duplicate paths. CI #1156 passed the archive validation and storage contract tests. Remaining acceptance includes expanded adversarial coverage and actual supported-package interoperability; no live Production DB verification is claimed. |
+| 2 | Dedicated content host complete and tested | **NOT IMPLEMENTED** | No dedicated host service exists in the repository, and no separately deployed service is available. The current LMS app serves static frontend/API only. A service must be implemented and locally tested before any hosting target is requested. |
+| 3 | Authorization grant and revocation work | **NOT IMPLEMENTED CROSS-ORIGIN** | No short-lived opaque asset grant issuer/verifier, expiry/revocation contract or content-host validation path is present. Existing authenticated LMS routes query package/enrollment state but are guarded by the isolation readiness function and are not a cross-origin grant system. |
+| 4 | Two-origin isolation proven in browser | **NOT IMPLEMENTED / NOT PROVEN** | Existing H5P browser tests use mocked API playback; they do not run the LMS and content host on two distinct registrable origins. No deployed content origin or TLS evidence exists. |
+| 5 | CSP, CORS, cookie, cache, MIME and sandbox pass | **PARTIAL ONLY** | Existing LMS asset handlers set content type, `nosniff` and `private, no-store`, but they are not a separate-origin host. The dedicated service CSP/CORS/cookie/cache/sandbox policy and browser enforcement tests are absent. |
+| 6 | Tutor preview and student delivery pass UAT | **BLOCKED / NOT RUN** | Tutor preview and student delivery routes intentionally return `503 h5p_isolated_origin_required` while isolation readiness is false; H5P publication is rejected. The Tutor Dashboard is not yet available for genuine authoring/export workflow. No real UAT evidence exists. |
+| 7 | xAPI and supported-package compatibility proven | **MOCKED REGRESSION PASS; REAL COMPATIBILITY OPEN** | CI includes mocked H5P browser playback and xAPI forwarding. Synthetic fixtures are not genuine Lumi exports and cannot establish compatibility for real packages. Do not request genuine Lumi exports until Tutor Dashboard access is available and operator approval is explicit. |
+| 8 | Deployment, monitoring and rollback ready | **RUNBOOK PREPARATION ONLY** | Deployment-control plan exists, but there is no content-host deployment, DNS CNAME target, TLS evidence, monitoring, operational alerting or rollback drill. Vercel is intentionally not connected; no deployment is authorized by this checkpoint. |
+| 9 | CI on final SHA passes | **PASS FOR CURRENT DOCUMENTATION SHA ONLY** | CI #1158 passed exact SHA `c57baf3913bc684eda9a97ad97c95265fa7ed504`. This is not the final implementation SHA because gates 2–8 remain open. Every later source change requires a new exact-SHA CI result. |
+
+### Feasibility decision for a single session
+The repository-only documentation and baseline audit are complete in this session. The remaining product gates cannot honestly be closed in one session while the dedicated content host and grant system do not exist, the separate registrable domain has no verified hosting target/DNS/TLS, Vercel is intentionally disconnected, and the Tutor Dashboard/UAT environment is not available. Treating those gates as complete would create a false security and release claim.
+
+### Required next implementation sequence
+1. Implement and test the dedicated content-host service locally (no Vercel connection or deployment).
+2. Implement grant issuance on the LMS backend and grant verification/revocation on the content host; keep current routes fail-closed until integration tests pass.
+3. Add two-origin browser tests and enforce CSP/CORS/cookie/cache/MIME/sandbox policies.
+4. Add package/storage fault-injection tests and broaden archive adversarial fixtures.
+5. Add a release-only/manual deployment runbook with monitoring and rollback evidence; do not activate hosting or DNS.
+6. After Tutor Dashboard access is actually available, conduct approved Tutor/Student UAT and genuine Lumi/xAPI interoperability testing.
+7. Obtain separate operator decisions for Vercel/GitHub connection, deployment, DNS mutation and H5P activation.
+
+**Release disposition: NO-GO / NOT PRODUCTION-READY.** H5P preview, publication and student delivery remain fail-closed. No Vercel connection, deployment, DNS change, TLS provisioning or Neon Production access/mutation was performed.
