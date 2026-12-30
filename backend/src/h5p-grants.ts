@@ -109,3 +109,39 @@ export class LocalH5PGrantRevocations {
     this.revoked.clear();
   }
 }
+
+
+/**
+ * Shared, restart-safe revocation adapter for Upstash Redis REST.
+ * Configure the same database URL/token on every content-host instance.
+ * The key expires with the grant, so the store cannot grow indefinitely.
+ */
+export class UpstashH5PGrantRevocations {
+  private readonly url: string;
+  private readonly token: string;
+  constructor(url: string, token: string) {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' || token.length < 20) throw new Error('h5p_revocation_store_config_invalid');
+    this.url = parsed.toString().replace(/\/$/, '');
+    this.token = token;
+  }
+  async revoke(jti: string, expiresAt: number): Promise<void> {
+    if (!UUID.test(jti) || !Number.isInteger(expiresAt)) throw new Error('invalid_h5p_grant_revocation');
+    const ttl = Math.max(1, expiresAt - Math.floor(Date.now() / 1000));
+    const response = await fetch(this.url + '/set/h5p:revoked:' + encodeURIComponent(jti) + '/1?EX=' + ttl, {
+      method: 'POST', headers: { Authorization: 'Bearer ' + this.token },
+    });
+    if (!response.ok) throw new Error('h5p_revocation_store_unavailable');
+    const body = await response.json() as { result?: unknown };
+    if (body.result !== 'OK') throw new Error('h5p_revocation_store_write_failed');
+  }
+  async isRevoked(jti: string): Promise<boolean> {
+    if (!UUID.test(jti)) return true;
+    const response = await fetch(this.url + '/get/h5p:revoked:' + encodeURIComponent(jti), {
+      method: 'GET', headers: { Authorization: 'Bearer ' + this.token },
+    });
+    if (!response.ok) throw new Error('h5p_revocation_store_unavailable');
+    const body = await response.json() as { result?: unknown };
+    return body.result !== null && body.result !== undefined;
+  }
+}
