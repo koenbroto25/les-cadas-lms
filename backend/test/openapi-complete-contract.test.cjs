@@ -25,7 +25,7 @@ test('all 65 inventoried API operations have endpoint-specific response contract
 
 test('path parameters are declared and required for every templated route', () => {
   for (const { route, method, operation } of operations) {
-    const names = [...route.matchAll(/\\{([^}]+)\\}/g)].map(match => match[1]);
+    const names = [...route.matchAll(/\{([^}]+)\}/g)].map(match => match[1]);
     for (const name of names) {
       const parameter = operation.parameters?.find(item => item.in === 'path' && item.name === name);
       assert.ok(parameter, method.toUpperCase() + ' ' + route + ' missing path parameter ' + name);
