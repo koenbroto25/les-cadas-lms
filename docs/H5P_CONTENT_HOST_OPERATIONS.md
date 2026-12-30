@@ -1,0 +1,67 @@
+# H5P Content Host — Storage and Operations Contract
+
+Status: implementation contract / pre-deployment runbook. This document does not authorize infrastructure provisioning or production activation.
+
+## Security boundary
+
+- The content host is a separate, cookie-isolated origin. It must never receive LMS session cookies, the LMS database URL, or a database-owner credential.
+- Asset requests carry a short-lived HMAC grant (maximum 300 seconds). The host validates signature, expiry, material/storage binding and asset path before reading bytes.
+- CORS must allow only the exact LMS parent origin. Credentialed CORS is prohibited.
+- The LMS remains the authority for user, enrollment, class, publication and package authorization.
+- The content host remains fail-closed if grant verification, revocation lookup or asset retrieval fails.
+
+## Durable revocation adapter
+
+The code includes `UpstashH5PGrantRevocations`, a shared Redis REST adapter. All content-host instances must use the same HTTPS Redis REST database and token. Revocation keys expire no later than the grant expiry.
+
+Required environment (content-host process only):
+- `H5P_REVOCATION_REST_URL`: HTTPS Upstash Redis REST endpoint.
+- `H5P_REVOCATION_REST_TOKEN`: restricted token for the revocation database.
+
+The host factory exposes async `isGrantRevoked`; wire it to `store.isRevoked(jti)`. On lookup error, request returns 503 and no asset bytes are served. Revocation write must be awaited and confirmed before a caller reports success. Never silently fall back to process-local memory in production.
+
+Important: adapter implementation and mocked multi-instance contract tests are source-level evidence only. A real shared Redis database, restricted token, restart test and multi-instance test have not been provisioned or executed. The application does not yet expose an end-user/admin revoke operation; the adapter is a server-side primitive.
+
+## Storage adapter contract
+
+The content-host factory accepts an injected `readAsset(storageKey, assetPath)` reader. A production reader must:
+1. Read immutable, content-addressed package assets from shared storage.
+2. Be read-only and restricted to the exact storage key/path authorized by the verified grant.
+3. Use a dedicated service identity with minimum read permissions; never use the LMS session cookie or a database-owner credential.
+4. Verify stored asset hashes before serving bytes.
+5. Enforce bounded timeouts, response sizes and safe MIME types.
+6. Return null for missing assets and throw on unavailable/integrity failures; the host returns safe 404/503 responses.
+
+The existing Neon adapter is not directly suitable for the content-host because it uses LMS request-scoped RLS context. Do not pass the database URL to the content-host. A dedicated least-privilege read gateway or object-storage adapter, with a concrete approved provider/identity and tested contract, is still required. No production storage adapter is claimed.
+
+## Monitoring and alerts
+
+Monitor these endpoints and signals once a host is deployed:
+- `GET /health`: process liveness only; expected HTTP 200.
+- `GET /ready`: current implementation returns a static ready response and is not sufficient as a production dependency check. Do not use it as the sole release probe until it is upgraded to verify revocation and storage dependencies.
+- HTTP 403 rate: expired/invalid grants or abuse; investigate spikes without logging full grant tokens.
+- HTTP 404 rate: stale/missing assets or package mismatch.
+- HTTP 503 rate: revocation/storage dependency outage; alert immediately.
+- Latency and error rate for revocation lookup and asset reads.
+- Never log grant tokens, cookies, Authorization headers, asset bytes, or student PII.
+
+## Rollback procedure (manual, gated)
+
+1. Stop new H5P publication and keep LMS isolation readiness false.
+2. Remove/disable content-host traffic at the hosting/router layer using the approved operator process.
+3. Confirm LMS preview/student routes return the fail-closed 503 response.
+4. Revert the content-host application to the last verified artifact; do not roll back package data or mutate Neon Production as part of an application rollback.
+5. Re-run health, authorization-denial, CORS and asset-integrity smoke tests.
+6. Record incident time, affected build SHA, evidence and operator approval.
+
+No live monitoring, alert destination, deployment artifact, traffic switch, or rollback drill exists yet. This is a runbook only.
+
+## Release gates still required
+
+- Select/provision shared Redis and configure restricted credentials.
+- Integrate and test a real shared storage reader.
+- Upgrade readiness to test required dependencies and fail closed.
+- Test real two-registrable-origin deployment, TLS, cookies, CSP, iframe sandbox and xAPI/postMessage.
+- Execute multi-instance revocation and restart tests.
+- Complete Tutor/Student UAT after the Tutor Dashboard is available.
+- Obtain explicit approval for DNS, hosting and deployment.
