@@ -201,7 +201,8 @@ export class H5PPrivateBlobStore {
         const uploadedAt = item.uploadedAt ? new Date(item.uploadedAt) : null;
         if (uploadedAt && Number.isFinite(uploadedAt.getTime()) && uploadedAt < olderThan) candidates.push(item.pathname);
       }
-      if (page.hasMore && !page.cursor) throw new Error('h5p_blob_list_pagination_invalid');\n      cursor = page.hasMore ? page.cursor : undefined;
+      if (page.hasMore && !page.cursor) throw new Error('h5p_blob_list_pagination_invalid');
+      cursor = page.hasMore ? page.cursor : undefined;
     } while (cursor);
     return candidates;
   }
@@ -209,7 +210,9 @@ export class H5PPrivateBlobStore {
 
 /** Production SDK binding. Requires a private store connected through Vercel OIDC or a server-only read/write token. */
 export async function createVercelPrivateBlobStore(): Promise<H5PPrivateBlobStore> {
-  const oidcReady = Boolean(process.env.VERCEL_OIDC_TOKEN && process.env.BLOB_STORE_ID);\n  const tokenReady = Boolean(process.env.BLOB_READ_WRITE_TOKEN);\n  if (!oidcReady && !tokenReady) {
+  const oidcReady = Boolean(process.env.VERCEL_OIDC_TOKEN && process.env.BLOB_STORE_ID);
+  const tokenReady = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+  if (!oidcReady && !tokenReady) {
     throw new Error('h5p_private_blob_credentials_missing');
   }
   const sdk = await import('@vercel/blob');
