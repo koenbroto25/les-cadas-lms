@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Route } from '@playwright/test';
+import { test, expect, type Route } from '@playwright/test';
 
 const classId = 'b1e8e7d2-7c11-4d7f-8c89-17a6b5f4a001';
 const subjectId = '00000000-0000-4000-8000-000000000002';
@@ -10,14 +10,12 @@ async function json(route: Route, body: unknown, status = 200) {
   await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 }
 
-test('Tutor authors, uploads, previews and publishes H5P; Student completes it; Tutor sees results', async ({ page }) => {
+test('Tutor uploads H5P draft while preview and publication stay fail-closed; Student cannot access it', async ({ page }) => {
   let activeUser = tutor;
   let material: Record<string, any> | null = null;
-  let progress: Record<string, any> | null = null;
-  let attemptCount = 0;
-  let receivedXapi = 0;
   let uploadRequests = 0;
-  let learnerState: unknown[] = [];
+  let previewRequests = 0;
+  let publishRequests = 0;
 
   await page.route('**/api/**', async route => {
     const request = route.request();
@@ -25,15 +23,14 @@ test('Tutor authors, uploads, previews and publishes H5P; Student completes it; 
     const method = request.method();
     const pathname = url.pathname;
 
-    // Reuse the repository's deterministic fixture package as the browser asset source
-    // for both Tutor preview and Student playback; no external storage or database is used.
-    const previewMarker = '/h5p-preview/';
-    const studentMarker = '/h5p-content/';
-    if (pathname.includes(previewMarker) || pathname.includes(studentMarker)) {
-      const marker = pathname.includes(previewMarker) ? previewMarker : studentMarker;
-      const assetPath = pathname.split(marker)[1];
-      url.pathname = '/h5p-fixtures/sd-mathematics/' + assetPath;
-      return route.continue({ url: url.toString() });
+    // The test deliberately exercises the real fail-closed contract. Never rewrite
+    // authenticated H5P asset URLs to same-origin fixtures.
+    if (pathname.includes('/h5p-preview/')) {
+      previewRequests += 1;
+      return json(route, { error: 'h5p_isolated_origin_required' }, 409);
+    }
+    if (pathname.includes('/h5p-content/')) {
+      return json(route, { error: 'h5p_isolated_origin_required' }, 409);
     }
 
     if (pathname === '/api/auth/me') return json(route, { error: 'authentication_required' }, 401);
@@ -72,49 +69,18 @@ test('Tutor authors, uploads, previews and publishes H5P; Student completes it; 
     if (pathname === '/api/teacher/materials/' + materialId && method === 'PATCH') {
       if (!material) return json(route, { error: 'material_not_found' }, 404);
       const patch = request.postDataJSON() as { publicationStatus?: string };
-      if (patch.publicationStatus) material.publication_status = patch.publicationStatus;
+      if (patch.publicationStatus === 'published') {
+        publishRequests += 1;
+        return json(route, { error: 'h5p_isolated_origin_required' }, 409);
+      }
       return json(route, { material });
     }
-    if (pathname === '/api/teacher/results') return json(route, { results: progress ? [
-      { student_id: student.id, student_name: student.fullName, material_id: materialId,
-        material_title: 'H5P Perkalian Kelas 5', attempts_count: attemptCount, best_score: 100,
-        completed: true, last_completed_at: '2026-12-25T00:00:00.000Z' },
-    ] : [] });
-
     if (pathname === '/api/student/classes') return json(route, { classes: [
       { id: classId, name: 'Kelas Journey', school_level: 'SD', grade: 5, academic_year: '2026/2027',
         subjects: [{ id: subjectId, name: 'Matematika' }] },
     ] });
-    if (pathname === '/api/student/materials') return json(route, { materials:
-      material?.publication_status === 'published' ? [{
-        id: materialId, title: 'H5P Perkalian Kelas 5', description: 'Materi H5P untuk perjalanan uji',
-        content_kind: 'h5p', content_data: material.content_data, class_name: 'Kelas Journey',
-        subject_name: 'Matematika', completion_status: progress?.completion_status ?? 'not_started',
-      }] : [] });
-    if (pathname === '/api/student/progress') return json(route, { progress: progress ? [{
-      material_id: materialId, title: 'H5P Perkalian Kelas 5', completion_status: progress.completion_status,
-      best_score: progress.best_score, attempts_count: progress.attempts_count,
-      last_accessed_at: '2026-12-25T00:00:00.000Z', completed_at: '2026-12-25T00:00:00.000Z',
-    }] : [] });
-    if (pathname === '/api/student/materials/' + materialId + '/open' && method === 'POST') {
-      return material?.publication_status === 'published'
-        ? json(route, { status: 'opened' })
-        : json(route, { error: 'published_enrolled_material_not_found' }, 404);
-    }
-    if (pathname === '/api/student/materials/' + materialId + '/h5p-state') {
-      if (method === 'GET') return json(route, { contentUserData: learnerState });
-      if (method === 'PUT') {
-        const body = request.postDataJSON() as { contentUserData?: unknown[] };
-        learnerState = body.contentUserData ?? [];
-        return json(route, { status: 'saved', saved: learnerState.length });
-      }
-    }
-    if (pathname === '/api/student/materials/' + materialId + '/xapi' && method === 'POST') {
-      receivedXapi += 1;
-      attemptCount += 1;
-      progress = { completion_status: 'completed', best_score: 100, attempts_count: attemptCount };
-      return json(route, { status: 'recorded', attemptNumber: attemptCount });
-    }
+    if (pathname === '/api/student/materials') return json(route, { materials: [] });
+    if (pathname === '/api/student/progress') return json(route, { progress: [] });
     return json(route, { error: 'unmocked_api_' + pathname }, 500);
   });
 
@@ -141,35 +107,19 @@ test('Tutor authors, uploads, previews and publishes H5P; Student completes it; 
   await expect(recoveryCard.getByText('Paket H5P tervalidasi dan tersimpan')).toBeVisible();
   expect(uploadRequests).toBe(2);
 
-  await page.getByRole('button', { name: 'Pratinjau H5P' }).click();
-  const tutorPreview = page.frameLocator('iframe.h5p-iframe').locator('.h5p-content');
-  await expect(tutorPreview.locator('input[type="radio"]')).toHaveCount(3);
-  await expect(page.getByText('Mode pratinjau Tutor — hasil dan status siswa tidak dicatat.')).toBeVisible();
-  expect(receivedXapi).toBe(0);
-
-  await page.getByRole('button', { name: 'Publikasikan' }).click();
-  await expect(page.locator('.class-admin-heading').getByText('published')).toBeVisible();
-  await expect(recoveryCard.getByRole('button', { name: 'Pratinjau H5P' })).toHaveCount(0);
+  await recoveryCard.getByRole('button', { name: 'Pratinjau H5P' }).click();
+  await expect(page.getByRole('alert')).toContainText('Publikasi dan pemutaran H5P masih dikunci');
+  expect(previewRequests).toBe(1);
+  await recoveryCard.getByRole('button', { name: 'Publikasikan' }).click();
+  await expect(page.getByRole('alert')).toContainText('Publikasi dan pemutaran H5P masih dikunci');
+  expect(publishRequests).toBe(1);
+  await expect(recoveryCard.getByText('draft', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Keluar' }).click();
   await page.getByLabel('Email').fill(student.email);
   await page.getByLabel('Password').fill('Journey-Test-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   await page.getByRole('button', { name: 'Materi belajar' }).click();
-  await page.getByRole('button', { name: 'Mulai belajar' }).click();
-  const studentActivity = page.frameLocator('iframe.h5p-iframe').locator('.h5p-content');
-  await expect(studentActivity.locator('input[type="radio"]')).toHaveCount(3);
-  await studentActivity.locator('input[type="radio"]').nth(1).check();
-  await studentActivity.getByRole('button', { name: 'Check answer' }).click();
-  await expect.poll(() => receivedXapi).toBe(1);
-  await expect(page.getByText('Hasil belajar tersimpan.')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Keluar' }).click();
-  await page.getByLabel('Email').fill(tutor.email);
-  await page.getByLabel('Password').fill('Journey-Test-Password-2026!');
-  await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
-  await page.getByRole('button', { name: 'Hasil belajar' }).click();
-  await expect(page.getByRole('heading', { name: 'Hasil belajar' })).toBeVisible();
-  await expect(page.getByText('H5P Perkalian Kelas 5', { exact: true })).toBeVisible();
-  await expect(page.getByText('Selesai', { exact: true })).toBeVisible();
+  await expect(page.getByText('H5P Perkalian Kelas 5', { exact: true })).toHaveCount(0);
+  await expect(page.locator('iframe.h5p-iframe')).toHaveCount(0);
 });
