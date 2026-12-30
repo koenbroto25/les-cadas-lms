@@ -6014,3 +6014,10 @@ Detailed evidence and exact reasons: `docs/FINALIZATION_CLOSURE_2026-12-30.md`.
 - Do not request genuine Lumi exports until approved Tutor Dashboard access is proven and explicit operator approval is received.
 
 **Release disposition: NO-GO / NOT PRODUCTION-READY.** CI #1117 is a successful repository regression checkpoint, not proof that W1–W6 are complete.
+
+## 13.66 — W1–W6 execution report reference (2026-12-30)
+
+- Detailed workstream status, applied/on-progress/not-applied matrix and evidence limitations: `docs/W1_W6_MARATHON_EXECUTION_2026-12-30.md`.
+- Roadmap status commit: `a2044c29622b9c2eb42cf63e0efae686d30bbba7`.
+- Execution report commit: `ead5725086f571b735a90ec7c30e6c881c04edcd`.
+- No source or database changes are claimed in this documentation checkpoint. W1–W6 remain PARTIAL/OPEN as described in the execution report. Release remains NO-GO.
