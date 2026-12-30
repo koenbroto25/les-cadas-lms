@@ -17,9 +17,12 @@ test('serves a grant-scoped asset across distinct browser origins without sendin
       ? { bytes: Buffer.from('{"origin":"isolated"}'), contentType: 'application/json' } : null,
   });
   let observedCookie: string | undefined;
+  let observedAllowOrigin: string | undefined;
   const server = createServer((request, response) => {
     observedCookie = request.headers.cookie;
     host(request, response);
+    const allowOrigin = response.getHeader('Access-Control-Allow-Origin');
+    observedAllowOrigin = typeof allowOrigin === 'string' ? allowOrigin : undefined;
   });
   await new Promise<void>(resolve => server.listen(0, '0.0.0.0', resolve));
   const address = server.address();
@@ -37,7 +40,6 @@ test('serves a grant-scoped asset across distinct browser origins without sendin
       return {
         status: response.status,
         body: await response.text(),
-        allowOrigin: response.headers.get('access-control-allow-origin'),
         origin: expectedOrigin,
       };
     }, {
@@ -47,7 +49,7 @@ test('serves a grant-scoped asset across distinct browser origins without sendin
     expect(contentOrigin).not.toBe(lmsOrigin);
     expect(result.status).toBe(200);
     expect(result.body).toBe('{"origin":"isolated"}');
-    expect(result.allowOrigin).toBe(lmsOrigin);
+    expect(observedAllowOrigin).toBe(lmsOrigin);
     expect(observedCookie).toBeUndefined();
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
