@@ -6387,3 +6387,47 @@ Do not enable H5P delivery or publication. Do not provision shared infrastructur
 - No additional branch was created; all source changes were committed directly to `main`.
 - CI must be evaluated against the exact SHA. The preceding failed run must remain in the evidence history and must not be described as a pass.
 - The H5P readiness gate remains false. Release disposition remains **NO-GO / NOT PRODUCTION-READY**.
+
+## 13.79 — H5P CI #1191 failure analysis and remediation (2026-12-30)
+
+### Exact evidence
+- Audited source baseline: `0d7b867282404588b5f36c0a5ab8a98892b46b6b`.
+- CI #1191 / run `52775077870` on that exact SHA: **FAILURE** on both Linux and Windows.
+- Workspace typecheck passed and H5P fixture/archive validation passed. Backend contract suite reported 224 tests, 218 passed and 6 failed. Frontend tests, browser tests and production build were skipped after the backend failure.
+- Root causes found in CI logs:
+  1. Express 5 wildcard route parameter was read through an unnamed key; the content-host returned 403 for valid scoped assets and missing-asset checks.
+  2. Redis revocation test used a historical absolute expiry (`1120`) while the adapter correctly clamps expired grants to a one-second TTL; the test expectation of 70 seconds was invalid.
+  3. Three OpenAPI/workstream tests still expected 65 operations although the spec contains 67.
+  4. Role-matrix test expected 56 protected operations although the current spec contains 58.
+
+### Remediation applied directly to main
+- Changed the content-host route to a named Express wildcard (`*assetPath`) and read `request.params.assetPath`, supporting the Express 5 route parameter shape.
+- Changed the Redis adapter test to compute expiry relative to the current clock, then assert the configured 70-second TTL.
+- Updated workstream contract inventory assertions to 67 operations and unique operation IDs.
+- Updated the OpenAPI complete-contract test to 67 operations.
+- Updated role-matrix expected protected operations to 58.
+- These are source/test changes only. They do not enable H5P delivery or alter production infrastructure.
+
+### Current verification state
+- The remediation commits were pushed sequentially to `main`; each push can cancel the prior CI run. The final exact-SHA CI result must be checked after this section is committed.
+- No green CI result is claimed in this section.
+- H5P readiness remains false. Tutor preview, publication and student delivery remain fail-closed.
+- Durable Redis adapter source and local mocked cross-instance test exist, but no shared Redis database/token is configured or wired into a production content-host runtime.
+- The content-host still needs a production-compatible least-privilege storage adapter; the local runner remains filesystem-backed.
+- Browser proof remains local-origin only; distinct registrable-domain/TLS, real iframe sandbox/CSP/postMessage and cookie-domain acceptance are not complete.
+- Monitoring/alerting and rollback are documented but not executed in a live approved environment.
+- Tutor Dashboard-based UAT and genuine Lumi package interoperability remain pending.
+
+### Gate status
+| Gate | Status |
+|---|---|
+| CI on remediation SHA | **PENDING exact-SHA result** |
+| H5P grant issuance and player integration | **SOURCE IMPLEMENTED; acceptance pending** |
+| Content host and scoped asset path | **SOURCE IMPLEMENTED; regression fix pending CI** |
+| Durable revocation | **ADAPTER IMPLEMENTED; runtime wiring/infrastructure not provisioned** |
+| Production storage adapter | **OPEN** |
+| Two-origin browser/security acceptance | **PARTIAL LOCAL TEST ONLY** |
+| Tutor/Student UAT and genuine Lumi compatibility | **BLOCKED pending Tutor Dashboard and explicit package approval** |
+| Production activation | **NO-GO** |
+
+**Release disposition: NO-GO / NOT PRODUCTION-READY.** Keep all H5P delivery gates closed. No Vercel connection/deployment, DNS/TLS mutation, Neon Production access/mutation, or infrastructure provisioning was performed.
