@@ -15,7 +15,7 @@ Runtime roles in Production now include `owner`, `admin`, `teacher`, `student`, 
 
 ## Route inventory
 
-The current source inventory contains 65 API route declarations across nine route modules: Auth 9, Owner 2, Admin 11, Catalog 4, Tutor 1, Learning 13, xAPI 3, Guardian 4, and Finance 18.
+The current source inventory contains 67 API route declarations across nine route modules: Auth 9, Owner 2, Admin 11, Catalog 4, Tutor 1, Learning 15, xAPI 3, Guardian 4, and Finance 18.
 
 | Mounted prefix | Method + path | Declared gate | Data-scope review |
 |---|---|---|---|
