@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.111
-- Update dokumentasi: 2026-12-30. Section 13.81 records CI #1202 browser failure, lazy-load correction, and exact remaining Vercel Blob/revocation/security gates. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
+- Versi: 1.112
+- Update dokumentasi: 2026-12-30. Section 13.82 records CI #1205 browser failure after the lazy-load correction, passing Windows build, and exact remaining Vercel Blob/revocation/security gates. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
 
@@ -6502,3 +6502,37 @@ No Vercel connection/deployment, Blob provisioning, DNS/TLS mutation, Neon Produ
 
 ### Session execution boundary
 Source-level work continues on the single `main` branch. No Vercel project connection/deployment, private Blob provisioning, DNS/TLS mutation, Neon Production access/migration, paid infrastructure activation or real-user UAT was performed. Release remains **NO-GO / NOT PRODUCTION-READY**.
+
+
+## 13.82 — CI #1205 exact result and remaining H5P closeout (2026-12-30)
+
+### Exact-SHA CI evidence
+- CI #1205 / run `52783670914` on SHA `0f8012df3abe1e9b525173d679e62772e21a9bc0`: **overall FAILURE**.
+- Windows clean-clone job **SUCCESS**: workspace typecheck, backend pure contract tests, frontend unit tests and production build all passed.
+- Linux job passed H5P fixture/archive safety validation, dependency installation, workspace typecheck, backend contract tests (**224/224**) and frontend unit tests (**11/11**).
+- Linux H5P Playwright step **FAILED before browser assertions** with `request for './index.js' is from a module not been linked`. Stack trace enters `backend/dist/h5p-content-host.js` while Express loads its transitive `get-intrinsic → side-channel → qs` dependency chain. Linux production build was skipped after the browser step failed.
+- The earlier lazy-loading change for `h5p-storage` did **not** resolve this failure. Do not describe CI #1205 as a pass or claim browser acceptance.
+- Next debugging task: reproduce the exact Node 22/Linux workspace install and module-loading path; isolate whether the failure is triggered by the Express import, the transitive dependency graph, or the Playwright/Node test process. Add a minimal regression test and rerun exact-SHA CI. Do not pin or replace dependencies without evidence.
+
+### Current verified status
+| Item | Status |
+|---|---|
+| Linux archive validation | **PASS** |
+| Linux workspace typecheck | **PASS** |
+| Linux backend pure contract tests | **PASS — 224/224** |
+| Linux frontend unit tests | **PASS — 11/11** |
+| Linux H5P browser playback/xAPI | **FAIL — module-link error before assertions** |
+| Linux production build | **NOT RUN — skipped after browser failure** |
+| Windows typecheck/tests/build | **PASS** |
+| Vercel Blob private adapter/provisioning | **NOT IMPLEMENTED / NOT PROVISIONED** |
+| Neon metadata-only H5P migration and safe cutover | **NOT IMPLEMENTED** |
+| Shared Upstash revocation runtime wiring | **NOT IMPLEMENTED / NOT CONFIGURED** |
+| Real separate registrable-domain/TLS acceptance | **NOT PROVEN** |
+| Monitoring/alert delivery and rollback drill | **RUNBOOK ONLY; NOT EXECUTED** |
+| Tutor Dashboard UAT and genuine Lumi interoperability | **PENDING; no Lumi export request before dashboard access** |
+| H5P production activation | **NO-GO; keep readiness false and delivery fail-closed** |
+
+### Scope and authorization
+Continue source-only remediation directly on the sole `main` branch. Do not connect GitHub to Vercel, deploy, provision Blob/Redis, mutate DNS/TLS, access or mutate Neon Production, activate paid infrastructure, or request genuine Lumi exports. These actions remain outside the current authorization. This is a hard external boundary, not work that can be truthfully marked complete in a code-only session.
+
+**Release disposition: NO-GO / NOT PRODUCTION-READY.**
