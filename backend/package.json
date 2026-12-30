@@ -8,7 +8,8 @@
     "test": "npm run build && node --test test/*.test.cjs",
     "build": "tsc -p tsconfig.json",
     "provision:first-admin": "npm run build && node dist/provision-admin.js --confirm-production",
-    "h5p:content-host": "npm run build && node dist/h5p-content-host.js"
+    "h5p:content-host": "npm run build && node dist/h5p-content-host.js",
+    "h5p:content-host:isolated": "npm run build && node dist/h5p-content-host-runtime.js"
   },
   "dependencies": {
     "express": "^4.21.2",
