@@ -171,8 +171,8 @@ export class H5PPrivateBlobStore {
   async readManifestAsset(storageKey: string, relativePath: string): Promise<{ bytes: Buffer; contentType: string } | null> {
     const manifest = await this.readManifest(storageKey);
     if (!manifest) return null;
-    if (!relativePath || relativePath.length > 512 || relativePath.startsWith('/') || relativePath.includes('\\\\')
-      || relativePath.includes('\\0') || relativePath.split('/').some(part => !part || part === '.' || part === '..' || part.includes(':'))) {
+    if (!relativePath || relativePath.length > 512 || relativePath.startsWith('/') || relativePath.includes('\\')
+      || relativePath.includes('\0') || relativePath.split('/').some(part => !part || part === '.' || part === '..' || part.includes(':'))) {
       throw new Error('invalid_h5p_blob_asset_path');
     }
     const entry = manifest.assets.find(item => item.pathname === objectPrefix(storageKey) + 'assets/' + relativePath);
