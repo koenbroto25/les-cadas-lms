@@ -142,7 +142,7 @@ class H5PPackageValidationTests(unittest.TestCase):
             package = write_package(Path(temporary), QUIZZES[0])
             encrypted = Path(temporary) / "encrypted-flag.h5p"
             data = bytearray(package.read_bytes())
-            signature = b"PK\\x01\\x02"
+            signature = b"PK\x01\x02"
             offset = data.find(signature)
             self.assertGreaterEqual(offset, 0)
             # Mark the first central-directory member as encrypted. The validator
