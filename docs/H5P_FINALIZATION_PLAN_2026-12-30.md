@@ -2,7 +2,7 @@
 
 **Tanggal:** 2026-12-30  
 **Status:** Execution plan; no deployment or external infrastructure action is implied.  
-**Source of truth:** `docs/ROADMAP.md`, Section 13.73.
+**Source of truth:** `docs/ROADMAP.md`, Section 13.80 (latest storage decision and evidence).
 
 ## 1. Operating decision: keep Vercel disconnected during repository work
 
@@ -24,6 +24,7 @@ This policy preserves the operator's intended separation between source-code com
 - LMS parent origin must be verified as belonging to a different registrable domain (currently documented domain family: `lescadas.net`). Never infer isolation from a subdomain alone.
 - H5P content host serves only validated, immutable package assets. It must not hold LMS cookies, receive LMS bearer/session tokens, connect to Neon, or make authorization decisions from client-supplied identity.
 - LMS backend remains the authority for actor, enrollment, publication state and package access.
+- **Package and extracted asset object storage target is Vercel Blob.** Neon stores metadata, immutable version references and integrity fields only; it is not the production H5P byte store. LMS backend performs authorized writes; isolated content host performs read-only, grant-scoped reads using server-side private credentials. No public write token or Blob credential reaches browser/client.
 - Asset delivery uses short-lived, opaque, narrowly scoped grants, validated by the content service. Grants must be revocable/expiring and must not expose reusable LMS credentials.
 - Parent/player communication uses a typed, size-limited, allowlisted `postMessage` contract. Validate exact `event.origin`, exact `event.source`, message schema and permitted event type. Never use wildcard target origin.
 - Content responses require restrictive CSP, `X-Content-Type-Options: nosniff`, no credentialed CORS, no shared service worker, and cache rules that cannot leak learner-specific authorization.
@@ -62,7 +63,7 @@ Exit evidence: source contract and mocked lifecycle tests pass; migration/policy
 Tasks:
 1. Inspect current repository runtime/tooling and choose a service implementation compatible with the existing Node/TypeScript workspace.
 2. Add a dedicated service directory and explicit build/start/test scripts.
-3. Implement read-only asset serving backed by a storage interface; do not introduce direct Neon access in the content host.
+3. Implement read-only asset serving backed by a private Vercel Blob adapter; do not introduce direct Neon access in the content host.
 4. Implement opaque grant verification with expiry, package/version/path scope and signature/key rotation contract. Keep secret material server-side only.
 5. Add strict path normalization, MIME allowlist, response headers, cache policy and safe error responses.
 6. Add health/readiness endpoints that reveal no secrets or package data.
@@ -165,7 +166,7 @@ This section supersedes the source-status snapshot in Section 5 where later comm
 
 ### Current source acceptance gaps
 - The Upstash adapter is source code only; no shared Redis instance/token is provisioned and no production content-host runtime is wired to it.
-- Content-host runtime still has a filesystem-backed local runner and injected read contract; a production-compatible least-privilege storage adapter remains open.
+- Content-host runtime still has a filesystem-backed local runner and injected read contract; the selected Vercel Blob production adapter is not implemented or provisioned.
 - Local browser origins are not proof of different registrable domains, production TLS, cookie-domain separation, actual iframe sandbox/CSP enforcement or complete postMessage origin/source validation.
 - Health/readiness and monitoring/rollback need operational dependency checks and an approved live drill.
 - Tutor Dashboard availability and genuine Lumi package UAT remain pending. Do not request exports before Tutor Dashboard access and explicit operator approval.
@@ -180,3 +181,40 @@ This section supersedes the source-status snapshot in Section 5 where later comm
 The repository implementation has progressed substantially, but H5P is **not production-ready**. Keep `isH5PContentIsolationReady()` false and all preview/publication/student delivery gates fail-closed until production storage, durable revocation runtime, real two-origin security acceptance, UAT and operations evidence are complete.
 
 No Vercel connection/deployment, DNS/TLS provisioning, Neon Production access/mutation or infrastructure activation is authorized by this implementation update.
+
+
+## 8. Correction — selected Vercel Blob storage and CI #1199 (2026-12-30)
+
+This section supersedes any earlier provider-neutral or “provider not selected” storage wording above.
+
+### Storage decision
+- Vercel Blob is the selected production object store for H5P package archives and extracted assets.
+- Neon is metadata/control-plane only: material/package/version references, immutable object identifiers, SHA-256, sizes and lifecycle state. H5P package and asset bytes must not be persisted to Neon bytea for the target architecture.
+- LMS backend performs authorized Blob writes. The isolated content host performs read-only Blob reads scoped by the signed H5P grant. Credentials remain server-side; no public write token, Vercel token, LMS cookie or database credential is exposed to browser/content host.
+- Confirm and pin the supported Vercel Blob SDK/API and private-access semantics before coding. The current repository does not yet show an installed `@vercel/blob` dependency or a completed adapter. Do not claim Blob integration or provisioning.
+- This decision does not authorize connecting GitHub to Vercel, creating/deploying a Vercel project, provisioning a Blob store, paid activation, DNS/TLS changes or enabling H5P.
+
+### CI failure and source correction
+- CI #1199 / run `52780739749` on `03adca0559ce6faeb8b1294be5e53dc937f4a5d0` failed on Linux and Windows during TypeScript parsing. Both jobs stopped at workspace typecheck; test and build steps were skipped.
+- Root cause: both Express asset route regexes contained doubled backslashes in the regex literal, causing TS1127 invalid-character/parser errors.
+- Both route declarations were corrected to Express 4-compatible regex literals and committed directly to `main` as `3e63983e6e8f82b53ea431b5bc1c68b250360c42`.
+- The corrected SHA still requires exact-SHA CI verification.
+
+### Current gate status
+| Gate | Status |
+|---|---|
+| Vercel Blob selected architecture | **DECIDED** |
+| Blob upload/read adapter and immutable lifecycle | **NOT IMPLEMENTED** |
+| Neon metadata-only migration/reconciliation plan | **OPEN** |
+| Shared revocation adapter | **SOURCE EXISTS; production runtime wiring and shared-store configuration open** |
+| Real registrable-domain/TLS cookie/CSP/iframe/postMessage browser acceptance | **NOT PROVEN** |
+| Monitoring/alerting and rollback drill | **RUNBOOK ONLY; no live drill** |
+| Tutor Dashboard/UAT/genuine Lumi | **PENDING; do not request exports before Dashboard access and approval** |
+| Production H5P activation | **NO-GO; readiness remains false** |
+
+### Immediate implementation sequence
+1. Verify CI for SHA `3e63983e6e8f82b53ea431b5bc1c68b250360c42`.
+2. Implement Vercel Blob write/read adapters with pinned SDK/API, private access and deterministic mocked contract tests; replace Neon bytea target with metadata references without mutating Production.
+3. Wire Upstash revocation runtime with fail-closed configuration and restart/multi-instance tests.
+4. Complete browser security tests and operational health/metrics/runbook updates.
+5. Keep real DNS/TLS, live monitoring/alert delivery, rollback execution, Tutor UAT and H5P activation as separately authorized release gates.
