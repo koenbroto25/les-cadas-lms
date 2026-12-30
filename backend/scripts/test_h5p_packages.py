@@ -127,6 +127,32 @@ class H5PPackageValidationTests(unittest.TestCase):
             with self.assertRaises(PackageValidationError):
                 validate(str(corrupted))
 
+    def test_rejects_truncated_archive(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            package = write_package(Path(temporary), QUIZZES[0])
+            truncated = Path(temporary) / "truncated.h5p"
+            truncated.write_bytes(package.read_bytes()[:-22])
+            with self.assertRaises(PackageValidationError):
+                validate(str(truncated))
+
+    def test_rejects_encrypted_archive_member_flag(self):
+        import struct
+
+        with tempfile.TemporaryDirectory() as temporary:
+            package = write_package(Path(temporary), QUIZZES[0])
+            encrypted = Path(temporary) / "encrypted-flag.h5p"
+            data = bytearray(package.read_bytes())
+            signature = b"PK\\x01\\x02"
+            offset = data.find(signature)
+            self.assertGreaterEqual(offset, 0)
+            # Mark the first central-directory member as encrypted. The validator
+            # must reject the flag before attempting to expose any package assets.
+            flags = struct.unpack_from("<H", data, offset + 8)[0]
+            struct.pack_into("<H", data, offset + 8, flags | 0x1)
+            encrypted.write_bytes(data)
+            with self.assertRaisesRegex(PackageValidationError, "encrypted_archive_not_supported"):
+                validate(str(encrypted))
+
     def test_rejects_duplicate_archive_paths(self):
         with tempfile.TemporaryDirectory() as temporary:
             package = write_package(Path(temporary), QUIZZES[0])
