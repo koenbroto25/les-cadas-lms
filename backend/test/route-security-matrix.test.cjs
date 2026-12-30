@@ -32,7 +32,7 @@ test('all protected API routers install authentication and role guards before ro
 test('every learning route has an explicit legacy role guard in addition to router authentication', () => {
   const source = read('backend/src/learning.ts');
   const routes = source.split(/(?=router\.(?:get|post|put|patch|delete)\()/).filter(part => /^router\.(?:get|post|put|patch|delete)\(/.test(part));
-  assert.equal(routes.length, 13, 'update the route matrix when learning routes change');
+  assert.equal(routes.length, 15, 'update the route matrix when learning routes change');
   for (const route of routes) {
     const header = route.split('\n', 1)[0];
     if (/\/teacher\/(?:classes|materials)/.test(header)) {
@@ -85,7 +85,7 @@ test('Admin, Tutor, Student, Guardian and xAPI route inventories remain visible 
     ['backend/src/admin.ts', 11],
     ['backend/src/catalog.ts', 4],
     ['backend/src/teacher.ts', 1],
-    ['backend/src/learning.ts', 13],
+    ['backend/src/learning.ts', 15],
     ['backend/src/xapi.ts', 3],
     ['backend/src/guardian.ts', 4],
     ['backend/src/auth.ts', 9],
@@ -232,14 +232,14 @@ test('Tutor/Admin learning-material create, upload and update mutations append a
 });
 
 
-test('the full API route inventory contains 65 declarations across nine routers', () => {
+test('the full API route inventory contains 67 declarations across nine routers', () => {
   const files = [
     'backend/src/auth.ts', 'backend/src/owner.ts', 'backend/src/admin.ts',
     'backend/src/catalog.ts', 'backend/src/teacher.ts', 'backend/src/learning.ts',
     'backend/src/xapi.ts', 'backend/src/guardian.ts', 'backend/src/finance.ts',
   ];
   const total = files.reduce((count, file) => count + routeLines(read(file)).length, 0);
-  assert.equal(total, 65, 'update docs/API_ROUTE_SECURITY_MATRIX.md when the API route inventory changes');
+  assert.equal(total, 67, 'update docs/API_ROUTE_SECURITY_MATRIX.md when the API route inventory changes');
 });
 
 
