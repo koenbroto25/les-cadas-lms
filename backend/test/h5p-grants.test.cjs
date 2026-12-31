@@ -5,6 +5,7 @@ const {
   verifyH5PGrant,
   LocalH5PGrantRevocations,
   UpstashH5PGrantRevocations,
+  assertH5PGrantPublicKey,
   UpstashH5PGrantRevocationReader,
 } = require('../dist/h5p-grants.js');
 
@@ -42,6 +43,7 @@ test('rejects tampering, expiry, wrong material and out-of-scope paths', () => {
 test('rejects invalid signing keys, invalid storage binding and excessive lifetime', () => {
   assert.throws(() => grant({ privateKey: 'not-a-private-key' }), /invalid_h5p_grant/);
   assert.throws(() => grant({ privateKey: publicKey }), /invalid_h5p_grant_private_key/);
+  assert.throws(() => assertH5PGrantPublicKey(privateKey), /h5p_grant_public_key_invalid/);
   assert.throws(() => grant({ storageKey: '4b02b9d2-5f2c-4a8a-9d4a-6a5f0d2e1c33/' + 'a'.repeat(64) }), /invalid_h5p_grant/);
   assert.throws(() => grant({ ttlSeconds: 301 }), /invalid_h5p_grant/);
 });

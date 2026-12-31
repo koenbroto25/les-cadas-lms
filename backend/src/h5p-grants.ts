@@ -13,17 +13,20 @@ function b64(value: Buffer | string): string { return Buffer.from(value).toStrin
 
 export function assertH5PGrantPublicKey(value: string): void {
   try {
+    if (!value.includes('-----BEGIN PUBLIC KEY-----') || value.includes('-----BEGIN PRIVATE KEY-----')) throw new Error('private_key_not_allowed');
     const key = createPublicKey(value);
     if (key.asymmetricKeyType !== 'ed25519') throw new Error('wrong_key_type');
   } catch { throw new Error('h5p_grant_public_key_invalid'); }
 }
 
 function loadPrivateKey(value: string) {
+  if (!value.includes('-----BEGIN PRIVATE KEY-----') || value.includes('-----BEGIN PUBLIC KEY-----')) throw new Error('private_key_pem_required');
   const key = createPrivateKey(value);
   if (key.asymmetricKeyType !== 'ed25519') throw new Error('wrong_key_type');
   return key;
 }
 function loadPublicKey(value: string) {
+  if (!value.includes('-----BEGIN PUBLIC KEY-----') || value.includes('-----BEGIN PRIVATE KEY-----')) throw new Error('public_key_pem_required');
   const key = createPublicKey(value);
   if (key.asymmetricKeyType !== 'ed25519') throw new Error('wrong_key_type');
   return key;
