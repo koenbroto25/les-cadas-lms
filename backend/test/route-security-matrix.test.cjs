@@ -34,10 +34,12 @@ test('all protected API routers install authentication and role guards before ro
 test('every learning route has an explicit legacy role guard in addition to router authentication', () => {
   const source = read('backend/src/learning.ts');
   const routes = source.split(/(?=router\.(?:get|post|put|patch|delete)\()/).filter(part => /^router\.(?:get|post|put|patch|delete)\(/.test(part));
-  assert.equal(routes.length, 16, 'update the route matrix when learning routes change');
+  assert.equal(routes.length, 17, 'update the route matrix when learning routes change');
   for (const route of routes) {
     const header = route.split('\n', 1)[0];
-    if (/\/h5p-grants\/revoke/.test(header)) {
+    if (/\/h5p\/blob-read-url/.test(header)) {
+      assert.match(header, /blobSignerLimiter/);
+    } else if (/\/h5p-grants\/revoke/.test(header)) {
       assert.match(header, /requireRole\('teacher', 'admin', 'student'\)/, header);
     } else if (/\/teacher\/(?:classes|materials)/.test(header)) {
       assert.match(header, /requireRole\('teacher', 'admin'\)/, header);
@@ -89,7 +91,7 @@ test('Admin, Tutor, Student, Guardian and xAPI route inventories remain visible 
     ['backend/src/admin.ts', 11],
     ['backend/src/catalog.ts', 4],
     ['backend/src/teacher.ts', 1],
-    ['backend/src/learning.ts', 16],
+    ['backend/src/learning.ts', 17],
     ['backend/src/xapi.ts', 3],
     ['backend/src/guardian.ts', 4],
     ['backend/src/auth.ts', 9],
@@ -236,14 +238,14 @@ test('Tutor/Admin learning-material create, upload and update mutations append a
 });
 
 
-test('the full API route inventory contains 68 declarations across nine routers', () => {
+test('the full API route inventory contains 69 declarations across nine routers', () => {
   const files = [
     'backend/src/auth.ts', 'backend/src/owner.ts', 'backend/src/admin.ts',
     'backend/src/catalog.ts', 'backend/src/teacher.ts', 'backend/src/learning.ts',
     'backend/src/xapi.ts', 'backend/src/guardian.ts', 'backend/src/finance.ts',
   ];
   const total = files.reduce((count, file) => count + routeLines(read(file)).length, 0);
-  assert.equal(total, 68, 'update docs/API_ROUTE_SECURITY_MATRIX.md when the API route inventory changes');
+  assert.equal(total, 69, 'update docs/API_ROUTE_SECURITY_MATRIX.md when the API route inventory changes');
 });
 
 
@@ -260,4 +262,19 @@ test('Owner audit migration grants only the non-BYPASSRLS runtime role and exclu
   const projection = migration.slice(migration.indexOf('WITH filtered AS'), migration.indexOf('), page_rows AS'));
   assert.match(projection, /ae\.created_at/);
   assert.doesNotMatch(projection, /ae\.metadata/);
+});
+
+
+test('H5P bearer signer is registered before session authentication and delegates exact GET only', () => {
+  const source = read('backend/src/learning.ts');
+  const signer = source.indexOf("router.post('/h5p/blob-read-url'");
+  const auth = source.indexOf('router.use(requireAuth)');
+  assert.ok(signer >= 0 && auth > signer);
+  assert.match(source, /operations: \['get'\]/);
+  assert.match(source, /Date\.now\(\) \+ 30_000/);
+  const runtime = read('backend/src/h5p-content-host-runtime.ts');
+  assert.doesNotMatch(runtime, /createVercelPrivateBlobStore|BLOB_READ_WRITE_TOKEN|VERCEL_OIDC_TOKEN/);
+  assert.match(runtime, /H5P_BLOB_SIGNER_URL/);
+  assert.match(runtime, /redirect: 'error'/);
+  assert.match(runtime, /h5p_blob_integrity_mismatch/);
 });

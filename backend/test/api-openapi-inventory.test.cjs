@@ -50,7 +50,7 @@ test('OpenAPI operation identifiers are unique and all 69 endpoint envelopes are
  assert.equal(new Set(ids).size, ids.length, 'operationId values must be unique for generated clients and traceability');
  const inventoryOnly = operations.filter(({ operation }) => operation['x-schema-status'] === 'inventory-only; endpoint-specific request/response schemas remain to be completed');
  const responsePending = operations.filter(({ operation }) => operation['x-schema-status'] === 'request-defined-response-pending');
- assert.equal(inventoryOnly.length, 0, 'all 67 endpoint envelopes must be defined');
+ assert.equal(inventoryOnly.length, 0, 'all 69 endpoint envelopes must be defined');
  assert.equal(responsePending.length, 0, 'request-defined operations must have endpoint-specific response schemas');
   const complete = operations.filter(({ operation }) => operation['x-schema-status'] === 'request-response-defined');
   assert.equal(complete.length, 69, 'all 69 operations must carry endpoint-specific success contracts');
