@@ -7418,3 +7418,12 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 | P3 | **NOT TESTED LIVE** | LMS `isH5PContentIsolationReady()` remains fail-closed in source; do not enable teacher/student grant issuance until a reviewed source change and two-origin evidence close the gate |
 
 **Disposition:** key rotation and environment hardening are now applied. CI is still running. DNS verification, LMS isolation-ready gate, live deployment and runtime acceptance remain open. No Production deployment or Neon mutation was made.
+## 14.06 — Domain verification and LMS verifier key completion (2026-12-31)
+
+- Vercel `verify_project_domain` now reports `h5p.lescadas.site` with `verified: true` after the old conflicting `_vercel` TXT record was removed in Hostinger. The CNAME target is the Vercel-recommended `caa8a0acab0ab79f.vercel-dns-017.com`.
+- Added the same Ed25519 public key used by the H5P content host to LMS Production as `H5P_GRANT_PUBLIC_KEY` (plain; environment ID `TV1NHEH8EGAKAEPN`). This is required because the LMS Blob signer verifies grants using the public key while the LMS grant issuer signs with `H5P_GRANT_PRIVATE_KEY`.
+- LMS Production now has the matched private/public grant key pair; H5P Production has the same public key. Secret values were not decrypted or exposed.
+- H5P DNS verification is no longer a blocker. TLS and runtime reachability still need live checks after deployment.
+- CI run #1298 remains in progress after another retry: Windows job is SUCCESS; Linux static/browser job is installing workspace dependencies. Do not treat CI as fully green until it finishes.
+- H5P deployment and LMS deployment have not yet been triggered. The LMS isolation readiness function remains hard-coded false, intentionally fail-closed; it must not be enabled until two-origin runtime and browser evidence proves the boundary.
+- No Neon Production changes, DNS changes beyond the Owner's Hostinger record edits, or automated Git deployments were made.
