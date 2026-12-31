@@ -157,3 +157,16 @@ Completed on this branch: synthetic BYTEA baseline, metadata transaction failure
 - The local two-origin browser test uses local origins and does not replace real production-domain/TLS testing.
 - Keep H5P fail-closed. Do not deploy, provision services, mutate Production Neon, apply migration 016 to Production or change DNS/TLS without separate Owner authorization.
 - Tutor/Student manual UAT remains after deployment. Genuine Lumi exports remain deferred until Tutor Dashboard is accessible and Owner approves.
+
+
+## Post-audit CI and release gate checkpoint (2026-12-31)
+
+- Latest documentation commit on GitHub `main`: `db83cb5fba6e7a9cf1572604ac39b129cd3a197b`.
+- CI #1276 passed on that exact SHA across Linux and Windows: https://github.com/koenbroto25/les-cadas-lms/actions/runs/52874479304
+- Linux PASS includes Chromium, H5P archive/fixture validation, typecheck, backend/frontend tests, mocked H5P browser playback/xAPI forwarding and production build. Windows clean-clone install, typecheck, tests and production build also PASS.
+- GitHub branch audit returned only `main`.
+- Source-level Ed25519, exact-object GET signing, asset integrity and read-only revocation adapter boundaries are covered by the source CI run #1275. CI does not prove live external configuration.
+- Still blocked: approved private Blob and Upstash resources/credentials; real read-only token ACL; production secret placement; distinct registrable content-host domain/TLS; live CORS/CSP/iframe/postMessage acceptance; Production RLS negative tests; Production migration 016; real Blob backup/restore.
+- No production deployment, production DB mutation, service provisioning, DNS/TLS change or secret creation occurred.
+- Keep `isH5PContentIsolationReady()` fail-closed. Do not deploy or activate H5P until every external gate has live evidence and the Owner separately authorizes deployment.
+- Tutor/Student manual UAT is post-deployment acceptance. Genuine Lumi exports remain deferred until Tutor Dashboard access and Owner approval.
