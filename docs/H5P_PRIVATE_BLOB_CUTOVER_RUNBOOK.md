@@ -128,3 +128,13 @@ Completed on this branch: synthetic BYTEA baseline, metadata transaction failure
 - The content-host still uses the shared Upstash REST token for revocation reads. Its permission scope has not been verified as read-only; resolve this before deployment.
 - No real private Blob store, Upstash resource, Vercel project, DNS/TLS or Production Neon change was made. Real signed URL round-trip, separate-origin browser security, backup/restore and production configuration remain open.
 - Production release remains NO-GO.
+
+
+## H5P grant-signing and revocation least-privilege checkpoint (2026-12-31)
+
+- Threat review found the initial HMAC approach shared the signing secret with the content-host. A compromised content-host could mint grants; the design was not safe despite the separate Blob signer.
+- H5P grants now use Ed25519. The LMS API requires `H5P_GRANT_PRIVATE_KEY` (PKCS#8 PEM) to issue grants. LMS verification/signer and content-host use only `H5P_GRANT_PUBLIC_KEY` (SPKI PEM). Never copy the private key into the content-host environment.
+- Upstash access is split: LMS API uses standard `UPSTASH_REDIS_REST_TOKEN` for SET/revocation; content-host uses `UPSTASH_REDIS_REST_READ_ONLY_TOKEN` and the `UpstashH5PGrantRevocationReader` class, which exposes only GET/check.
+- The content-host process therefore has no Blob credential, no Ed25519 private signing key, and no Upstash standard write token. Its only storage capability is a short-lived single-object private Blob GET URL obtained from the LMS signer.
+- Tests use ephemeral Ed25519 keypairs; no production key material is generated or stored. Live secret placement and real Upstash read-only token behavior remain unverified until an approved runtime environment is provisioned.
+- New source/test commit is pending exact-SHA Linux/Windows CI. Do not treat CI PASS as proof of live Blob/Upstash or cross-origin browser acceptance.

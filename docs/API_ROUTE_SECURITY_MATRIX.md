@@ -46,7 +46,7 @@ The current source inventory contains 69 API route declarations across nine rout
 | `/api/admin` | PATCH /subjects/:subjectId | requireAuth + admin | Catalog update |
 | `/api/admin` | POST /classes/:classId/subjects | requireAuth + admin | Class-subject assignment |
 | `/api/teacher` | GET /classes/:classId/students | requireAuth + teacher | Query filters assigned class by current teacher |
-| `/api` | POST /h5p/blob-read-url | Short-lived H5P bearer grant; no LMS session cookie | Verifies HMAC, expiry, asset scope and shared revocation; checks immutable manifest; issues exact-path private Blob GET URL capped at 30 seconds |
+| `/api` | POST /h5p/blob-read-url | Ed25519-signed short-lived H5P bearer grant; no LMS session cookie | Verifies signature, expiry, asset scope and shared revocation; checks immutable manifest; issues exact-path private Blob GET URL capped at 30 seconds |
 | `/api` | GET /teacher/classes | requireAuth + teacher or admin | Admin sees active classes; Tutor is filtered to assigned classes |
 | `/api` | GET /teacher/classes/:classId/materials | requireAuth + teacher or admin | Admin can view materials in active classes; Tutor only assigned class |
 | `/api` | POST /teacher/materials | requireAuth + teacher or admin | Admin can create across active classes; Tutor insert-select requires assigned class subject |
