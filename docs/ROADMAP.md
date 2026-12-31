@@ -7053,3 +7053,60 @@ The approved Neon rehearsal branch remains the only non-production branch create
 - No Production deployment was triggered. The latest active deployments still have their previous environment snapshots until a separately approved manual deployment. H5P readiness remains blocked on Upstash credentials and the final end-to-end test.
 
 **Disposition: Private Blob provisioned and connected; grant keypair and H5P signer/origin environment values staged; Upstash Marketplace install remains owner-interaction gate. Do not deploy until Upstash is connected, all environment variables are verified, and a manual release is explicitly approved.**
+
+
+## 13.98 — Single Vercel ownership and deployment governance (2026-12-31)
+
+### Owner decision and correction
+- LES CADAS must not require routine operation across two Vercel accounts/teams, manual secret copying between accounts, or independent deployment administration.
+- Canonical Vercel ownership context: Personal (koenbroto@gmail.com; team team_ZSpwwL9NiuhstzRw4wt9ArBh).
+- Existing les-cadas-lms remains in Personal. Existing les-cadas-h5p-content-host is currently in the separate Puji Lestari team. This is a legacy placement and a consolidation gap, not the intended operating model.
+- Keep H5P Content Host as a separate project and separate origin for security isolation. Separate project does not require a separate Vercel team. Target: both projects managed by the canonical Personal team with one Owner-controlled release workflow.
+- Do not transfer, recreate, delete, rename, detach or redeploy the H5P project as an ad-hoc fix. First complete the transfer impact assessment and obtain explicit Owner approval.
+
+### Hard governance rules (effective immediately)
+1. Single Vercel team: use the canonical Personal team for all future LES CADAS project, domain, storage, integration, environment and deployment administration. Do not create or use another Vercel team for new LES CADAS resources.
+2. No cross-account secret shuttle: never ask the Owner to reveal, paste, screenshot or manually relay Redis, Blob or signing secrets through chat or between accounts. Prefer same-team resource binding and secure server-side secret references. Verify only key names, types, targets and status.
+3. One shared infrastructure authority: use the existing Upstash Redis database and private Blob store. Do not create duplicate databases, Blob stores, projects, domains, repositories or branches to work around account-placement problems.
+4. One release authority: keep git.deploymentEnabled=false. Production deployment requires completed release gates and explicit Owner approval.
+5. No destructive shortcut: never delete OAuth/MCP clients, Marketplace installations, projects, domains, stores, DNS records or credentials unless the exact object and impact are identified and the Owner explicitly approves.
+6. Preserve product isolation: H5P remains a distinct project and origin (https://h5p.lescadas.site), retaining Ed25519 grant verification, private Blob access, Redis read/write separation, CSP/CORS/postMessage controls and fail-closed behavior.
+
+### Current infrastructure facts (verified 2026-12-31)
+- LMS project: les-cadas-lms, project ID prj_7jobmxiXtUOs2m8Z5ku06qyb0n0t, Personal team.
+- H5P project: les-cadas-h5p-content-host, project ID prj_H2MvoFZUUw5GblohIzbEcFlMqTX9, currently in Puji Lestari team. Its custom domain h5p.lescadas.site was previously verified and must be preserved.
+- Upstash database: upstash-kv-aqua-leaf, Upstash ID 93fa0384-0736-4bda-b04a-d2ee582da36b, Free plan, Available, connected to les-cadas-lms. Vercel injected KV_REST_API_URL, KV_REST_API_TOKEN, KV_REST_API_READ_ONLY_TOKEN, KV_URL and REDIS_URL into LMS for Production and Preview. Do not create another database.
+- Private Blob store: les-cadas-h5p-private, private access, region sin1, connected to LMS. Owner rotated its credentials in Vercel UI; rotation succeeded and Vercel requested redeployment. No redeployment has occurred.
+- Blob token previously showed Needs Attention due to secret exposure/type. Rotation success does not prove correct Secret/Sensitive classification. Verify type and warning status before release; do not rotate repeatedly without evidence.
+- H5P source currently expects UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN and UPSTASH_REDIS_REST_READ_ONLY_TOKEN. Reconcile source with Vercel-injected KV_REST_API_* names and prefer the smallest safe contract; avoid redundant aliases if source can consume canonical injected names.
+- No verified evidence yet that H5P Content Host has its required Redis read-only value, or that Blob rotation has been consumed by a deployment. Live functions retain their previous environment snapshot until redeployed.
+
+### Migration and consolidation plan (no mutation until approved)
+| Work package | Required work | Acceptance evidence | Status |
+|---|---|---|---|
+| G1 — Freeze and inventory | Read-only inventory of both teams, projects, domains, Git links, deployment settings, env names/types/targets, Blob and Upstash bindings | Sanitized inventory; no secret values | NEXT |
+| G2 — Source contract | Reconcile H5P source env names with Vercel KV_REST_API_*; decide minimal aliases or code compatibility | Source contract and tests | NEXT |
+| G3 — Project transfer impact | Determine whether existing H5P project can transfer to Personal while preserving project identity, domain, deployment history, env vars, protection and Git settings; document constraints and rollback | Transfer impact and rollback plan; no transfer executed | NEXT |
+| G4 — Resource consolidation | Determine supported same-team bindings for the existing Blob and Upstash resources after transfer | Binding plan; no duplicate resources | BLOCKED on G3 |
+| G5 — Environment hardening | Verify Blob token classification and warning; provision H5P public key, parent origin, signer URL, Redis URL and read-only token securely | Non-decrypting read-back; no warnings | BLOCKED on G3/G4 |
+| G6 — Pre-release validation | Unit/contract tests, exact-SHA CI, private Blob operations, Redis read/write/revocation, signed URL, origin isolation, CSP/CORS/iframe/postMessage and fail-closed checks | All tests PASS; sanitized evidence | BLOCKED |
+| G7 — Manual Production release | Deploy LMS and H5P Content Host in controlled order after approval; verify readiness and rollback | Explicit Owner approval, both deployments READY and runtime acceptance | NOT AUTHORIZED YET |
+
+### Required deployment order after approval
+1. Finish and verify both projects' environment configuration under the canonical Personal team.
+2. Deploy LMS signer/revocation backend first, using the rotated Blob credential and shared Redis.
+3. Verify signer endpoint, private Blob access and Redis revocation writes without exposing tokens.
+4. Deploy H5P Content Host second, with read-only Redis access and correct LMS parent origin/signer URL.
+5. Verify readiness, grant validation, revocation reads, signed Blob URL playback, cross-origin browser security and fail-closed behavior.
+6. If any step fails, stop, retain the previous known-good deployment and follow rollback. Do not enable H5P publication or Student delivery.
+
+### Prohibited actions
+- Do not ask Owner to register a separate Upstash account when the resource was provisioned through Vercel Marketplace.
+- Do not ask Owner to switch to Puji Lestari team for routine LES CADAS administration.
+- Do not make manual cross-account secret copying the default integration design.
+- Do not create a second Upstash database or Blob store.
+- Do not transfer the H5P project, change DNS, change ownership, redeploy or enable H5P before impact assessment and approval.
+- Do not treat successful credential rotation as proof that the new token is stored as a sensitive secret or active in Production.
+
+### Disposition
+Architecture decision: one canonical Vercel team (Personal), two separate projects/origins for security, one shared Upstash Redis, one private Blob store, one repository/main branch and one manual release authority. H5P project's current placement in Puji Lestari team is a consolidation gap to assess, not an instruction for Owner to operate two accounts. This roadmap update performs no project transfer, environment write, DNS change or deployment. H5P remains fail-closed until G1–G6 pass and Owner explicitly approves G7.
