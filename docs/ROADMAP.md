@@ -7110,3 +7110,59 @@ The approved Neon rehearsal branch remains the only non-production branch create
 
 ### Disposition
 Architecture decision: one canonical Vercel team (Personal), two separate projects/origins for security, one shared Upstash Redis, one private Blob store, one repository/main branch and one manual release authority. H5P project's current placement in Puji Lestari team is a consolidation gap to assess, not an instruction for Owner to operate two accounts. This roadmap update performs no project transfer, environment write, DNS change or deployment. H5P remains fail-closed until G1–G6 pass and Owner explicitly approves G7.
+
+
+## 13.99 — G1–G3 parallel marathon audit results and consolidation gate (2026-12-31)
+
+### Executive result
+- G1 read-only inventory: **COMPLETE** for the two known Vercel teams, the LMS and H5P projects, visible environment-variable metadata, latest deployment records, and the existing private Blob store. No secret values were read.
+- G2 source/environment contract: **AUDIT COMPLETE; IMPLEMENTATION PENDING**. The H5P content-host function requires explicit UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_READ_ONLY_TOKEN. The LMS environment currently has Vercel-injected KV_REST_API_URL, KV_REST_API_TOKEN and KV_REST_API_READ_ONLY_TOKEN, but the H5P host has no Redis variables. LMS source uses the standard write token for revocation writes; content-host source uses the read-only token for GET revocation checks. The safest next implementation is a small, tested source compatibility layer that prefers the canonical KV_REST_API_* names on LMS while retaining explicit H5P host names, or securely binds the same Upstash resource to the H5P project after team consolidation. Do not expose/decrypt values or manually copy secrets through chat.
+- G3 transfer impact assessment: **COMPLETE AS AN ASSESSMENT; TRANSFER NOT EXECUTED**. The H5P project currently belongs to the separate Puji Lestari Vercel team. It is a distinct project and origin and can remain so for security, but target ownership is the canonical Personal team. Available Vercel actions in this session expose transfer acceptance only, not safe initiation/preview of the transfer. Therefore the actual transfer requires the Vercel dashboard's supported transfer-request workflow and explicit Owner review/approval; no transfer was attempted.
+
+### G1 — Verified read-only inventory
+- Canonical Personal team: apphubsite, team ID team_ZSpwwL9NiuhstzRw4wt9ArBh, Hobby plan. Its Git-linked project inventory includes les-cadas-lms (prj_7jobmxiXtUOs2m8Z5ku06qyb0n0t) and other unrelated projects; no H5P Content Host project is currently listed.
+- Separate Puji Lestari team: bugurupuji-7627's projects, team ID team_nF6CudCLTFiluqijtbRYpxfG, Hobby plan. Its Git deployment context reports no Git-linked projects; the H5P project is not linked in that context.
+- LMS project les-cadas-lms: framework vite, Node 22.x, project-level domains les-cadas-lms-apphubsite.vercel.app and les-cadas-lms-git-main-apphubsite.vercel.app. Current latest deployment is CANCELED (dpl_4tQmLcCkJBEPSBkgDVH1Zbd1Y6bw); previous known READY rollback candidates include dpl_42ztQXtMXsfZoySuMt15M2SXeE3b at SHA 50589ad207f5678d4aca5ba8e12e017992d59dc7 and dpl_4chHqjhGcD6nyCb9sXn3F1V9ojZ3 at SHA fd020acacb123e52aaba36a75b91ee66855a53da. Do not treat canceled latest as a successful release.
+- H5P project les-cadas-h5p-content-host: Node 26.x, current latest Production deployment READY (dpl_2EXfj6zkYhfEVRXwcjt7BDSWVHkC) from SHA 50589ad207f5678d4aca5ba8e12e017992d59dc7. Custom domain h5p.lescadas.site is attached and verified=true. Project-level SSO protection is enabled for all deployments except custom domains; preserve this protection setting unless an approved migration plan proves a necessary change.
+- LMS Production/Preview environment metadata includes BLOB_READ_WRITE_TOKEN (encrypted; targets Production/Preview/Development), REDIS_URL, KV_REST_API_URL, KV_URL, KV_REST_API_READ_ONLY_TOKEN and KV_REST_API_TOKEN (sensitive; Production/Preview), H5P_GRANT_PRIVATE_KEY (sensitive; Production), H5P_CONTENT_BASE_URL (plain; Production), and DATABASE_URL (sensitive; Production). No values were displayed or decrypted.
+- H5P Content Host Production metadata contains H5P_GRANT_PUBLIC_KEY, H5P_PARENT_ORIGIN and H5P_BLOB_SIGNER_URL (plain). No Redis variables were present in the inventory.
+- Private Blob store les-cadas-h5p-private (store_ZDcgfRH92JZjhu6R) is available, private, sin1, billing active, quota not exceeded, token not expired, and connected only to LMS project in Production/Preview/Development. Current usage is zero. No H5P project binding exists. The current store owner is the Personal team.
+- Upstash database upstash-kv-aqua-leaf is connected to LMS through the Vercel Marketplace integration. The integration's injected KV_REST_API_* variables are available in LMS metadata. No H5P project binding or H5P read-only variable is evidenced yet.
+- No environment values, private keys, Redis tokens, Blob tokens, OAuth client secrets or DATABASE_URL were read or displayed.
+
+### G2 — Source and runtime contract
+- api/h5p/[...path].ts calls required('UPSTASH_REDIS_REST_URL') and required('UPSTASH_REDIS_REST_READ_ONLY_TOKEN') to construct UpstashH5PGrantRevocationReader. Missing either produces fail-closed HTTP 503 not_ready.
+- backend/src/h5p-grants.ts implements GET /get/h5p:revoked:<jti> using the supplied token for the reader and POST /set/h5p:revoked:<jti>/1?EX=<ttl> for writer. LMS must keep the standard read/write token; content-host must only receive a read-only token.
+- backend/src/h5p-blob-store.ts supports VERCEL_OIDC_TOKEN + BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN. Existing Blob store binding injected BLOB_READ_WRITE_TOKEN into LMS; source supports this path.
+- G2 decision: avoid duplicate secret aliases on LMS if source can be updated and tested to use Vercel's existing KV_REST_API_URL and KV_REST_API_TOKEN. H5P Content Host still needs a secure binding of the same Redis resource or a team-local read-only secret after transfer. Keep KV_REST_API_READ_ONLY_TOKEN read-only; never give the content host the standard write token.
+- Source compatibility changes and tests have not yet been made in this checkpoint. Existing live deployment environment snapshots are unchanged until a new deployment.
+
+### G3 — Project transfer impact and constraints
+- Project ID prj_H2MvoFZUUw5GblohIzbEcFlMqTX9 currently belongs to team_nF6CudCLTFiluqijtbRYpxfG. The desired receiving team is team_ZSpwwL9NiuhstzRw4wt9ArBh (Personal).
+- The project currently has verified custom domain h5p.lescadas.site. Preserve the domain and its existing DNS CNAME. Domain list confirms verified=true on the source project.
+- Existing H5P Production deployment is READY and SSO protection is enabled for non-custom domains. Preserve deployment protection semantics and custom-domain reachability during transfer.
+- The project uses Node 26.x while LMS uses Node 22.x. Do not normalize runtime versions during transfer; preserve per-project build/runtime settings.
+- The H5P project has a latest deployment but the Git deployment context for the source team lists no linked Git projects. Confirm deployment source/repository integration and project root/build settings in the dashboard before transfer; do not assume the project's Git connection is absent solely from the team-level linked-project list.
+- The receiving Personal team is Hobby. The source team is Hobby. Confirm plan/resource compatibility and whether transfer changes billing, protection, integration ownership, or resource bindings. The private Blob and Upstash resources are owned by Personal and are not currently connected to the H5P project.
+- Vercel tool capability in this session exposes accept_project_transfer_request but no transfer-request creation/preview action. Therefore no transfer request code exists in this checkpoint and no transfer was performed. Owner must initiate the transfer from Vercel dashboard, review all displayed impact/requirements, and approve only after the migration checklist is accepted.
+- Rollback plan: before transfer, record project ID, settings, domains, environment-variable names/types/targets, SSO protection, deployment IDs, Node version, Git source/root/build settings. If transfer breaks ownership or routing, stop changes and use Vercel's supported project-transfer reversal/return workflow if available; otherwise escalate to Vercel support. Never delete/recreate the project as a rollback substitute.
+
+### G1–G3 acceptance and remaining gate
+| Item | Result |
+|---|---|
+| G1 — Inventory both teams/projects/domains/env metadata/deployments/Blob | PASS |
+| G2 — Redis/Blob/source contract reconciled | PASS for analysis; implementation and tests pending |
+| G3 — Transfer impact assessed | PASS for assessment; transfer not executed |
+| Project moved to Personal | NOT DONE — requires Owner dashboard transfer request/approval |
+| H5P host Redis read-only binding | NOT DONE |
+| Blob store connected to H5P host | NOT DONE |
+| Secret exposure and Blob token warning resolved | NOT VERIFIED |
+| Production deployment | NOT DONE |
+
+### Next work packages
+1. G2 implementation: update source to consume the existing canonical KV_REST_API_* variables for LMS; add unit/contract tests. Keep content-host read-only contract explicit.
+2. Owner transfer checkpoint: initiate the existing project's transfer request in Vercel Dashboard from Puji Lestari to Personal, inspect Vercel's exact impact/plan/billing warnings, and do not accept until Owner approves the displayed terms. Do not create a replacement project.
+3. After transfer is verified: bind the existing Upstash database and private Blob store to the existing H5P project using supported same-team resource connections; verify only metadata. If Vercel does not support sharing/binding the existing resource to both projects, stop and design a secure server-side alternative without creating duplicates.
+4. Finish environment hardening and security tests before any manual deployment.
+
+**Disposition: G1–G3 marathon completed for read-only inventory, source-contract analysis and transfer impact assessment. The project transfer itself is intentionally not executed because it is an ownership/billing-impacting operation requiring Owner review and Vercel dashboard approval. No project, domain, environment variable, secret, storage resource, DNS record or deployment was modified in this checkpoint.**
