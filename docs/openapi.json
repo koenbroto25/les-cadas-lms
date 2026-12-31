@@ -6596,6 +6596,92 @@
           }
         }
       }
+    },
+    "/api/h5p-grants/revoke": {
+      "post": {
+        "operationId": "learning_post_h5p_grants_revoke",
+        "tags": [
+          "Learning"
+        ],
+        "summary": "Revoke H5P content grant",
+        "description": "Revokes the caller's own short-lived H5P content grant through the shared revocation store. The request fails closed when revocation storage is unavailable.",
+        "x-required-roles": [
+          "teacher",
+          "admin",
+          "student"
+        ],
+        "x-schema-status": "request-response-defined",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "grant"
+                ],
+                "properties": {
+                  "grant": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Grant revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "revoked"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Grant is invalid or does not belong to the authenticated actor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Shared grant revocation is not configured or unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
