@@ -7322,3 +7322,50 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 6. Request explicit Owner approval before domain reassignment or any Production deployment.
 
 **Corrected disposition:** Upstash is already connected to Personal and LMS. Only the second-project H5P binding remains open. The prior claim that no Upstash resource was connected to Personal was an audit interpretation error and is withdrawn.
+
+## 14.03 — Owner-approved H5P Production preparation and domain attachment (2026-12-31)
+
+### Owner instruction
+- The Owner approved preparation of the H5P Production path, including Ed25519 grant-key rotation and the h5p.lescadas.site domain cutover.
+- The intended outcome is a real H5P Production trial. Do not confuse a successful deployment with a safe, functioning H5P player.
+- Keep one GitHub repository and branch main; no new branch, repository, Neon branch, or duplicate Redis resource.
+- Preserve manual-only deployment governance (git.deploymentEnabled=false) and do not change Neon Production.
+
+### Verified changes in this session
+- Added h5p.lescadas.site to Vercel project les-cadas-h5p-content-host (prj_KR7whU7VioyWGknFsrN6IBuS9ZC1) under Personal team apphubsite.
+- Vercel reports the domain as pending verification, not live. Required verification record:
+  - Type: TXT
+  - Name: _vercel.lescadas.site
+  - Value: vc-domain-verify=h5p.lescadas.site,25f03c5315531b968231
+- Domain DNS is externally managed. Vercel reports nameservers lunar.dns-parking.com and solar.dns-parking.com; do not use Vercel's zone-replacement endpoint because it would not update Hostinger's authoritative zone and could overwrite records if the zone later becomes managed there.
+- Vercel's recommended CNAME target for the H5P subdomain is caa8a0acab0ab79f.vercel-dns-017.com. (the Vercel domain configuration also lists the generic fallback cname.vercel-dns.com.). Add/verify the TXT challenge first, then use the exact recommended CNAME target and verify TLS. Preserve all existing apex, www, MX and TXT records.
+- H5P project still has no deployment. Existing project-generated domain les-cadas-h5p-content-host-gamma.vercel.app remains present; custom domain verification is pending.
+- LMS Production environment inventory includes H5P_GRANT_PRIVATE_KEY, H5P_CONTENT_BASE_URL, and the existing signer/storage dependencies. Secret values were not decrypted or exposed.
+- H5P Production has the least-privilege Redis reader variables and signer/parent configuration. Do not add the LMS Redis write token or Blob write token to H5P.
+- The current H5P API handler consumes KV_REST_API_URL and KV_REST_API_READ_ONLY_TOKEN, validates Ed25519 grants, checks shared revocation state, and fetches individual private Blob assets through the LMS signer. The source-level contract is not evidence of a live runtime.
+
+### Attempted key rotation — not completed
+- A new Ed25519 pair was generated for the planned coordinated rotation, but the Vercel environment mutation carrying the private PEM was blocked by the secure action layer before any environment changes were applied.
+- Therefore do not claim that LMS H5P_GRANT_PRIVATE_KEY was rotated or that H5P H5P_GRANT_PUBLIC_KEY was installed. The generated pair was not applied to Vercel and must not be treated as active.
+- Existing private-key value was not read or decrypted. No secret was exposed to the Owner.
+- Next action: complete the coordinated key update through Vercel's secure Environment Variables UI (LMS Production private key and H5P Production public key as one matched pair), then verify only names/types/targets through non-decrypted metadata. Never paste either key into chat, GitHub, logs or roadmap.
+
+### Release blockers / exact next actions
+| ID | Area | Status | Next action |
+|---|---|---|---|
+| D1 | Vercel custom domain attachment | DONE / PENDING VERIFICATION | TXT challenge and CNAME must be applied in Hostinger authoritative DNS; preserve all other records |
+| D2 | Domain TLS and live origin | BLOCKED | Verify TXT, CNAME resolution and valid HTTPS before production traffic |
+| K1 | Matched Ed25519 keypair | BLOCKED — secure UI required | Set matching LMS private key and H5P public key in Vercel UI; verify metadata only |
+| R1 | H5P read-only Redis | CONFIGURED | Confirm only KV_REST_API_URL and KV_REST_API_READ_ONLY_TOKEN are present on H5P Production |
+| R2 | LMS Blob signer and private storage | SOURCE IMPLEMENTED / LIVE ACCEPTANCE OPEN | Confirm current LMS Production deployment contains signer route and Blob access after authorized deployment |
+| C1 | Exact-SHA CI | OPEN | Rerun CI for current main SHA and require success; previous run #1298 was cancelled |
+| P1 | H5P deployment | NOT DEPLOYED | After keys, domain and CI pass, create a manual H5P Production deployment from the verified main SHA |
+| P2 | Runtime acceptance | NOT TESTED | Check /health 200, /ready 200, exact-origin CORS, CSP, invalid/expired/revoked grant denial, Blob asset integrity, and no LMS cookie exposure |
+| P3 | LMS integration acceptance | NOT TESTED | Confirm LMS points to https://h5p.lescadas.site; keep isH5PContentIsolationReady() false until two-origin browser evidence passes |
+| P4 | Content package trial | PENDING | Once Tutor Dashboard is accessible and authoring workflow is ready, use approved material packages; do not claim Markdown source files are already .h5p packages |
+
+### Governance / disposition
+- Domain attachment is the only infrastructure mutation completed in this section; DNS remains externally managed and untouched.
+- The keypair update was blocked before mutation; no key changes are claimed.
+- No deployment, DNS write, Neon operation, or H5P activation occurred.
+- Production disposition: NOT READY / NO-GO until keypair and DNS verification, exact-SHA CI, deployment, and live security/runtime acceptance are complete.
