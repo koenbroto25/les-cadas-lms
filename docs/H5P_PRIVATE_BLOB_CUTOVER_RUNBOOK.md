@@ -78,7 +78,7 @@ Alert on any integrity failure, sustained readiness failure, revocation dependen
 - `VercelBlobH5PPackageStorage` is integrated behind the explicit `H5P_STORAGE_BACKEND=vercel_blob` opt-in. It validates/extracts the archive, stages immutable private objects, reads assets through the manifest, and reports only newly-created paths for compensating cleanup.
 - `learning.ts` persists Blob backend/prefix/manifest/state metadata for package and version rows in the same SQL transaction. The default `neon_bytea` path retains the pre-migration SQL shape, so existing BYTEA upload does not require migration 016.
 - LMS endpoint `POST /h5p-grants/revoke` verifies the signed grant and expiry, requires the authenticated actor to match `subjectId`, and writes the JTI to the shared Upstash revocation store. A failed revocation dependency returns 503.
-- Adapter and upload-route source changes are committed, but this is not yet proof of a passing CI run or a database-backed rollback rehearsal.
+- Adapter and upload-route source changes are committed. A synthetic Neon transaction rollback rehearsal has now passed on the approved rehearsal branch: failed Blob metadata cutover rolled back and retained BYTEA archive/asset data. Exact-SHA CI is still pending/failing on stale contract assertions; this is not evidence of real Blob integration or production acceptance.
 - Migration 016 is applied and postflight-verified on the approved Neon branch h5p-rollback-rehearsal only; it is not applied to Production main. No private Blob store or Upstash resource is provisioned by this work.
 - The isolated content-host currently uses the shared Blob SDK factory, which exposes write/delete operations. A genuine read-only boundary is unresolved; do not deploy that runtime.
 - Real distinct-registrable-domain/TLS/browser security checks, Neon transaction rollback against an approved disposable DB, Blob restore drill, and full cutover rehearsal remain pending.
@@ -108,11 +108,11 @@ Alert on any integrity failure, sustained readiness failure, revocation dependen
 ### Rehearsal status and next steps
 - Migration application: PASS on rehearsal branch only.
 - Private Blob store and credentials: NOT PROVISIONED.
-- Synthetic package/version/asset fixture: NOT CREATED.
-- SQL failure injection, compensating cleanup and transaction rollback: NOT EXECUTED.
-- Legacy BYTEA fallback read/playback: NOT PROVEN.
+- Synthetic package/version/asset fixture: CREATED, BYTEA baseline read verified, then all synthetic rows cleaned; final counts zero.
+- SQL metadata failure injection and transaction rollback: PASS; failed constraint aborted the transaction and package/version metadata remained on BYTEA.
+- Legacy BYTEA archive/asset read after rollback: PASS; browser playback remains NOT PROVEN.
 - Shared Upstash revocation runtime: NOT PROVISIONED / NOT TESTED.
 - Real separate-registrable-domain/TLS/browser acceptance: NOT PROVEN.
 - Production migration, Vercel deployment, DNS/TLS changes and H5P activation: NOT AUTHORIZED / NOT PERFORMED.
 
-Next, run the rollback rehearsal only with synthetic data in this branch: verify legacy baseline, stage immutable Blob objects, inject metadata transaction failure, prove cleanup is restricted to objects created by that attempt, verify reused objects survive, then prove fallback to legacy BYTEA. Do not delete Blob objects during rollback. Do not treat migration success as cutover or release acceptance.
+Completed on this branch: synthetic BYTEA baseline, metadata transaction failure injection, rollback verification, legacy archive/asset readback, and fixture cleanup. Next, rerun exact-SHA Linux/Windows CI for the current main commit. Mocked Blob contract tests cover immutable retry and cleanup boundaries; real private Blob staging/read/cleanup remains blocked until a test store and credentials are separately approved/provisioned. Do not delete Blob objects during rollback. Do not treat migration success or SQL-only rehearsal as cutover or release acceptance.
