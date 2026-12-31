@@ -56,7 +56,7 @@ async function readSignedAsset(
 
   const url = new URL(signed.presignedUrl);
   let decodedPath = '';
-  try { decodedPath = decodeURIComponent(url.pathname.replace(/^\\//, '')); } catch {
+  try { decodedPath = decodeURIComponent(url.pathname.replace(/^\//, '')); } catch {
     throw new Error('h5p_blob_signed_url_invalid');
   }
   if (url.protocol !== 'https:' || !url.hostname.endsWith('.private.blob.vercel-storage.com')
