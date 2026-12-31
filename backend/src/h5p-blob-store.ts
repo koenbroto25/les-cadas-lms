@@ -183,7 +183,7 @@ export class H5PPrivateBlobStore {
   async removeCreated(pathnames: string[]): Promise<void> {
     const safe = [...new Set(pathnames)];
     for (const pathname of safe) {
-      const match = /^h5p\/[0-9a-f-]{36}\/[a-f0-9]{64}\/(?:package\.h5p|assets\/.+)$/i.test(pathname);
+      const match = /^h5p\/[0-9a-f-]{36}\/[a-f0-9]{64}\/(?:package\.h5p|manifest\.json|assets\/.+)$/i.test(pathname);
       if (!match || pathname.includes('..') || pathname.includes('\\')) throw new Error('invalid_h5p_blob_cleanup_path');
     }
     if (safe.length) await this.client.del(safe);
