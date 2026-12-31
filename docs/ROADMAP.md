@@ -7384,3 +7384,37 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - Domain verification is still pending. Add TXT record _vercel.lescadas.site = vc-domain-verify=h5p.lescadas.site,25f03c5315531b968231 and CNAME h5p = caa8a0acab0ab79f.vercel-dns-017.com at Hostinger, preserving all other DNS records. Then re-run Vercel domain verification and check TLS.
 - No H5P or LMS deployment has been created by this session. No DNS records, Neon data or LMS database settings were changed.
 - Production remains **NO-GO** until the keypair is verified, DNS/TLS is live, exact-SHA CI passes, and the H5P runtime passes live readiness/security checks.
+## 14.05 — Coordinated Ed25519 grant-key rotation and CI rerun (2026-12-31)
+
+### Key rotation — APPLIED
+- Generated one new Ed25519 keypair and updated both halves through Vercel Personal secure environment-variable operations.
+- LMS project `les-cadas-lms` (`prj_7jobmxiXtUOs2m8Z5ku06qyb0n0t`): `H5P_GRANT_PRIVATE_KEY` updated in Production as `sensitive`; environment variable ID remains `SKNDka4ntyT0o3m8` and `updatedAt` advanced to 1798709025052.
+- H5P project `les-cadas-h5p-content-host` (`prj_KR7whU7VioyWGknFsrN6IBuS9ZC1`): `H5P_GRANT_PUBLIC_KEY` updated in Production as `plain`; environment variable ID remains `ahAviAPBFNbwmGIY` and `updatedAt` advanced to 1798709026835.
+- Both PEM values were generated as one matched Ed25519 pair and written to their respective Production variables. Private material was not output to chat, GitHub, logs or this roadmap. Vercel returned an empty value for the sensitive private key.
+- No deployment was triggered; Vercel environment changes apply to subsequent deployments, not existing deployments.
+
+### CI rerun
+- GitHub Actions CI run #1298 for source commit `cb0a8423cfecbd48249b112968a2bb95fdcc852b` was rerun by re-running the previously cancelled Linux static/browser job.
+- Windows clean-clone/typecheck/tests/build job completed **SUCCESS**.
+- Linux static/browser job is **IN PROGRESS** at Playwright Chromium installation; fixture archive validation and dependency installation completed. Do not mark the overall run PASS until the Linux job completes.
+
+### Current environment / integration inventory
+- H5P Production contains only the intended Redis reader variables `KV_REST_API_URL` and `KV_REST_API_READ_ONLY_TOKEN`; no `KV_REST_API_TOKEN`, `REDIS_URL` or `KV_URL` is present.
+- H5P Production also contains `H5P_GRANT_PUBLIC_KEY`, `H5P_PARENT_ORIGIN`, and `H5P_BLOB_SIGNER_URL`.
+- LMS Production contains `H5P_GRANT_PRIVATE_KEY` and `H5P_CONTENT_BASE_URL`; the configured content base URL is `https://h5p.lescadas.site`.
+- H5P parent origin is `https://les-cadas-lms-apphubsite.vercel.app`; signer endpoint is `https://les-cadas-lms-apphubsite.vercel.app/api/h5p/blob-read-url`.
+- Redis and Blob secrets remain undisclosed; no Neon Production data or schema was changed.
+
+### Remaining release gates
+| ID | Status | Next action |
+|---|---|---|
+| K1 | **DONE** | Coordinated Production Ed25519 pair updated in Vercel; future deployment required to load values |
+| C1 | **IN PROGRESS** | Wait for Linux static/browser CI job to finish; require exact run result |
+| D1/D2 | **BLOCKED BY DNS PROPAGATION / VERCEL CONFLICT** | CNAME is corrected in Hostinger; Vercel still returns `txt_on_another_project` after the older TXT record was removed. Recheck authoritative TXT records and verify again; do not delete any other records without evidence |
+| R1 | **PASS — metadata** | Least-privilege H5P Redis reader variables verified; no write token on H5P |
+| R2 | **SOURCE READY / LIVE DEPLOYMENT PENDING** | LMS signer endpoint requires an authorized LMS deployment before live acceptance |
+| P1 | **NOT DEPLOYED** | H5P deployment remains pending domain verification and Owner's explicit release authorization |
+| P2 | **NOT TESTED LIVE** | Verify `/health`, `/ready`, CORS/CSP, grant validation/revocation and Blob asset integrity after deployment |
+| P3 | **NOT TESTED LIVE** | LMS `isH5PContentIsolationReady()` remains fail-closed in source; do not enable teacher/student grant issuance until a reviewed source change and two-origin evidence close the gate |
+
+**Disposition:** key rotation and environment hardening are now applied. CI is still running. DNS verification, LMS isolation-ready gate, live deployment and runtime acceptance remain open. No Production deployment or Neon mutation was made.
