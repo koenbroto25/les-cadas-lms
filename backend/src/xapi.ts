@@ -81,7 +81,7 @@ export function normalizeAnsweredStatement(input: unknown): NormalizedAnswered |
 
 const studentOnly: RequestHandler = (request, response, next) => {
   const decision = authorizeRole(request.authUser?.role, ['student'], 'student_required');
-  if (!decision.allowed) { response.status(decision.status).json({ error: decision.error }); return; }
+  if (decision.allowed === false) { response.status(decision.status).json({ error: decision.error }); return; }
   next();
 };
 
