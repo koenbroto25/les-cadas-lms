@@ -7369,3 +7369,18 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - The keypair update was blocked before mutation; no key changes are claimed.
 - No deployment, DNS write, Neon operation, or H5P activation occurred.
 - Production disposition: NOT READY / NO-GO until keypair and DNS verification, exact-SHA CI, deployment, and live security/runtime acceptance are complete.
+
+## 14.04 — H5P environment mutation reconciliation (2026-12-31)
+
+- Follow-up non-decrypted Vercel metadata audit confirms that the earlier multi-action request partially succeeded despite the aggregate tool error:
+  - H5P Production now contains H5P_GRANT_PUBLIC_KEY (plain, Production; environment ID ahAviAPBFNbwmGIY). Its value was not read.
+  - H5P domain h5p.lescadas.site is attached to the H5P project and remains pending TXT verification.
+  - LMS H5P_GRANT_PRIVATE_KEY metadata remains unchanged (same environment ID and original createdAt/updatedAt). The coordinated private-key update did not apply.
+- Therefore the H5P public key currently present must be treated as **unmatched / unverified** against the LMS Production private key. Do not deploy or use this keypair. Do not infer a successful rotation from the presence of the public-key variable.
+- H5P Production environment inventory currently shows H5P_GRANT_PUBLIC_KEY, KV_REST_API_URL, KV_REST_API_READ_ONLY_TOKEN, H5P_PARENT_ORIGIN and H5P_BLOB_SIGNER_URL. No Redis write token, REDIS_URL or KV_URL is present in H5P Production.
+- LMS Production environment metadata confirms H5P_GRANT_PRIVATE_KEY and H5P_CONTENT_BASE_URL are present; values remain encrypted/not inspected.
+- The previous 14.03 sentence stating the generated pair was not applied to Vercel is superseded: the public half was created in H5P, but the private half was not updated in LMS. Pair matching remains unverified.
+- Next secure action: Owner must replace the LMS private key and H5P public key together through Vercel Environment Variables UI using a newly generated Ed25519 pair. Do not paste key material into ChatGPT, GitHub or roadmap. After both updates, re-read only non-decrypted metadata and then deploy.
+- Domain verification is still pending. Add TXT record _vercel.lescadas.site = vc-domain-verify=h5p.lescadas.site,25f03c5315531b968231 and CNAME h5p = caa8a0acab0ab79f.vercel-dns-017.com at Hostinger, preserving all other DNS records. Then re-run Vercel domain verification and check TLS.
+- No H5P or LMS deployment has been created by this session. No DNS records, Neon data or LMS database settings were changed.
+- Production remains **NO-GO** until the keypair is verified, DNS/TLS is live, exact-SHA CI passes, and the H5P runtime passes live readiness/security checks.
