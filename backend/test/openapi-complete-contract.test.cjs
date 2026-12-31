@@ -6,8 +6,8 @@ const path = require('node:path');
 const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '../../docs/openapi.json'), 'utf8'));
 const operations = Object.entries(spec.paths).flatMap(([route, methods]) => Object.entries(methods).map(([method, operation]) => ({ route, method, operation })));
 
-test('all 68 inventoried API operations have endpoint-specific response contracts', () => {
-  assert.equal(operations.length, 68);
+test('all 69 inventoried API operations have endpoint-specific response contracts', () => {
+  assert.equal(operations.length, 69);
   for (const { route, method, operation } of operations) {
     assert.equal(operation['x-schema-status'], 'request-response-defined', method.toUpperCase() + ' ' + route);
     const success = Object.entries(operation.responses).filter(([status]) => status.startsWith('2'));

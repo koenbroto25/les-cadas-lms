@@ -1,10 +1,14 @@
 import { Router, type Request, type Response, type NextFunction, type RequestHandler } from 'express';
+import rateLimit from 'express-rate-limit';
+import { issueSignedToken, presignUrl } from '@vercel/blob';
 import { requireAuth, type AuthUser } from './auth';
 import { withSystemUserContext, withUserContext } from './db';
 import { getH5PPackageStorage, MAX_H5P_PACKAGE_BYTES, type StoredH5PPackage } from './h5p-storage';
 import { isH5PContentIsolationReady } from './h5p-isolation';
 import { authorizeRole } from './authorization';
 import { issueH5PGrant, verifyH5PGrant, UpstashH5PGrantRevocations } from './h5p-grants';
+import { createVercelPrivateBlobStore } from './h5p-blob-store';
+import { createH5PBlobSignerHandler } from './h5p-blob-signer';
 
 const router = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -27,6 +31,26 @@ function errorHandler(error: unknown, response: Response, next: NextFunction): v
   }
   next(error);
 }
+
+const blobSignerLimiter = rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-7', legacyHeaders: false });
+
+// Bearer-grant route intentionally precedes session authentication. The H5P
+// grant is the narrowly scoped capability; it never grants general LMS access.
+router.post('/h5p/blob-read-url', blobSignerLimiter, createH5PBlobSignerHandler({
+  secret: process.env.H5P_GRANT_SECRET ?? '',
+  isGrantRevoked: async jti => {
+    const url = process.env.UPSTASH_REDIS_REST_URL ?? '';
+    const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? '';
+    if (!url || !token) throw new Error('h5p_revocation_store_not_configured');
+    return new UpstashH5PGrantRevocations(url, token).isRevoked(jti);
+  },
+  readManifest: async storageKey => (await createVercelPrivateBlobStore()).readManifest(storageKey),
+  signReadUrl: async (pathname, validUntil) => {
+    const token = await issueSignedToken({ pathname, operations: ['get'], validUntil });
+    const signed = await presignUrl(token, { pathname, operation: 'get', access: 'private', validUntil });
+    return signed.presignedUrl;
+  },
+}));
 
 router.use(requireAuth);
 

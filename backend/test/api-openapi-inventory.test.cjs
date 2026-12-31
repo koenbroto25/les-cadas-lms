@@ -14,7 +14,7 @@ test('OpenAPI inventory contains every source route declaration exactly once', (
  }
  const declared=[]; for (const [path,ops] of Object.entries(spec.paths)) for (const method of Object.keys(ops)) declared.push({method,path});
  const key=x=>x.method+' '+x.path;
- assert.deepEqual(declared.map(key).sort(),source.map(key).sort()); assert.equal(source.length,68);
+ assert.deepEqual(declared.map(key).sort(),source.map(key).sort()); assert.equal(source.length,69);
 });
 test('OpenAPI route entries declare cookie security, role annotations and schema maturity', () => {
  const spec=JSON.parse(fs.readFileSync(path.join(root,'docs/openapi.json'),'utf8'));
@@ -42,16 +42,16 @@ test('all request-body schema references resolve to declared components', () => 
  }
 });
 
-test('OpenAPI operation identifiers are unique and all 68 endpoint envelopes are defined', () => {
+test('OpenAPI operation identifiers are unique and all 69 endpoint envelopes are defined', () => {
  const spec = JSON.parse(fs.readFileSync(path.join(root,'docs/openapi.json'),'utf8'));
  const operations = Object.entries(spec.paths).flatMap(([path, methods]) => Object.entries(methods).map(([method, operation]) => ({ path, method, operation })));
  const ids = operations.map(({ operation }) => operation.operationId);
- assert.equal(ids.length, 68);
+ assert.equal(ids.length, 69)
  assert.equal(new Set(ids).size, ids.length, 'operationId values must be unique for generated clients and traceability');
  const inventoryOnly = operations.filter(({ operation }) => operation['x-schema-status'] === 'inventory-only; endpoint-specific request/response schemas remain to be completed');
  const responsePending = operations.filter(({ operation }) => operation['x-schema-status'] === 'request-defined-response-pending');
  assert.equal(inventoryOnly.length, 0, 'all 67 endpoint envelopes must be defined');
  assert.equal(responsePending.length, 0, 'request-defined operations must have endpoint-specific response schemas');
   const complete = operations.filter(({ operation }) => operation['x-schema-status'] === 'request-response-defined');
-  assert.equal(complete.length, 68, 'all 68 operations must carry endpoint-specific success contracts');
+  assert.equal(complete.length, 69, 'all 69 operations must carry endpoint-specific success contracts');
 });

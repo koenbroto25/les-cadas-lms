@@ -116,3 +116,15 @@ Alert on any integrity failure, sustained readiness failure, revocation dependen
 - Production migration, Vercel deployment, DNS/TLS changes and H5P activation: NOT AUTHORIZED / NOT PERFORMED.
 
 Completed on this branch: synthetic BYTEA baseline, metadata transaction failure injection, rollback verification, legacy archive/asset readback, and fixture cleanup. Next, rerun exact-SHA Linux/Windows CI for the current main commit. Mocked Blob contract tests cover immutable retry and cleanup boundaries; real private Blob staging/read/cleanup remains blocked until a test store and credentials are separately approved/provisioned. Do not delete Blob objects during rollback. Do not treat migration success or SQL-only rehearsal as cutover or release acceptance.
+
+
+## Content-host Blob credential separation checkpoint (2026-12-31)
+
+- CI #1266 passed on exact SHA `61b41c1a4ebd44244666fbed349584341f6f5549` across Linux and Windows, including mocked H5P browser playback and xAPI forwarding.
+- Audit found the isolated content-host imported the full Blob SDK store adapter and loaded project Blob credentials despite needing only asset reads.
+- Added LMS endpoint `POST /api/h5p/blob-read-url` before the session-authenticated learning routes. It accepts a short-lived H5P bearer grant, verifies signature/expiry/path and shared revocation, checks the immutable manifest, then signs one exact pathname for GET only with a maximum 30-second expiry.
+- The content-host runtime now has no Blob SDK import, Blob token, OIDC token or store ID. It fetches the signed URL over HTTPS, rejects redirects and unexpected host/path, and verifies SHA-256 and byte length.
+- Deterministic tests and OpenAPI/route security contracts were updated. Fresh exact-SHA CI is required for this new source batch.
+- The content-host still uses the shared Upstash REST token for revocation reads. Its permission scope has not been verified as read-only; resolve this before deployment.
+- No real private Blob store, Upstash resource, Vercel project, DNS/TLS or Production Neon change was made. Real signed URL round-trip, separate-origin browser security, backup/restore and production configuration remain open.
+- Production release remains NO-GO.

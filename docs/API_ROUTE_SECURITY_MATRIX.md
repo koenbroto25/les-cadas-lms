@@ -15,7 +15,7 @@ Runtime roles in Production now include `owner`, `admin`, `teacher`, `student`, 
 
 ## Route inventory
 
-The current source inventory contains 68 API route declarations across nine route modules: Auth 9, Owner 2, Admin 11, Catalog 4, Tutor 1, Learning 16, xAPI 3, Guardian 4, and Finance 18.
+The current source inventory contains 69 API route declarations across nine route modules: Auth 9, Owner 2, Admin 11, Catalog 4, Tutor 1, Learning 17, xAPI 3, Guardian 4, and Finance 18.
 
 | Mounted prefix | Method + path | Declared gate | Data-scope review |
 |---|---|---|---|
@@ -46,6 +46,7 @@ The current source inventory contains 68 API route declarations across nine rout
 | `/api/admin` | PATCH /subjects/:subjectId | requireAuth + admin | Catalog update |
 | `/api/admin` | POST /classes/:classId/subjects | requireAuth + admin | Class-subject assignment |
 | `/api/teacher` | GET /classes/:classId/students | requireAuth + teacher | Query filters assigned class by current teacher |
+| `/api` | POST /h5p/blob-read-url | Short-lived H5P bearer grant; no LMS session cookie | Verifies HMAC, expiry, asset scope and shared revocation; checks immutable manifest; issues exact-path private Blob GET URL capped at 30 seconds |
 | `/api` | GET /teacher/classes | requireAuth + teacher or admin | Admin sees active classes; Tutor is filtered to assigned classes |
 | `/api` | GET /teacher/classes/:classId/materials | requireAuth + teacher or admin | Admin can view materials in active classes; Tutor only assigned class |
 | `/api` | POST /teacher/materials | requireAuth + teacher or admin | Admin can create across active classes; Tutor insert-select requires assigned class subject |

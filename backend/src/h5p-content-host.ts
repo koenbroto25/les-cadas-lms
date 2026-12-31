@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { verifyH5PGrant, LocalH5PGrantRevocations } from './h5p-grants';
 import type { AuthUser } from './auth';
 
-export type H5PContentAssetReader = (storageKey: string, assetPath: string) => Promise<{
+export type H5PContentAssetReader = (storageKey: string, assetPath: string, grantToken: string) => Promise<{
   bytes: Buffer;
   contentType: string;
 } | null>;
@@ -134,7 +134,7 @@ export function createH5PContentHost(options: H5PContentHostOptions): (request: 
           sendJson(response, 403, { error: 'h5p_grant_invalid_or_expired' });
           return;
         }
-        const asset = await options.readAsset(grant.storageKey, assetPath);
+        const asset = await options.readAsset(grant.storageKey, assetPath, token);
         if (!asset) {
           sendJson(response, 404, { error: 'h5p_asset_not_found' });
           return;

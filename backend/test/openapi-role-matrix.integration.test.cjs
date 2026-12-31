@@ -42,7 +42,7 @@ for (const [route, methods] of Object.entries(spec.paths)) {
 }
 
 test('every role-protected OpenAPI operation denies every mismatched role before DB transaction', async () => {
-  assert.equal(protectedOperations.length, 59, 'expected all 59 role-protected operations from the 68-operation inventory');
+  assert.equal(protectedOperations.length, 59, 'expected all 59 role-protected operations from the 69-operation inventory');
   pool.connectCount = 0;
   let checked = 0;
   for (const operation of protectedOperations) {

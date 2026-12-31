@@ -114,3 +114,21 @@ test('refuses asset delivery when no revocation adapter is configured', async ()
   assert.equal((await request(unsafeApp).get('/asset/' + token() + '/content/content.json')).status, 503);
   assert.equal((await request(unsafeApp).get('/ready')).status, 503);
 });
+
+
+test('passes the verified bearer grant only to the server-side asset reader', async () => {
+  let receivedToken = '';
+  const delegatedApp = createH5PContentHost({
+    secret, parentOrigin: 'https://app.lescadas.net',
+    isGrantRevoked: async () => false,
+    readAsset: async (_key, _path, grantToken) => {
+      receivedToken = grantToken;
+      return { bytes: Buffer.from('delegated'), contentType: 'text/plain' };
+    },
+  });
+  const issued = token();
+  const response = await request(delegatedApp).get('/asset/' + issued + '/content/content.json');
+  assert.equal(response.status, 200);
+  assert.equal(response.text, 'delegated');
+  assert.equal(receivedToken, issued);
+});

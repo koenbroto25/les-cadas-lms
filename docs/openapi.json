@@ -6682,6 +6682,127 @@
           }
         }
       }
+    },
+    "/api/h5p/blob-read-url": {
+      "post": {
+        "operationId": "h5p_blob_read_url",
+        "tags": [
+          "Learning"
+        ],
+        "summary": "Issue a short-lived GET-only URL for one H5P asset",
+        "description": "Verifies a short-lived H5P bearer grant, its asset scope and shared revocation state, checks the immutable package manifest, and issues a private Blob URL scoped to one exact pathname and GET operation for at most 30 seconds. No LMS session cookie is required or accepted.",
+        "x-required-roles": [],
+        "x-authentication": "H5P bearer grant; no LMS session cookie",
+        "x-schema-status": "request-response-defined",
+        "security": [
+          {
+            "h5pGrantBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "assetPath"
+                ],
+                "properties": {
+                  "assetPath": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One exact-object GET-only signed URL and manifest integrity metadata.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "presignedUrl",
+                    "pathname",
+                    "sha256",
+                    "bytes",
+                    "contentType"
+                  ],
+                  "properties": {
+                    "presignedUrl": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "pathname": {
+                      "type": "string"
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-fA-F0-9]{64}$"
+                    },
+                    "bytes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 52428800
+                    },
+                    "contentType": {
+                      "type": "string",
+                      "maxLength": 128
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid signer request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid, expired, revoked or out-of-scope H5P grant.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Asset is not present in the immutable package manifest.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Blob signer or shared revocation dependency is unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6691,6 +6812,11 @@
         "in": "cookie",
         "name": "les_cadas_session",
         "description": "Opaque HttpOnly session cookie."
+      },
+      "h5pGrantBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "H5P short-lived signed grant"
       }
     },
     "schemas": {
