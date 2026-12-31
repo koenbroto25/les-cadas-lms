@@ -1,6 +1,6 @@
 # H5P private Blob cutover and operations runbook
 
-Status: implementation plan and schema contract. This is not evidence of provisioning, migration execution, or production acceptance.
+Status: source implementation and schema contract; migration 016 is applied and postflight-verified on the explicitly approved non-production Neon rehearsal branch only. This is not evidence of private Blob provisioning, completed rollback rehearsal, or production acceptance.
 
 ## Safety invariants
 
@@ -79,10 +79,40 @@ Alert on any integrity failure, sustained readiness failure, revocation dependen
 - `learning.ts` persists Blob backend/prefix/manifest/state metadata for package and version rows in the same SQL transaction. The default `neon_bytea` path retains the pre-migration SQL shape, so existing BYTEA upload does not require migration 016.
 - LMS endpoint `POST /h5p-grants/revoke` verifies the signed grant and expiry, requires the authenticated actor to match `subjectId`, and writes the JTI to the shared Upstash revocation store. A failed revocation dependency returns 503.
 - Adapter and upload-route source changes are committed, but this is not yet proof of a passing CI run or a database-backed rollback rehearsal.
-- Migration 016 remains unapplied. No private Blob store or Upstash resource is provisioned by this work.
+- Migration 016 is applied and postflight-verified on the approved Neon branch h5p-rollback-rehearsal only; it is not applied to Production main. No private Blob store or Upstash resource is provisioned by this work.
 - The isolated content-host currently uses the shared Blob SDK factory, which exposes write/delete operations. A genuine read-only boundary is unresolved; do not deploy that runtime.
 - Real distinct-registrable-domain/TLS/browser security checks, Neon transaction rollback against an approved disposable DB, Blob restore drill, and full cutover rehearsal remain pending.
 
 ## Current release gate
 
 **NO-GO.** Do not deploy, provision, mutate Production, change DNS/TLS, apply migration 016, or enable H5P without separate Owner approval. First obtain a passing CI run, then run the transaction/rollback contract suite. A DB-backed rehearsal may run only against an explicitly approved non-production database and private Blob test store; absent those resources, report it as blocked rather than simulating success.
+
+
+## Rehearsal execution checkpoint (2026-12-31)
+
+### Approved non-production environment
+- Neon project: LES-CADAS-LMS (orange-sea-38609437).
+- Branch: h5p-rollback-rehearsal (br-patient-cell-bipenoyq), parent Production main (br-dawn-bird-bi6yp89z).
+- Read-write compute: h5p-rollback-rehearsal-rw (ep-soft-dawn-birzxy0y), active, min/max 0.25 CU. Neon rejected a 60-second suspend override under the account policy; Owner approved use of the project-default setting. Returned suspend_timeout_seconds is 0; this value is recorded without inferring a specific idle-suspend behavior.
+- GitHub remains main only. Production Neon main is unchanged.
+
+### Migration 016 execution and postflight
+- Migration source: database/migrations/016_h5p_metadata_blob_cutover.sql (blob SHA 6c38963a57617b5997667912b6781b8dba47b555).
+- Applied to rehearsal database les_cadas_lms in one SQL transaction. The initial combined multi-command prepared statement was rejected and made no changes; the migration was then executed as separate statements within one transaction.
+- Verified migration ledger row 016_h5p_metadata_blob_cutover.
+- Verified storage_backend, storage_object_prefix, storage_manifest and storage_state columns on both package metadata tables.
+- Verified backend/state/manifest constraints, both backend/state indexes and read-only reconciliation view.
+- Verified the two legacy BYTEA foreign keys were removed as specified, while h5p_package_blobs and h5p_package_assets tables remain.
+- Postflight row counts at execution time: h5p_packages=0, h5p_package_versions=0, h5p_package_blobs=0, h5p_package_assets=0. No package data was migrated or deleted.
+
+### Rehearsal status and next steps
+- Migration application: PASS on rehearsal branch only.
+- Private Blob store and credentials: NOT PROVISIONED.
+- Synthetic package/version/asset fixture: NOT CREATED.
+- SQL failure injection, compensating cleanup and transaction rollback: NOT EXECUTED.
+- Legacy BYTEA fallback read/playback: NOT PROVEN.
+- Shared Upstash revocation runtime: NOT PROVISIONED / NOT TESTED.
+- Real separate-registrable-domain/TLS/browser acceptance: NOT PROVEN.
+- Production migration, Vercel deployment, DNS/TLS changes and H5P activation: NOT AUTHORIZED / NOT PERFORMED.
+
+Next, run the rollback rehearsal only with synthetic data in this branch: verify legacy baseline, stage immutable Blob objects, inject metadata transaction failure, prove cleanup is restricted to objects created by that attempt, verify reused objects survive, then prove fallback to legacy BYTEA. Do not delete Blob objects during rollback. Do not treat migration success as cutover or release acceptance.
