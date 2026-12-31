@@ -56,7 +56,7 @@ async function readSignedAsset(
 
   const url = new URL(signed.presignedUrl);
   let decodedPath = '';
-  try { decodedPath = decodeURIComponent(url.pathname.replace(/^\//, '')); } catch {
+  try { decodedPath = decodeURIComponent(url.pathname.replace(/^\\//, '')); } catch {
     throw new Error('h5p_blob_signed_url_invalid');
   }
   if (url.protocol !== 'https:' || !url.hostname.endsWith('.private.blob.vercel-storage.com')
@@ -108,6 +108,14 @@ function getHandler(): ReturnType<typeof createH5PContentHost> {
 
 export default function handler(request: VercelRequest, response: VercelResponse): void {
   try {
+    // Vercel forwards the full function URL (including /api/h5p) to a catch-all
+    // function. The content-host router owns paths relative to its own origin.
+    const routePrefix = '/api/h5p';
+    const requestUrl = request.url ?? '/';
+    if (requestUrl === routePrefix) request.url = '/';
+    else if (requestUrl.startsWith(routePrefix + '/')) {
+      request.url = requestUrl.slice(routePrefix.length);
+    }
     getHandler()(request, response);
   } catch {
     response.statusCode = 503;
