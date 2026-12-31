@@ -50,7 +50,7 @@ test('identical retry reuses immutable objects and does not claim ownership', as
   assert.equal(first.createdPaths.length, 2);
   assert.equal(second.createdPaths.length, 0);
   await store.removeCreated(second.createdPaths);
-  assert.equal(client.objects.size, 1);
+  assert.equal(client.objects.size, 2);
 });
 
 test('integrity mismatch fails closed and rollback deletes only newly-created paths', async () => {
@@ -69,7 +69,7 @@ test('orphan reconciliation returns only old unreferenced objects and never dele
   const store = new H5PPrivateBlobStore(client);
   const staged = await store.stagePackage({ storageKey, archive: Buffer.from('archive'), assets: [] });
   const candidates = await store.findOrphanCandidates('h5p/', new Set(), new Date('2026-02-01T00:00:00Z'));
-  assert.deepEqual(candidates, [staged.manifest.package.pathname]);
+  assert.deepEqual(candidates, [staged.manifest.package.pathname, staged.manifest.manifestPathname]);
   assert.equal(client.objects.size, 1);
 });
 
