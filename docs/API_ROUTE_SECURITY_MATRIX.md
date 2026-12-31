@@ -3,7 +3,7 @@
 > **Current operating boundary — 2026-12-27.** Work remains on GitHub `main` and the single Neon Production `main`. Migration 015 is applied and verified; no further Production schema/data/grant/RLS mutation, migration, credential read, account provisioning, hosting/DNS change or deployment is authorized without separate explicit approval. H5P delivery/publication remains fail-closed pending a different-registrable-domain content host. This matrix is source-level evidence, not populated-data RLS or live-user UAT.
 
 
-Updated: 2026-12-27  
+Updated: 2026-12-31  
 Repository: `koenbroto25/les-cadas-lms`  
 Branch: `main` only
 
@@ -15,7 +15,7 @@ Runtime roles in Production now include `owner`, `admin`, `teacher`, `student`, 
 
 ## Route inventory
 
-The current source inventory contains 67 API route declarations across nine route modules: Auth 9, Owner 2, Admin 11, Catalog 4, Tutor 1, Learning 15, xAPI 3, Guardian 4, and Finance 18.
+The current source inventory contains 68 API route declarations across nine route modules: Auth 9, Owner 2, Admin 11, Catalog 4, Tutor 1, Learning 16, xAPI 3, Guardian 4, and Finance 18.
 
 | Mounted prefix | Method + path | Declared gate | Data-scope review |
 |---|---|---|---|
@@ -52,6 +52,9 @@ The current source inventory contains 67 API route declarations across nine rout
 | `/api` | PUT /teacher/materials/:materialId/h5p-package | requireAuth + teacher or admin | Admin can upload across active classes; Tutor assignment check plus locked draft recheck |
 | `/api` | GET /teacher/materials/:materialId/h5p-versions | requireAuth + teacher or admin | Admin can inspect all active-class versions; Tutor sees assigned class only |
 | `/api` | GET /teacher/materials/:materialId/h5p-preview/* | requireAuth + teacher or admin | Admin/Tutor draft-package scope; private/no-store |
+| `/api` | POST /teacher/materials/:materialId/h5p-grant | requireAuth + teacher or admin | Issues short-lived draft preview grant for the assigned Tutor/Admin scope; requires isolated content-host readiness |
+| `/api` | POST /h5p-grants/revoke | requireAuth + teacher, admin or student | Verifies signed grant ownership and writes JTI to shared Upstash revocation store; fails closed when unavailable |
+| `/api` | POST /student/materials/:materialId/h5p-grant | requireAuth + student | Issues short-lived grant only for published H5P material with active student enrollment; requires isolated content-host readiness |
 | `/api` | PATCH /teacher/materials/:materialId | requireAuth + teacher or admin | Admin can edit/publish/archive across active classes; Tutor remains assignment-scoped |
 | `/api` | GET /teacher/results | requireAuth + teacher | Tutor assignment scope requires deeper review |
 | `/api` | GET /student/materials/:materialId/h5p-content/* | requireAuth + student | Published/enrollment gate |
