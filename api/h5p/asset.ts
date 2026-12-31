@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import contentHostHandler from '../[...path]';
+import contentHostHandler from './[...path]';
 
 type VercelRequest = IncomingMessage & {
   query?: Record<string, string | string[]>;
@@ -20,7 +20,7 @@ export default function handler(request: VercelRequest, response: VercelResponse
   const segments = value.split('/');
   if (segments.length < 2 || segments.some(segment =>
     segment.length === 0 || segment === '.' || segment === '..' ||
-    segment.includes('\\') || segment.includes('\0') || segment.includes('?') || segment.includes('#')
+    segment.includes('\\') || segment.includes('\\0') || segment.includes('?') || segment.includes('#')
   )) {
     response.statusCode = 400;
     response.setHeader('Cache-Control', 'no-store');
