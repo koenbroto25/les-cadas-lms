@@ -125,7 +125,7 @@ Completed on this branch: synthetic BYTEA baseline, metadata transaction failure
 - Added LMS endpoint `POST /api/h5p/blob-read-url` before the session-authenticated learning routes. It accepts a short-lived H5P bearer grant, verifies signature/expiry/path and shared revocation, checks the immutable manifest, then signs one exact pathname for GET only with a maximum 30-second expiry.
 - The content-host runtime now has no Blob SDK import, Blob token, OIDC token or store ID. It fetches the signed URL over HTTPS, rejects redirects and unexpected host/path, and verifies SHA-256 and byte length.
 - Deterministic tests and OpenAPI/route security contracts were updated. Fresh exact-SHA CI is required for this new source batch.
-- The content-host still uses the shared Upstash REST token for revocation reads. Its permission scope has not been verified as read-only; resolve this before deployment.
+- The content-host now reads revocation through `UPSTASH_REDIS_REST_READ_ONLY_TOKEN` and a reader adapter that has no SET/revoke method. Configure the separate Upstash Read Only Token in the approved content-host environment; live token/ACL verification remains pending.
 - No real private Blob store, Upstash resource, Vercel project, DNS/TLS or Production Neon change was made. Real signed URL round-trip, separate-origin browser security, backup/restore and production configuration remain open.
 - Production release remains NO-GO.
 

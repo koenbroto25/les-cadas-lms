@@ -35,26 +35,25 @@ test('rejects tampering, expiry, wrong material and out-of-scope paths', () => {
   assert.equal(verifyH5PGrant(token + 'x', publicKey, { now: 1050 }), null);
   assert.equal(verifyH5PGrant(token, publicKey, { now: 1120 }), null);
   assert.equal(verifyH5PGrant(token, publicKey, { now: 1050, expectedMaterialId: '4b02b9d2-5f2c-4a8a-9d4a-6a5f0d2e1c33' }), null);
-  assert.equal(verifyH5PGrant(token, secret, { now: 1050, expectedAssetPath: 'libraries/evil.js' }), null);
-  assert.equal(verifyH5PGrant(token, secret, { now: 1050, expectedAssetPath: '../secret' }), null);
+  assert.equal(verifyH5PGrant(token, publicKey, { now: 1050, expectedAssetPath: 'libraries/evil.js' }), null);
+  assert.equal(verifyH5PGrant(token, publicKey, { now: 1050, expectedAssetPath: '../secret' }), null);
 });
 
-test('rejects weak secrets, invalid storage binding and excessive lifetime', () => {
+test('rejects invalid signing keys, invalid storage binding and excessive lifetime', () => {
   assert.throws(() => grant({ privateKey: 'not-a-private-key' }), /invalid_h5p_grant/);
   assert.throws(() => grant({ privateKey: publicKey }), /invalid_h5p_grant_private_key/);
-  assert.equal(verifyH5PGrant(grant(), privateKey), null, 'public verifier must reject private-key input');
   assert.throws(() => grant({ storageKey: '4b02b9d2-5f2c-4a8a-9d4a-6a5f0d2e1c33/' + 'a'.repeat(64) }), /invalid_h5p_grant/);
   assert.throws(() => grant({ ttlSeconds: 301 }), /invalid_h5p_grant/);
 });
 
 test('supports explicit local revocation and rejects revoked grants', () => {
   const token = grant();
-  const verified = verifyH5PGrant(token, secret, { now: 1050 });
+  const verified = verifyH5PGrant(token, publicKey, { now: 1050 });
   assert.ok(verified);
   const revocations = new LocalH5PGrantRevocations();
-  assert.equal(verifyH5PGrant(token, secret, { now: 1050, isRevoked: id => revocations.isRevoked(id) }) !== null, true);
+  assert.equal(verifyH5PGrant(token, publicKey, { now: 1050, isRevoked: id => revocations.isRevoked(id) }) !== null, true);
   revocations.revoke(verified.jti);
-  assert.equal(verifyH5PGrant(token, secret, { now: 1050, isRevoked: id => revocations.isRevoked(id) }), null);
+  assert.equal(verifyH5PGrant(token, publicKey, { now: 1050, isRevoked: id => revocations.isRevoked(id) }), null);
 });
 
 

@@ -6782,7 +6782,7 @@ The synthetic DB rehearsal proves transaction atomicity and retained BYTEA fallb
 | LMS signer exact-path GET-only capability | Implemented in source; exact-SHA CI pending |
 | Content-host Blob credential removal | Implemented in source; exact-SHA CI pending |
 | Content-host SHA-256 and byte-length verification | Implemented in source; exact-SHA CI pending |
-| Content-host Upstash credential scope | OPEN — runtime still requires shared revocation reads; current REST token permissions must be verified or moved behind a read-only revocation endpoint |
+| Content-host Upstash credential scope | Source uses dedicated read-only REST token and GET-only adapter; live token provisioning/ACL not verified |
 | Signer route rate limit / abuse controls | Source limiter added; production behavior and monitoring not live-tested |
 | Real Vercel Blob signed URL round-trip | BLOCKED — no approved/provisioned private Blob test store or credentials |
 | Real Upstash shared revocation | BLOCKED — no approved/provisioned runtime |

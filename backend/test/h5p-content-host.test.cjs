@@ -59,7 +59,7 @@ test('returns safe 404 and health endpoints disclose no storage details', async 
 test('fails closed when shared asynchronous revocation store marks a grant revoked', async () => {
   const shared = new Set();
   const asyncApp = createH5PContentHost({
-    secret,
+    publicKey: publicKeyPem,
     parentOrigin: 'https://app.lescadas.net',
     isGrantRevoked: async id => shared.has(id),
     readAsset: async () => ({ bytes: Buffer.from('asset'), contentType: 'text/plain' }),
@@ -99,7 +99,7 @@ test('readiness fails closed unless dependency readiness is explicitly proven', 
   });
   assert.equal((await request(readyApp).get('/ready')).status, 200);
   const unavailableApp = createH5PContentHost({
-    secret, parentOrigin: 'https://app.lescadas.net', isReady: async () => false,
+    publicKey: publicKeyPem, parentOrigin: 'https://app.lescadas.net', isReady: async () => false,
     isGrantRevoked: async () => false,
     readAsset: async () => null,
   });
@@ -109,7 +109,7 @@ test('readiness fails closed unless dependency readiness is explicitly proven', 
 
 test('refuses asset delivery when no revocation adapter is configured', async () => {
   const unsafeApp = createH5PContentHost({
-    secret, parentOrigin: 'https://app.lescadas.net',
+    publicKey: publicKeyPem, parentOrigin: 'https://app.lescadas.net',
     readAsset: async () => ({ bytes: Buffer.from('asset'), contentType: 'text/plain' }),
   });
   assert.equal((await request(unsafeApp).get('/asset/' + token() + '/content/content.json')).status, 503);
@@ -120,7 +120,7 @@ test('refuses asset delivery when no revocation adapter is configured', async ()
 test('passes the verified bearer grant only to the server-side asset reader', async () => {
   let receivedToken = '';
   const delegatedApp = createH5PContentHost({
-    secret, parentOrigin: 'https://app.lescadas.net',
+    publicKey: publicKeyPem, parentOrigin: 'https://app.lescadas.net',
     isGrantRevoked: async () => false,
     readAsset: async (_key, _path, grantToken) => {
       receivedToken = grantToken;
