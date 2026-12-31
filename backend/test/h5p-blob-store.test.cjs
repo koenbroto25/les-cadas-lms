@@ -70,7 +70,7 @@ test('orphan reconciliation returns only old unreferenced objects and never dele
   const staged = await store.stagePackage({ storageKey, archive: Buffer.from('archive'), assets: [] });
   const candidates = await store.findOrphanCandidates('h5p/', new Set(), new Date('2026-02-01T00:00:00Z'));
   assert.deepEqual(candidates, [staged.manifest.package.pathname, staged.manifest.manifestPathname]);
-  assert.equal(client.objects.size, 1);
+  assert.equal(client.objects.size, 2);
 });
 
 test('cleanup rejects paths outside the H5P namespace', async () => {
