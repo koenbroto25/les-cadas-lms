@@ -21,6 +21,12 @@ function required(name: string): string {
   return value;
 }
 
+function requiredFirst(primary: string, fallback: string): string {
+  const value = process.env[primary]?.trim() || process.env[fallback]?.trim() || '';
+  if (!value) throw new Error('h5p_content_host_configuration_invalid:' + primary);
+  return value;
+}
+
 async function readSignedAsset(
   signerUrl: string,
   storageKey: string,
@@ -77,8 +83,10 @@ function getHandler(): ReturnType<typeof createH5PContentHost> {
 
   const publicKey = required('H5P_GRANT_PUBLIC_KEY');
   const parentOrigin = required('H5P_PARENT_ORIGIN');
-  const redisUrl = required('UPSTASH_REDIS_REST_URL');
-  const readOnlyToken = required('UPSTASH_REDIS_REST_READ_ONLY_TOKEN');
+  // Vercel Marketplace injects the canonical KV_* names. Keep legacy aliases
+  // as a compatibility fallback for non-Vercel deployments.
+  const redisUrl = requiredFirst('KV_REST_API_URL', 'UPSTASH_REDIS_REST_URL');
+  const readOnlyToken = requiredFirst('KV_REST_API_READ_ONLY_TOKEN', 'UPSTASH_REDIS_REST_READ_ONLY_TOKEN');
   const signer = new URL(required('H5P_BLOB_SIGNER_URL'));
 
   if (signer.protocol !== 'https:' || signer.username || signer.password || signer.search || signer.hash
