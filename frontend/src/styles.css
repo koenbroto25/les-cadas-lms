@@ -164,3 +164,7 @@ footer {
 .cadas-homepage .login-footnote { color:#52617c; }
 .homepage-login-heading .eyebrow { color:#52617c; }
 .homepage-login-divider { color:#65728d; }
+
+/* Keep the login action readable in Mantine's disabled/loading state (WCAG AA). */
+.cadas-homepage .cadas-login-form .mantine-Button-root:disabled,
+.cadas-homepage .cadas-login-form .mantine-Button-root[data-disabled] { background:#172b70; color:#fff; opacity:1; }
