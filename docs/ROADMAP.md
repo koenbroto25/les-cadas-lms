@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.115
-- Update dokumentasi: 2026-12-31. Section 13.86 records Owner-approved Neon rollback rehearsal branch, 0.25 CU compute, and migration 016 applied and postflight-verified on rehearsal only; Production main remains unchanged. Section 13.85 records exact-SHA CI #1224 PASS and remaining production infrastructure and approval gates. Section 13.82 records CI #1205 browser failure after the lazy-load correction, passing Windows build, and exact remaining Vercel Blob/revocation/security gates. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
+- Versi: 1.116
+- Update dokumentasi: 2026-12-31. Section 13.87 records the synthetic Neon transaction rollback rehearsal and cleanup on the approved rehearsal branch, API inventory correction to 68 routes, and exact-SHA CI follow-up; Production main remains unchanged. Section 13.86 records Owner-approved Neon rollback rehearsal branch, 0.25 CU compute, and migration 016 applied and postflight-verified on rehearsal only; Production main remains unchanged. Section 13.85 records exact-SHA CI #1224 PASS and remaining production infrastructure and approval gates. Section 13.82 records CI #1205 browser failure after the lazy-load correction, passing Windows build, and exact remaining Vercel Blob/revocation/security gates. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
 
@@ -6716,3 +6716,45 @@ Continue source-only work directly on `main`. No Vercel deployment/connection, B
 | Production release | NO-GO |
 
 Control: The rehearsal branch is a one-off, explicitly approved exception for this rollback exercise only. Do not create additional Neon branches, do not mutate Production main, and do not deploy or activate H5P without separate Owner approval. Tutor/Student manual UAT remains post-deployment acceptance, not a pre-deployment blocker.
+
+
+## 13.87 — Synthetic H5P BYTEA rollback rehearsal and CI contract correction (2026-12-31)
+
+### Work completed on approved rehearsal branch
+- Rechecked branch `h5p-rollback-rehearsal` and the active 0.25 CU read-write compute. Production Neon `main` was not queried for data changes or mutated.
+- Catalog inspection confirmed the migration 016 storage columns/constraints and the retained legacy BYTEA tables.
+- Confirmed the rehearsal branch had no existing application actor, class, subject, learning material, or H5P package rows. Created one isolated synthetic dependency chain (teacher fixture, class, subject, class-subject, draft H5P material) and one synthetic legacy package/version plus package and asset BYTEA rows.
+- Verified the legacy baseline: package/version backend `neon_bytea`, state `ready`, archive length 31 bytes, and synthetic archive and HTML asset readable from BYTEA.
+- Injected a deterministic SQL constraint failure after attempting to update both package and version metadata to Blob backend within one transaction. PostgreSQL rejected the invalid backend value and aborted the transaction.
+- Post-failure read verified atomic rollback: package and version remained `neon_bytea`; package prefix remained NULL; manifest remained empty; state remained `ready`; the BYTEA archive and asset remained readable.
+- Deleted only the synthetic fixture rows using their exact fixture identifiers. Final verification returned zero fixture actors/classes/subjects/class-subjects/materials/packages/versions/blobs/assets. No real user or learning data was created or deleted.
+
+### Source and contract corrections on GitHub main
+- Corrected private Blob cleanup validation to allow the deterministic `manifest.json` object in addition to `package.h5p` and assets. Cleanup remains restricted to the H5P content-addressed namespace.
+- Corrected mocked Blob contract assertions for immutable retry reuse and orphan candidate inventory, including the manifest object.
+- Added the missing `POST /api/h5p-grants/revoke` OpenAPI operation with authenticated role, request and response contracts.
+- Updated the API route security matrix and route-count assertions from 67 to 68 declarations; added the three H5P grant/revocation routes missing from the matrix.
+- Latest source/test batch commit at this checkpoint: `574bb655f3943a2977c8071291a8f96bdbe99800`.
+
+### CI reconciliation
+- CI #1248 failed on the prior documentation commit because backend contract tests exposed stale API inventory and H5P Blob assertions.
+- CI #1254 failed on exact SHA `6f7e98647ec1052cec69738f65f575a7c0c3ab5e`; the run exposed additional stale count assertions and the new three-role revocation guard in tests. These are being corrected in the current batch.
+- CI #1264 for exact SHA `574bb655f3943a2977c8071291a8f96bdbe99800` was pending at the time this checkpoint was written. Do not mark CI PASS until both Linux and Windows jobs complete successfully on this exact SHA.
+
+### Evidence boundaries and remaining gates
+| Gate | Status |
+|---|---|
+| Migration 016 on approved rehearsal branch | PASS |
+| Synthetic BYTEA baseline read | PASS — package archive and asset readable |
+| Metadata SQL failure injection | PASS — transaction aborted and all metadata changes rolled back |
+| Legacy BYTEA metadata fallback after failure | PASS — backend/state/prefix/manifest verified |
+| Synthetic fixture cleanup | PASS — all fixture row counts zero |
+| Mocked Blob immutable retry/manifest cleanup/orphan contract | Updated; exact-SHA CI pending |
+| Real private Vercel Blob write/read/cleanup and restore | BLOCKED — no approved/provisioned test store or credentials |
+| Blob content-host read-only credential boundary | OPEN — current SDK factory also exposes write/list/delete |
+| Shared Upstash revocation runtime | BLOCKED — no approved/provisioned runtime resource |
+| Real distinct-registrable-domain/TLS/browser security | NOT PROVEN |
+| Genuine H5P playback through legacy BYTEA | NOT PROVEN — SQL readback is not browser playback |
+| Production migration/deployment/H5P activation | NOT AUTHORIZED / NOT PERFORMED |
+
+The synthetic DB rehearsal proves transaction atomicity and retained BYTEA fallback data only. It does not prove real Blob object staging, compensating cleanup against Vercel, production read-only isolation, genuine H5P playback, or release readiness.
