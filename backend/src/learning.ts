@@ -17,7 +17,7 @@ type Role = AuthUser['role'];
 function requireRole(...roles: Role[]): RequestHandler {
   return (request, response, next) => {
     const decision = authorizeRole(request.authUser?.role, roles, 'role_forbidden');
-    if (!decision.allowed) { response.status(decision.status).json({ error: decision.error }); return; }
+    if (decision.allowed === false) { response.status(decision.status).json({ error: decision.error }); return; }
     next();
   };
 }
