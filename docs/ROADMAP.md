@@ -6665,3 +6665,54 @@ Continue source-only work directly on `main`. No Vercel deployment/connection, B
 6. H5P playback remains fail-closed until the private storage, shared revocation and isolated-origin production gates are independently accepted.
 
 **Disposition: repository CI PASS; overall release NO-GO.** Do not confuse green GitHub CI with production readiness.
+
+
+## 13.86 — Neon H5P rollback rehearsal branch and migration 016 (2026-12-31)
+
+### Owner authorization and scope
+- Owner explicitly approved one Neon branch dedicated to the H5P rollback rehearsal. This is a narrowly scoped exception to the older blanket no-additional-Neon-branch wording in historical roadmap sections. It does not authorize another GitHub branch: GitHub remains main only.
+- Owner explicitly approved continuing with a 0.25 CU read-write compute using the Neon project's default suspend configuration after the account rejected the requested 60-second override. No alternative suspend interval was forced.
+- Production Neon branch main was not changed. No Vercel deployment, DNS/TLS mutation, Blob/Upstash provisioning or H5P activation was performed.
+
+### Rehearsal infrastructure — applied and verified
+- Neon project: LES-CADAS-LMS (orange-sea-38609437).
+- Rehearsal branch: h5p-rollback-rehearsal (br-patient-cell-bipenoyq), parent Production main (br-dawn-bird-bi6yp89z), created from the parent snapshot at 2026-12-28T16:38:26Z.
+- One read-write compute: h5p-rollback-rehearsal-rw (ep-soft-dawn-birzxy0y), active, min/max 0.25 CU, project-default suspend setting (suspend_timeout_seconds=0). No connection string or secret is recorded here.
+- Branch structure was inspected after compute creation; database les_cadas_lms and the expected H5P package/version/blob/asset tables were present.
+
+### Migration 016 — applied on rehearsal branch only
+- Repository migration: database/migrations/016_h5p_metadata_blob_cutover.sql, source blob SHA 6c38963a57617b5997667912b6781b8dba47b555.
+- Applied to h5p-rollback-rehearsal database les_cadas_lms using a single Neon SQL transaction (individual DDL statements).
+- Postflight verified:
+  - schema_migrations contains 016_h5p_metadata_blob_cutover.
+  - All four storage metadata columns exist on both h5p_packages and h5p_package_versions.
+  - Backend/state/manifest constraints and both backend/state indexes exist.
+  - Read-only view h5p_blob_reconciliation_metadata exists.
+  - Legacy BYTEA foreign keys were removed as specified; the BYTEA blob and asset tables remain present.
+  - Existing package, version, legacy blob and legacy asset row counts were all zero at the time of the postflight. No content was copied or deleted.
+- This is rehearsal-branch schema evidence only. Migration 016 has not been applied to Production main.
+
+### Next execution direction — rollback rehearsal, not cutover
+1. Recheck repository main HEAD and exact-SHA Linux/Windows CI before making further source changes; do not infer a new CI pass from the previous #1224 result if the SHA changed.
+2. Build a disposable synthetic H5P package and asset fixture; create test rows only in this explicitly approved rehearsal branch.
+3. Test legacy BYTEA baseline, Blob staging/manifest commit, metadata transaction failure, compensation cleanup boundaries, idempotent/reused immutable objects and readback hash verification.
+4. Exercise rollback to legacy BYTEA and prove the package remains readable/playable through the legacy path. Preserve all Blob objects during rollback; do not delete shared/reused objects.
+5. Add tests for revocation and fail-closed behavior when Upstash is missing/unavailable. No Upstash resource is provisioned yet.
+6. Reconcile actual storage object inventory against committed metadata. A private Blob test store and credentials are still absent; do not simulate a real Blob pass.
+7. Record exact SQL/test evidence and update this section/runbook after each completed gate.
+
+### Current status
+| Gate | Status |
+|---|---|
+| Rehearsal branch + compute | PASS — provisioned and verified |
+| Migration 016 on rehearsal branch | PASS — applied and postflight verified |
+| Production migration 016 | NOT APPLIED |
+| Synthetic package/version fixture | NOT YET CREATED |
+| Private Blob test store | NOT PROVISIONED |
+| DB transaction failure/rollback rehearsal | NOT YET EXECUTED |
+| BYTEA fallback read/playback proof | NOT YET EXECUTED |
+| Shared Upstash runtime test | BLOCKED — no approved/provisioned runtime resource |
+| Isolated-origin production security | OPEN / FAIL-CLOSED |
+| Production release | NO-GO |
+
+Control: The rehearsal branch is a one-off, explicitly approved exception for this rollback exercise only. Do not create additional Neon branches, do not mutate Production main, and do not deploy or activate H5P without separate Owner approval. Tutor/Student manual UAT remains post-deployment acceptance, not a pre-deployment blocker.
