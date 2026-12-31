@@ -1,5 +1,4 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import type { AuthUser } from './auth';
 import { assertH5PGrantPublicKey, verifyH5PGrant, LocalH5PGrantRevocations } from './h5p-grants';
 
 export type H5PContentAssetReader = (storageKey: string, assetPath: string, grantToken: string) => Promise<{
@@ -161,11 +160,11 @@ if (require.main === module) {
   const { FileSystemH5PPackageStorage } = require('./h5p-storage') as typeof import('./h5p-storage');
   const storage = new FileSystemH5PPackageStorage(root);
   const revocations = new LocalH5PGrantRevocations();
-  const localActor: AuthUser = {
+  const localActor = {
     id: '9f6b82a0-ff23-4bca-a4a8-73e7b12c5f01',
     email: 'h5p-content-host@local.invalid',
     fullName: 'Local H5P Content Host',
-    role: 'student',
+    role: 'student' as const,
   };
   const app = createH5PContentHost({
     publicKey,
