@@ -3,14 +3,15 @@ const assert = require('node:assert/strict');
 const request = require('supertest');
 const { createH5PContentHost } = require('../dist/h5p-content-host.js');
 const { issueH5PGrant, LocalH5PGrantRevocations } = require('../dist/h5p-grants.js');
+const { privateKey, publicKey } = require('./h5p-test-keys.cjs');
 
 const materialId = '3a91a9c1-47c8-4f8d-8b90-4b8e7d4b2c11';
 const subjectId = '9f6b82a0-ff23-4bca-a4a8-73e7b12c5f01';
 const storageKey = materialId + '/' + 'b'.repeat(64);
-const secret = 'local-test-secret-at-least-32-characters';
+const publicKeyPem = publicKey;
 const revocations = new LocalH5PGrantRevocations();
 const app = createH5PContentHost({
-  secret,
+  publicKey: publicKeyPem,
   parentOrigin: 'https://app.lescadas.net',
   isRevoked: id => revocations.isRevoked(id),
   readAsset: async (key, path) => key === storageKey && path === 'content/content.json'
@@ -18,7 +19,7 @@ const app = createH5PContentHost({
 });
 
 function token() {
-  return issueH5PGrant({ materialId, storageKey, subjectId, assetPrefix: 'content', secret, now: Math.floor(Date.now() / 1000), ttlSeconds: 60 });
+  return issueH5PGrant({ materialId, storageKey, subjectId, assetPrefix: 'content', privateKey, now: Math.floor(Date.now() / 1000), ttlSeconds: 60 });
 }
 
 test('serves scoped asset and applies isolated-origin response policy', async () => {
@@ -40,7 +41,7 @@ test('rejects missing, expired, revoked and out-of-scope grants', async () => {
   assert.equal(denied.status, 403);
   const revokedToken = token();
   const { verifyH5PGrant } = require('../dist/h5p-grants.js');
-  const claims = verifyH5PGrant(revokedToken, secret);
+  const claims = verifyH5PGrant(revokedToken, publicKeyPem);
   assert.ok(claims);
   revocations.revoke(claims.jti);
   assert.equal((await request(app).get('/asset/' + revokedToken + '/content/content.json')).status, 403);
@@ -65,7 +66,7 @@ test('fails closed when shared asynchronous revocation store marks a grant revok
   });
   const issued = token();
   const { verifyH5PGrant } = require('../dist/h5p-grants.js');
-  const claims = verifyH5PGrant(issued, secret);
+  const claims = verifyH5PGrant(issued, publicKeyPem);
   assert.ok(claims);
   shared.add(claims.jti);
   const response = await request(asyncApp).get('/asset/' + issued + '/content/content.json');
@@ -92,7 +93,7 @@ test('restricts preflight to the configured parent origin and asset GET route', 
 test('readiness fails closed unless dependency readiness is explicitly proven', async () => {
   assert.equal((await request(app).get('/ready')).status, 503);
   const readyApp = createH5PContentHost({
-    secret, parentOrigin: 'https://app.lescadas.net', isReady: async () => true,
+    publicKey: publicKeyPem, parentOrigin: 'https://app.lescadas.net', isReady: async () => true,
     isGrantRevoked: async () => false,
     readAsset: async () => null,
   });

@@ -37,7 +37,7 @@ const blobSignerLimiter = rateLimit({ windowMs: 60_000, limit: 600, standardHead
 // Bearer-grant route intentionally precedes session authentication. The H5P
 // grant is the narrowly scoped capability; it never grants general LMS access.
 router.post('/h5p/blob-read-url', blobSignerLimiter, createH5PBlobSignerHandler({
-  secret: process.env.H5P_GRANT_SECRET ?? '',
+  publicKey: process.env.H5P_GRANT_PUBLIC_KEY ?? '',
   isGrantRevoked: async jti => {
     const url = process.env.UPSTASH_REDIS_REST_URL ?? '';
     const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? '';
@@ -358,9 +358,9 @@ router.post('/teacher/materials/:materialId/h5p-grant', requireRole('teacher', '
     if (!isH5PContentIsolationReady()) { response.status(503).json({ error: 'h5p_isolated_origin_required' }); return; }
     const materialId = Array.isArray(request.params.materialId) ? request.params.materialId[0] : request.params.materialId;
     if (!UUID.test(materialId)) { response.status(400).json({ error: 'invalid_material_id' }); return; }
-    const secret = process.env.H5P_GRANT_SECRET ?? '';
+    const privateKey = process.env.H5P_GRANT_PRIVATE_KEY ?? '';
     const contentHost = process.env.H5P_CONTENT_BASE_URL ?? '';
-    if (secret.length < 32 || !/^https:\/\//.test(contentHost)) {
+    if (privateKey.length < 80 || !/^https:\/\//.test(contentHost)) {
       response.status(503).json({ error: 'h5p_content_host_not_configured' }); return;
     }
     const packageRow = await withUserContext(actor(request), async client => {
@@ -376,7 +376,7 @@ router.post('/teacher/materials/:materialId/h5p-grant', requireRole('teacher', '
     if (!packageRow) { response.status(404).json({ error: 'assigned_draft_h5p_package_not_found' }); return; }
     const grant = issueH5PGrant({
       materialId, storageKey: packageRow.storage_key, subjectId: actor(request).id,
-      secret, ttlSeconds: 120,
+      privateKey, ttlSeconds: 120,
     });
     response.setHeader('Cache-Control', 'private, no-store');
     response.setHeader('Referrer-Policy', 'no-referrer');
@@ -391,14 +391,14 @@ router.post('/teacher/materials/:materialId/h5p-grant', requireRole('teacher', '
  */
 router.post('/h5p-grants/revoke', requireRole('teacher', 'admin', 'student'), async (request, response) => {
   const token = request.body?.grant;
-  const secret = process.env.H5P_GRANT_SECRET ?? '';
+  const publicKey = process.env.H5P_GRANT_PUBLIC_KEY ?? '';
   const redisUrl = process.env.UPSTASH_REDIS_REST_URL ?? '';
   const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN ?? '';
-  if (typeof token !== 'string' || token.length > 4096 || secret.length < 32 || !redisUrl || !redisToken) {
+  if (typeof token !== 'string' || token.length > 4096 || publicKey.length < 80 || !redisUrl || !redisToken) {
     response.status(503).json({ error: 'h5p_revocation_not_configured' });
     return;
   }
-  const grant = verifyH5PGrant(token, secret);
+  const grant = verifyH5PGrant(token, publicKey);
   if (!grant || grant.subjectId !== actor(request).id) {
     response.status(403).json({ error: 'h5p_grant_invalid_or_not_owned' });
     return;

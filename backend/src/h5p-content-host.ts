@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { verifyH5PGrant, LocalH5PGrantRevocations } from './h5p-grants';
+import { assertH5PGrantPublicKey, verifyH5PGrant, LocalH5PGrantRevocations } from './h5p-grants';
 import type { AuthUser } from './auth';
 
 export type H5PContentAssetReader = (storageKey: string, assetPath: string, grantToken: string) => Promise<{
@@ -8,7 +8,7 @@ export type H5PContentAssetReader = (storageKey: string, assetPath: string, gran
 } | null>;
 
 export type H5PContentHostOptions = {
-  secret: string;
+  publicKey: string;
   parentOrigin: string;
   readAsset: H5PContentAssetReader;
   isRevoked?: (jti: string) => boolean;
@@ -35,7 +35,7 @@ function sendJson(response: ServerResponse, status: number, body: unknown): void
  * or its transitive dependency graph. The LMS may continue to use Express separately.
  */
 export function createH5PContentHost(options: H5PContentHostOptions): (request: IncomingMessage, response: ServerResponse) => void {
-  if (options.secret.length < 32) throw new Error('h5p_content_host_secret_too_short');
+  assertH5PGrantPublicKey(options.publicKey);
   const parent = new URL(options.parentOrigin);
   if (parent.protocol !== 'https:' && parent.hostname !== '127.0.0.1' && parent.hostname !== 'localhost') {
     throw new Error('h5p_content_host_parent_origin_must_be_https');
@@ -119,7 +119,7 @@ export function createH5PContentHost(options: H5PContentHostOptions): (request: 
       sendJson(response, 503, { error: 'h5p_revocation_store_unavailable' });
       return;
     }
-    const grant = verifyH5PGrant(token, options.secret, {
+    const grant = verifyH5PGrant(token, options.publicKey, {
       expectedAssetPath: assetPath,
       isRevoked: options.isRevoked,
     });
@@ -153,10 +153,10 @@ export function createH5PContentHost(options: H5PContentHostOptions): (request: 
 /** Standalone local-only runner. Production needs a shared storage and revocation adapter. */
 if (require.main === module) {
   const root = process.env.H5P_STORAGE_DIR?.trim() ?? '';
-  const secret = process.env.H5P_GRANT_SECRET ?? '';
+  const publicKey = process.env.H5P_GRANT_PUBLIC_KEY ?? '';
   const parentOrigin = process.env.H5P_PARENT_ORIGIN ?? '';
-  if (!root || secret.length < 32 || !parentOrigin) {
-    throw new Error('Set H5P_STORAGE_DIR, H5P_GRANT_SECRET (32+ chars), and H5P_PARENT_ORIGIN');
+  if (!root || publicKey.length < 80 || !parentOrigin) {
+    throw new Error('Set H5P_STORAGE_DIR, H5P_GRANT_PUBLIC_KEY (Ed25519 public PEM), and H5P_PARENT_ORIGIN');
   }
   const { FileSystemH5PPackageStorage } = require('./h5p-storage') as typeof import('./h5p-storage');
   const storage = new FileSystemH5PPackageStorage(root);
@@ -168,7 +168,7 @@ if (require.main === module) {
     role: 'student',
   };
   const app = createH5PContentHost({
-    secret,
+    publicKey,
     parentOrigin,
     isRevoked: id => revocations.isRevoked(id),
     readAsset: async (storageKey, assetPath) => storage.readAsset(storageKey, assetPath, localActor),

@@ -3,7 +3,7 @@ import { verifyH5PGrant } from './h5p-grants';
 import type { H5PBlobManifest } from './h5p-blob-store';
 
 export type H5PBlobSignerDependencies = {
-  secret: string;
+  publicKey: string;
   isGrantRevoked(jti: string): Promise<boolean>;
   readManifest(storageKey: string): Promise<H5PBlobManifest | null>;
   signReadUrl(pathname: string, validUntil: number): Promise<string>;
@@ -22,11 +22,11 @@ export function createH5PBlobSignerHandler(dependencies: H5PBlobSignerDependenci
         response.status(400).json({ error: 'h5p_blob_read_request_invalid' });
         return;
       }
-      if (dependencies.secret.length < 32) {
+      if (dependencies.publicKey.length < 80) {
         response.status(503).json({ error: 'h5p_blob_signer_not_configured' });
         return;
       }
-      const grant = verifyH5PGrant(match[1], dependencies.secret, { expectedAssetPath: assetPath });
+      const grant = verifyH5PGrant(match[1], dependencies.publicKey, { expectedAssetPath: assetPath });
       if (!grant) {
         response.status(403).json({ error: 'h5p_grant_invalid_or_expired' });
         return;

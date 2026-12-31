@@ -4,11 +4,12 @@ const express = require('express');
 const request = require('supertest');
 const { createH5PBlobSignerHandler } = require('../dist/h5p-blob-signer.js');
 const { issueH5PGrant } = require('../dist/h5p-grants.js');
+const { privateKey, publicKey } = require('./h5p-test-keys.cjs');
 
 const materialId = '3a91a9c1-47c8-4f8d-8b90-4b8e7d4b2c11';
 const subjectId = '9f6b82a0-ff23-4bca-a4a8-73e7b12c5f01';
 const storageKey = materialId + '/' + 'c'.repeat(64);
-const secret = 'h5p-signer-test-secret-at-least-32-characters';
+const publicKeyPem = publicKey;
 const pathname = 'h5p/' + storageKey + '/assets/content/index.html';
 const manifest = {
   version: 1, storageKey,
@@ -17,13 +18,13 @@ const manifest = {
   manifestPathname: 'h5p/' + storageKey + '/manifest.json', manifestSha256: 'd'.repeat(64),
 };
 function grant() {
-  return issueH5PGrant({ materialId, storageKey, subjectId, assetPrefix: 'content', secret, ttlSeconds: 120 });
+  return issueH5PGrant({ materialId, storageKey, subjectId, assetPrefix: 'content', privateKey, ttlSeconds: 120 });
 }
 function createApp(overrides = {}) {
   const app = express();
   app.use(express.json());
   app.post('/blob-read-url', createH5PBlobSignerHandler({
-    secret,
+    publicKey: publicKeyPem,
     isGrantRevoked: async () => false,
     readManifest: async () => manifest,
     signReadUrl: async path => 'https://store.private.blob.vercel-storage.com/' + path + '?signed=get',
