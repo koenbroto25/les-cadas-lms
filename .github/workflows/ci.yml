@@ -32,6 +32,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Typecheck all workspaces
         run: npm run typecheck
+      - name: Typecheck isolated Vercel H5P function
+        run: npx tsc --noEmit --target ES2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --types node 'api/h5p/[...path].ts'
       - name: Backend typecheck and pure contract tests (no database)
         run: npm run test --workspace @les-cadas/backend
       - name: Frontend unit tests (no database)
@@ -57,6 +59,8 @@ jobs:
         run: npm install --workspaces --include-workspace-root
       - name: Typecheck all workspaces
         run: npm run typecheck
+      - name: Typecheck isolated Vercel H5P function
+        run: npx tsc --noEmit --target ES2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --types node 'api/h5p/[...path].ts'
       - name: Backend pure contract tests (no database)
         run: npm run test --workspace @les-cadas/backend
       - name: Frontend unit tests (no database)
