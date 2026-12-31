@@ -7166,3 +7166,63 @@ Architecture decision: one canonical Vercel team (Personal), two separate projec
 4. Finish environment hardening and security tests before any manual deployment.
 
 **Disposition: G1–G3 marathon completed for read-only inventory, source-contract analysis and transfer impact assessment. The project transfer itself is intentionally not executed because it is an ownership/billing-impacting operation requiring Owner review and Vercel dashboard approval. No project, domain, environment variable, secret, storage resource, DNS record or deployment was modified in this checkpoint.**
+
+
+
+## 14.00 — Personal-only Vercel finalization marathon (2026-12-31)
+
+### Owner clarification — supersedes the cross-team transfer approach in 13.98–13.99
+- The Owner explicitly clarified that working across two Vercel accounts/teams is confusing and is not wanted.
+- **Operational scope is Vercel Personal only**: team `apphubsite`, team ID `team_ZSpwwL9NiuhstzRw4wt9ArBh`, linked account `koenbroto@gmail.com`.
+- Do not use, inspect, transfer from, or ask the Owner to operate the Puji Lestari Vercel account/team as part of this finalization. Sections 13.98–13.99 remain historical audit evidence only; their proposed cross-team transfer path is superseded.
+- Keep one GitHub repository `koenbroto25/les-cadas-lms`, branch `main`. Do not move, fork, clone into another repository, or create a branch.
+- Keep two distinct Vercel projects/origins under Personal: LMS and H5P Content Host. The H5P host is a separate project for security isolation, not a separate account/team.
+- The previous H5P project in another account is out of scope. Do not transfer, alter, delete, or rely on it. A Personal-owned H5P project is the target. Keep the custom domain `h5p.lescadas.site` reserved for a later controlled cutover; do not detach/reassign DNS/domain during this phase.
+
+### Current Personal-only baseline (read-only, 2026-12-31)
+- LMS project `les-cadas-lms`, ID `prj_7jobmxiXtUOs2m8Z5ku06qyb0n0t`, framework Vite, Node 22.x, linked to the canonical GitHub repository. Project domains: `les-cadas-lms-apphubsite.vercel.app` and `les-cadas-lms-git-main-apphubsite.vercel.app`.
+- LMS latest deployment `dpl_4tQmLcCkJBEPSBkgDVH1Zbd1Y6bw` is CANCELED. Previous READY rollback candidate `dpl_42ztQXtMXsfZoySuMt15M2SXeE3b` uses SHA `50589ad207f5678d4aca5ba8e12e017992d59dc7`. Do not claim current source is deployed.
+- Root `vercel.json` has `git.deploymentEnabled=false`; preserve manual-only deployment. A documentation commit does not authorize a deployment.
+- Existing Upstash resource is already connected to LMS and exposes Vercel-injected `KV_REST_API_URL`, `KV_REST_API_TOKEN`, and `KV_REST_API_READ_ONLY_TOKEN` (plus other integration variables) for Production/Preview. Do not create another database.
+- Existing Blob store `les-cadas-h5p-private`, ID `store_ZDcgfRH92JZjhu6R`, is Personal-owned, private, `sin1`, available, billing active, quota not exceeded, currently empty, and connected to LMS. `BLOB_READ_WRITE_TOKEN` is encrypted but Vercel metadata currently reports `securityIssues: readable-secret`. This warning must be investigated and cleared before release; do not rotate repeatedly or expose/decrypt the value.
+- Current repository CI for commit `9181aae3551eefb365ba75cf89a75cedcd942004`: GitHub Actions CI #1293 PASS on exact SHA. This verifies that commit only, not subsequent changes or live H5P acceptance.
+
+### Finalization work packages — execute in parallel where independent
+| ID | Work | Acceptance evidence | Status |
+|---|---|---|---|
+| P1 | Re-audit Personal LMS project, Git source, domains, manual deployment guard and deployment history | Sanitized project/deployment inventory | PASS (baseline read-only audit) |
+| P2 | Create a separate H5P Content Host project under Personal, linked to the same repository/main; no custom domain and no deployment during setup | Project ID, repo/root/runtime settings, zero new deployments | READY TO EXECUTE; project creation is a configuration mutation, not a deployment |
+| P3 | Reconcile LMS source to use existing canonical `KV_REST_API_URL` and `KV_REST_API_TOKEN`; keep content-host reader on `KV_REST_API_READ_ONLY_TOKEN` | Source contract, tests and exact-SHA CI | TODO |
+| P4 | Bind the existing Personal Upstash resource to the new H5P project using supported same-team integration connection | H5P project metadata shows same store and read-only token target; no secret disclosure | TODO / provider capability check |
+| P5 | Bind existing private Blob to LMS and verify token classification/security warning | Store/project binding and no secret warning | PARTIAL; current LMS binding exists, security warning open |
+| P6 | Configure H5P public key, parent origin and signer URL plus Redis read-only integration through secure Vercel controls | Non-decrypting env inventory with correct types/targets | TODO |
+| P7 | Run source, fixture, unit, contract, browser, build and CI acceptance; verify fail-closed behavior | All applicable tests PASS on exact SHA | TODO |
+| P8 | Controlled custom-domain cutover for `h5p.lescadas.site` only after project is proven; preserve existing DNS records and obtain explicit approval for domain reassignment | Verified domain, TLS, two-origin browser evidence | OWNER APPROVAL GATE |
+| P9 | Manual production deployment and runtime acceptance | Explicit Owner release approval, deployment READY, live health/ready and end-to-end security evidence | NOT AUTHORIZED |
+
+### Source contract decisions
+- LMS writer must use `KV_REST_API_URL` + `KV_REST_API_TOKEN` for revocation writes. It must never use the read-only token for writes.
+- H5P content-host must use `KV_REST_API_URL` + `KV_REST_API_READ_ONLY_TOKEN` for revocation reads and readiness checks. It must never receive or use the standard write token.
+- Do not create redundant `UPSTASH_REDIS_REST_*` aliases if source can consume the existing Vercel-injected names.
+- Blob remains private. LMS is the only component allowed to use the Blob read/write token and signer; H5P host reads assets only through short-lived, GET-only signed URLs issued by LMS.
+- Keep Ed25519 grant validation, grant expiry, revocation, exact asset path, SHA-256/byte-size verification, origin isolation, CSP/CORS/postMessage controls and fail-closed 503 behavior.
+- Preserve separate project runtime settings; do not change LMS Node 22.x as part of H5P setup. Set and verify H5P runtime intentionally after project creation.
+
+### Execution and governance
+1. Update this roadmap before implementation and after each verified milestone.
+2. Keep all repository changes on `main`; verify exact-SHA CI after each source/document milestone.
+3. Vercel project creation and secure resource binding may be performed only under Personal. Do not attach the production custom domain during initial setup.
+4. Do not deploy from Git, CLI, API or dashboard. `git.deploymentEnabled=false` remains mandatory.
+5. Do not change Neon Production, execute migrations, modify DNS, detach the existing custom domain, rotate secrets, or promote a deployment without separate explicit Owner approval.
+6. Do not request genuine Lumi exports until the Tutor Dashboard is accessible and the roadmap's approval sequence permits it.
+
+### Current disposition
+- Personal-only operating model: **CONFIRMED**.
+- Cross-team transfer plan: **SUPERSEDED / OUT OF SCOPE**.
+- LMS Personal inventory: **PASS**.
+- Existing Personal Redis and Blob: **FOUND; no duplicate resources needed**.
+- Blob token security warning: **OPEN**.
+- New Personal H5P project: **NOT YET CREATED**.
+- H5P source env compatibility: **NOT YET IMPLEMENTED**.
+- Live H5P readiness and Production acceptance: **NOT READY / NO-GO**.
+- Production deployment: **NOT AUTHORIZED**.
