@@ -39,8 +39,10 @@ const blobSignerLimiter = rateLimit({ windowMs: 60_000, limit: 600, standardHead
 router.post('/h5p/blob-read-url', blobSignerLimiter, createH5PBlobSignerHandler({
   publicKey: process.env.H5P_GRANT_PUBLIC_KEY ?? '',
   isGrantRevoked: async jti => {
-    const url = process.env.UPSTASH_REDIS_REST_URL ?? '';
-    const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? '';
+    // Prefer the Vercel Marketplace's canonical KV_* variables. Legacy
+    // UPSTASH_* names remain supported for portable non-Vercel deployments.
+    const url = process.env.KV_REST_API_URL?.trim() || process.env.UPSTASH_REDIS_REST_URL?.trim() || '';
+    const token = process.env.KV_REST_API_TOKEN?.trim() || process.env.UPSTASH_REDIS_REST_TOKEN?.trim() || '';
     if (!url || !token) throw new Error('h5p_revocation_store_not_configured');
     return new UpstashH5PGrantRevocations(url, token).isRevoked(jti);
   },
