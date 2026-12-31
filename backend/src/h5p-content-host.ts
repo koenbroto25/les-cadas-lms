@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { AuthUser } from './auth';
 import { assertH5PGrantPublicKey, verifyH5PGrant, LocalH5PGrantRevocations } from './h5p-grants';
 
 export type H5PContentAssetReader = (storageKey: string, assetPath: string, grantToken: string) => Promise<{
