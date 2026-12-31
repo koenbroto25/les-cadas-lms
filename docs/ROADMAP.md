@@ -7269,3 +7269,56 @@ Architecture decision: one canonical Vercel team (Personal), two separate projec
 6. Complete non-production preview/contract acceptance without promoting Production. Only after gates pass, seek separate Owner approval for domain reassignment and manual Production deployment.
 
 **Disposition: Personal-only architecture is now implemented at the Vercel project level: the H5P project exists in Personal and shares the canonical GitHub repository with LMS. Redis source compatibility and its regression test are committed but awaiting exact-SHA CI. Resource binding, secret warning remediation, environment configuration, custom-domain cutover, live H5P acceptance and Production release remain open. No deployment, DNS change, Neon operation, secret read or cross-account transfer occurred.**
+
+
+## 14.02 — Corrected Upstash / Personal integration audit (2026-12-31)
+
+### Correction to 14.00–14.01
+The previous statement that Upstash was not connected to Personal / that no Personal Upstash resource was found was incorrect. The Owner's correction is acknowledged. This section supersedes that inaccurate interpretation.
+
+### Verified facts (Personal team only)
+- Upstash Marketplace integration is installed on the Personal team: integration configuration `icfg_gLYLlmaUdAwXje0cHMzN1h6o`, integration slug `upstash`, owner/team `team_ZSpwwL9NiuhstzRw4wt9ArBh`.
+- Upstash for Redis product is available in that integration configuration: product `iap_gpfB8wWHssmOi6P1`.
+- Existing Upstash Redis resource is already provisioned and its integration-generated environment variables are bound to the LMS project `prj_7jobmxiXtUOs2m8Z5ku06qyb0n0t`:
+  - `REDIS_URL`
+  - `KV_REST_API_URL`
+  - `KV_URL`
+  - `KV_REST_API_READ_ONLY_TOKEN`
+  - `KV_REST_API_TOKEN`
+- These five variables carry `contentHint.type=integration-store-secret`, `integrationId=oac_V3R1GIpkoJorr6fqyiwdhl17`, `integrationProductId=iap_gpfB8wWHssmOi6P1`, `integrationConfigurationId=icfg_gLYLlmaUdAwXje0cHMzN1h6o`, and the same Vercel integration resource identifier `store_OW1xv1uy20mcHVuI`. Values were not decrypted or exposed.
+- Therefore: **Upstash is connected to Personal and the existing Redis integration resource is connected to LMS.** The earlier report incorrectly treated the absence of variables in the new H5P project's environment as if Upstash were not connected to Personal.
+- New H5P project `prj_KR7whU7VioyWGknFsrN6IBuS9ZC1` currently has only `H5P_PARENT_ORIGIN` and `H5P_BLOB_SIGNER_URL`; it has no Redis integration variables. This is the actual remaining integration gap: whether/how to bind the already-existing Personal Upstash resource to this second project with least-privilege read-only access. Do not create a second Redis database.
+- Integration configuration's `projects` list is empty in the configuration-level response, so it is not reliable as a project-binding inventory by itself. Project env `contentHint` and project-level env inventory provide the concrete binding evidence above.
+
+### Other corrected resource facts
+- Blob is a separate Personal resource: `les-cadas-h5p-private`, `store_ZDcgfRH92JZjhu6R`, private, `sin1`, available, billing active, connected to LMS only. It is not the Upstash store.
+- Blob token metadata still reports `securityIssues=[readable-secret]`. This warning remains a distinct security issue; do not confuse it with Upstash integration status.
+- H5P project's two non-secret Production environment values are present and have no security warnings.
+- H5P project has no custom domain and zero deployments. SSO protection remains enabled for all deployments except custom domains.
+- LMS environment inventory shows existing Upstash values in Preview and Production; no secret values were requested/decrypted.
+
+### Revised gap report
+| ID | Area | Verified status | Actual gap / next action |
+|---|---|---|---|
+| U1 | Upstash Personal integration | **PASS** | Already installed/connected to Personal; no action needed to connect the account |
+| U2 | Existing Redis resource | **PASS** | Existing integration resource is present; reuse it, do not provision another |
+| U3 | LMS Redis binding | **PASS** | All five integration variables are present in LMS Preview/Production |
+| U4 | H5P Redis binding | **OPEN** | New H5P project has no Redis variables. Bind existing Personal resource through supported Vercel integration flow, ensuring only read-only token reaches H5P |
+| B1 | Private Blob resource | **PASS** | Existing Personal private Blob is available and attached to LMS |
+| B2 | Blob token security classification | **OPEN** | `readable-secret` warning persists; resolve classification without exposing or unnecessarily rotating credentials |
+| H1 | H5P non-secret config | **PARTIAL** | Parent origin and LMS signer URL set for Production |
+| H2 | H5P public key | **OPEN** | Matching Ed25519 public key not configured in H5P project |
+| H3 | Runtime / source acceptance | **OPEN** | Exact-SHA CI for source commit `cb0a8423cfecbd48249b112968a2bb95fdcc852b` ended cancelled; no PASS evidence |
+| H4 | H5P deployment / runtime | **NOT STARTED** | No deployment, no live /ready acceptance |
+| H5 | Custom domain | **OWNER APPROVAL GATE** | Keep existing DNS and domain unchanged until explicit cutover approval |
+| H6 | Production release | **NOT AUTHORIZED** | Keep manual-only deployment policy |
+
+### Next execution order
+1. Use Vercel Marketplace's existing Upstash resource binding workflow to attach the same resource to the H5P project. Do not create a database, and do not copy the standard write token to H5P.
+2. Verify H5P environment metadata: `KV_REST_API_URL` and `KV_REST_API_READ_ONLY_TOKEN` only; confirm absence of `KV_REST_API_TOKEN` and `REDIS_URL` unless strictly required by a reviewed adapter contract.
+3. Resolve Blob token warning separately.
+4. Configure the H5P public key securely, verify the matching LMS private-key/public-key pair, then run exact-SHA CI.
+5. Run isolated-host preview and readiness/security tests without custom-domain cutover or Production deployment.
+6. Request explicit Owner approval before domain reassignment or any Production deployment.
+
+**Corrected disposition:** Upstash is already connected to Personal and LMS. Only the second-project H5P binding remains open. The prior claim that no Upstash resource was connected to Personal was an audit interpretation error and is withdrawn.
