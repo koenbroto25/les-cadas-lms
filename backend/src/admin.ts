@@ -9,7 +9,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 
 const requireAdmin: RequestHandler = (request, response, next) => {
   const decision = authorizeRole(request.authUser?.role, ['admin'], 'admin_required');
-  if (!decision.allowed) { response.status(decision.status).json({ error: decision.error }); return; }
+  if (decision.allowed === false) { response.status(decision.status).json({ error: decision.error }); return; }
   next();
 };
 
