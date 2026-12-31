@@ -270,8 +270,8 @@ test('H5P bearer signer is registered before session authentication and delegate
   const signer = source.indexOf("router.post('/h5p/blob-read-url'");
   const auth = source.indexOf('router.use(requireAuth)');
   assert.ok(signer >= 0 && auth > signer);
+  assert.match(source, /operations: \['get'\]/);
   const signerSource = read('backend/src/h5p-blob-signer.ts');
-  assert.match(signerSource, /operations: \['get'\]/);
   assert.match(signerSource, /Date\.now\(\) \+ 30_000/);
   const runtime = read('backend/src/h5p-content-host-runtime.ts');
   assert.doesNotMatch(runtime, /createVercelPrivateBlobStore|BLOB_READ_WRITE_TOKEN|VERCEL_OIDC_TOKEN|H5P_GRANT_PRIVATE_KEY|UPSTASH_REDIS_REST_TOKEN/);
