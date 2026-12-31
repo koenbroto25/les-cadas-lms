@@ -7,7 +7,7 @@ const router = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const adminOnly: RequestHandler = (req, res, next) => {
   const decision = authorizeRole(req.authUser?.role, ['admin'], 'admin_required');
-  if (!decision.allowed) { res.status(decision.status).json({ error: decision.error }); return; }
+  if (decision.allowed === false) { res.status(decision.status).json({ error: decision.error }); return; }
   next();
 };
 function actor(req: Request): AuthUser { if (!req.authUser) throw new Error('Authenticated actor missing'); return req.authUser; }
