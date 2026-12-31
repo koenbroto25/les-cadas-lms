@@ -85,7 +85,7 @@ Alert on any integrity failure, sustained readiness failure, revocation dependen
 
 ## Current release gate
 
-**NO-GO.** Do not deploy, provision, mutate Production, change DNS/TLS, apply migration 016, or enable H5P without separate Owner approval. First obtain a passing CI run, then run the transaction/rollback contract suite. A DB-backed rehearsal may run only against an explicitly approved non-production database and private Blob test store; absent those resources, report it as blocked rather than simulating success.
+**NO-GO.** Do not deploy, provision or mutate Production, change DNS/TLS, apply migration 016 to Production, or enable H5P without separate Owner approval. Migration 016 is already applied only to the explicitly approved h5p-rollback-rehearsal branch. Continue the transaction/rollback contract suite there using synthetic data; private Blob integration remains blocked until a test store and credentials are separately approved/provisioned.
 
 
 ## Rehearsal execution checkpoint (2026-12-31)
