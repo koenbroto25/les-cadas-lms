@@ -44,7 +44,7 @@ Status: source implementation and schema contract; migration 016 is applied and 
 
 - LMS issuer and isolated content-host must use the same Upstash REST endpoint and credential scope.
 - Revocation key: `h5p:revoked:<jti>`; TTL must not exceed the grant expiry.
-- On content-host asset request: verify HMAC, audience, material/storage scope, asset path and expiry; then query shared revocation. Timeout, HTTP error, malformed response, or missing configuration means deny (503/403), never treat as not revoked.
+- On content-host asset request: verify the Ed25519 signature, audience, material/storage scope, asset path and expiry using the public key; then query shared revocation. Timeout, HTTP error, malformed response, or missing configuration means deny (503/403), never treat as not revoked.
 - Revoke writes must be confirmed before returning success. Use bounded request timeout and alert on any dependency failure.
 - Local in-memory revocation is for tests/local development only, never production.
 
@@ -138,3 +138,12 @@ Completed on this branch: synthetic BYTEA baseline, metadata transaction failure
 - The content-host process therefore has no Blob credential, no Ed25519 private signing key, and no Upstash standard write token. Its only storage capability is a short-lived single-object private Blob GET URL obtained from the LMS signer.
 - Tests use ephemeral Ed25519 keypairs; no production key material is generated or stored. Live secret placement and real Upstash read-only token behavior remain unverified until an approved runtime environment is provisioned.
 - New source/test commit is pending exact-SHA Linux/Windows CI. Do not treat CI PASS as proof of live Blob/Upstash or cross-origin browser acceptance.
+
+
+## Two-origin Playwright Ed25519 fixture correction (2026-12-31)
+
+- CI #1274 failed only in the Linux H5P two-origin Playwright test because its test fixture still configured the retired HMAC `secret` option after the production source switched to Ed25519.
+- The fixture now creates an ephemeral Ed25519 keypair, passes only the public key to the content-host and uses the private key only to issue the synthetic grant.
+- The current source comment for grant revocation now refers to Ed25519, not HMAC.
+- CI #1275 must pass on its exact SHA across Linux and Windows before the new source/test state is considered repository-CI accepted.
+- No production keys, Blob store, Upstash store, deployment, DNS/TLS or Production Neon state was created or changed.

@@ -1,9 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { createServer } from 'node:http';
+import { generateKeyPairSync } from 'node:crypto';
 import { createH5PContentHost } from '../../backend/dist/h5p-content-host.js';
 import { issueH5PGrant } from '../../backend/dist/h5p-grants.js';
 
-const secret = 'two-origin-browser-test-secret-32-characters';
+const keyPair = generateKeyPairSync('ed25519');
+const privateKey = keyPair.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+const publicKey = keyPair.publicKey.export({ type: 'spki', format: 'pem' }).toString();
 const materialId = '3a91a9c1-47c8-4f8d-8b90-4b8e7d4b2c11';
 const subjectId = '9f6b82a0-ff23-4bca-a4a8-73e7b12c5f01';
 const storageKey = materialId + '/' + 'c'.repeat(64);
@@ -11,7 +14,7 @@ const storageKey = materialId + '/' + 'c'.repeat(64);
 test('serves a grant-scoped asset across distinct browser origins without sending LMS cookies', async ({ page, context, baseURL }) => {
   const lmsOrigin = new URL(baseURL!).origin;
   const host = createH5PContentHost({
-    secret,
+    publicKey,
     parentOrigin: lmsOrigin,
     isGrantRevoked: async () => false,
     readAsset: async (key, path) => key === storageKey && path === 'content/content.json'
@@ -31,7 +34,7 @@ test('serves a grant-scoped asset across distinct browser origins without sendin
   const contentOrigin = 'http://localhost:' + address.port;
   const grant = issueH5PGrant({
     materialId, storageKey, subjectId, assetPrefix: 'content',
-    secret, ttlSeconds: 120,
+    privateKey, ttlSeconds: 120,
   });
   try {
     await context.addCookies([{ name: 'les_cadas_session', value: 'lms-only-cookie', url: lmsOrigin }]);

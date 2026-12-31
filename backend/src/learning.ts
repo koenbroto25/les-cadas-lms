@@ -387,7 +387,7 @@ router.post('/teacher/materials/:materialId/h5p-grant', requireRole('teacher', '
 
 /**
  * Revoke a short-lived H5P grant issued to the authenticated subject.
- * The HMAC and expiry are verified before the shared Upstash key is written.
+ * The Ed25519 signature and expiry are verified before the shared Upstash key is written.
  */
 router.post('/h5p-grants/revoke', requireRole('teacher', 'admin', 'student'), async (request, response) => {
   const token = request.body?.grant;
