@@ -7226,3 +7226,46 @@ Architecture decision: one canonical Vercel team (Personal), two separate projec
 - H5P source env compatibility: **NOT YET IMPLEMENTED**.
 - Live H5P readiness and Production acceptance: **NOT READY / NO-GO**.
 - Production deployment: **NOT AUTHORIZED**.
+
+
+## 14.01 — Personal H5P project and Redis source contract implementation (2026-12-31)
+
+### Personal Vercel project created
+- Created `les-cadas-h5p-content-host` under canonical Personal team `apphubsite`.
+- Project ID: `prj_KR7whU7VioyWGknFsrN6IBuS9ZC1`.
+- Linked Git source verified through Personal team deployment context: GitHub `koenbroto25/les-cadas-lms`; both LMS and H5P projects point to the same repository.
+- Runtime selected by Vercel: Node `26.x`. Framework: `null` (standalone serverless API project).
+- SSO protection enabled for `all_except_custom_domains`, matching the intended isolated-host protection model.
+- No custom domain attached. No deployment exists for the new project (deployment inventory count 0). This confirms project creation did not deploy.
+- The existing project in another Vercel account/team was not accessed, transferred, modified or deleted. This new Personal project is the target for subsequent configuration.
+- `h5p.lescadas.site` has not been detached or reassigned. Domain cutover remains a later explicit approval gate.
+
+### Redis source compatibility implemented on main
+- `api/h5p/[...path].ts`: H5P host now prefers `KV_REST_API_URL` and `KV_REST_API_READ_ONLY_TOKEN`, with legacy `UPSTASH_REDIS_REST_*` fallback for portability. Missing configuration still fails closed with 503.
+- `backend/src/learning.ts`: LMS signer/revocation writer now prefers `KV_REST_API_URL` and `KV_REST_API_TOKEN`, with legacy fallback. The read-only token is not referenced by the writer.
+- `.env.example`: documents canonical Vercel variables and the least-privilege split; explicitly prohibits exposing the standard write token to the content-host.
+- Added `backend/test/h5p-vercel-env-contract.test.cjs` to enforce the source contract and prevent the content-host from using the standard write token.
+- Source/test commits were written directly to `main` (no branch created). The latest test commit is `cb0a8423cfecbd48249b112968a2bb95fdcc852b`. CI for the earlier sequential commits #1295–#1297 was canceled by subsequent pushes; exact-SHA CI for the final commit is pending and must be checked before declaring this implementation PASS.
+
+### Updated package status
+| Package | Status | Evidence / remaining gap |
+|---|---|---|
+| P1 — Personal LMS inventory | PASS | Project, domains, deployments and non-decrypted environment metadata inspected |
+| P2 — Personal H5P project | DONE (configuration only) | Project `prj_KR7whU7VioyWGknFsrN6IBuS9ZC1`, same Git repo, SSO enabled, no domain/deployment |
+| P3 — Redis source contract | IMPLEMENTED; CI PENDING | Source and contract test committed; exact-SHA CI not yet verified |
+| P4 — Bind existing Upstash resource to H5P | BLOCKED ON PROVIDER CAPABILITY | No supported connect-existing-store action exposed in current Vercel tool surface; do not create duplicate DB or copy secrets |
+| P5 — Blob security | PARTIAL / OPEN | Existing Blob is connected to LMS; metadata still reports `readable-secret`; verify classification and clear warning |
+| P6 — H5P environment | TODO | New project has not received public key, parent origin, signer URL or Redis read-only binding |
+| P7 — CI and runtime acceptance | TODO | Await exact-SHA CI and secure infrastructure bindings |
+| P8 — Custom domain | OWNER APPROVAL GATE | Do not detach/reassign existing domain or change DNS |
+| P9 — Production release | NOT AUTHORIZED | No deployment |
+
+### Immediate next actions
+1. Verify CI for the latest `main` SHA; fix any failures on `main` and repeat exact-SHA verification.
+2. Verify the new project's environment inventory and Git/build settings without decrypting values.
+3. Determine a supported same-team method to connect the existing Upstash Marketplace database to the new H5P project. If no supported attach flow exists, stop and request a secure Vercel Marketplace dashboard action; do not create a duplicate Redis database and do not copy tokens through chat.
+4. Resolve the existing Blob `readable-secret` warning using Vercel's supported secret-classification/credential control. Do not rotate again without a demonstrated need.
+5. Generate/configure a matching Ed25519 keypair through secure environment controls, then stage the H5P public key, parent origin and LMS signer URL. Never output private key material.
+6. Complete non-production preview/contract acceptance without promoting Production. Only after gates pass, seek separate Owner approval for domain reassignment and manual Production deployment.
+
+**Disposition: Personal-only architecture is now implemented at the Vercel project level: the H5P project exists in Personal and shares the canonical GitHub repository with LMS. Redis source compatibility and its regression test are committed but awaiting exact-SHA CI. Resource binding, secret warning remediation, environment configuration, custom-domain cutover, live H5P acceptance and Production release remain open. No deployment, DNS change, Neon operation, secret read or cross-account transfer occurred.**
