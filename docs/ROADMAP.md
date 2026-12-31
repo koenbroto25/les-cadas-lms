@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.122
+- Versi: 1.123
 - Update dokumentasi: 2026-12-31. Section 13.94 records DNS and H5P environment reconciliation: Hostinger nameservers remain unchanged; the verified `h5p.lescadas.site` CNAME is already correct; the LMS project has no custom domain and auto-deploys pushes to `main`; the H5P content-host project has no production environment variables and therefore remains 503/not-ready; the LMS signer endpoint is implemented in `backend/src/learning.ts` (correction to earlier mistaken absence claim). CI #1286 PASS on SHA `c1680a1`. Section 13.93 records Vercel account-context reconciliation: the `koenbroto@gmail.com` ChatGPT connection can access team `apphubsite`, where the existing `les-cadas-lms` project is Git-linked to `koenbroto25/les-cadas-lms` on `main`; production deployment at SHA `50589ad` is READY and CI #1284 PASS, but `/api/h5p/health` and `/api/h5p/ready` still return 503 `not_ready`. No deployment or secret/resource provisioning was performed. Section 13.91 records final H5P release audit: CI #1275 PASS on exact SHA 093ca24; source-level authorization and least-privilege boundaries pass, but live Blob/Upstash provisioning, production-origin/TLS, backup/restore and Production acceptance remain open; disposition NO-GO. Section 13.89 records asymmetric Ed25519 H5P grants and a read-only Upstash token boundary for content-host, in addition to the single-object Blob GET signer; CI #1275 PASS on exact SHA 093ca24. Section 13.88 records CI #1266 PASS on exact SHA 61b41c1 and the H5P content-host Blob credential split using single-object GET-only signed URLs. The new source batch is pending exact-SHA CI; real Blob/Upstash and distinct-origin acceptance remain open. Section 13.87 records the synthetic Neon transaction rollback rehearsal and cleanup on the approved rehearsal branch, API inventory correction to 68 routes, and exact-SHA CI follow-up; Production main remains unchanged. Section 13.86 records Owner-approved Neon rollback rehearsal branch, 0.25 CU compute, and migration 016 applied and postflight-verified on rehearsal only; Production main remains unchanged. Section 13.85 records exact-SHA CI #1224 PASS and remaining production infrastructure and approval gates. Section 13.82 records CI #1205 browser failure after the lazy-load correction, passing Windows build, and exact remaining Vercel Blob/revocation/security gates. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
@@ -6998,3 +6998,32 @@ The approved Neon rehearsal branch remains the only non-production branch create
 | Enable H5P preview/publication/Student delivery | NO-GO | Keep fail-closed until all security and live acceptance gates pass |
 
 **Disposition: Nameservers unchanged; H5P CNAME already correct; no DNS change required for the existing deployment. H5P source-level signer exists, but both project environment configuration and external storage/revocation provisioning are incomplete. H5P remains 503/not-ready and NO-GO for activation.**
+
+
+## 13.95 — Disable automatic Git deployments; preserve manual release control (2026-12-31)
+
+### Change implemented on main
+- Updated root `vercel.json` to include:
+  ```json
+  "git": { "deploymentEnabled": false }
+  ```
+- Commit: `75723e911492b9929d671ab63b4060e4881c9b92` (`chore(vercel): disable automatic Git deployments`).
+- This follows Vercel's documented project configuration for disabling automatic Git deployments. It preserves the Git repository link and does not delete/unlink the project. Manual deployments through an explicitly approved Vercel REST API/CLI release remain possible.
+- After the commit, a read-only Vercel deployment query for the LMS project and exact SHA returned zero deployments. This confirms the LMS project did not auto-start a deployment for this commit. Continue to verify this on future pushes and verify the separate H5P project if it is later connected to the same repository/root.
+- No Vercel project setting was changed through the API; the control is versioned in repository source.
+
+### Verification and current gate
+- GitHub Actions CI run #1288 was created for exact SHA `75723e911492b9929d671ab63b4060e4881c9b92`; status was PENDING at the time of this documentation checkpoint. Do not mark it PASS until completed.
+- No Vercel deployment was created for the exact SHA at the time of the check. The prior successful LMS deployment at SHA `50589ad207f5678d4aca5ba8e12e017992d59dc7` remains the last verified READY deployment; later documentation-only builds were canceled before promotion.
+- The setting only stops Git-triggered deployments; it does not fix H5P environment, Blob/Upstash provisioning, signer configuration, or readiness. Do not manually deploy until the relevant release gates and separate approval are satisfied.
+
+### Operational decision
+| Item | Status |
+|---|---|
+| Preserve GitHub repository and sole `main` branch | PASS |
+| Disable automatic Vercel Git deployments in repository config | IMPLEMENTED; exact-SHA CI pending |
+| Confirm no auto deployment for SHA `75723e9` | PASS — zero matching deployment returned |
+| Manual deployment | Requires separate explicit Owner approval |
+| H5P activation | NO-GO; remains fail-closed |
+
+**Disposition: automatic Git deployment is disabled in the committed Vercel project config to prevent routine `main` pushes from changing Production. Do not deploy automatically; use only a deliberate, approved manual release after H5P and application acceptance gates close.**
