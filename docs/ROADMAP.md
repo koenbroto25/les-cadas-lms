@@ -6884,3 +6884,37 @@ Overall release remains **NO-GO**. A source-level key split does not prove the p
 **NO-GO for deployment and H5P activation.** Repository CI and source-level contracts pass, but real private storage, read-only revocation credentials, production secret placement, isolated registrable domain/TLS, backup/restore and Production acceptance are not yet proven. Keep H5P delivery fail-closed. Do not request deployment approval yet; first close the listed external gates. Do not provision Blob/Upstash, change DNS/TLS, apply Production migration 016 or deploy without separate Owner authorization.
 
 The approved Neon rehearsal branch remains the only non-production branch created for this rollback exercise. Production Neon `main` remains untouched.
+
+
+## 13.92 — Post-audit exact-SHA CI and remaining external gates (2026-12-31)
+
+### Latest repository state
+- Latest `main` commit: `db83cb5fba6e7a9cf1572604ac39b129cd3a197b` (documentation checkpoint).
+- CI #1276: **PASS** on that exact SHA: https://github.com/koenbroto25/les-cadas-lms/actions/runs/52874479304
+- Linux job PASS: fixture/archive safety, dependencies, Chromium, workspace typecheck, backend contract tests, frontend unit tests, mocked H5P browser playback/xAPI forwarding, production build.
+- Windows clean-clone job PASS: dependency install, typecheck, backend contract tests, frontend unit tests, production build.
+- CI #1275 remains the source-change acceptance run on `093ca24f4893795a771cce44a5e341746d04b98d`; CI #1276 validates the latest documentation commit.
+- GitHub branch search returned only `main`. No additional branch was created.
+
+### Actions completed in this continuation
+- Rechecked the exact CI #1276 run and both job step summaries; all completed successfully.
+- Rechecked the current roadmap and private Blob cutover runbook against the recorded final audit.
+- No source changes were needed after CI #1275; the remaining release gates require real external resources, secrets, production environment or explicit Owner authorization.
+- No deployment, production migration, secret provisioning, paid service provisioning, DNS/TLS change or production DB test was performed.
+
+### Remaining actions — explicit authorization / external dependency required
+| Action | Current status | Why it cannot be safely completed here |
+|---|---|---|
+| Provision private Vercel Blob test store and credentials | BLOCKED | Requires Owner-approved resource and credential provisioning |
+| Provision Upstash and distinct Read-Only Token | BLOCKED | Requires Owner-approved external resource and ACL credential |
+| Configure LMS/content-host secret separation | BLOCKED | Requires approved deployment environments; never expose LMS private key or write tokens to content-host |
+| Deploy distinct registrable content-host domain and TLS | BLOCKED | Requires domain/DNS/TLS and Vercel deployment authorization |
+| Live CORS/CSP/iframe/postMessage browser acceptance | BLOCKED | Depends on the real deployed origins and TLS |
+| Production Neon RLS/authorization negative tests | BLOCKED | No Production DB-backed testing or mutation was authorized |
+| Apply migration 016 to Production | NOT AUTHORIZED | Rehearsal-only migration remains in place; Production `main` untouched |
+| Blob object backup/restore drill | BLOCKED | Requires actual private Blob objects and an approved isolated test store |
+| Genuine Lumi package interoperability | DEFERRED | Wait for Tutor Dashboard access and Owner approval before requesting exports |
+| Deployment and H5P activation | NO-GO | All external gates above must close and be evidenced first |
+
+### Disposition
+**Repository CI: PASS. Source-level security contracts: PASS. Overall deployment/H5P activation: NO-GO.** Keep H5P fail-closed. Do not request deployment approval until external gates have been provisioned and independently verified. Tutor/Student manual UAT remains post-deployment acceptance, not a pre-deployment blocker. No deployment, Production migration, branch creation or external provisioning is authorized by this checkpoint.
