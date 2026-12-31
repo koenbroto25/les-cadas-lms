@@ -7,7 +7,7 @@ export const ownerRouter = Router();
 
 const requireOwner: RequestHandler = (request, response, next) => {
   const decision = authorizeRole(request.authUser?.role, ['owner'], 'owner_required');
-  if (!decision.allowed) {
+  if (decision.allowed === false) {
     response.status(decision.status).json({ error: decision.error });
     return;
   }
