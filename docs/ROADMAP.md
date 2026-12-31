@@ -19,8 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.119
-- Update dokumentasi: 2026-12-31. Section 13.90 records the two-origin Playwright fixture update from legacy HMAC to Ed25519 and the exact-SHA CI follow-up; latest exact-SHA CI pending. Section 13.89 records asymmetric Ed25519 H5P grants and a read-only Upstash token boundary for content-host, in addition to the single-object Blob GET signer; latest exact-SHA CI pending. Section 13.88 records CI #1266 PASS on exact SHA 61b41c1 and the H5P content-host Blob credential split using single-object GET-only signed URLs. The new source batch is pending exact-SHA CI; real Blob/Upstash and distinct-origin acceptance remain open. Section 13.87 records the synthetic Neon transaction rollback rehearsal and cleanup on the approved rehearsal branch, API inventory correction to 68 routes, and exact-SHA CI follow-up; Production main remains unchanged. Section 13.86 records Owner-approved Neon rollback rehearsal branch, 0.25 CU compute, and migration 016 applied and postflight-verified on rehearsal only; Production main remains unchanged. Section 13.85 records exact-SHA CI #1224 PASS and remaining production infrastructure and approval gates. Section 13.82 records CI #1205 browser failure after the lazy-load correction, passing Windows build, and exact remaining Vercel Blob/revocation/security gates. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
+- Versi: 1.120
+- Update dokumentasi: 2026-12-31. Section 13.91 records final H5P release audit: CI #1275 PASS on exact SHA 093ca24; source-level authorization and least-privilege boundaries pass, but live Blob/Upstash provisioning, production-origin/TLS, backup/restore and Production acceptance remain open; disposition NO-GO. Section 13.89 records asymmetric Ed25519 H5P grants and a read-only Upstash token boundary for content-host, in addition to the single-object Blob GET signer; CI #1275 PASS on exact SHA 093ca24. Section 13.88 records CI #1266 PASS on exact SHA 61b41c1 and the H5P content-host Blob credential split using single-object GET-only signed URLs. The new source batch is pending exact-SHA CI; real Blob/Upstash and distinct-origin acceptance remain open. Section 13.87 records the synthetic Neon transaction rollback rehearsal and cleanup on the approved rehearsal branch, API inventory correction to 68 routes, and exact-SHA CI follow-up; Production main remains unchanged. Section 13.86 records Owner-approved Neon rollback rehearsal branch, 0.25 CU compute, and migration 016 applied and postflight-verified on rehearsal only; Production main remains unchanged. Section 13.85 records exact-SHA CI #1224 PASS and remaining production infrastructure and approval gates. Section 13.82 records CI #1205 browser failure after the lazy-load correction, passing Windows build, and exact remaining Vercel Blob/revocation/security gates. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
 
@@ -6780,8 +6780,8 @@ The synthetic DB rehearsal proves transaction atomicity and retained BYTEA fallb
 | Gate | Status |
 |---|---|
 | LMS signer exact-path GET-only capability | Implemented in source; exact-SHA CI pending |
-| Content-host Blob credential removal | Implemented in source; exact-SHA CI pending |
-| Content-host SHA-256 and byte-length verification | Implemented in source; exact-SHA CI pending |
+| Content-host Blob credential removal | PASS — CI #1275 exact SHA 093ca24 |
+| Content-host SHA-256 and byte-length verification | PASS — CI #1275 exact SHA 093ca24 |
 | Content-host Upstash credential scope | Source uses dedicated read-only REST token and GET-only adapter; live token provisioning/ACL not verified |
 | Signer route rate limit / abuse controls | Source limiter added; production behavior and monitoring not live-tested |
 | Real Vercel Blob signed URL round-trip | BLOCKED — no approved/provisioned private Blob test store or credentials |
@@ -6818,9 +6818,9 @@ CI #1266 PASS is valid for its exact SHA only. The current signed-read source ba
 ### Current evidence and remaining gates
 | Gate | Status |
 |---|---|
-| Ed25519 grant signing/verification source | Implemented; exact-SHA CI pending |
+| Ed25519 grant signing/verification source | PASS — CI #1275 exact SHA 093ca24 |
 | Private signing key isolated to LMS API | Source boundary implemented; deployment secret placement not configured/verified |
-| Read-only Upstash adapter in content-host | Implemented; exact-SHA CI pending |
+| Read-only Upstash adapter in content-host | PASS — CI #1275 exact SHA 093ca24; live ACL not verified |
 | Exact-path GET-only Blob URL and integrity verification | Implemented; exact-SHA CI pending |
 | Real Vercel Blob signed URL round-trip | BLOCKED — no approved/provisioned private Blob store |
 | Real Upstash read-only token | BLOCKED — no approved/provisioned Upstash store/token |
@@ -6839,3 +6839,48 @@ Overall release remains **NO-GO**. A source-level key split does not prove the p
 - Corrected the current revocation-route comment from HMAC to Ed25519.
 - This is a test-fixture compatibility correction, not a production credential or architecture change. CI #1275 on the new exact SHA is pending; do not claim PASS until Linux and Windows complete.
 - Production disposition remains NO-GO: real Blob/Upstash resources, distinct registrable domain/TLS, live browser security, backup/restore, and production configuration remain unverified. No deployment or Production Neon mutation.
+
+
+## 13.91 — Final H5P technical release audit / GO-NO-GO (2026-12-31)
+
+### Exact repository CI
+- Latest GitHub `main` SHA: `093ca24f4893795a771cce44a5e341746d04b98d`.
+- CI #1275: **PASS** on that exact SHA.
+- Windows clean-clone: install, typecheck, backend contract tests, frontend unit tests and production build PASS.
+- Linux: H5P archive/fixture validation, install, Chromium, typecheck, backend contract tests, frontend unit tests, H5P two-origin browser test, H5P playback/xAPI forwarding and production build PASS.
+- The earlier #1274 browser failure was a stale test fixture using the retired HMAC configuration. The fixture now generates an ephemeral Ed25519 keypair; #1275 validates the corrected test and current source.
+- No branch other than GitHub `main` was created. No Vercel deployment or Production Neon mutation was performed.
+
+### Source-level authorization and storage audit
+| Control | Result |
+|---|---|
+| Teacher draft grant | PASS in source: authenticated Teacher assignment or Admin scope is checked before issue |
+| Student published grant | PASS in source: authenticated student, active enrollment/class and published H5P package are checked |
+| Grant revocation | PASS in source: signed grant is verified and authenticated actor must match grant subject; shared revocation write fails closed |
+| Grant cryptography | PASS in source: Ed25519; private PKCS#8 key only on LMS API, public SPKI key for verification |
+| Content-host Blob access | PASS in source: no Blob SDK/token/OIDC; only a one-object GET-only URL from LMS signer |
+| Signed URL scope | PASS in source: exact manifest pathname, GET only, maximum 30 seconds and no later than grant expiry |
+| Asset integrity | PASS in source: content-host rejects unexpected host/path and redirects; checks byte length and SHA-256 |
+| Content-host revocation access | PASS in source: dedicated Upstash reader class with GET/check only; expects Read-Only Token |
+| Fail-closed behavior | PASS in source: invalid grant, revoked grant, missing manifest/asset, signer/Upstash error or integrity mismatch denies delivery |
+| H5P isolation readiness | Remains explicitly fail-closed until production origin/storage/revocation configuration is accepted |
+
+### Final external and production gates
+| Gate | Evidence/status |
+|---|---|
+| Private Vercel Blob store and credentials | NOT PROVISIONED; live signed URL, object lifecycle, cleanup and restore not tested |
+| Upstash store and separate Read-Only Token | NOT PROVISIONED; live ACL/read/write separation not verified |
+| Production secret placement | NOT CONFIGURED/VERIFIED; do not place LMS private key or Blob/write credentials on content-host |
+| Distinct registrable content-host domain + TLS | NOT DEPLOYED; local 127.0.0.1/localhost browser test is not production-domain evidence |
+| Real production-origin CORS/CSP/iframe/postMessage | NOT PROVEN |
+| Neon Production RLS/authorization negative tests | NOT rerun in this session; no Production mutation authorized |
+| Migration 016 on Production | NOT APPLIED; it remains rehearsal-branch only |
+| Backup/restore with actual Blob objects | NOT EXECUTED |
+| Genuine Lumi package interoperability | NOT TESTED; wait until Tutor Dashboard is accessible, then obtain Owner approval before requesting genuine exports |
+| Tutor/Student manual UAT | POST-DEPLOYMENT acceptance, not a deployment prerequisite |
+| Vercel deployment/domain | NOT PERFORMED; no deployment approval or provisioning authorization |
+
+### Decision
+**NO-GO for deployment and H5P activation.** Repository CI and source-level contracts pass, but real private storage, read-only revocation credentials, production secret placement, isolated registrable domain/TLS, backup/restore and Production acceptance are not yet proven. Keep H5P delivery fail-closed. Do not request deployment approval yet; first close the listed external gates. Do not provision Blob/Upstash, change DNS/TLS, apply Production migration 016 or deploy without separate Owner authorization.
+
+The approved Neon rehearsal branch remains the only non-production branch created for this rollback exercise. Production Neon `main` remains untouched.

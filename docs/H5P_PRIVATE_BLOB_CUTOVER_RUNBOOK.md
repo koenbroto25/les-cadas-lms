@@ -147,3 +147,13 @@ Completed on this branch: synthetic BYTEA baseline, metadata transaction failure
 - The current source comment for grant revocation now refers to Ed25519, not HMAC.
 - CI #1275 must pass on its exact SHA across Linux and Windows before the new source/test state is considered repository-CI accepted.
 - No production keys, Blob store, Upstash store, deployment, DNS/TLS or Production Neon state was created or changed.
+
+
+## Final technical audit checkpoint (2026-12-31)
+
+- Latest exact-SHA repository CI #1275 PASS: `093ca24f4893795a771cce44a5e341746d04b98d` (Linux and Windows; H5P two-origin browser fixture, mocked playback/xAPI, typecheck, contract tests and production builds).
+- Authorization/source audit: teacher assignment/Admin draft scope and student active-enrollment/published scope are checked before grant issue; Ed25519 private key is LMS-only; content-host receives public key only; revocation writer token is LMS-only; content-host expects Upstash Read-Only Token; content-host has no Blob SDK/token and only consumes exact-path GET-only signed URLs; integrity is checked.
+- Release is still **NO-GO** because private Blob and Upstash resources/credentials are not provisioned, read-only token ACL is not live-tested, production secret placement is not configured, distinct registrable domain/TLS/CSP/CORS/postMessage acceptance is not proven, Production RLS checks were not rerun, Production migration 016 is not applied, and Blob backup/restore is not executed.
+- The local two-origin browser test uses local origins and does not replace real production-domain/TLS testing.
+- Keep H5P fail-closed. Do not deploy, provision services, mutate Production Neon, apply migration 016 to Production or change DNS/TLS without separate Owner authorization.
+- Tutor/Student manual UAT remains after deployment. Genuine Lumi exports remain deferred until Tutor Dashboard is accessible and Owner approves.
