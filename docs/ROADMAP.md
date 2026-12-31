@@ -6940,14 +6940,14 @@ The approved Neon rehearsal branch remains the only non-production branch create
 ### Decisions and safety boundary
 - Keep the existing project, repository and single GitHub `main` branch. Do not create another project or branch.
 - The `koenbroto@gmail.com` connector account is the preferred Vercel context for future read-only inspection and any separately approved operation. The other connected account remains untouched.
-- No deployment, redeployment, project setting change, environment-variable write, secret read/decrypt, Blob/Upstash provisioning, DNS/TLS mutation, Neon Production operation or H5P activation occurred in this checkpoint.
-- Existing deployment is already READY at the latest verified GitHub SHA; avoid a duplicate deployment. Deployment remains subject to the roadmap's separate release/Owner approval gate.
+- The roadmap commit triggered the existing Git-linked Vercel Production auto-deployment (deployment `dpl_DfuCS2Sg2iwWTbCMWtrZhM16q8Yw`, source SHA `0516345e2dd51a5aba34d9221f7d9dc05f7fcaac`). Because deployment was not requested/authorized in this checkpoint, it was canceled while building and verified `CANCELED`; no new Production deployment was promoted. This confirms pushes to `main` currently trigger Vercel automatically. No project setting change, environment-variable write, secret read/decrypt, Blob/Upstash provisioning, DNS/TLS mutation, Neon Production operation or H5P activation occurred.
+- The pre-documentation deployment was READY at SHA `50589ad`; the documentation-only push triggered automatic deployment and was canceled because deployment was not authorized. The Git link is therefore confirmed to auto-deploy on pushes to `main`; disable automatic Production deployment or use an approved deployment-control workflow before further routine commits. Do not change this setting without Owner approval.
 
 ### Next actions
 | Action | Status | Required evidence / boundary |
 |---|---|---|
 | Preserve existing Git link on `apphubsite/les-cadas-lms` | PASS | Read-only project metadata and deployment Git metadata |
-| Reconfirm exact-SHA CI | PASS | CI #1284 on SHA `50589ad207f5678d4aca5ba8e12e017992d59dc7` |
+| Reconfirm exact-SHA CI | PASS | CI #1284 on SHA `50589ad207f5678d4aca5ba8e12e017992d59dc7` |\n| Prevent unauthorized automatic Production deployment on routine pushes | OPEN / OWNER DECISION | Existing Git link auto-deploys `main`; review deployment control before further source/doc commits |
 | Diagnose H5P 503 without exposing secrets | OPEN | Sanitized runtime logs and non-decrypting key-presence inventory; no secret values |
 | Confirm signer route and deployment target separation | OPEN | Source-to-runtime contract review; isolated content-host origin must remain distinct |
 | Provision private Blob and Upstash resources | BLOCKED | Explicit Owner approval and secure credential provisioning required |
@@ -6956,4 +6956,4 @@ The approved Neon rehearsal branch remains the only non-production branch create
 | Production H5P security/browser acceptance | BLOCKED | Real two-origin CORS/CSP/iframe/postMessage and revocation tests |
 
 ### Disposition
-**Vercel account selection and Git-linked LMS project: VERIFIED. LMS production deployment: READY. Exact-SHA CI: PASS. H5P runtime readiness: FAIL / 503. H5P production isolation and activation: NO-GO.** This checkpoint does not authorize a deployment or external resource/secret provisioning. Keep H5P preview, publication and Student delivery fail-closed. Do not request genuine Lumi exports until the Tutor Dashboard is accessible and the roadmap's approval sequence permits it.
+**Vercel account selection and Git-linked LMS project: VERIFIED. LMS production deployment: READY. Exact-SHA CI: PASS. H5P runtime readiness: FAIL / 503. H5P production isolation and activation: NO-GO.** This checkpoint did not authorize a deployment; the auto-triggered build was canceled. It does not authorize future deployments or external resource/secret provisioning. Keep H5P preview, publication and Student delivery fail-closed. Do not request genuine Lumi exports until the Tutor Dashboard is accessible and the roadmap's approval sequence permits it.
