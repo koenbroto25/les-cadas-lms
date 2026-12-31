@@ -168,3 +168,7 @@ footer {
 /* Keep the login action readable in Mantine's disabled/loading state (WCAG AA). */
 .cadas-homepage .cadas-login-form .mantine-Button-root:disabled,
 .cadas-homepage .cadas-login-form .mantine-Button-root[data-disabled] { background:#172b70; color:#fff; opacity:1; }
+
+/* Keep the primary LMS sign-in action above WCAG AA contrast even when Mantine applies runtime button variables. */
+.cadas-login-card .mantine-Button-root{background-color:#172b70!important;background-image:none!important;color:#fff!important}
+.cadas-login-card .mantine-Button-root:hover{background-color:#10245f!important}
