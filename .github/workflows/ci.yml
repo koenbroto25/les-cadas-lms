@@ -29,6 +29,15 @@ jobs:
           python3 backend/scripts/validate_h5p_packages.py /tmp/les-cadas-h5p-fixtures/*.h5p
       - name: Install workspace dependencies
         run: npm install --workspaces --include-workspace-root
+      - name: Export generated workspace lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-workspace-lockfile
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Audit resolved workspace dependencies
+        run: npm audit --workspaces --include-workspace-root --audit-level=high
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Validate Vercel SPA workspace and Owner rewrites
