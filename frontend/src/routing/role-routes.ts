@@ -1,7 +1,7 @@
 export type AppRole = 'owner' | 'admin' | 'teacher' | 'student' | 'guardian';
 
 export const roleNavigation: Record<AppRole, string[]> = {
-  owner: ['Ringkasan', 'Governance', 'Keuangan', 'Audit', 'Keamanan akun'],
+  owner: ['Ringkasan', 'Governance', 'Manajemen Admin', 'Keuangan', 'Audit', 'Keamanan akun'],
   admin: ['Ringkasan', 'Pengguna', 'Kelas', 'Mata pelajaran', 'Materi', 'Keuangan', 'Keamanan akun'],
   teacher: ['Ringkasan', 'Kelas saya', 'Daftar siswa', 'Materi', 'Hasil belajar', 'Keamanan akun'],
   student: ['Beranda', 'Kelas saya', 'Materi belajar', 'Progres', 'Tagihan', 'Keamanan akun'],
@@ -20,7 +20,7 @@ export type RoleRouteMetadata = {
 
 const routeSlugs: Record<string, string> = {
   'Ringkasan': 'overview', 'Beranda': 'home', 'Governance': 'governance',
-  'Keuangan': 'finance', 'Audit': 'audit', 'Keamanan akun': 'account-security',
+  'Keuangan': 'finance', 'Manajemen Admin': 'admin-management', 'Audit': 'audit', 'Keamanan akun': 'account-security',
   'Pengguna': 'users', 'Kelas': 'classes', 'Mata pelajaran': 'subjects',
   'Materi': 'materials', 'Kelas saya': 'my-classes', 'Daftar siswa': 'students',
   'Hasil belajar': 'learning-results', 'Materi belajar': 'learning-materials',
@@ -28,7 +28,7 @@ const routeSlugs: Record<string, string> = {
 };
 const routeCapabilities: Record<string, string> = {
   'Ringkasan': 'dashboard.read', 'Beranda': 'learning.read', 'Governance': 'governance.read',
-  'Keuangan': 'finance.read', 'Audit': 'audit.read', 'Keamanan akun': 'account.security.manage',
+  'Keuangan': 'finance.read', 'Manajemen Admin': 'owner.admins.manage', 'Audit': 'audit.read', 'Keamanan akun': 'account.security.manage',
   'Pengguna': 'users.manage', 'Kelas': 'classes.manage', 'Mata pelajaran': 'subjects.manage',
   'Materi': 'materials.manage', 'Kelas saya': 'classes.assigned.read', 'Daftar siswa': 'roster.assigned.read',
   'Hasil belajar': 'results.assigned.read', 'Materi belajar': 'materials.published.read',
