@@ -309,3 +309,31 @@ The source inventory remains **77 route declarations across 69 unique paths** an
 Selected route-family guard, malformed-ID and cross-role pre-transaction denial tests exist, and source-level SQL scope assertions cover key Tutor/Student/Guardian/xAPI paths. Full action-by-action mapping from every route to middleware, query scope, RLS policy/function, and positive/negative test is still **IN PROGRESS**. Live PostgreSQL/RLS/transaction/concurrency proof remains NOT VERIFIED and approval-gated.
 
 Latest exact-SHA CI #1109 passes on `b5a7912c9f171b11b9d53e70fd44de8cb228d58b`: backend 207, frontend unit 11, browser 73, H5P archive validator 12, typecheck and Linux/Windows builds. This is repository-level evidence only.
+
+
+## 2027-01-01 — Batch security mapping and negative-test status
+
+The 77-operation inventory above is the route declaration index. The following source-to-policy mapping identifies the enforcement layers and the evidence currently exercised by automated tests; it must not be interpreted as proof that every individual SQL statement has passed a live RLS test.
+
+| API family | Route modules | SQL/RLS enforcement boundary | Automated negative evidence | Remaining evidence |
+|---|---|---|---|---|
+| Auth (9) | `backend/src/auth.ts` | Narrow `app_auth_*` SECURITY DEFINER functions; session identity lookup; current-actor password change | Auth contract tests, missing-session and invalid-role tests | Live function grants/catalog and session revocation UAT |
+| Owner (10) | `backend/src/owner.ts` | Owner-only runtime context; migration 011/015/016 functions and audit projection | Owner/Admin route integration and cross-role route matrix | Live Owner account lifecycle RLS and populated-data negative tests |
+| Admin (11) | `backend/src/admin.ts` | `withUserContext`, runtime role and RLS policies on users/classes/enrollments | Admin route integration and role-boundary tests | Per-handler cross-tenant data fixtures and live RLS verification |
+| Catalog (4) | `backend/src/catalog.ts` | Admin guard; subjects/class-subject relationships under runtime RLS | Route inventory and role-boundary tests | SQL predicate-to-policy proof per mutation |
+| Tutor (1) | `backend/src/teacher.ts` | Assigned-class predicate plus RLS | Tutor route integration and cross-role tests | Cross-class two-Tutor negative data fixture |
+| Learning (17) | `backend/src/learning.ts` | Role guard plus class assignment/enrollment/publication SQL and RLS; H5P grants bound to actor | Learning route contract, H5P enrollment/assignment/grant-owner assertions | Full per-endpoint two-account SQL fixture coverage and deployed-origin acceptance |
+| xAPI (3) | `backend/src/xapi.ts` | Student actor derived server-side; active enrollment and published material checks | xAPI route integration, replay and actor-spoofing tests | Live cross-student RLS and production event ingestion |
+| Guardian (4) | `backend/src/guardian.ts` | Active Guardian/student link RLS and authenticated acceptance | Guardian route integration and unlinked-ID denial tests | Real linked-account UAT and live populated-data negative tests |
+| Finance (18) | `backend/src/finance.ts` | Explicit role checks, runtime RLS and narrow finance SECURITY DEFINER functions | Finance route integration and migration contract tests | Full operation-by-operation account/tenant negative fixtures and live RLS proof |
+
+### Newly added regression assertions
+
+- H5P Student grant SQL must require published H5P material, active class, active enrollment for the requesting student, and bind `subjectId` to the authenticated actor.
+- H5P Tutor grant SQL must require a draft package and the assigned Tutor (or Admin exception); revocation must reject a grant whose signed `subjectId` differs from the authenticated actor.
+- H5P Blob-store tests reject a manifest whose storage key is tampered and reject an asset whose manifest hash is forged.
+- Existing grant tests already cover expiry, signature tampering, wrong material, out-of-scope paths, revocation and shared-reader/writer behavior.
+
+### Acceptance boundary
+
+The source inventory covers all 77 declared operations, but a complete endpoint-by-endpoint mapping from each handler SQL statement to exact table, policy, function and grant is still **OPEN**. Existing role-boundary tests cover representative route families, not all 77 operations with two real users and populated rows. No Production migration, data mutation or live credential test was performed. Do not mark Gate C or the 77-operation security acceptance complete until the remaining per-operation and live RLS evidence exists.
