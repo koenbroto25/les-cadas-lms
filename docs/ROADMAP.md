@@ -7652,7 +7652,7 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 ### Exact next acceptance gates
 1. Complete CI on the exact latest `main` SHA, including the new Owner Admin lifecycle suite and production build.
 2. Obtain separate explicit approval for migration 016 before applying it to Neon Production `main`; then run read-only schema/RLS verification and controlled Owner/Admin lifecycle UAT.
-3. Operator performs first Owner bootstrap using a backend-only secret, then verifies Owner login and Admin management with real accounts.
+3. After the explicitly approved Vercel deployment, operator performs first Owner bootstrap using a backend-only secret, then verifies Owner login and Admin management with real accounts. This is a post-deployment operational step, **not a pre-deployment source/CI blocker**.
 4. Continue the previously open H5P isolated-origin, genuine Lumi compatibility, CORS, live storage/RLS, and real role UAT gates. Do not mark LMS production-ready while these remain open.
 
 **Disposition:** Owner Admin lifecycle implementation is now present in source and automated route tests have been added. Overall LMS remains **IN PROGRESS / NOT PRODUCTION-READY** pending exact-SHA CI, migration approval/application, and real operational acceptance.
@@ -7691,3 +7691,30 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - [ ] No Vercel deployment, Neon mutation, migration, account provisioning, branch creation or alternate database was performed.
 
 **Disposition:** The previous CI failure is understood and the stale tests have been corrected. The corrections are **not yet CI-verified** at this checkpoint. LMS remains **IN PROGRESS / NOT PRODUCTION-READY**.
+
+
+## 13.103 — CI #1391 follow-up and deployment sequencing correction (2027-01-01)
+
+### Operator clarification
+- Real Owner bootstrap is intentionally scheduled **after Vercel deployment**.
+- Therefore Owner bootstrap, real Owner login and production account provisioning are post-deployment operational acceptance tasks. They are **not blockers for source completion or pre-deployment CI acceptance**.
+- This clarification does not authorize deployment. Vercel deployment remains explicitly approval-gated.
+- The pre-deployment gates are source correctness, exact-SHA CI, migration review/approval sequencing, environment/configuration readiness, and documented deployment/rollback readiness. Post-deployment gates include Owner bootstrap and real-account UAT.
+
+### CI #1391 failure analysis
+- CI #1391 / run ID `53101532007` tested roadmap SHA `7fa6df7293df7dc4102392402cc880b7bee6aa48`: **FAILURE** on Linux and Windows.
+- The previous correction changed the operation count assertion to 77 but missed the adjacent uniqueness assertion: `new Set(operationIds).size` still expected 69. The actual OpenAPI contains 77 route operations with 77 unique operationIds across 69 unique URL paths.
+- Corrected the uniqueness assertion to 77 in commit `7d35f049b035b1adcb491a997961d216034ff13b`.
+- This was a stale test expectation, not an API implementation or typecheck failure. It is not yet verified by a subsequent green CI run.
+
+### Updated acceptance sequencing
+- [x] Owner bootstrap explicitly moved to the post-deployment phase; it is no longer described as a pre-deployment blocker.
+- [x] OpenAPI operation count and unique operationId expectations aligned to 77.
+- [ ] Exact latest-SHA CI must pass on both Linux and Windows, including backend, frontend unit, browser/H5P and production build stages.
+- [ ] Review migration 016 for the Owner Admin lifecycle. Apply only after separate explicit Production migration approval and in the approved deployment sequence; no application is authorized by this roadmap update.
+- [ ] Complete pre-deployment configuration, secrets, health checks, rollback and release readiness review.
+- [ ] Obtain explicit Vercel deployment approval before deploying.
+- [ ] After deployment: perform first real Owner bootstrap, real Owner/Admin login and lifecycle UAT, then controlled real-role acceptance.
+- [ ] H5P isolated-origin positive delivery, genuine Lumi compatibility, populated PostgreSQL/RLS acceptance, storage/backup restore and manual accessibility remain open unless separately evidenced.
+
+**Disposition:** Owner bootstrap is a post-deployment step, not a current pre-deployment blocker. LMS remains **IN PROGRESS** until the exact-SHA CI and remaining pre-deployment release gates pass. No deployment, Production database mutation, migration application, account bootstrap or branch creation was performed.
