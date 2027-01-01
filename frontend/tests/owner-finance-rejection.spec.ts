@@ -60,7 +60,7 @@ test('Owner Finance opens from query navigation and handles a stale payment reje
     return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'unmocked_api_' + path }) });
   });
 
-  await page.goto('/');
+  await page.goto('/login');
   await page.getByLabel('Email').fill(owner.email);
   await page.getByLabel('Password').fill('Owner-Fixture-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
