@@ -1,6 +1,6 @@
 # H5P Content Host — Storage and Operations Contract
 
-Status: implementation contract / pre-deployment runbook. This document does not authorize infrastructure provisioning or production activation.
+Status: implementation contract / pre-deployment runbook. This document does not authorize infrastructure provisioning or production activation. Source code includes an isolated runtime with read-only revocation access and single-object private Blob GET capabilities; provider-side least-privilege configuration and live acceptance remain separate evidence gates.
 
 ## Security boundary
 
@@ -12,7 +12,7 @@ Status: implementation contract / pre-deployment runbook. This document does not
 
 ## Durable revocation adapter
 
-The code includes `UpstashH5PGrantRevocations`, a shared Redis REST adapter. All content-host instances must use the same HTTPS Redis REST database and token. Revocation keys expire no later than the grant expiry.
+The code includes `UpstashH5PGrantRevocations` for LMS-side writes and `UpstashH5PGrantRevocationReader` for content-host read-only checks, using a shared Redis REST adapter. All content-host instances must use the same HTTPS Redis REST database and token. Revocation keys expire no later than the grant expiry.
 
 Required environment (content-host process only):
 - `H5P_REVOCATION_REST_URL`: HTTPS Upstash Redis REST endpoint.
@@ -24,7 +24,7 @@ Important: adapter implementation and mocked multi-instance contract tests are s
 
 ## Storage adapter contract
 
-The content-host factory accepts an injected `readAsset(storageKey, assetPath)` reader and an explicit `isReady()` dependency probe. A production reader must:
+The isolated content-host runtime uses a narrower design: it has no Blob SDK, Blob token, database URL, or Blob write/list/delete capability. It calls the LMS signer with the verified grant; the signer validates shared revocation and the immutable manifest, then returns a one-object private Blob GET URL capped at 30 seconds. The host validates the signed URL origin/path and verifies downloaded byte count and SHA-256 before serving. The content-host factory still accepts an injected `readAsset(storageKey, assetPath)` reader and an explicit `isReady()` dependency probe. A production reader must:
 1. Read immutable, content-addressed package assets from shared storage.
 2. Be read-only and restricted to the exact storage key/path authorized by the verified grant.
 3. Use a dedicated service identity with minimum read permissions; never use the LMS session cookie or a database-owner credential.
