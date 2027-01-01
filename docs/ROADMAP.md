@@ -7475,3 +7475,59 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - No Neon Production migration/data write, new infrastructure resource, branch, DNS change, or automatic deployment setting change was made. Manual deployment policy remains in effect.
 
 **Disposition:** H5P Content Host deployment and the tested health/readiness/negative grant/nested-route/traversal checks are **PASS**. CORS OPTIONS, positive grant/Blob delivery, revocation, two-origin browser isolation, real Lumi interoperability, and complete LMS product/UAT acceptance remain **OPEN**. This deployment is not a declaration that the full LMS/H5P product is production-ready.
+
+
+## 14.09 — Marathon closeout audit and deployment reconciliation (2027-01-01)
+
+### Baseline and repository/CI
+- Verified the only working branch is `main`; baseline before this reconciliation was `3d7c668fcaced2129a963514fed358a5b6fd3a9d`.
+- GitHub Actions CI #1322 (run ID `53070101073`) completed **SUCCESS** on that exact baseline SHA. Both jobs passed:
+  - Linux static/browser/typecheck/build: H5P fixture/archive validation, dependency install, Playwright Chromium, all-workspace typecheck, isolated H5P function typecheck, backend pure contract tests, frontend unit tests, mocked H5P browser playback/xAPI forwarding, production build.
+  - Windows clean-clone/typecheck/tests/build: workspace install, typechecks, backend pure contract tests, frontend unit tests, production build.
+- The CI workflow was source-reviewed: it checks out the triggering SHA and contains no PostgreSQL service, Neon URL setup, migration or seed step. Its tests are explicitly pure/fixture/mock-based; this is not live database or full Production acceptance.
+- No branch was created. No Neon Production query/write/migration, new infrastructure, DNS change or deployment was performed in this audit.
+
+### Live H5P Content Host recheck
+- Existing Production deployment remains READY: `dpl_4sZXkv9Qx9AWMFvGayNqnNCXppjw`, source SHA `dd719c6808c48c151dd52216ff936249f65de3ae`, alias `https://h5p.lescadas.site`.
+- Fresh live checks at this audit:
+  - `GET /api/h5p/health` → HTTP 200, `{"status":"ok","service":"h5p-content-host"}`.
+  - `GET /api/h5p/ready` → HTTP 200, `{"status":"ready"}`.
+  - Response headers include no-store caching, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Resource-Policy: cross-origin`, and CSP restricting `frame-ancestors` to the configured LMS origin.
+- Previous live checks remain valid for the deployed SHA: invalid fake grants on nested HTML/CSS paths were denied (403); literal and encoded traversal paths were rejected (400).
+- Do not over-interpret `/ready`: it proves the content-host dependency probe passed, not successful authorized asset delivery or complete security acceptance.
+
+### Critical deployment drift — LMS app
+- Latest observed LMS Production deployment is READY at `dpl_GmYuLnU51hgLKMopD2etkz9ScYkA`, source SHA `b955b9beda8c6a75b21485eb7c1c9cbbf5a86f17`.
+- GitHub `main` at the start of this audit was `3d7c668fcaced2129a963514fed358a5b6fd3a9d`, **17 commits ahead** of the deployed LMS SHA. The intervening source includes H5P catch-all/nested-asset routing changes and authorization-related updates, in addition to roadmap records.
+- The current LMS homepage responds HTTP 200, but that does not establish that the latest Tutor dashboard/H5P workflow is deployed or accessible. Current source and deployed LMS runtime must not be conflated.
+- **No LMS deployment was triggered.** The roadmap's explicit approval gate for Production deployment remains in force; this user instruction authorized the audit/finalization work but did not explicitly waive that separate deployment gate. A manual LMS deployment of the verified current `main` SHA requires explicit approval.
+
+### Source/document reconciliation
+- Confirmed `backend/src/h5p-isolation.ts` still returns `false` unconditionally. This is the correct fail-closed control while two-origin browser/security acceptance is incomplete.
+- Confirmed the content-host route implementation includes exact-parent-origin CORS response headers and an OPTIONS preflight branch. However, the available Vercel URL fetch capability used in this audit is GET-only; a real OPTIONS request with `Origin` and `Access-Control-Request-Method/Headers` was not executed. CORS preflight is **NOT VERIFIED**.
+- Valid signed-grant delivery through the real private Blob, asset hash integrity, live revocation denial, two-origin iframe/browser isolation and cookie non-disclosure remain **NOT VERIFIED**.
+- The previous H5P isolation architecture document still contained obsolete statements that no content host/deployment existed. Added a dated runtime reconciliation section to `docs/H5P_CONTENT_ISOLATION_ARCHITECTURE.md`, commit `21e8af690469e490fca62dcba9d5312b642fc4fa`, explicitly superseding those historical status statements while preserving the threat model and design requirements.
+- The storage reconciliation document contains historical read-only/source-review notes; no fresh Neon Production inspection was performed. Database transaction/RLS/backup/restore claims remain outside this audit's verified scope.
+
+### Workstream disposition
+| Workstream | Status | Evidence / remaining gate |
+|---|---|---|
+| A — Baseline and change control | **DONE for this audit** | main SHA and CI #1322 verified; no branch/DB/deploy mutation |
+| B — H5P routing and negative-path security | **PARTIAL PASS** | live invalid-grant/nested-route/traversal checks; OPTIONS and positive authorization path open |
+| C — Neon storage and immutable lifecycle | **NOT VERIFIED** | no approved live DB inspection or positive upload/rollback/restore rehearsal |
+| D — xAPI and score/progress end-to-end | **PARTIAL / NOT VERIFIED** | pure contract and mocked browser tests pass; real database persistence and Tutor/Student reconciliation not proven |
+| E — roles/API/RLS | **PARTIAL** | source/contract tests included in CI; live PostgreSQL RLS and cross-class/cross-role Production negative tests not run |
+| F — Tutor/Admin/Student product workflow | **NOT ACCEPTED** | deployed LMS is 17 commits behind main; real-account UAT and dashboard accessibility not established |
+| G — CI/build/deployment governance | **PARTIAL PASS** | CI #1322 passed on baseline; H5P host READY; LMS Production is stale and no deployment was authorized |
+| H — documentation/final acceptance | **PARTIAL** | architecture runtime reconciliation committed; this roadmap section records exact open gates |
+
+### Remaining release gates / next execution
+1. Obtain explicit approval before manually deploying the current verified LMS `main` SHA; then verify exact deployment SHA, runtime health and dashboard/Tutor access. Do not enable H5P grants merely because deployment succeeds.
+2. Execute real CORS OPTIONS preflight from an HTTP client/browser with exact parent Origin and requested headers.
+3. Prove valid grant → H5P host → LMS signer → private Blob → byte/hash integrity, plus expiry and revocation denial, using controlled test material and without exposing secrets.
+4. Complete two-origin browser tests for iframe sandbox, exact-origin/source messaging, no LMS cookie disclosure and no authenticated API ambient access.
+5. Reconcile storage adapter against Neon Production only through approved read-only inspection; no migration or data write without separate explicit approval. Prove transaction rollback and lifecycle using approved safe test strategy.
+6. Complete real account role/class UAT after Tutor dashboard is accessible. Only then request genuine Lumi exports and test package interoperability.
+7. Keep `isH5PContentIsolationReady()` false and H5P publication/grant issuance fail-closed until all required security proofs pass.
+
+**Disposition:** technical baseline and CI are green; H5P content-host is deployed and limited route checks pass. The LMS Production deployment is stale by 17 commits, and full H5P isolation, positive Blob delivery, live RLS/storage, real xAPI persistence, Tutor UAT and Lumi interoperability are still open. Project status remains **IN PROGRESS / NOT PRODUCTION-READY**.
