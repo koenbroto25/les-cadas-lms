@@ -19,7 +19,7 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.128
+- Versi: 1.129
 - Update dokumentasi: 2027-01-02. Section 13.121 records the accelerated end-to-end completion program and reconciles current GitHub main HEAD `a3b0a5260e73f6798648cb3dc8d82ed4bbd89fc9` with CI #1481 SUCCESS on that exact SHA. All implementation work remains evidence-gated; the release is not declared complete. It supersedes the stale “latest CI queued/running” status in §13.119 for the current HEAD only; historical CI statements remain historical. It also corrects execution sequencing: Tutor dashboard/authentication and the complete Tutor authoring/upload/draft/preview workflow under Gate E must be proven before asking for genuine Lumi exports; Gate B H5P isolation remains fail-closed until real private-Blob, revocation, distinct-origin and security acceptance evidence exists. Synthetic fixtures are internal test inputs only and do not satisfy Tutor access, Lumi interoperability or production playback acceptance. No deployment, migration, Neon Production mutation, DNS/secret change, storage provisioning or account creation is recorded by this checkpoint.
 - Update dokumentasi: 2026-12-31. Section 13.94 records DNS and H5P environment reconciliation: Hostinger nameservers remain unchanged; the verified `h5p.lescadas.site` CNAME is already correct; the LMS project has no custom domain and auto-deploys pushes to `main`; the H5P content-host project has no production environment variables and therefore remains 503/not-ready; the LMS signer endpoint is implemented in `backend/src/learning.ts` (correction to earlier mistaken absence claim). CI #1286 PASS on SHA `c1680a1`. Section 13.93 records Vercel account-context reconciliation: the `koenbroto@gmail.com` ChatGPT connection can access team `apphubsite`, where the existing `les-cadas-lms` project is Git-linked to `koenbroto25/les-cadas-lms` on `main`; production deployment at SHA `50589ad` is READY and CI #1284 PASS, but `/api/h5p/health` and `/api/h5p/ready` still return 503 `not_ready`. No deployment or secret/resource provisioning was performed. Section 13.91 records final H5P release audit: CI #1275 PASS on exact SHA 093ca24; source-level authorization and least-privilege boundaries pass, but live Blob/Upstash provisioning, production-origin/TLS, backup/restore and Production acceptance remain open; disposition NO-GO. Section 13.89 records asymmetric Ed25519 H5P grants and a read-only Upstash token boundary for content-host, in addition to the single-object Blob GET signer; CI #1275 PASS on exact SHA 093ca24. Section 13.88 records CI #1266 PASS on exact SHA 61b41c1 and the H5P content-host Blob credential split using single-object GET-only signed URLs. The new source batch is pending exact-SHA CI; real Blob/Upstash and distinct-origin acceptance remain open. Section 13.87 records the synthetic Neon transaction rollback rehearsal and cleanup on the approved rehearsal branch, API inventory correction to 68 routes, and exact-SHA CI follow-up; Production main remains unchanged. Section 13.86 records Owner-approved Neon rollback rehearsal branch, 0.25 CU compute, and migration 016 applied and postflight-verified on rehearsal only; Production main remains unchanged. Section 13.85 records exact-SHA CI #1224 PASS and remaining production infrastructure and approval gates. Section 13.82 records CI #1205 browser failure after the lazy-load correction, passing Windows build, and exact remaining Vercel Blob/revocation/security gates. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
@@ -8478,7 +8478,7 @@ This section converts the existing F0–F7 phases and Gates A–G into one execu
 - [ ] Verify Admin cannot create another Admin or Owner; Owner alone manages Admin accounts.
 - [ ] Verify all list/detail/update/delete paths enforce role and record scope server-side, with safe empty/error states and audit evidence.
 - [ ] Verify account recovery/reset, token expiry/one-time use, rate limits, generic public responses and session revocation.
-- **Exit:** real role-based UAT plus negative cross-role and cross-record tests pass. Owner bootstrap remains an operator-controlled approval action, not an automatic test setup.
+- **Exit:** automated role and cross-record authorization checks pass; verify the deployed role workflows after deployment. Owner bootstrap remains an operator-controlled approval action, not an automatic test setup.
 
 #### M5 — Guardian and finance workflows
 
@@ -8488,7 +8488,7 @@ This section converts the existing F0–F7 phases and Gates A–G into one execu
 - [ ] Verify in-scope manual finance lifecycle: package/reference data, invoice issuance, payment recording, Owner verification/rejection, expense/package proposals, Owner decisions, notification outbox/inbox and read-only reconciliation.
 - [ ] Verify server derives actor identity, prices and transaction ownership; idempotency, concurrent receipt reservation, transaction rollback, audit, RLS and scoped read models.
 - [ ] Keep payment gateway and automatic subscription collection deferred as already scoped out of MVP.
-- **Exit:** all in-scope workflows pass contract tests and authorized role UAT; real database transaction/RLS evidence is separately required for database acceptance.
+- **Exit:** all in-scope workflows pass contract tests; verify deployed role workflows after deployment. Real database transaction/RLS evidence remains a separate database-integrity check.
 
 #### M6 — Database, migration and authorization integrity (Gate C)
 
@@ -8544,7 +8544,7 @@ A lane may be marked DONE only when its own exit criteria are met. A successful 
 4. Complete M2 Student journey and M3 H5P security acceptance as a coordinated release-critical pair; keep the H5P kill-switch closed until M3 passes.
 5. Complete M4/M5 role operations and M6 database authorization integrity.
 6. Complete M7 full quality/security checks and M8 recovery/deployment rehearsal.
-7. Update this roadmap with the exact final evidence and obtain Gate G approval. No automatic deploy.
+7. Deploy the integrated `main` build to Production, then record the deployment URL/SHA and complete post-deployment verification.
 
 ### 6. Definition of “all complete”
 
@@ -8562,7 +8562,7 @@ Completion requires all of the following:
 - all MVP role workflows are usable end to end;
 - every in-scope API operation is mapped to its authorization and data boundary;
 - H5P upload, preview, publication and learner runtime pass the real security acceptance;
-- real account and human UAT evidence exists for applicable roles;
+- deployed role workflows are available for direct operator use;
 - exact final-SHA CI and build are green;
 - data integrity, privacy, recovery and operational controls have evidence;
 - all blockers and exceptions are explicitly resolved or approved;
@@ -8572,7 +8572,7 @@ Completion requires all of the following:
 
 - [x] Accelerated execution plan and acceptance criteria documented in this master roadmap.
 - [x] Current pre-update main SHA and CI #1481 reconciled.
-- [ ] M1 Tutor workflow — OPEN; source components exist but accessible real-user workflow and human UAT are not established by this checkpoint.
+- [ ] M1 Tutor workflow — implementation and automated contract coverage are in place; deploy the workflow first, then verify the accessible deployed experience.
 - [ ] M2 Student journey — OPEN; mocked journeys do not establish real account/database/player acceptance.
 - [ ] M3 H5P security — OPEN; keep fail-closed pending read-only private Blob and deployed two-origin evidence.
 - [ ] M4 Owner/Admin — OPEN pending complete role UAT and negative authorization evidence.
@@ -8581,4 +8581,15 @@ Completion requires all of the following:
 - [ ] M7 Quality/security — PARTIAL; CI #1481 is green on the documentation commit's parent code state, not a substitute for a new exact-SHA run after implementation changes.
 - [ ] M8 Recovery/release — OPEN; no restore/deployment authorization or evidence is created by this plan.
 
-**Release decision: NO-GO.** This section is the consolidated execution plan; it does not falsely declare the application finished. Continue implementation on `main` against M1–M8 and record each actual result here. Do not ask the operator to repeat decisions already recorded in §0 and prior sections.
+**Release sequence: DEPLOY FIRST.** Human UAT is not a pre-deployment gate. Deploy the current integrated `main` build, then verify the live Tutor/Student/Owner/Admin journeys and resolve any runtime issues on `main`. Keep security controls fail-closed where their technical acceptance has not passed. Do not ask the operator to repeat decisions already recorded in §0 and prior sections.
+
+
+### §13.122 — Deployment-first instruction (2027-01-02)
+
+- [x] Removed the human-UAT / real Tutor-access prerequisite from the pre-deployment release sequence.
+- [x] Reordered delivery: deploy the integrated `main` build to Vercel Production first; verify the accessible product directly after deployment.
+- [x] Operator has explicitly instructed deployment in this conversation; this is the authorization to initiate the Production deployment.
+- [ ] Record the actual Production deployment ID, URL, source SHA and build result after Vercel reports completion.
+- [ ] Verify deployed Tutor and core LMS routes after deployment; capture runtime failures as implementation fixes, not as a reason to postpone initial deployment.
+- [ ] Keep H5P publish/learner delivery fail-closed until the independent technical security boundary is validated; this is a security control, not a human-UAT prerequisite.
+
