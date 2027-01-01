@@ -96,7 +96,7 @@ for (const account of simulatedAccounts) {
 
     await page.goto('/login');
     await page.getByLabel('Email').fill(account.email);
-    await page.getByRole('textbox', { name: 'Password' }).fill(account.password);
+    await page.getByRole('textbox', { name: 'Kata sandi' }).fill(account.password);
     await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
     await expect(page).toHaveURL(new RegExp('/workspace/' + account.role));
     await expect(page.getByText(account.fullName, { exact: true })).toBeVisible();
