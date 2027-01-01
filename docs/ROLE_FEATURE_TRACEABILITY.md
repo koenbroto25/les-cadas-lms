@@ -25,7 +25,7 @@ Navigation is defined in frontend/src/App.tsx.
 
 | Role | Current navigation | Rendered modules |
 |---|---|---|
-| Owner | Ringkasan, Governance, Keuangan, Audit, Keamanan akun | OwnerWorkspace, OwnerFinanceWorkspace, OwnerFinanceOperationsWorkspace, AccountSecurity |
+| Owner | Ringkasan, Governance, Manajemen Admin, Keuangan, Audit, Keamanan akun | OwnerWorkspace, OwnerAdminManagement, OwnerFinanceWorkspace, OwnerFinanceOperationsWorkspace, AccountSecurity |
 | Admin | Ringkasan, Pengguna, Kelas, Mata pelajaran, Materi, Keuangan, Keamanan akun | AdminManagement, AdminSubjects, LearningWorkspace, AdminFinanceWorkspace, AdminFinanceOperationsWorkspace, AccountSecurity |
 | Tutor | Ringkasan, Kelas saya, Daftar siswa, Materi, Hasil belajar, Keamanan akun | LearningWorkspace, TeacherClassInsights, AccountSecurity |
 | Student | Beranda, Kelas saya, Materi belajar, Progres, Tagihan, Keamanan akun | LearningWorkspace, StudentGuardianBillingWorkspace, AccountSecurity |
@@ -47,7 +47,7 @@ The source contains 64 route declarations across nine route modules. This is a s
 | Module and mount | Count | Routes |
 |---|---:|---|
 | Auth /api/auth | 9 | POST login; POST password/change; GET admin/bootstrap/status; POST admin/bootstrap; POST owner/bootstrap; POST admin/password/forgot; POST admin/password/reset; GET me; POST logout |
-| Owner /api/owner | 1 | GET overview |
+| Owner /api/owner | 10 | GET overview; GET audit; GET/POST admins; PATCH/DELETE admins/:adminId; POST admins/:adminId/password; POST admins/:adminId/revoke-sessions; POST admins/:adminId/deactivate; POST admins/:adminId/reactivate |
 | Admin /api/admin | 11 | GET/POST users; PATCH users/:userId; GET/POST classes; PATCH classes/:classId; POST classes/:classId/teachers; POST classes/:classId/students; DELETE classes/:classId/teachers/:teacherId; PATCH classes/:classId/students/:studentId; POST guardians/:guardianId/invitations |
 | Catalog /api/admin | 4 | GET/POST subjects; PATCH subjects/:subjectId; POST classes/:classId/subjects |
 | Tutor /api/teacher | 1 | GET classes/:classId/students |
@@ -62,7 +62,7 @@ Public operational endpoints also exist: GET /api/health and GET /api/ready.
 
 | Role | Existing feature/API evidence | Missing or unaccepted scope |
 |---|---|---|
-| Owner | Aggregate overview; Finance approval/rejection, expense/settings decisions and reconciliation | Dedicated searchable/paginated audit API; full governance control centre; populated Owner account/session UAT; transaction concurrency/rollback acceptance |
+| Owner | Aggregate overview; filtered/paginated audit; Admin account lifecycle; Finance approval/rejection, expense/settings decisions and reconciliation | Migration 016 RLS deployment approval, populated Owner/Admin account/session UAT, and transaction concurrency/rollback acceptance |
 | Admin | User CRUD; classes and Tutor/Student assignments; subject catalogue; material authoring; Finance invoice/payment maker | Schedule/attendance; dedicated operational reports/export; complete lifecycle/audit/pagination acceptance |
 | Tutor | Assigned class list; roster; materials and H5P upload/version/preview endpoints; results | Complete class detail UX; results filters; populated same-class/cross-class UAT; H5P isolated-origin acceptance |
 | Student | Own classes/materials/open/progress; xAPI; H5P state; invoice read | Live progress persistence/replay; full learning journey; H5P delivery gate; populated enrollment UAT |
@@ -124,7 +124,7 @@ RLS enabled on all tables does not alone prove correct per-role access. Review p
 
 ## 8. Existing test inventory and limits
 
-Backend tests include authorization, route-security-matrix, route-boundary-matrix, Teacher, Guardian, Finance, xAPI and H5P isolation suites. Frontend browser tests include role-workspaces, Tutor/Student journey, Guardian workspace, Admin portal/invitations, Owner Finance rejection and H5P player.
+Backend tests include authorization, route-security-matrix, route-boundary-matrix, Owner audit and Owner Admin lifecycle, Admin, Teacher, Guardian, Finance, xAPI and H5P isolation suites. Frontend browser tests include role-workspaces, Tutor/Student journey, Guardian workspace, Admin portal/invitations, Owner Finance rejection and H5P player.
 
 Mocked browser tests and source/contract tests prove selected UI and code contracts, not live Neon behavior or human acceptance. The exact test set and current CI run must be checked for each new commit.
 
