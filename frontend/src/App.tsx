@@ -16,6 +16,7 @@ import AdminSubjects from './AdminSubjects';
 import TeacherClassInsights from './TeacherClassInsights';
 import AccountSecurity from './AccountSecurity';
 import AdminPortal from './AdminPortal';
+import OwnerPortal from './OwnerPortal';
 import GuardianWorkspace from './GuardianWorkspace';
 import OwnerWorkspace from './OwnerWorkspace';
 import OwnerAdminManagement from './OwnerAdminManagement';
@@ -298,6 +299,7 @@ export default function App() {
     window.addEventListener('popstate', syncView);
     return () => window.removeEventListener('popstate', syncView);
   }, []);
+  if (window.location.pathname.startsWith('/owner')) return <OwnerPortal />;
   if (window.location.pathname.startsWith('/admin')) return <AdminPortal />;
   if (state === 'loading') return <main className="loading-screen"><BrandLogo className="loading-brand-logo" /><p>Menyiapkan ruang belajar...</p></main>;
   if (!user) return publicView === 'login' ? <Login onBack={openHero} onLogin={next=>{window.history.replaceState({}, '', roleSectionPath(next.role, resolveRoleSection(next.role, window.location.pathname, window.location.search)));setUser(next);setState('signed_in');}}/> : <Hero onLogin={openLogin}/>;
