@@ -7562,3 +7562,24 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - No Neon Production query/write/migration, role/grant/RLS mutation, new infrastructure, branch creation, or deployment was performed.
 
 **Current disposition:** CI #1324 **PASS**. Source-level storage/xAPI contracts reviewed. Production deployment, positive H5P delivery, CORS preflight, deployed browser isolation, live storage/RLS transaction acceptance and real-user UAT remain open.
+
+
+## 14.11 — Tutor workspace deep-link routing defect and fix (2027-01-01)
+
+### Production observation
+- Read-only GET probes against the currently deployed LMS Production deployment (`dpl_GmYuLnU51hgLKMopD2etkz9ScYkA`, SHA `b955b9beda8c6a75b21485eb7c1c9cbbf5a86f17`) returned HTTP 404 for `/workspace/teacher`, `/workspace/teacher/materials`, `/workspace/admin`, `/workspace/student` and `/workspace/owner`.
+- `/admin` and `/admin/users` returned the SPA shell (HTTP 200). The frontend source defines authenticated workspace paths under `/workspace/:role`, but the prior root `vercel.json` had no rewrite for that route family.
+- This confirms that the currently deployed Production artifact cannot serve direct deep links to the role workspaces. It does not prove whether a logged-in in-app navigation session is affected, but direct navigation/reload is broken on the observed deployment.
+
+### Source fix committed to main
+- Added Vercel rewrite `/workspace/:path* → /index.html` in `vercel.json`.
+- Added a CI guard in `.github/workflows/ci.yml` that asserts this rewrite remains present.
+- Commits: `35308e0eb8eeaee87b3403643c26ec9081143a35` (routing fix) and `90b2a906145ca03ac94ebbf49cce1d06a37c19eb` (CI guard).
+- This fix is source-only until the new main SHA is built and manually deployed. Automatic Vercel deployment remains disabled. No deployment was triggered.
+
+### Acceptance still required
+- Confirm CI on the exact latest main SHA.
+- After explicit operator approval, deploy the current main SHA manually and verify `/workspace/teacher`, `/workspace/teacher/materials`, `/workspace/admin`, `/workspace/student` and `/workspace/owner` return the SPA shell (HTTP 200).
+- Then perform authenticated Tutor dashboard and H5P upload/preview UAT. A 200 SPA shell is routing acceptance only, not authenticated dashboard acceptance.
+
+**Disposition:** P0 deep-link routing defect observed in the old Production artifact; source fix and CI regression guard committed to main; Production verification remains pending deployment approval.
