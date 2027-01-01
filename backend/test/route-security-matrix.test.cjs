@@ -95,7 +95,7 @@ test('Admin, Tutor, Student, Guardian and xAPI route inventories remain visible 
     ['backend/src/xapi.ts', 3],
     ['backend/src/guardian.ts', 4],
     ['backend/src/auth.ts', 9],
-    ['backend/src/owner.ts', 2],
+    ['backend/src/owner.ts', 10],
     ['backend/src/finance.ts', 18],
   ];
   for (const [file, expected] of inventory) {
@@ -238,14 +238,14 @@ test('Tutor/Admin learning-material create, upload and update mutations append a
 });
 
 
-test('the full API route inventory contains 69 declarations across nine routers', () => {
+test('the full API route inventory contains 77 declarations across nine routers', () => {
   const files = [
     'backend/src/auth.ts', 'backend/src/owner.ts', 'backend/src/admin.ts',
     'backend/src/catalog.ts', 'backend/src/teacher.ts', 'backend/src/learning.ts',
     'backend/src/xapi.ts', 'backend/src/guardian.ts', 'backend/src/finance.ts',
   ];
   const total = files.reduce((count, file) => count + routeLines(read(file)).length, 0);
-  assert.equal(total, 69, 'update docs/API_ROUTE_SECURITY_MATRIX.md when the API route inventory changes');
+  assert.equal(total, 77, 'update docs/API_ROUTE_SECURITY_MATRIX.md when the API route inventory changes');
 });
 
 
