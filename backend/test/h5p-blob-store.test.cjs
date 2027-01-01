@@ -78,3 +78,33 @@ test('cleanup rejects paths outside the H5P namespace', async () => {
   const store = new H5PPrivateBlobStore(client);
   await assert.rejects(() => store.removeCreated(['other/file']));
 });
+
+
+test('manifest tampering fails closed before an asset can be read', async () => {
+  const client = fakeClient();
+  const store = new H5PPrivateBlobStore(client);
+  const staged = await store.stagePackage({
+    storageKey, archive: Buffer.from('archive'),
+    assets: [{ path: 'content/index.html', bytes: Buffer.from('html'), contentType: 'text/html' }],
+  });
+  const manifestPath = staged.manifest.manifestPathname;
+  client.objects.set(manifestPath, { bytes: Buffer.from(JSON.stringify({
+    version: 1, storageKey: 'another-package', package: staged.manifest.package,
+    assets: staged.manifest.assets,
+  })), uploadedAt: new Date() });
+  await assert.rejects(() => store.readManifest(storageKey), /manifest_invalid/);
+});
+
+test('manifest asset metadata tampering is rejected before returning bytes', async () => {
+  const client = fakeClient();
+  const store = new H5PPrivateBlobStore(client);
+  const staged = await store.stagePackage({
+    storageKey, archive: Buffer.from('archive'),
+    assets: [{ path: 'content/index.html', bytes: Buffer.from('html'), contentType: 'text/html' }],
+  });
+  const manifestPath = staged.manifest.manifestPathname;
+  const forged = { version: 1, storageKey, package: staged.manifest.package,
+    assets: [{ ...staged.manifest.assets[0], sha256: 'f'.repeat(64) }] };
+  client.objects.set(manifestPath, { bytes: Buffer.from(JSON.stringify(forged)), uploadedAt: new Date() });
+  await assert.rejects(() => store.readManifestAsset(storageKey, 'content/index.html'), /integrity_mismatch/);
+});
