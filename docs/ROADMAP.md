@@ -7609,6 +7609,7 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - `1b6c2d31efe14bda983e27695cadd602441b8cd1` — Auth contract documentation.
 - `1b22482e3b3f80ba158ecf9ca36adb840b6b034c` — README clarification.
 - `1aae8b78715760e85855d3a2a9c2ab9e49835143` — Vercel SPA rewrites for `/owner` and `/owner/bootstrap` (source config only; no deployment).
+- `74a9e44b78ea2a57e9bbd01da7df62cce0f8c51b` — added a direct Owner portal link from the main login page.
 
 ### Acceptance boundaries / remaining gaps
 - [~] Frontend implementation and browser tests are committed; exact-SHA CI execution/result has not yet been verified in this session. Do not mark the package fully accepted until typecheck, frontend tests, Playwright, and production build pass on the final exact SHA.
