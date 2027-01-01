@@ -7618,3 +7618,41 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - [!] No real Owner bootstrap was performed, no Owner/Admin/Tutor/Student/Guardian account was provisioned, no Production database was mutated, and no deployment was performed. The operator must configure the secret securely and execute the real Owner bootstrap.
 - [!] Live Owner login, role isolation against Neon/RLS, and real operational role acceptance remain unverified. CI mocks cannot close these gates.
 - Existing governance remains unchanged: GitHub `main` only, Neon Production `main` only, no alternate branches/databases, no synthetic Production data, and no Vercel deployment without explicit approval.
+
+
+## 13.101 — Owner Admin lifecycle gap closure and cross-role audit (2027-01-01)
+
+### Owner/Admin functional gap discovered
+- The dedicated Owner UI already contained a Manajemen Admin screen, but its `/api/owner/admins*` calls had no matching backend handlers in the mounted Owner router. The screen's create/edit/reset/revoke/deactivate controls were therefore not functional end-to-end.
+- Implemented Owner-only backend routes for Admin list, create, edit, password reset, session revoke, deactivate, reactivate and guarded permanent deletion.
+- Creation always fixes role to `admin`; no request field can elevate an account to Owner or create another role.
+- Password reset and deactivation revoke existing sessions. Lifecycle mutations write audit events in the same transaction.
+- Permanent deletion is attempted only for Admin role; retained operational FK references produce a safe 409 instead of cascading through classes, materials, finance or audit history. Deactivation remains available when deletion is blocked.
+- Owner UI now exposes reactivation and permanent delete with confirmation.
+
+### Database/RLS source change
+- Added `database/migrations/016_owner_admin_account_lifecycle.sql` with a narrowly scoped RLS policy for Owner access to rows where `role='admin'`.
+- Migration 016 is **source-only and not applied**. Owner Admin CRUD on a live deployment must remain blocked/not accepted until the migration is explicitly approved and applied to canonical Neon Production `main`. No Production mutation was performed.
+
+### Cross-role audit findings
+| Domain | Current evidence | Remaining gap |
+|---|---|---|
+| Owner | Dedicated login/bootstrap, overview, audit, finance, Admin lifecycle source | Migration 016, exact-SHA CI, real Owner bootstrap/login and live role UAT |
+| Admin LES | User/class/subject/material and Finance maker workflows in source | Full real-data UAT, password recovery, richer search/reporting, scheduling/attendance not in current scope |
+| Tutor | Assigned classes, roster, materials/H5P authoring/version/preview, results | Real assigned/cross-class UAT; H5P isolated-origin positive delivery remains fail-closed |
+| Siswa | Enrollment-scoped classes/materials, progress, xAPI/H5P state and billing | Real persistence/replay proof, populated enrollment UAT and H5P delivery acceptance |
+| Wali Siswa | Invitation/consent, linked child read, revoke and billing | Real invitation expiry/consent/revocation and linked billing UAT |
+| Shared platform | Canonical role route registry, shared API client, backend authorization and broad CI suites | Manual keyboard/screen-reader/responsive review; PostgreSQL populated-data RLS and transaction acceptance |
+
+### Still not authorized / not performed
+- No branch other than GitHub `main`; no alternate Neon branch/database.
+- No migration 016 application, Production data change, account creation, Owner bootstrap, external service provisioning or Vercel deployment.
+- No demo credentials were created; the four operational role identities remain mocked Playwright fixtures only.
+
+### Exact next acceptance gates
+1. Complete CI on the exact latest `main` SHA, including the new Owner Admin lifecycle suite and production build.
+2. Obtain separate explicit approval for migration 016 before applying it to Neon Production `main`; then run read-only schema/RLS verification and controlled Owner/Admin lifecycle UAT.
+3. Operator performs first Owner bootstrap using a backend-only secret, then verifies Owner login and Admin management with real accounts.
+4. Continue the previously open H5P isolated-origin, genuine Lumi compatibility, CORS, live storage/RLS, and real role UAT gates. Do not mark LMS production-ready while these remain open.
+
+**Disposition:** Owner Admin lifecycle implementation is now present in source and automated route tests have been added. Overall LMS remains **IN PROGRESS / NOT PRODUCTION-READY** pending exact-SHA CI, migration approval/application, and real operational acceptance.
