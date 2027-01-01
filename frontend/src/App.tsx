@@ -224,7 +224,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
         <GuardianWorkspace />
       ) : user.role === 'owner' && active === 'Keuangan' ? (
         <><OwnerFinanceWorkspace /><OwnerFinanceOperationsWorkspace /></>
-      ) : user.role === 'owner' ? (
+      ) : user.role === 'owner' && active === 'Manajemen Admin' ? (\n        <OwnerAdminManagement />\n      ) : user.role === 'owner' ? (
         <OwnerWorkspace section={active} />
       ) : user.role !== 'admin' && user.role !== 'guardian' && active !== navItems[user.role][0] ? (
         <LearningWorkspace role={user.role} section={active} />
