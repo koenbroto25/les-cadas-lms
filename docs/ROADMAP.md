@@ -19,7 +19,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.126
+- Versi: 1.127
+- Update dokumentasi: 2027-01-01. Section 13.120 reconciles the roadmap with current GitHub main HEAD `29131f5eadcd301f159a851d0845c8d7c3f8057b` and CI #1480 SUCCESS on that exact SHA. It supersedes the stale “latest CI queued/running” status in §13.119 for the current HEAD only; historical CI statements remain historical. It also corrects execution sequencing: Tutor dashboard/authentication and the complete Tutor authoring/upload/draft/preview workflow under Gate E must be proven before asking for genuine Lumi exports; Gate B H5P isolation remains fail-closed until real private-Blob, revocation, distinct-origin and security acceptance evidence exists. Synthetic fixtures are internal test inputs only and do not satisfy Tutor access, Lumi interoperability or production playback acceptance. No deployment, migration, Neon Production mutation, DNS/secret change, storage provisioning or account creation is recorded by this checkpoint.
 - Update dokumentasi: 2026-12-31. Section 13.94 records DNS and H5P environment reconciliation: Hostinger nameservers remain unchanged; the verified `h5p.lescadas.site` CNAME is already correct; the LMS project has no custom domain and auto-deploys pushes to `main`; the H5P content-host project has no production environment variables and therefore remains 503/not-ready; the LMS signer endpoint is implemented in `backend/src/learning.ts` (correction to earlier mistaken absence claim). CI #1286 PASS on SHA `c1680a1`. Section 13.93 records Vercel account-context reconciliation: the `koenbroto@gmail.com` ChatGPT connection can access team `apphubsite`, where the existing `les-cadas-lms` project is Git-linked to `koenbroto25/les-cadas-lms` on `main`; production deployment at SHA `50589ad` is READY and CI #1284 PASS, but `/api/h5p/health` and `/api/h5p/ready` still return 503 `not_ready`. No deployment or secret/resource provisioning was performed. Section 13.91 records final H5P release audit: CI #1275 PASS on exact SHA 093ca24; source-level authorization and least-privilege boundaries pass, but live Blob/Upstash provisioning, production-origin/TLS, backup/restore and Production acceptance remain open; disposition NO-GO. Section 13.89 records asymmetric Ed25519 H5P grants and a read-only Upstash token boundary for content-host, in addition to the single-object Blob GET signer; CI #1275 PASS on exact SHA 093ca24. Section 13.88 records CI #1266 PASS on exact SHA 61b41c1 and the H5P content-host Blob credential split using single-object GET-only signed URLs. The new source batch is pending exact-SHA CI; real Blob/Upstash and distinct-origin acceptance remain open. Section 13.87 records the synthetic Neon transaction rollback rehearsal and cleanup on the approved rehearsal branch, API inventory correction to 68 routes, and exact-SHA CI follow-up; Production main remains unchanged. Section 13.86 records Owner-approved Neon rollback rehearsal branch, 0.25 CU compute, and migration 016 applied and postflight-verified on rehearsal only; Production main remains unchanged. Section 13.85 records exact-SHA CI #1224 PASS and remaining production infrastructure and approval gates. Section 13.82 records CI #1205 browser failure after the lazy-load correction, passing Windows build, and exact remaining Vercel Blob/revocation/security gates. CI #1053 SUCCESS on exact SHA ca97b26ed86bb3d1593754eeefa4d580e1a5e36e (Windows clean-clone and Linux static/browser jobs). CI #1047 SUCCESS on exact SHA `367506c53378c7fbe3342e6a93620a7e6c89cff2` (Windows clean-clone + Linux static/browser, including mocked H5P/xAPI and production build). Neon Production `main` re-audited: database `les_cadas_lms` exists, migrations 001–015 are recorded and match the repository migration set; 32 public tables have RLS enabled; checked operational tables are empty. No new migration is pending in the current repository. Do not interpret empty application tables as a missing database. Continue code-first work and use only the existing Production `main` when an explicitly authorized, reviewed migration is actually needed. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1044 PASS on exact SHA `6f5023968508c9661c4462d939cd77eed819401b` (Windows clean-clone + Linux static/browser; typecheck, backend pure contract tests, frontend unit tests, H5P mocked browser playback/xAPI, production build). CI #1043 was cancelled by the subsequent push and is not counted. The B1–B7 source-level regression contract batch is now CI-verified; it does not close real-account UAT, PostgreSQL/RLS/concurrency, genuine Lumi/external-origin, executed backup/restore, or human accessibility gates. Release remains IN PROGRESS / NOT PRODUCTION-READY. CI #1013 PASS on exact SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` (Linux + Windows; backend 193/193, frontend unit 11/11, Playwright 68/68, build 771 modules). Neon migrations 001–015 applied on canonical `main`; postflight confirms 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 policies, 13 Finance-related tables, 26 SECURITY DEFINER functions with fixed search_path and no PUBLIC EXECUTE. Owner audit function is runtime-only executable; Admin/Tutor/Student/Guardian are denied. One pre-migration snapshot `snap-raspy-mouse-bizsbaiw` exists; new snapshot blocked by provider limit. Logical backup script committed but not yet executed; full restore drill blocked by one-branch policy. H5P active-content isolation remains fail-closed pending a separate registrable-domain host. Finance service/repository extraction and OpenAPI 3.1 route inventory (65 operations/59 paths) are implemented; endpoint-specific response schemas and full route-to-RLS traceability remain open. Vercel excluded. Release remains IN PROGRESS / NOT PRODUCTION-READY.
 
 ## 0. Aturan pengelolaan
@@ -8327,3 +8328,73 @@ No migration, Neon Production query/write, restore, Vercel deployment, DNS updat
 5. Production RLS, restore rehearsal, human UAT, provider secret/permission review and deployment rehearsal remain separate gates. No Neon Production mutation, migration, credential read, DNS change, Vercel LMS deployment or destructive restore was performed.
 
 **Disposition:** meaningful source and regression-test progress; Batch 1–3 remain PARTIAL. Release authorization remains NO-GO pending exact-SHA CI and the remaining live/operational evidence.
+
+
+---
+
+## 13.120 — Roadmap reconciliation and H5P execution-order correction (2027-01-01)
+
+### Repository and CI checkpoint
+
+- [x] Canonical repository remains `koenbroto25/les-cadas-lms`, branch `main`; no alternate branch was created.
+- [x] Current `main` HEAD verified as `29131f5eadcd301f159a851d0845c8d7c3f8057b`.
+- [x] Latest commit message: `Use deterministic npm ci from committed workspace lockfile`.
+- [x] GitHub Actions CI run #1480 (run ID `53157280889`) completed with conclusion `success` on exact HEAD `29131f5eadcd301f159a851d0845c8d7c3f8057b`.
+- [x] The earlier §13.119 statement that CI for several older SHAs was queued/running remains a historical record; it is not the current HEAD status.
+- [ ] This CI result does not by itself close the full Gate A source/security audit, Gate B H5P isolation, Gate C live authorization acceptance, Gate D restore rehearsal, Gate E human UAT/accessibility or Gate F operational rehearsal.
+
+### Mandatory execution order — correct the recent H5P work sequence
+
+The roadmap's original dependency remains binding. Do not treat preparation of synthetic H5P packages as evidence that the product is ready to receive or play them.
+
+1. **Gate E — Tutor product workflow first**
+   - [ ] Verify the actual Tutor login path and role guard in the current source and accessible product.
+   - [ ] Verify that a real, authorized Tutor identity can authenticate. Do not invent or claim usernames/passwords; record account provenance and access evidence only when verified.
+   - [ ] Verify Tutor dashboard routes and assigned-class visibility.
+   - [ ] Complete and verify the Tutor workflow: create/manage learning material, upload an H5P package, save draft, preview, and publish under the correct authorization and class scope.
+   - [ ] Verify learner-facing material visibility and the expected hand-off to H5P runtime.
+   - [ ] Do not ask the operator for genuine Lumi exports until the Tutor dashboard and upload/preview workflow are accessible and proven usable.
+   - **Gate E disposition:** OPEN. No Tutor login credentials, successful Tutor session, accessible dashboard, or completed end-to-end Tutor authoring/upload/preview workflow is established by this checkpoint.
+
+2. **Gate B — H5P isolation and delivery acceptance**
+   - [ ] Keep `isH5PContentIsolationReady()` fail-closed.
+   - [ ] Verify the exact production runtime configuration and variable-name contract without exposing/decrypting secret values or changing configuration.
+   - [ ] Prove the read-only private Blob delivery boundary, short-lived actor/material/version-scoped grant, shared revocation behavior, and fail-closed behavior on provider errors.
+   - [ ] Execute positive and negative tests across the actual distinct LMS and H5P origins, including wrong actor/material/version, expiry, revocation, replay/tampering, CORS, CSP/frame policy, cookie/storage isolation and postMessage origin/source.
+   - [ ] Do not mark local mocked tests or synthetic fixture generation as production-origin security acceptance.
+   - **Gate B disposition:** OPEN / NOT ACCEPTED. No evidence in this checkpoint establishes real private Blob delivery, deployed cross-origin security acceptance or complete LMS-to-H5P grant lifecycle.
+
+3. **Gate A — source and CI follow-through**
+   - [x] Exact current HEAD CI #1480 SUCCESS.
+   - [ ] Continue API operation-to-handler/SQL/table/RLS/policy/grant traceability and close remaining route-level security evidence.
+   - [ ] Complete dependency, environment-variable consistency, logging and secret-redaction review.
+   - **Gate A disposition:** exact-SHA automated CI PASS; broader source/security audit remains OPEN.
+
+4. **Gate C — database and authorization**
+   - [ ] Continue the 77-operation traceability and role-boundary evidence work recorded in prior gates.
+   - [ ] Reconcile migration ordering and ledger identity against the current source before proposing any migration.
+   - [ ] No Neon Production migration, write, seed, temporary database or additional branch is authorized by this checkpoint.
+   - **Gate C disposition:** OPEN.
+
+5. **Gate D / Gate F — recovery and deployment rehearsal**
+   - [ ] Continue source/runbook preparation and read-only configuration inventory.
+   - [ ] A backup artifact or archive-list check is not a restore rehearsal.
+   - [ ] Keep deployment disabled pending the explicit release authorization in Gate G.
+   - **Gate D/F disposition:** OPEN.
+
+### Synthetic H5P fixture evidence boundary
+
+- Synthetic fixture packages generated in the conversation are internal test inputs only.
+- They are not genuine Lumi Desktop exports, do not prove standard H5P content-type/player compatibility, and do not prove that Tutor can upload, preview or publish through the LMS.
+- They were not evidence of a successful LMS upload or Student playback session.
+- Do not ask the operator to upload these fixtures as a workaround for the missing Tutor workflow.
+- Genuine Lumi interoperability remains a later acceptance activity, after Tutor workflow access is verified.
+
+### Explicit non-actions and release decision
+
+- No Tutor or Student account was created and no credentials were generated or verified by this checkpoint.
+- No package was uploaded to the LMS as a production acceptance test.
+- No Vercel deployment, Neon Production mutation, migration application, DNS change, secret change, storage provisioning or destructive restore was performed.
+- No branch other than `main` was created.
+
+**Overall release decision: NO-GO.** Continue from current `main` and execute the roadmap gates in their dependency order. The immediate product priority is Gate E Tutor accessibility and workflow verification; Gate B remains a parallel security-critical workstream but must not be represented as ready merely because fixture files or source modules exist. Do not request genuine Lumi exports until the Tutor workflow is accessible. Gate G remains closed until all release gates have evidence and the operator explicitly authorizes the exact release.
