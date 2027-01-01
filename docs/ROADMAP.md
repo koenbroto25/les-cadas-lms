@@ -7956,3 +7956,54 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - Status release tetap **IN PROGRESS / NOT PRODUCTION-READY** sampai live/operator acceptance gates benar-benar terpenuhi.
 
 **Disposition:** baseline CI hijau; P1–P7 ditetapkan sebagai paket finalisasi. Tidak ada klaim production acceptance dari mocked CI.
+
+
+## 13.113 — Pelaksanaan maraton P1–P7: hasil audit dan source batch (2027-01-01)
+
+**Branch:** `main` saja  
+**Latest source commit saat catatan:** `6f192e8565f73c5116c2923a67b2bf7f71ada8b1`  
+**CI exact-SHA:** run #1459 dipicu oleh commit terakhir; status harus diperiksa sampai terminal. CI #1457/#1458 menguji batch sebelumnya dan tidak boleh dipakai sebagai pengganti exact-HEAD CI.
+
+### P1 — API/security traceability
+- [x] Inventory OpenAPI direkonsiliasi: **77 operasi pada 69 path**.
+- [x] Route matrix berisi 77 operasi unik; pemeriksaan set mengonfirmasi tidak ada route OpenAPI yang hilang atau route ekstra.
+- [x] 12 operasi yang sebelumnya tidak tercantum ditambahkan: empat H5P grant/blob-read dan delapan Owner Admin lifecycle.
+- [!] SQL/RLS/function/grant mapping dan positive/negative evidence per route belum seluruhnya terbukti. Baris yang belum memiliki bukti endpoint-level tetap OPEN; inventory reconciliation bukan live security acceptance.
+
+### P2 — H5P archive/storage
+- [x] Audit menemukan urutan validasi ZIP yang perlu diperkuat: `testzip()` sebelumnya berjalan sebelum pemeriksaan declared uncompressed size/compression ratio, sehingga metadata limits baru diperiksa setelah decompression.
+- [x] Validator diubah untuk memeriksa path, symlink, file-size total dan compression ratio sebelum membaca/decompress seluruh anggota ZIP.
+- [x] Regression test diperkuat agar `ZipFile.testzip()` tidak boleh terpanggil sebelum compression-ratio rejection.
+- [x] Existing storage contract tests mencakup atomic persistence, checksum, safe extracted paths, transaction ordering dan SHA-256 asset read verification.
+- [!] Private Blob positive-path, grant expiry/revocation lintas instance, dan genuine two-origin browser delivery belum live-accepted. H5P tetap fail-closed karena `backend/src/h5p-isolation.ts` masih mengembalikan false.
+
+### P3 — Owner/Admin lifecycle
+- [x] Source review mengonfirmasi Owner router diproteksi `requireAuth` + Owner-only authorization; lifecycle Admin memfilter `role = 'admin'`, menulis audit events, dan revoke sessions saat reset password.
+- [x] Owner Admin lifecycle browser scenario tersedia.
+- [!] Browser scenario memakai mocked API; belum membuktikan lifecycle dengan database/session nyata atau UAT akun real.
+
+### P4 — Admin academic operations
+- [x] Source review dan existing route/browser contract coverage tersedia untuk users, classes, teachers, students, subjects dan enrollments.
+- [!] Tidak ada klaim live acceptance dari mock route tests. Database-backed UAT tetap menunggu prosedur dan persetujuan operator.
+
+### P5 — Tutor/Student
+- [x] Existing browser journey menguji draft creation/upload retry dan memastikan preview/publication ditolak selama isolation belum siap; Student tidak memperoleh konten draft.
+- [!] Ini mocked journey dan synthetic H5P payload, bukan genuine Lumi compatibility atau live learner journey. Jangan meminta Lumi export sebelum Tutor dashboard dapat diakses operator.
+
+### P6 — Runtime/deployment readiness
+- [x] `vercel.json` diperiksa; `git.deploymentEnabled` adalah `false`, dan rewrite SPA/API yang relevan tersedia.
+- [x] Catch-all H5P host source mewajibkan grant public key, parent origin, read-only revocation token dan HTTPS blob signer; kegagalan konfigurasi fail-closed menjadi 503.
+- [!] Tidak dilakukan deployment, perubahan DNS, environment, secrets, storage provisioning atau runtime mutation. Live readiness/positive Blob/CORS belum disimpulkan dari source.
+
+### P7 — Final regression
+- [~] CI Linux + Windows berjalan untuk batch traceability, validator dan regression test. Acceptance hanya setelah CI pada latest exact SHA terminal SUCCESS.
+- [!] Live PostgreSQL/RLS/concurrency, real-account role UAT, backup/restore, manual accessibility dan isolated-origin acceptance tetap open.
+
+### Change/evidence log
+- `151cec1` — roadmap re-baseline P1–P7.
+- `6d79876` — traceability inventory reconciled to 77 routes.
+- `433685d` — enforce H5P archive limits before decompression.
+- `975da04` — regression test ensures limits precede `testzip()`.
+- `6f192e8` — correct OpenAPI path count; verified 77 unique matrix rows, no missing/extra operations.
+
+**Disposition:** P1 inventory reconciliation complete; P2 source hardening applied pending exact-SHA CI; P3–P6 source audit/contract evidence recorded but live acceptance remains open; P7 exact-SHA CI pending. Release remains **IN PROGRESS / NOT PRODUCTION-READY**. No branch, Neon Production mutation, Vercel deployment, DNS/secret change or Owner bootstrap.
