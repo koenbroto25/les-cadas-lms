@@ -29,7 +29,7 @@ test('Tutor workspace explains clearly when no class has been assigned', async (
 
   await page.goto('/login');
   await page.getByLabel('Email').fill(tutor.email);
-  await page.getByLabel('Password').fill('Tutor-Empty-Class-Test-2026!');
+  await page.getByLabel('Kata sandi').fill('Tutor-Empty-Class-Test-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
 
   await page.getByRole('button', { name: 'Daftar siswa' }).click();
