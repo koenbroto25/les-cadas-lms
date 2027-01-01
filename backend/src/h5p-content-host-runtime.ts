@@ -24,7 +24,7 @@ async function readSignedAsset(signerUrl: string, storageKey: string, assetPath:
   }
   const url = new URL(signed.presignedUrl);
   let decodedPath = '';
-  try { decodedPath = decodeURIComponent(url.pathname.replace(/^\\//, '')); } catch {
+  try { decodedPath = decodeURIComponent(url.pathname.replace(/^\//, '')); } catch {
     throw new Error('h5p_blob_signed_url_invalid');
   }
   if (url.protocol !== 'https:' || !url.hostname.endsWith('.private.blob.vercel-storage.com')
@@ -53,10 +53,10 @@ async function main(): Promise<void> {
     readAsset: (storageKey, assetPath, grantToken) => readSignedAsset(config.signerUrl.toString(), storageKey, assetPath, grantToken),
   });
   createServer(app).listen(config.port, '0.0.0.0', () => {
-    process.stdout.write('H5P isolated content-host listening on port ' + config.port + '\\n');
+    process.stdout.write('H5P isolated content-host listening on port ' + config.port + '\n');
   });
 }
 void main().catch(error => {
-  process.stderr.write((error instanceof Error ? error.message : 'h5p_content_host_start_failed') + '\\n');
+  process.stderr.write((error instanceof Error ? error.message : 'h5p_content_host_start_failed') + '\n');
   process.exitCode = 1;
 });
