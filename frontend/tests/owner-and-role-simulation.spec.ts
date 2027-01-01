@@ -42,7 +42,7 @@ test('Owner portal accepts only Owner sessions and rejects an Admin account', as
   });
   await page.goto('/owner');
   await page.getByLabel('Email Owner').fill('admin@example.invalid');
-  await page.getByRole('textbox', { name: 'Kata sandi' }).fill('Admin-Test-Password-2027!');
+  await page.getByRole('textbox', { name: 'Password' }).fill('Admin-Test-Password-2027!');
   await page.getByRole('button', { name: 'Masuk ke Owner Console' }).click();
   await expect(page.getByRole('alert')).toContainText('bukan akun Owner');
   await expect(page).toHaveURL(/\/owner$/);
@@ -59,7 +59,7 @@ test('Owner portal allows a real Owner session and is accessible', async ({ page
   });
   await page.goto('/owner');
   await page.getByLabel('Email Owner').fill(owner.email);
-  await page.getByRole('textbox', { name: 'Kata sandi' }).fill('Owner-Test-Password-2027!');
+  await page.getByRole('textbox', { name: 'Password' }).fill('Owner-Test-Password-2027!');
   await page.getByRole('button', { name: 'Masuk ke Owner Console' }).click();
   await expect(page).toHaveURL(url => url.pathname === '/workspace/owner');
   await expect(page.getByRole('heading', { name: 'Ringkasan Owner' })).toBeVisible();
@@ -96,7 +96,7 @@ for (const account of simulatedAccounts) {
 
     await page.goto('/login');
     await page.getByLabel('Email').fill(account.email);
-    await page.getByRole('textbox', { name: 'Kata sandi' }).fill(account.password);
+    await page.getByRole('textbox', { name: 'Password' }).fill(account.password);
     await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
     await expect(page).toHaveURL(new RegExp('/workspace/' + account.role));
     await expect(page.getByText(account.fullName, { exact: true })).toBeVisible();
@@ -144,7 +144,7 @@ test('Owner can manage the full Admin account lifecycle from the Owner workspace
 
   await page.goto('/owner');
   await page.getByLabel('Email Owner').fill(owner.email);
-  await page.getByRole('textbox', { name: 'Kata sandi' }).fill('Owner-Test-Password-2027!');
+  await page.getByRole('textbox', { name: 'Password' }).fill('Owner-Test-Password-2027!');
   await page.getByRole('button', { name: 'Masuk ke Owner Console' }).click();
   await expect(page).toHaveURL(url => url.pathname === '/workspace/owner');
   await page.getByRole('button', { name: 'Manajemen Admin' }).click();
