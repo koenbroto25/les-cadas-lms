@@ -92,19 +92,19 @@ test('Admin reset-password deep link accepts a new password once', async ({ page
 });
 
 test('password visibility toggle preserves values on the main sign-in form', async ({ page }) => {
-  await page.goto('/');
-  const brandLogo = page.locator('.login-brand-logo');
+  await page.goto('/login');
+  const brandLogo = page.locator('.cadas-login-logo');
   await expect(brandLogo).toBeVisible();
   await expect(brandLogo).toHaveAttribute('src', '/brand/CADAS%20Cara%20Cerdas%20Logo-1.png');
   expect(await brandLogo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator('.cadas-login-card')).toBeVisible();
-  const password = page.getByLabel('Password');
+  const password = page.getByRole('textbox', { name: 'Kata sandi' });
   await password.fill('Main-Login-Test-2026!');
   await expect(password).toHaveAttribute('type', 'password');
-  await page.getByRole('button', { name: 'Tampilkan' }).click();
+  await page.getByRole('button', { name: 'Tampilkan kata sandi' }).click();
   await expect(password).toHaveAttribute('type', 'text');
   await expect(password).toHaveValue('Main-Login-Test-2026!');
-  await page.getByRole('button', { name: 'Sembunyikan' }).click();
+  await page.getByRole('button', { name: 'Sembunyikan kata sandi' }).click();
   await expect(password).toHaveAttribute('type', 'password');
   await expect(password).toHaveValue('Main-Login-Test-2026!');
 });
@@ -143,20 +143,18 @@ test('main LMS homepage presents CADAS identity and remains accessible on mobile
     status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'authentication_required' }),
   }));
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Belajar lebih terarah/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Masuk ke ruang belajar.' })).toBeVisible();
-  const audiences = page.locator('.homepage-role-list');
-  await expect(audiences).toContainText('Siswa');
-  await expect(audiences).toContainText('Tutor');
-  await expect(audiences).toContainText('Wali siswa');
-  await expect(audiences).toContainText('Pengelola');
-  const logo = page.locator('.login-brand-logo');
+  await expect(page.getByRole('heading', { name: /Cara cerdas\.\s*Belajar jadi seru!/ })).toBeVisible();
+  await expect(page.getByText('Bukan sekedar belajar. Belajar menjadi lebih cerdas.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Petualangan belajar dimulai dari satu pelajaran/ })).toBeVisible();
+  const subjects = page.locator('.public-subject-grid');
+  await expect(subjects).toContainText('Matematika');
+  await expect(subjects).toContainText('Bahasa Indonesia');
+  const logo = page.locator('.public-logo');
   await expect(logo).toBeVisible();
   await expect(logo).toHaveAttribute('src', '/brand/CADAS%20Cara%20Cerdas%20Logo-1.png');
   expect(await logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-  await expect(page.getByLabel('Email')).toBeVisible();
-  await expect(page.getByLabel('Password')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Masuk khusus Admin' })).toHaveAttribute('href', '/admin');
+  await expect(page.getByRole('button', { name: /Masuk LMS/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Mulai belajar/ })).toBeVisible();
 
   const desktopA11y = await new AxeBuilder({ page }).analyze();
   expect(desktopA11y.violations).toEqual([]);
@@ -164,8 +162,8 @@ test('main LMS homepage presents CADAS identity and remains accessible on mobile
   const mobile = await page.evaluate(() => ({
     width: document.documentElement.scrollWidth,
     viewport: window.innerWidth,
-    hero: document.querySelector('.cadas-homepage-hero')?.getBoundingClientRect().height ?? 0,
-    panel: document.querySelector('.cadas-homepage-panel')?.getBoundingClientRect().height ?? 0,
+    hero: document.querySelector('.public-hero')?.getBoundingClientRect().height ?? 0,
+    panel: document.querySelector('.public-subjects')?.getBoundingClientRect().height ?? 0,
   }));
   expect(mobile.width).toBeLessThanOrEqual(mobile.viewport);
   expect(mobile.hero).toBeGreaterThan(250);
