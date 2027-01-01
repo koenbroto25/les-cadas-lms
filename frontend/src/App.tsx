@@ -29,7 +29,49 @@ type AuthState = 'loading' | 'signed_out' | 'signed_in';
 const roleLabel: Record<User['role'], string> = { owner: 'Owner', admin: 'Administrator', teacher: 'Tutor', student: 'Siswa', guardian: 'Wali Siswa' };
 const navItems = roleNavigation;
 
-function Login({ onLogin }: { onLogin: (user: User) => void }) {
+function Hero({ onLogin }: { onLogin: () => void }) {
+  return <main className="public-site">
+    <header className="public-header">
+      <BrandLogo className="public-logo" />
+      <nav aria-label="Navigasi utama"><a href="#mata-pelajaran">Mata pelajaran</a><a href="#cara-belajar">Cara belajar</a><Button onClick={onLogin} className="public-header-cta">Masuk LMS <span aria-hidden="true">↗</span></Button></nav>
+    </header>
+    <section className="public-hero" aria-labelledby="public-hero-title">
+      <div className="public-hero-copy">
+        <span className="public-kicker"><i aria-hidden="true"/> RUANG BELAJAR LES CADAS</span>
+        <h1 id="public-hero-title">Cara cerdas.<br/><em>Belajar jadi seru!</em></h1>
+        <p className="public-tagline">Bukan sekadar belajar. Belajar menjadi lebih cerdas.</p>
+        <p className="public-intro">Temukan pengalaman belajar yang mendorongmu memahami konsep, berani mencoba, dan tumbuh percaya diri. Petualangan pertamamu dimulai dari Matematika.</p>
+        <div className="public-actions"><Button onClick={onLogin} className="public-primary">Mulai belajar <span aria-hidden="true">→</span></Button><a className="public-secondary" href="#mata-pelajaran">Lihat pelajaran <span aria-hidden="true">↘</span></a></div>
+        <div className="public-proof"><span className="proof-star">✳</span><span>Pelan-pelan paham. Selangkah demi selangkah makin CADAS.</span></div>
+      </div>
+      <div className="public-hero-art" aria-label="Ilustrasi matematika dan semangat belajar">
+        <div className="public-orbit orbit-one"/><div className="public-orbit orbit-two"/>
+        <div className="public-equation-card"><small>TANTANGAN HARI INI</small><strong>3 × 4 = ?</strong><span>Yuk, temukan jawabannya!</span></div>
+        <div className="public-mascot" aria-hidden="true"><span className="mascot-eyes">●　●</span><span className="mascot-smile">⌣</span><b>✦</b></div>
+        <div className="public-sticker sticker-yellow">IDE HEBAT! ✨</div>
+        <div className="public-sticker sticker-pink">＋ − × ÷</div>
+        <div className="public-progress-card"><span>LANGKAH BELAJAR</span><b>Terus bertumbuh!</b><i><u/></i></div>
+      </div>
+    </section>
+    <section className="public-subjects" id="mata-pelajaran">
+      <div className="public-section-heading"><span className="public-kicker">MULAI DARI SINI</span><h2>Petualangan belajar<br/>dimulai dari satu pelajaran.</h2><p>Pelajari yang tersedia sekarang. Materi lainnya akan hadir bertahap.</p></div>
+      <div className="public-subject-grid">
+        <article className="public-subject-card math-subject"><span className="subject-emoji" aria-hidden="true">🔢</span><div><small>TERSEDIA SEKARANG</small><h3>Matematika</h3><p>Asah logika, pahami konsep, dan pecahkan tantangan.</p></div><span className="subject-arrow" aria-hidden="true">↗</span></article>
+        <article className="public-subject-card coming-subject"><span className="subject-emoji" aria-hidden="true">📚</span><div><small>COMING SOON</small><h3>Bahasa Indonesia</h3><p>Belajar memahami dan merangkai kata.</p></div></article>
+        <article className="public-subject-card coming-subject"><span className="subject-emoji" aria-hidden="true">🧪</span><div><small>COMING SOON</small><h3>IPA</h3><p>Jelajahi pertanyaan tentang alam.</p></div></article>
+        <article className="public-subject-card coming-subject"><span className="subject-emoji" aria-hidden="true">🌏</span><div><small>COMING SOON</small><h3>IPS</h3><p>Kenali manusia dan dunia sekitar.</p></div></article>
+        <article className="public-subject-card coming-subject"><span className="subject-emoji" aria-hidden="true">🌙</span><div><small>COMING SOON</small><h3>PAI</h3><p>Tumbuh dalam pengetahuan dan kebaikan.</p></div></article>
+      </div>
+    </section>
+    <section className="public-how" id="cara-belajar">
+      <div><span className="public-kicker">BELAJAR DENGAN LANGKAH YANG JELAS</span><h2>Pahami dulu.<br/><em>Lalu kuasai.</em></h2><p>Setiap materi mengajakmu membangun pemahaman, mencoba strategi, dan menerapkannya pada tantangan baru.</p></div>
+      <div className="public-steps"><article><b>01</b><h3>Pahami</h3><p>Kenali konsep dan contoh dasarnya.</p></article><article><b>02</b><h3>Latih</h3><p>Kerjakan soal untuk menguatkan pemahaman.</p></article><article><b>03</b><h3>Terapkan</h3><p>Gunakan kemampuanmu pada soal baru.</p></article></div>
+    </section>
+    <footer className="public-footer"><BrandLogo className="public-footer-logo"/><span>Belajar cerdas. Tumbuh percaya diri.</span><Button variant="subtle" onClick={onLogin}>Masuk LMS ↗</Button></footer>
+  </main>;
+}
+
+function Login({ onLogin, onBack }: { onLogin: (user: User) => void; onBack: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -47,60 +89,39 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
     } finally { setBusy(false); }
   }
 
-  return <main className="login-page cadas-homepage">
-    <section className="login-brand cadas-homepage-hero" aria-labelledby="homepage-title">
-      <div className="homepage-brand-top">
-        <BrandLogo className="login-brand-logo" />
-        <span className="homepage-brand-caption">LEARNING SPACE</span>
-      </div>
-      <div className="homepage-hero-copy">
-        <p className="eyebrow">LES CADAS · BALIKPAPAN</p>
-        <h1 id="homepage-title">Belajar lebih terarah.<br/><em>Tumbuh lebih cerdas.</em></h1>
-        <p className="homepage-intro">Satu ruang belajar untuk menghubungkan kegiatan siswa, tutor, wali siswa, dan pengelola LES CADAS.</p>
-        <div className="homepage-role-list" aria-label="Ruang pengguna">
-          <span><i aria-hidden="true">01</i> Siswa</span>
-          <span><i aria-hidden="true">02</i> Tutor</span>
-          <span><i aria-hidden="true">03</i> Wali siswa</span>
-          <span><i aria-hidden="true">04</i> Pengelola</span>
-        </div>
-      </div>
-      <div className="homepage-hero-foot">
-        <span className="homepage-asterisk" aria-hidden="true">✳</span>
-        <span>Belajar jadi lebih mudah.</span>
-        <span className="homepage-location">BALIKPAPAN · INDONESIA</span>
-      </div>
+  return <main className="cadas-login-page">
+    <section className="cadas-login-visual">
+      <button className="login-back-link" onClick={onBack}>← Kembali ke beranda</button>
+      <BrandLogo className="cadas-login-logo"/>
+      <div className="login-visual-copy"><span className="public-kicker">SELAMAT DATANG DI LES CADAS</span><h1>Siap belajar<br/><em>lebih cerdas?</em></h1><p>Bukan sekadar belajar. Belajar menjadi lebih cerdas.</p></div>
+      <div className="login-visual-decoration" aria-hidden="true"><span>＋</span><b>✳</b><i>÷</i></div>
+      <span className="login-visual-foot">RUANG BELAJAR · BALIKPAPAN</span>
     </section>
-    <section className="login-panel cadas-homepage-panel" aria-labelledby="login-title">
-      <div className="homepage-panel-inner">
-        <div className="homepage-panel-heading">
-          <span className="homepage-panel-kicker"><span aria-hidden="true" /> PORTAL BELAJAR</span>
-          <span className="homepage-panel-index">01 / 01</span>
-        </div>
-        <Paper className="login-card cadas-login-card" radius="lg" p="xl" shadow="sm" withBorder>
+    <section className="cadas-login-panel">
+      <div className="cadas-login-inner">
+        <div className="login-panel-top"><span><i/> PORTAL BELAJAR</span><span>01 — LOGIN</span></div>
+        <Paper className="cadas-login-card" radius="lg" p="xl" shadow="sm" withBorder>
           <Stack gap="md">
-            <div className="homepage-login-heading">
-              <Text className="eyebrow">SELAMAT DATANG KEMBALI</Text>
-              <Title id="login-title" order={2}>Masuk ke ruang belajar.</Title>
-              <Text className="muted">Gunakan akun LES CADAS untuk melanjutkan aktivitas belajar.</Text>
+            <div className="login-heading">
+              <Text className="public-kicker">HALO, SELAMAT DATANG!</Text>
+              <Title id="login-title" order={2}>Masuk ke akunmu.</Title>
+              <Text className="muted">Lanjutkan perjalanan belajar bersama LES CADAS.</Text>
             </div>
             <form onSubmit={submit} className="cadas-login-form">
               <TextInput id="email" label="Email" type="email" autoComplete="username" value={email}
                 onChange={event => setEmail(event.currentTarget.value)} placeholder="nama@email.com" required maxLength={254} size="md"/>
-              <MantinePasswordInput id="password" label="Password" autoComplete="current-password" value={password}
-                onChange={event => setPassword(event.currentTarget.value)} placeholder="Masukkan password" required maxLength={256} size="md"
+              <MantinePasswordInput id="password" label="Kata sandi" autoComplete="current-password" value={password}
+                onChange={event => setPassword(event.currentTarget.value)} placeholder="Masukkan kata sandi" required maxLength={256} size="md"
                 visible={passwordVisible} onVisibilityChange={setPasswordVisible}
-                visibilityToggleButtonProps={{ 'aria-label': passwordVisible ? 'Sembunyikan' : 'Tampilkan' }}/>
+                visibilityToggleButtonProps={{ 'aria-label': passwordVisible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi' }}/>
               {error && <Text className="form-error" role="alert">{error}</Text>}
               <Button type="submit" fullWidth loading={busy} size="md" mt="sm">Masuk ke LMS <span aria-hidden="true">→</span></Button>
             </form>
-            <div className="homepage-login-divider"><span>AKSES PENGGUNA</span></div>
+            <div className="login-divider"><span>AKSES PENGGUNA</span></div>
             <Text className="login-footnote">Akun diberikan oleh Admin LES CADAS. <Anchor href="/admin">Masuk khusus Admin</Anchor>.</Text>
           </Stack>
         </Paper>
-        <div className="homepage-panel-foot">
-          <span>© LES CADAS</span>
-          <span>Ruang belajar, satu langkah lebih maju.</span>
-        </div>
+        <div className="login-panel-foot"><span>© LES CADAS</span><span>Belajar cerdas, tumbuh percaya diri.</span></div>
       </div>
     </section>
   </main>;
@@ -249,8 +270,9 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [state, setState] = useState<AuthState>('loading');
+  const [publicView, setPublicView] = useState<'hero' | 'login'>(() => window.location.pathname === '/login' ? 'login' : 'hero');
   useEffect(() => {
-    const expireSession = () => { setUser(null); setState('signed_out'); };
+    const expireSession = () => { setUser(null); setState('signed_out'); setPublicView('login'); };
     window.addEventListener('lescadas:unauthorized', expireSession);
     return () => window.removeEventListener('lescadas:unauthorized', expireSession);
   }, []);
@@ -261,8 +283,23 @@ export default function App() {
       .catch(() => { if (alive) setState('signed_out'); });
     return () => { alive = false; };
   }, []);
+  function openLogin() {
+    window.history.pushState({}, '', '/login');
+    setPublicView('login');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function openHero() {
+    window.history.pushState({}, '', '/');
+    setPublicView('hero');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  useEffect(() => {
+    const syncView = () => setPublicView(window.location.pathname === '/login' ? 'login' : 'hero');
+    window.addEventListener('popstate', syncView);
+    return () => window.removeEventListener('popstate', syncView);
+  }, []);
   if (window.location.pathname.startsWith('/admin')) return <AdminPortal />;
   if (state === 'loading') return <main className="loading-screen"><BrandLogo className="loading-brand-logo" /><p>Menyiapkan ruang belajar...</p></main>;
-  if (!user) return <Login onLogin={next=>{window.history.replaceState({}, '', roleSectionPath(next.role, resolveRoleSection(next.role, window.location.pathname, window.location.search)));setUser(next);setState('signed_in');}}/>;
-  return <Dashboard user={user} onLogout={()=>{setUser(null);setState('signed_out');}}/>;
+  if (!user) return publicView === 'login' ? <Login onBack={openHero} onLogin={next=>{window.history.replaceState({}, '', roleSectionPath(next.role, resolveRoleSection(next.role, window.location.pathname, window.location.search)));setUser(next);setState('signed_in');}}/> : <Hero onLogin={openLogin}/>;
+  return <Dashboard user={user} onLogout={()=>{setUser(null);setState('signed_out');setPublicView('hero');window.history.replaceState({}, '', '/');}}/>;
 }
