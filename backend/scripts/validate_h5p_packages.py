@@ -42,14 +42,9 @@ def validate(path: str) -> dict:
         # ZIP encryption is unsupported; this also gives callers a stable error code.
         if any(entry.flag_bits & 0x1 for entry in infos):
             raise PackageValidationError("encrypted_archive_not_supported")
-        # Read every member, not only JSON metadata: this verifies local headers,
-        # decompression and CRC for all executable and non-executable resources.
-        try:
-            corrupt_member = archive.testzip()
-        except (zipfile.BadZipFile, RuntimeError, OSError, EOFError, zlib.error):
-            raise PackageValidationError("archive_member_corrupt") from None
-        if corrupt_member is not None:
-            raise PackageValidationError("archive_member_corrupt")
+        # Enforce central-directory metadata limits before reading/decompressing any
+        # member. Calling testzip() first would let a small compression bomb consume
+        # excessive CPU/memory before the declared expansion limits are checked.
         total = 0
         for entry in infos:
             name = entry.filename
@@ -63,6 +58,15 @@ def validate(path: str) -> dict:
                 raise PackageValidationError("compression_ratio_exceeded")
         if total > MAX_UNCOMPRESSED_BYTES:
             raise PackageValidationError("uncompressed_size_exceeded")
+
+        # Read every member only after size/ratio/path checks: this verifies local
+        # headers, decompression and CRC for all executable and non-executable resources.
+        try:
+            corrupt_member = archive.testzip()
+        except (zipfile.BadZipFile, RuntimeError, OSError, EOFError, zlib.error):
+            raise PackageValidationError("archive_member_corrupt") from None
+        if corrupt_member is not None:
+            raise PackageValidationError("archive_member_corrupt")
         if "h5p.json" not in names or "content/content.json" not in names:
             raise PackageValidationError("required_root_entry_missing")
 
