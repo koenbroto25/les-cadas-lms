@@ -327,6 +327,7 @@ test('Owner Admin lifecycle migration is role-scoped, least-privilege, audited a
   assert.match(sql, /CREATE POLICY app_users_owner_admin_manage[\s\S]*FOR ALL[\s\S]*app_current_user_role\(\) = 'owner'[\s\S]*role = 'admin'/i);
   assert.match(sql, /GRANT INSERT \(email, full_name, password_hash, role, is_active\) ON public\.app_users TO les_cadas_runtime/i);
   assert.match(sql, /GRANT UPDATE \(email, full_name, password_hash, is_active, updated_at\) ON public\.app_users TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT INSERT ON public\.audit_events TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /GRANT SELECT\s*\([^)]*password_hash/i);
   assert.doesNotMatch(sql, /GRANT DELETE ON public\.app_users TO les_cadas_runtime/i);
   assert.match(sql, /CREATE OR REPLACE FUNCTION public\.app_owner_delete_admin\(p_admin_id uuid\)[\s\S]*SECURITY DEFINER[\s\S]*SET search_path = pg_catalog, public/i);
