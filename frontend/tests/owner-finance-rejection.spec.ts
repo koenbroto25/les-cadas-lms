@@ -62,7 +62,7 @@ test('Owner Finance opens from query navigation and handles a stale payment reje
 
   await page.goto('/login');
   await page.getByLabel('Email').fill(owner.email);
-  await page.getByLabel('Kata sandi').fill('Owner-Fixture-Password-2026!');
+  await page.getByRole('textbox', { name: 'Kata sandi' }).fill('Owner-Fixture-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   await expect(page.locator('.topbar-role')).toHaveText('Owner');
 
