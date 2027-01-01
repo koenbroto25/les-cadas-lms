@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/workspace/:path*",
+      "destination": "/index.html"
+    },
+    {
       "source": "/api/h5p/asset/:assetPath*",
       "destination": "/api/h5p/asset?assetPath=:assetPath*"
     },
