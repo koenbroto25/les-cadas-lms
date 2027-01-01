@@ -7810,3 +7810,22 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - Playwright menggunakan mocked API; kelulusan browser suite tidak menggantikan acceptance live PostgreSQL/RLS, isolated H5P origin, real Lumi package compatibility, dan real-account UAT.
 
 **Status:** [~] Browser suite re-run menunggu hasil CI #1421 dan run terkait; Windows checks pada CI #1409–#1411 [x] PASS. Release tetap **IN PROGRESS / NOT PRODUCTION-READY**. Tidak ada deploy Vercel atau mutasi Neon Production.
+### 13.108 — Browser CI #1421: Mantine password visibility toggle strict-mode collision
+**Tanggal:** 2027-01-01  
+**Branch:** `main`
+
+**Hasil browser run #1421:**
+- Linux browser job gagal; Windows clean-clone, typecheck, backend/frontend unit tests, dan production build lulus.
+- Playwright failure log menunjukkan selector `getByLabel('Kata sandi')` cocok dengan dua elemen: input password dan tombol visibility Mantine yang memakai accessible label `Tampilkan kata sandi`. Ini strict-mode collision, bukan kegagalan login backend.
+- 63 tests gagal pada selector yang sama. H5P fixture asset checks, static routes, typechecks, backend tests, dan frontend unit tests lulus sebelum browser stage.
+
+**Perbaikan diterapkan:**
+- Mengganti selector password login pada test suites yang terdampak menjadi `getByRole('textbox', { name: 'Kata sandi' })`, yang menargetkan input dan tidak mencocokkan tombol visibility.
+- Perubahan masuk ke `main` pada commit berurutan #1423–#1430. CI untuk commit-commit tersebut sedang berjalan/queued saat pencatatan.
+
+**Acceptance:**
+- Browser suite belum PASS sampai run terbaru menyelesaikan semua 82 tests dan job Linux production build lulus.
+- Periksa run terbaru berdasarkan exact SHA, jangan menyimpulkan dari run lama atau Windows job saja.
+- Mocked browser tests tetap bukan bukti live PostgreSQL/RLS, H5P isolated-origin Production, genuine Lumi compatibility, atau real-account UAT.
+
+**Status:** [~] Selector diperbaiki; CI #1423–#1430 menunggu hasil. Release **IN PROGRESS / NOT PRODUCTION-READY**. Tidak ada deploy Vercel atau mutasi Neon Production.
