@@ -18,6 +18,14 @@ All endpoints are same-origin. State-changing requests pass the global Origin gu
 - Owner is not an alias for Admin LES. Owner routes require the owner role; Admin routes continue to require admin. Owner accounts cannot be created or elevated through Admin user management.
 - Keep OWNER_BOOTSTRAP_TOKEN only in the backend environment. After the first Owner is created, remove the bootstrap token from the runtime environment.
 
+
+### Dedicated Owner portal — source implementation
+- The dedicated Owner portal is served at `/owner`; the one-time bootstrap form is served at `/owner/bootstrap`.
+- Owner login uses the shared `POST /api/auth/login` session endpoint and accepts only a response whose server-derived role is `owner`. Non-Owner sessions are logged out and rejected by the portal.
+- Bootstrap submits to `POST /api/auth/owner/bootstrap`; it requires the backend-only `OWNER_BOOTSTRAP_TOKEN` and creates no session. The Owner then signs in normally.
+- The portal does not expose the bootstrap token or provide an Owner demo account. Bootstrap remains one-time at the database function; after creation, remove `OWNER_BOOTSTRAP_TOKEN` from the backend runtime environment.
+- Source/UI and mocked browser coverage do not prove that the token is configured, the migration/function is present in the target database, or a real Owner account has been provisioned. The operator performs the real bootstrap.
+
 ## Admin users
 
 - GET /api/admin/users — paginated user summaries (`page`, `pageSize` 1–100, optional `search` by name/email); returns `pagination` and aggregate `summary`; password hashes are never selected.
