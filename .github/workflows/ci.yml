@@ -31,7 +31,16 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Validate Vercel SPA workspace and Owner rewrites
-        run: node -e "const c=require('./vercel.json'); const required=['/workspace/:path*','/owner','/owner/:path*']; for (const source of required) if (!c.rewrites.some(r=>r.source===source&&r.destination==='/index.html')) throw new Error('SPA rewrite missing: '+source)"
+        run: |
+          node <<'NODE'
+          const config = require('./vercel.json');
+          const required = ['/workspace/:path*', '/owner', '/owner/:path*'];
+          for (const source of required) {
+            if (!config.rewrites.some((rewrite) => rewrite.source === source && rewrite.destination === '/index.html')) {
+              throw new Error(`SPA rewrite missing: ${source}`);
+            }
+          }
+          NODE
       - name: Typecheck all workspaces
         run: npm run typecheck
       - name: Typecheck isolated Vercel H5P function
