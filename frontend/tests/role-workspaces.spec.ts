@@ -109,7 +109,7 @@ async function mockApi(page: Page, role: 'owner' | 'admin' | 'teacher' | 'studen
     ] });
     return json(route, { error: 'unmocked_api_' + url.pathname }, 500);
   });
-  await page.goto('/');
+  await page.goto('/login');
   await page.getByLabel('Email').fill(user.email);
   await page.getByLabel('Password').fill('Integration-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
