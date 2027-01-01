@@ -96,8 +96,12 @@ class H5PPackageValidationTests(unittest.TestCase):
                 for item in source.infolist():
                     target.writestr(item.filename, source.read(item.filename))
                 target.writestr("content/repeated.txt", "A" * 200_000)
-            with self.assertRaisesRegex(PackageValidationError, "compression_ratio_exceeded"):
-                validate(str(malicious))
+            # Size/ratio metadata must reject the entry before testzip() reads
+            # or decompresses any member.
+            from unittest.mock import patch
+            with patch("zipfile.ZipFile.testzip", side_effect=AssertionError("testzip ran before archive limits")):
+                with self.assertRaisesRegex(PackageValidationError, "compression_ratio_exceeded"):
+                    validate(str(malicious))
 
     def test_rejects_crc_corrupted_archive_member(self):
         import struct
