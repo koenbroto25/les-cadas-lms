@@ -115,7 +115,7 @@ test('Owner can list Admin accounts and create a new Admin with normalized email
   });
   assert.equal(created.status, 201);
   assert.equal(created.body.admin.email, 'newadmin@example.invalid');
-  assert.equal(created.body.admin.role, undefined);
+  assert.equal(created.body.admin.is_active, true);
   assert.equal(pool.audit.at(-1).actor, OWNER_ID);
   assert.equal(pool.audit.at(-1).action, 'owner.admin_created');
 });
