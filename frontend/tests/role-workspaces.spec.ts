@@ -111,7 +111,7 @@ async function mockApi(page: Page, role: 'owner' | 'admin' | 'teacher' | 'studen
   });
   await page.goto('/login');
   await page.getByLabel('Email').fill(user.email);
-  await page.getByLabel('Password').fill('Integration-Password-2026!');
+  await page.getByLabel('Kata sandi').fill('Integration-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   const visibleRole = role === 'owner' ? 'Owner' : role === 'admin' ? 'Administrator' : role === 'teacher' ? 'Tutor' : role === 'guardian' ? 'Wali Siswa' : 'Siswa';
   await expect(page.locator('.topbar-role')).toHaveText(visibleRole);
