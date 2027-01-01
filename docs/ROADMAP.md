@@ -7437,3 +7437,41 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - Neither LMS nor H5P Production deployment has been triggered. LMS deployment is held until CI #1305 passes. H5P domain binding is held until the current domain attachment is identified and explicitly authorized for reassignment. The H5P project's Vercel SSO protection is enabled for all deployments except custom domains.
 - `backend/src/h5p-isolation.ts` remains deliberately fail-closed (`isH5PContentIsolationReady() === false`). Do not flip it merely to make the system appear ready. Before enabling grant issuance, verify the actual two-origin iframe embedding/sandbox policy, browser access to H5P assets, CORS/CSP, grant expiry/revocation and private Blob read path on the deployed origins.
 - No Neon Production changes or migrations were performed. `vercel.json` retains `git.deploymentEnabled=false`.
+
+## 14.08 — H5P content-host deployment and live route acceptance (2027-01-01)
+
+### Exact source and CI evidence
+- Repository: `koenbroto25/les-cadas-lms`, branch `main`.
+- Deployed exact commit: `dd719c6808c48c151dd52216ff936249f65de3ae` (`fix(h5p): preserve null-byte path rejection`).
+- GitHub Actions CI run #1321 (run ID `53008763367`) completed SUCCESS. Both jobs completed successfully:
+  - Static/browser/typecheck/build: fixture/archive validation, workspace install, Playwright Chromium, all-workspace typecheck, isolated H5P function typecheck, backend pure contract tests, frontend unit tests, mocked H5P browser playback and xAPI forwarding, production build.
+  - Windows clean-clone/typecheck/tests/build: install, all-workspace typecheck, isolated H5P function typecheck, backend pure contract tests, frontend unit tests, production build.
+- CI #1320 was cancelled after the subsequent commit and is superseded; it is not counted as a failure.
+
+### Manual Production deployment
+- H5P Content Host project: `les-cadas-h5p-content-host` (`prj_KR7whU7VioyWGknFsrN6IBuS9ZC1`).
+- Deployment ID: `dpl_4sZXkv9Qx9AWMFvGayNqnNCXppjw`.
+- Target: Production; final Vercel state: **READY**.
+- Deployment URL: `https://les-cadas-h5p-content-host-amgbwxrsd-apphubsite.vercel.app`.
+- Vercel assigned aliases including the existing `https://h5p.lescadas.site`; no DNS or alias mutation was performed in this step.
+- Build completed in 28 seconds. Vite emitted a non-blocking chunk-size warning (one JS chunk approximately 559 kB); build itself succeeded.
+
+### Live HTTP route checks on `https://h5p.lescadas.site`
+| Check | Observed result | Disposition |
+|---|---|---|
+| `GET /api/h5p/health` | HTTP 200; `{"status":"ok","service":"h5p-content-host"}` | PASS |
+| `GET /api/h5p/ready` | HTTP 200; `{"status":"ready"}` | PASS |
+| Fake grant, nested HTML asset path | HTTP 403; `h5p_grant_invalid_or_expired` | PASS — request reaches H5P handler; no platform 404 or LMS database_unavailable response |
+| Fake grant, nested CSS asset path | HTTP 403; `h5p_grant_invalid_or_expired` | PASS — nested path is routed to H5P handler |
+| Literal traversal path | HTTP 400; `invalid_asset_path` | PASS |
+| URL-encoded dot-segment traversal | HTTP 400; `invalid_asset_path` | PASS |
+
+### Unclosed runtime checks and release gates
+- **CORS preflight remains UNVERIFIED.** The available Vercel URL fetch action performs GET only and cannot issue an OPTIONS request with Origin and Access-Control-Request-* headers. The presence of `Vary: Origin` on GET responses is not proof of a successful preflight. Run a real OPTIONS request from an HTTP client/browser before marking CORS acceptance complete.
+- A valid, unexpired, correctly signed grant and real private Blob asset were not available for this negative-path test. Therefore successful authorized asset delivery, content integrity and revocation behavior remain unverified.
+- LMS-to-H5P two-origin browser embedding, iframe sandbox/CSP behavior and cookie non-disclosure have not been accepted end-to-end.
+- `isH5PContentIsolationReady()` remains intentionally fail-closed. Do not enable real teacher/student grant issuance or claim full H5P production readiness.
+- Genuine Lumi Desktop interoperability and real-package acceptance remain pending until the Tutor dashboard/upload workflow is accessible. Do not ask the operator for exports before that prerequisite is met.
+- No Neon Production migration/data write, new infrastructure resource, branch, DNS change, or automatic deployment setting change was made. Manual deployment policy remains in effect.
+
+**Disposition:** H5P Content Host deployment and the tested health/readiness/negative grant/nested-route/traversal checks are **PASS**. CORS OPTIONS, positive grant/Blob delivery, revocation, two-origin browser isolation, real Lumi interoperability, and complete LMS product/UAT acceptance remain **OPEN**. This deployment is not a declaration that the full LMS/H5P product is production-ready.
