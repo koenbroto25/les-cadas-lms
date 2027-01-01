@@ -8236,3 +8236,67 @@ Integrate sequentially: each verified batch goes directly to `main`, then test i
 - [ ] No deployment authorization is inferred from this checkpoint.
 
 **Overall release decision: NO-GO.** Continue repository-only work on `main`. First resolve the migration 016 collision and reconcile H5P architecture/test evidence; then complete endpoint RLS traceability and real two-origin acceptance. Production migration, Neon writes, DNS/secrets/storage changes, Vercel deployment and real Owner bootstrap remain separately approval-gated.
+
+
+---
+
+## 13.118 — Deep execution review: migration, H5P and operational boundaries (2027-01-01)
+
+This checkpoint records additional source inspection after section 13.117. It does not claim the gates are closed.
+
+### Gate C — migration 016 collision: root cause and safe resolution criteria
+
+- The two colliding files are confirmed:
+  - `016_h5p_metadata_blob_cutover.sql` inserts ledger version `016_h5p_metadata_blob_cutover`.
+  - `016_owner_admin_account_lifecycle.sql` inserts ledger version `016_owner_admin_account_lifecycle`.
+- The H5P migration adds storage metadata and drops legacy storage-key foreign keys while retaining BYTEA tables. The Owner migration creates an Owner-only RLS policy, grants selected column operations, and adds `app_owner_delete_admin(uuid)`.
+- The numeric filename collision is real even though the ledger strings differ. No migration runner or canonical migration manifest was found in the inspected root tree; the actual deployment/apply convention must be established before renumbering. A blind rename to 017 could create ordering or ledger drift.
+- **Action:** leave both SQL files unchanged and unapplied. Next safe source change must first establish migration ordering from the exact runner/operations history, inspect all downstream references, then assign one unique ordered identity and update its ledger value, documentation, and migration safety tests atomically.
+- **Additional SQL review item:** the Owner migration's `FOR ALL` policy plus column grants must be checked against all existing app_users policies, table grants, SECURITY DEFINER functions, and the actual runtime role. Static SQL text alone is not a proof of effective least privilege.
+
+### Gate B — H5P implementation gap confirmed
+
+- Ed25519 grant issue/verify code enforces audience, material/storage key binding, maximum 300-second TTL and asset-prefix scope.
+- Shared Upstash revocation reader/writer adapters exist; the content host fails closed if revocation is not configured or lookup fails.
+- The content-host handler uses exact parent-origin CORS, constrained OPTIONS preflight, CSP, no-store, nosniff and a grant-scoped asset route.
+- The Blob signer validates grant, revocation, manifest membership and caps asset length before issuing a short-lived read URL.
+- **Release blocker:** the H5P content-host operations document explicitly states that the existing shared Blob SDK factory exposes put/list/delete as well as get, and therefore does not establish a read-only delivery boundary. A dedicated read-only identity or narrowly scoped read gateway must be implemented and proven. Do not deploy the current runtime as an accepted security boundary.
+- Existing two-origin Playwright test is a local HTTP server with a stubbed asset reader. It does not exercise the production Blob signer + private Blob + shared revocation chain or the complete real deployed two-registrable-domain browser path.
+- **Action:** preserve fail-closed readiness. Do not enable grant issuance, preview, publication or Student delivery until the read-only storage boundary and real positive/negative browser acceptance are complete.
+
+### Gate A — dependency and secrets review
+
+- Root workflow currently runs `npm install --workspaces --include-workspace-root` on Node 22 in Linux and Windows jobs; the root package declares npm workspaces. No `pnpm-lock.yaml` exists at the root path checked. The lockfile strategy and reproducible install policy need to be made explicit; do not add a lockfile without generating and validating it against the actual npm workflow.
+- `.env.example` separates LMS Ed25519 private key from content-host public key and documents a read-only revocation token for content-host. This is a template, not evidence of actual Vercel variable presence, value correctness, access policy or rotation.
+- Express Helmet and sanitized central error logging are present. A complete review still needs route-level logging and provider error-path inspection to prove that grant tokens, cookies, Authorization headers, signed URLs, database credentials and student data cannot leak.
+- **Action:** keep secret values out of GitHub source and logs; verify presence/ownership/rotation only through approved provider-side access. No secrets were read or changed in this checkpoint.
+
+### Gate D — recovery evidence boundary
+
+- Backup script and runbook exist. Current automated backup test deliberately checks archive listing and SHA-256 handling and asserts destructive restore commands are absent.
+- This is a safe backup-artifact validation, not a database restore drill. The H5P private Blob inventory is a separate recovery domain and requires a matched metadata/object recovery point plus checksum reconciliation.
+- **Action:** no restore was attempted. Do not restore to Production as a test and do not create a second database branch or disposable database contrary to the single-canonical-Production rule. Record restore certification as blocked until an explicitly approved compliant target and procedure exist.
+
+### Gate E — human acceptance
+
+- Existing automated accessibility/browser evidence is useful but cannot sign off keyboard-only operation, screen reader, zoom, real-device responsive behavior, or role-specific task completion.
+- Tutor dashboard access and a genuine Lumi package interoperability test remain sequenced: first prove Tutor authoring/upload/preview UX is accessible, then request a package.
+- **Action:** prepare a role-based test script from the existing acceptance matrix; no human UAT is claimed complete in this source-only checkpoint.
+
+### Gate F — deployment rehearsal
+
+- `vercel.json` keeps Git deployment disabled. This is the correct no-deploy state.
+- The source runbooks describe H5P origin and provider configuration, but the current project/domain/environment/Blob credentials and monitoring destination are not fully verified from the connected repository view.
+- **Action:** do not change DNS, secrets, Blob permissions, Vercel settings or deploy. Rehearsal remains documentation/configuration review only until explicitly authorized read-only provider access is available.
+
+### Updated disposition
+
+- Gate A: automated CI at `ce946dde...` PASS; full dependency/secret/logging audit OPEN.
+- Gate B: cryptographic and handler components exist; read-only Blob boundary and real two-origin acceptance OPEN.
+- Gate C: migration collision confirmed; API-to-SQL/RLS matrix and real-role tests OPEN.
+- Gate D: backup preparation PASS at source level; restore certification OPEN.
+- Gate E: automated checks only; human UAT/accessibility OPEN.
+- Gate F: deployment disabled; provider-side rehearsal OPEN.
+- Gate G: **NO-GO**.
+
+No migration, Neon Production query/write, restore, Vercel deployment, DNS update, secret change, storage provisioning, or real Owner bootstrap was performed in this checkpoint.
