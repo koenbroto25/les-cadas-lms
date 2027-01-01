@@ -320,3 +320,22 @@ test('Owner audit read model is additive, bounded, role-checked, and metadata-mi
   assert.doesNotMatch(sql, /'metadata'\s*,/i, 'audit metadata must not be exposed in the Owner projection');
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
+
+
+test('Owner Admin lifecycle migration is role-scoped, least-privilege, audited and preserves deletion history', () => {
+  const sql = fs.readFileSync(path.join(base, '016_owner_admin_account_lifecycle.sql'), 'utf8');
+  assert.match(sql, /CREATE POLICY app_users_owner_admin_manage[\s\S]*FOR ALL[\s\S]*app_current_user_role\(\) = 'owner'[\s\S]*role = 'admin'/i);
+  assert.match(sql, /GRANT INSERT \(email, full_name, password_hash, role, is_active\) ON public\.app_users TO les_cadas_runtime/i);
+  assert.match(sql, /GRANT UPDATE \(email, full_name, password_hash, is_active, updated_at\) ON public\.app_users TO les_cadas_runtime/i);
+  assert.doesNotMatch(sql, /GRANT SELECT\s*\([^)]*password_hash/i);
+  assert.doesNotMatch(sql, /GRANT DELETE ON public\.app_users TO les_cadas_runtime/i);
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.app_owner_delete_admin\(p_admin_id uuid\)[\s\S]*SECURITY DEFINER[\s\S]*SET search_path = pg_catalog, public/i);
+  assert.match(sql, /app_current_user_role\(\) IS DISTINCT FROM 'owner'/i);
+  assert.match(sql, /WHERE id = p_admin_id AND role = 'admin'/i);
+  assert.match(sql, /FROM public\.audit_events[\s\S]*actor_user_id = p_admin_id/i);
+  assert.match(sql, /FROM public\.finance_audit_events[\s\S]*actor_user_id = p_admin_id/i);
+  assert.match(sql, /'owner\.admin_deleted'/i);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.app_owner_delete_admin\(uuid\) FROM PUBLIC/i);
+  assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.app_owner_delete_admin\(uuid\) TO les_cadas_runtime/i);
+  assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
+});
