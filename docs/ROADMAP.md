@@ -7742,3 +7742,29 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - [ ] Populated PostgreSQL/RLS, storage/backup restore, and manual accessibility/device acceptance.
 
 **Disposition:** The malformed Playwright assertion is corrected in source. CI is not yet green on the corrected SHA, so LMS remains **IN PROGRESS / NOT PRODUCTION-READY**. No Vercel deployment, Neon mutation, migration application, Owner bootstrap or branch creation was performed.
+
+## 13.105 — CI #1394/#1395 audit and second Owner URL assertion correction (2027-01-01)
+
+### CI run-by-run status
+- CI #1394 / run ID `53102118047`, source SHA `791de031abd207f5656bf29fa7fdfb60bd82797d`: **FAILURE**.
+  - Windows clean-clone: **PASS** — all workspace typechecks, isolated Vercel H5P function typecheck, 248 backend contract tests, 11 frontend unit tests and production build.
+  - Linux static/browser job: all prior stages passed, including H5P fixture archive safety, SPA rewrite validation, workspace/function typechecks, 248 backend contract tests and 11 frontend unit tests.
+  - Browser step failed before Playwright test collection due to a **second** malformed regex at line 147 in the Owner Admin lifecycle test: `/\\\\/workspace\\\\/owner$/`.
+- CI #1395 / run ID `53102151744`, roadmap SHA `bc8b71521c0cbe856f04c09c87517a0ad635419d`: same failure signature. Windows job passed; Linux browser job failed at the same line 147. The first URL assertion had been corrected, but the second assertion was overlooked.
+- This is a Playwright test-source syntax error; H5P browser behavior has not yet been exercised by these runs because test collection aborts first.
+
+### Source correction committed
+- [x] Corrected the remaining line-147 assertion to `url => url.pathname === '/workspace/owner'`.
+- [x] Commit on `main`: `c0b6cf7f6b6e18c151b0fde2ea5bf1813b66adb2`.
+- [ ] Run CI on exact SHA `c0b6cf7f6b6e18c151b0fde2ea5bf1813b66adb2` and verify the Playwright collection and complete browser suite, H5P playback/xAPI test, Linux production build and Windows clean-clone build.
+- [ ] If Playwright reveals subsequent test failures, correct each failure and repeat CI against the exact new `main` SHA.
+
+### Release gates still open
+- [ ] Migration 016 review and explicit approval before any Neon Production application.
+- [ ] Pre-deployment environment/secrets, health-check, rollback and release-readiness verification.
+- [ ] Explicit Vercel deployment approval; deployment remains unauthorized.
+- [ ] Post-deployment first real Owner bootstrap and real Owner/Admin lifecycle UAT.
+- [ ] Genuine H5P isolated-origin delivery and Lumi interoperability; CI mocked-API tests do not establish live two-origin acceptance.
+- [ ] Populated PostgreSQL/RLS/transaction/concurrency acceptance, storage/backup restore and manual accessibility/device UAT.
+
+**Disposition:** CI #1394 and #1395 confirm Windows and all pre-browser Linux checks pass, but browser test collection was blocked by a second malformed URL regex. That second assertion is now corrected in source; exact-SHA CI is pending. LMS remains **IN PROGRESS / NOT PRODUCTION-READY**. No Vercel deployment, Neon mutation, migration application, Owner bootstrap or branch creation was performed.
