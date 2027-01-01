@@ -167,10 +167,14 @@ test('Owner can manage the full Admin account lifecycle from the Owner workspace
   await page.getByRole('button', { name: 'Reset password' }).click();
   await page.getByLabel('Password baru').fill('Admin-Reset-Password-2027!');
   await page.getByRole('button', { name: 'Simpan password baru' }).click();
-  await expect(page.getByRole('status')).toContainText('Password direset');
+  await expect(
+    page.getByText('Password direset dan sesi lama dicabut.', { exact: true })
+  ).toBeVisible();
 
   await page.getByRole('button', { name: 'Cabut sesi' }).click();
-  await expect(page.getByRole('status')).toContainText('Seluruh sesi Admin dicabut');
+  await expect(
+    page.getByText('Seluruh sesi Admin dicabut.', { exact: true })
+  ).toBeVisible();
 
   page.on('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: 'Nonaktifkan' }).click();
