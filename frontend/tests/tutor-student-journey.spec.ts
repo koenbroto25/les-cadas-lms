@@ -91,7 +91,7 @@ test('Tutor uploads H5P draft while preview and publication stay fail-closed; St
 
   await page.goto('/login');
   await page.getByLabel('Email').fill(tutor.email);
-  await page.getByLabel('Password').fill('Journey-Test-Password-2026!');
+  await page.getByLabel('Kata sandi').fill('Journey-Test-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   await page.getByRole('button', { name: 'Materi', exact: true }).click();
   await page.getByRole('textbox', { name: 'Mata pelajaran' }).click();
@@ -122,7 +122,7 @@ test('Tutor uploads H5P draft while preview and publication stay fail-closed; St
 
   await page.getByRole('button', { name: 'Keluar' }).click();
   await page.getByLabel('Email').fill(student.email);
-  await page.getByLabel('Password').fill('Journey-Test-Password-2026!');
+  await page.getByLabel('Kata sandi').fill('Journey-Test-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   await page.getByRole('button', { name: 'Materi belajar' }).click();
   await expect(page.getByText('H5P Perkalian Kelas 5', { exact: true })).toHaveCount(0);
