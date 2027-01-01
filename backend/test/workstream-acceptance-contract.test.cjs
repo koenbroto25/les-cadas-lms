@@ -76,7 +76,7 @@ test('B4 OpenAPI inventory is complete by route count and operationId uniqueness
   const operations = Object.entries(spec.paths).flatMap(([route, methods]) =>
     Object.entries(methods).map(([method, operation]) => ({ route, method, operation })));
   assert.equal(spec.openapi, '3.1.0');
-  assert.equal(operations.length, 69);
+  assert.equal(operations.length, 77);
   const ids = operations.map(item => item.operation.operationId);
   assert.equal(new Set(ids).size, 69);
   for (const item of operations) {
