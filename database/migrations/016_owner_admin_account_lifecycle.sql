@@ -16,6 +16,12 @@ WITH CHECK (
   AND role = 'admin'
 );
 
+-- Column/table privileges are still constrained by RLS; the new policy above limits Owner
+-- access to Admin rows only. These grants make the CRUD statements executable by runtime.
+GRANT INSERT (email, full_name, password_hash, role, is_active) ON public.app_users TO les_cadas_runtime;
+GRANT UPDATE (email, full_name, password_hash, is_active, updated_at) ON public.app_users TO les_cadas_runtime;
+GRANT DELETE ON public.app_users TO les_cadas_runtime;
+
 INSERT INTO public.schema_migrations (version, description)
 VALUES ('016_owner_admin_account_lifecycle', 'Owner-only Admin account create/update/deactivate/reactivate/delete policy')
 ON CONFLICT (version) DO NOTHING;
