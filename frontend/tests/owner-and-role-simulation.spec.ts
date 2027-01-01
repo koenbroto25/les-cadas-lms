@@ -60,7 +60,7 @@ test('Owner portal allows a real Owner session and is accessible', async ({ page
   await page.getByLabel('Email Owner').fill(owner.email);
   await page.getByLabel('Password').fill('Owner-Test-Password-2027!');
   await page.getByRole('button', { name: 'Masuk ke Owner Console' }).click();
-  await expect(page).toHaveURL(/\/workspace\/owner$/);
+  await expect(page).toHaveURL(url => url.pathname === '/workspace/owner');
   await expect(page.getByRole('heading', { name: 'Ringkasan Owner' })).toBeVisible();
   const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
