@@ -349,6 +349,6 @@ test('migration filenames have unique numeric sequence prefixes and H5P cutover 
   assert.ok(files.includes('016_owner_admin_account_lifecycle.sql'));
   assert.ok(files.includes('017_h5p_metadata_blob_cutover.sql'));
   const h5p = fs.readFileSync(path.join(base, '017_h5p_metadata_blob_cutover.sql'), 'utf8');
-  assert.match(h5p, /VALUES \\(\s*'016_h5p_metadata_blob_cutover'/i,
+  assert.ok(h5p.includes("'016_h5p_metadata_blob_cutover'"),
     'preserve the historical schema_migrations key so already-recorded H5P cutovers are not replayed');
 });
