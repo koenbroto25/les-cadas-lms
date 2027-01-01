@@ -89,7 +89,7 @@ test('Tutor uploads H5P draft while preview and publication stay fail-closed; St
     return json(route, { error: 'unmocked_api_' + pathname }, 500);
   });
 
-  await page.goto('/');
+  await page.goto('/login');
   await page.getByLabel('Email').fill(tutor.email);
   await page.getByLabel('Password').fill('Journey-Test-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
