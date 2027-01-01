@@ -12,7 +12,7 @@ LMS Basic untuk kegiatan belajar LES CADAS, Balikpapan.
 
 **[Backend API Route Security Matrix](docs/API_ROUTE_SECURITY_MATRIX.md)** — seluruh route API, role guard, dan batas data.
 
-**[OpenAPI 3.1 route inventory](docs/openapi.json)** — 65 source-derived API operations across 59 paths; endpoint-specific request/response schemas are still being completed.
+**[OpenAPI 3.1 route inventory](docs/openapi.json)** — 77 source-derived API operations across 69 paths; endpoint-specific request/response schemas are still being completed.
 
 **[Production backup/recovery runbook](docs/PRODUCTION_BACKUP_RECOVERY_RUNBOOK.md)** and **[H5P isolation architecture](docs/H5P_CONTENT_ISOLATION_ARCHITECTURE.md)** — operational and security acceptance gates.
 
