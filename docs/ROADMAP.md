@@ -7718,3 +7718,27 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - [ ] H5P isolated-origin positive delivery, genuine Lumi compatibility, populated PostgreSQL/RLS acceptance, storage/backup restore and manual accessibility remain open unless separately evidenced.
 
 **Disposition:** Owner bootstrap is a post-deployment step, not a current pre-deployment blocker. LMS remains **IN PROGRESS** until the exact-SHA CI and remaining pre-deployment release gates pass. No deployment, Production database mutation, migration application, account bootstrap or branch creation was performed.
+
+## 13.104 — Playwright syntax failure and Owner URL assertion correction (2027-01-01)
+
+### CI evidence
+- CI #1392 (run ID `53101758120`, source SHA `7d35f049b035b1adcb491a997961d216034ff13b`) and CI #1393 (run ID `53101775091`, roadmap SHA `7fe12216474d64dc14d3f94071ed0cd7886ad54c`) both failed in the Linux browser verification job.
+- Windows clean-clone jobs passed: workspace and isolated-function typechecks, 248 backend contract tests, 11 frontend unit tests and production build.
+- Linux workspace and isolated-function typechecks passed; 248 backend contract tests and 11 frontend unit tests passed. The browser step failed while parsing `frontend/tests/owner-and-role-simulation.spec.ts`.
+- Root cause: the Owner lifecycle test used an over-escaped regular expression for `/workspace/owner`, producing a JavaScript `SyntaxError: Invalid regular expression flag`. This prevented Playwright from collecting/running browser tests; it was not an H5P playback assertion failure.
+
+### Correction
+- [x] Replaced the malformed regex with a pathname predicate: `url => url.pathname === '/workspace/owner'`.
+- [x] Committed to `main`: `791de031abd207f5656bf29fa7fdfb60bd82797d`.
+- [ ] Run CI on exact SHA `791de031abd207f5656bf29fa7fdfb60bd82797d`; confirm Linux Playwright/H5P browser suite, production build, and Windows clean-clone suite pass.
+- [ ] If browser execution exposes functional failures after syntax parsing, fix those and repeat exact-SHA CI.
+
+### Remaining release gates
+- [ ] Migration 016 review and explicit approval before any Neon Production application.
+- [ ] Pre-deployment environment/secrets, health-check, rollback and release-readiness review.
+- [ ] Explicit Vercel deployment approval. No deployment is authorized by this correction.
+- [ ] After deployment: first real Owner bootstrap, real Owner/Admin login and Admin lifecycle UAT.
+- [ ] H5P isolated-origin positive delivery and genuine Lumi compatibility.
+- [ ] Populated PostgreSQL/RLS, storage/backup restore, and manual accessibility/device acceptance.
+
+**Disposition:** The malformed Playwright assertion is corrected in source. CI is not yet green on the corrected SHA, so LMS remains **IN PROGRESS / NOT PRODUCTION-READY**. No Vercel deployment, Neon mutation, migration application, Owner bootstrap or branch creation was performed.
