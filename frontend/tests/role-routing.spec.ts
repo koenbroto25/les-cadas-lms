@@ -62,6 +62,8 @@ test('legacy section query migrates to canonical path and browser history restor
   await page.getByRole('textbox', { name: 'Kata sandi' }).fill('Integration-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   await expect(page).toHaveURL(/\/workspace\/admin\/users$/);
+  await page.goto('/?section=Pengguna');
+  await expect(page).toHaveURL(/\/workspace\/admin\/users$/);
   await expect(page.getByRole('button', { name: 'Pengguna' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('button', { name: 'Kelas', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Kelas', exact: true }).click();
