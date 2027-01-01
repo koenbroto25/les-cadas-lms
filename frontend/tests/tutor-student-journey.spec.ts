@@ -121,6 +121,8 @@ test('Tutor uploads H5P draft while preview and publication stay fail-closed; St
   await expect(recoveryCard.getByText('draft', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Keluar' }).click();
+  await expect(page).toHaveURL(url => url.pathname === '/');
+  await page.locator('.public-header-cta').click();
   await expect(page).toHaveURL(url => url.pathname === '/login');
   await page.getByLabel('Email').fill(student.email);
   await page.getByRole('textbox', { name: 'Kata sandi' }).fill('Journey-Test-Password-2026!');
