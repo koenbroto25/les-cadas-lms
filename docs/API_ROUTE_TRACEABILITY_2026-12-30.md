@@ -10,10 +10,10 @@ Each route must ultimately identify: HTTP route → authentication → role/owne
 
 ## Current source inventory
 
-- OpenAPI 3.1: 65 operations across 59 paths.
-- Role annotations are present on all 65 operations.
-- Ten operations have endpoint-specific request and response schemas (three previously defined plus seven Auth operations added in the latest implementation pass).
-- All 65 operations now have endpoint-specific success envelopes; nested raw-row field schemas remain under refinement.
+- OpenAPI 3.1: 77 operations across 63 paths (verified against `docs/openapi.json` on 2027-01-01).
+- Role annotations are present on all 77 operations; `/api/h5p/blob-read-url` is intentionally public at the route layer and requires its own signed-grant authorization.
+- All 77 operations declare endpoint-specific request/response schema status in OpenAPI; schema completeness is still checked per operation.
+- All 77 operations now have endpoint-specific success envelopes; nested raw-row field schemas remain under refinement.
 - Existing route inventory, route boundary and security matrix tests provide source-level guard evidence, but not complete live PostgreSQL/RLS proof.
 
 ## Route matrix
@@ -204,3 +204,25 @@ The following inventory maps all 65 OpenAPI operations to their handler module, 
 
 All 65 operations now carry an endpoint-specific success envelope and explicit `x-schema-status=request-response-defined`. Path parameters are declared for templated routes. Request bodies are explicitly described for the implemented JSON/binary mutation payloads where source validation has been inspected. Several responses intentionally contain raw SQL row projections or JSONB read models; those nested row shapes are still permissive and must be tightened against the SELECT projections and service return types before claiming fully closed, field-by-field contracts. The API contract lane is therefore **envelope-complete, nested-row refinement still in progress**, not a fully closed schema for every nested object.
 
+
+
+### Supplemental route rows reconciled on 2027-01-01
+
+The following 12 operations were present in `docs/openapi.json` but absent from the original 65-row matrix. Their route and role declarations are now included in the inventory. Handler/test/SQL/RLS references below are deliberately conservative: only module-level evidence is listed where source attribution is known; unverified endpoint-level mapping remains OPEN.
+
+| Method | Path | Operation ID | Declared roles | Handler source | Existing test evidence | API schema | SQL/RLS mapping |
+|---|---|---|---|---|---|---|---|
+| `POST` | `/api/teacher/materials/{materialId}/h5p-grant` | `teacher_post_material_h5p_grant` | teacher | `backend/src/learning.ts` | H5P/learning route contract; endpoint-specific positive/negative mapping pending | Defined | OPEN — exact function/policy/grant proof pending |
+| `POST` | `/api/student/materials/{materialId}/h5p-grant` | `student_post_material_h5p_grant` | student | `backend/src/learning.ts` | H5P/learning route contract; endpoint-specific positive/negative mapping pending | Defined | OPEN — exact function/policy/grant proof pending |
+| `POST` | `/api/h5p-grants/revoke` | `learning_post_h5p_grants_revoke` | teacher, admin, student | `backend/src/learning.ts` | H5P/learning route contract; endpoint-specific positive/negative mapping pending | Defined | OPEN — ownership/revocation SQL and RLS proof pending |
+| `POST` | `/api/h5p/blob-read-url` | `h5p_blob_read_url` | signed grant (route-level public) | H5P content-host function; exact source path requires verification | Isolated H5P function contract/typecheck; live private Blob acceptance pending | Defined | OPEN — signed-grant validation and Blob authorization, not database RLS |
+| `GET` | `/api/owner/admins` | `owner_list_admins` | owner | `backend/src/owner.ts` | Owner Admin lifecycle tests; live-role UAT pending | Defined | `app_users`, `role = 'admin'`; RLS/live proof pending |
+| `POST` | `/api/owner/admins` | `owner_create_admin` | owner | `backend/src/owner.ts` | Owner Admin lifecycle tests; live-role UAT pending | Defined | `app_users`, `audit_events`; RLS/live proof pending |
+| `PATCH` | `/api/owner/admins/{adminId}` | `owner_update_admin` | owner | `backend/src/owner.ts` | Owner Admin lifecycle tests; live-role UAT pending | Defined | `app_users`, `audit_events`; RLS/live proof pending |
+| `DELETE` | `/api/owner/admins/{adminId}` | `owner_delete_admin` | owner | `backend/src/owner.ts` | Owner Admin lifecycle tests; live-role UAT pending | Defined | `app_users`, `audit_events`; RLS/live proof pending |
+| `POST` | `/api/owner/admins/{adminId}/password` | `owner_reset_admin_password` | owner | `backend/src/owner.ts` | Owner Admin lifecycle tests; live-role UAT pending | Defined | `app_users`, `app_auth_revoke_user_sessions()`, `audit_events`; migration/RLS proof pending |
+| `POST` | `/api/owner/admins/{adminId}/revoke-sessions` | `owner_revoke_admin_sessions` | owner | `backend/src/owner.ts` | Owner Admin lifecycle tests; live-role UAT pending | Defined | `app_auth_revoke_user_sessions()`, `audit_events`; migration/RLS proof pending |
+| `POST` | `/api/owner/admins/{adminId}/deactivate` | `owner_deactivate_admin` | owner | `backend/src/owner.ts` | Owner Admin lifecycle tests; live-role UAT pending | Defined | `app_users`, `audit_events`; RLS/live proof pending |
+| `POST` | `/api/owner/admins/{adminId}/reactivate` | `owner_reactivate_admin` | owner | `backend/src/owner.ts` | Owner Admin lifecycle tests; live-role UAT pending | Defined | `app_users`, `audit_events`; RLS/live proof pending |
+
+**Reconciliation result:** 65 existing matrix operations + 12 supplemental operations = 77 OpenAPI operations. This closes the inventory-count discrepancy only. It does not close per-route SQL/RLS, live authorization, or two-origin H5P acceptance.
