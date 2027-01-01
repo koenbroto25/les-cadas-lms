@@ -69,6 +69,10 @@ Pada `NODE_ENV=production`, server memvalidasi `PORT` dan `DATABASE_URL`, lalu m
 - Owner adalah role governance terpisah dari Admin LES. Bootstrap Owner hanya sekali melalui endpoint yang memerlukan `OWNER_BOOTSTRAP_TOKEN` (minimum 32 karakter), dan token hanya disimpan pada environment backend. Admin pertama tetap menggunakan `ADMIN_BOOTSTRAP_TOKEN`. Tidak ada kredensial default atau pendaftaran Owner mandiri.
 - Migration 002 menambahkan RLS. Setiap query data pengguna harus berjalan melalui transaction-local `app.user_id` dan `app.user_role` (helper `withUserContext`).
 
+
+- Dedicated Owner portal: `/owner` for real Owner sign-in and `/owner/bootstrap` for the one-time first-Owner bootstrap. Owner is never a simulated/demo account.
+- Simulated role identities are test fixtures only; they are not seeded into Neon Production and must not be treated as real login credentials.
+
 ## Kebijakan pengujian
 
 Pengujian produk menggunakan konfigurasi `.env` nyata, Neon `main`, dan autentikasi aplikasi yang sebenarnya. Tidak ada `LOCAL_UAT`, tidak ada mock authentication, dan tidak ada akun simulasi sebagai pengganti pengujian produk. Perintah `npm run uat:setup`, `npm run uat:start`, dan `npm run uat:cleanup` tersedia hanya sebagai alat pengembangan lokal dan **tidak boleh** digunakan sebagai pengganti pengujian produk dengan database nyata.
