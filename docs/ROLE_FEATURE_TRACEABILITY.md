@@ -230,3 +230,28 @@ This addendum is the current source-level correction to the historical R0 invent
 - [!] OpenAPI endpoint-specific schemas, Tutor/Student real-account UAT, Finance/Guardian expanded transition tests, human accessibility and executed backup evidence remain open.
 
 **Evidence discipline:** source presence, unit/contract tests, fake-Pool tests, mocked Playwright, live Neon catalog checks, real-account UAT and human accessibility are distinct evidence classes. A pass in one class does not close another.
+
+
+## 11. Owner Admin account lifecycle — source audit and implementation (2027-01-01)
+
+### Gap found and closed in source
+The Owner UI component existed and called `/api/owner/admins*`, but the mounted Owner backend router exposed only overview and audit. The UI therefore had controls without matching backend routes. This was a functional P0 gap, not merely missing test coverage.
+
+Implemented on GitHub `main`:
+- [x] Owner-only Admin listing, create, identity edit, password reset, session revocation, deactivate, reactivate and guarded permanent delete endpoints.
+- [x] Creation fixes role to `admin`; request payload cannot create Owner, Tutor, Student or Guardian accounts through this endpoint.
+- [x] Passwords are scrypt-hashed server-side; no endpoint returns password hashes or plaintext passwords.
+- [x] Password reset and deactivation revoke existing sessions.
+- [x] Every successful lifecycle mutation writes an Owner-attributed audit event in the same transaction.
+- [x] Permanent deletion is limited to Admin accounts. Existing FK references intentionally block deletion with HTTP 409; Owner can deactivate the account to preserve historical records.
+- [x] Owner UI now offers reactivation and guarded permanent deletion in addition to create/edit/reset/revoke/deactivate.
+- [x] Added backend route tests for positive lifecycle operations, non-Owner denial, input validation, audit attribution and FK-blocked deletion.
+
+### Database gate
+- Added `database/migrations/016_owner_admin_account_lifecycle.sql`, an RLS policy allowing only the Owner role to manage rows whose role is exactly `admin`.
+- Migration 016 is committed to source only. It has **not** been applied to Neon Production. Owner CRUD may return permission/schema errors on a deployed runtime until the migration is explicitly approved and applied through the controlled Production process.
+- No Production database query, migration, data mutation, account provisioning or deployment was performed in this work.
+
+### Exact acceptance boundary
+- Windows CI previously passed typecheck, backend/frontend tests and production build on the earlier Owner portal commit. The new Owner lifecycle test and migration require a fresh exact-SHA CI run.
+- Mock/fake-Pool tests do not replace PostgreSQL RLS/function/FK integration. Live Owner login and populated Admin account UAT remain unverified.
