@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createH5PContentHost } from './h5p-content-host';
 import { UpstashH5PGrantRevocationReader } from './h5p-grants';
+import { readH5PContentHostConfig } from './h5p-content-host-config';
 
 type SignedAsset = { presignedUrl: string; pathname: string; sha256: string; bytes: number; contentType: string };
 
@@ -23,7 +24,7 @@ async function readSignedAsset(signerUrl: string, storageKey: string, assetPath:
   }
   const url = new URL(signed.presignedUrl);
   let decodedPath = '';
-  try { decodedPath = decodeURIComponent(url.pathname.replace(/^\//, '')); } catch {
+  try { decodedPath = decodeURIComponent(url.pathname.replace(/^\\//, '')); } catch {
     throw new Error('h5p_blob_signed_url_invalid');
   }
   if (url.protocol !== 'https:' || !url.hostname.endsWith('.private.blob.vercel-storage.com')
@@ -41,35 +42,21 @@ async function readSignedAsset(signerUrl: string, storageKey: string, assetPath:
 }
 
 async function main(): Promise<void> {
-  const publicKey = process.env.H5P_GRANT_PUBLIC_KEY ?? '';
-  const parentOrigin = process.env.H5P_PARENT_ORIGIN ?? '';
-  const redisUrl = process.env.UPSTASH_REDIS_REST_URL ?? '';
-  const redisToken = process.env.UPSTASH_REDIS_REST_READ_ONLY_TOKEN ?? '';
-  const signerValue = process.env.H5P_BLOB_SIGNER_URL ?? '';
-  const port = Number(process.env.PORT ?? process.env.H5P_CONTENT_PORT ?? 8080);
-  let signerUrl: URL;
-  try { signerUrl = new URL(signerValue); } catch { throw new Error('h5p_blob_signer_url_invalid'); }
-  if (publicKey.length < 80 || !parentOrigin || !redisUrl || !redisToken
-    || signerUrl.protocol !== 'https:' || signerUrl.username || signerUrl.password
-    || signerUrl.search || signerUrl.hash || !signerUrl.pathname.endsWith('/api/h5p/blob-read-url')
-    || !Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error('h5p_content_host_configuration_invalid');
-  }
-
+  const config = readH5PContentHostConfig(process.env);
   // This isolated process has no Blob SDK, Blob token, or write/list/delete capability.
   // The LMS signer returns a one-object GET-only URL with a maximum 30-second lifetime.
-  const revocations = new UpstashH5PGrantRevocationReader(redisUrl, redisToken);
+  const revocations = new UpstashH5PGrantRevocationReader(config.redisUrl, config.redisReadOnlyToken);
   const app = createH5PContentHost({
-    publicKey, parentOrigin,
+    publicKey: config.publicKey, parentOrigin: config.parentOrigin,
     isGrantRevoked: jti => revocations.isRevoked(jti),
     isReady: async () => revocations.check(),
-    readAsset: (storageKey, assetPath, grantToken) => readSignedAsset(signerUrl.toString(), storageKey, assetPath, grantToken),
+    readAsset: (storageKey, assetPath, grantToken) => readSignedAsset(config.signerUrl.toString(), storageKey, assetPath, grantToken),
   });
-  createServer(app).listen(port, '0.0.0.0', () => {
-    process.stdout.write('H5P isolated content-host listening on port ' + port + '\n');
+  createServer(app).listen(config.port, '0.0.0.0', () => {
+    process.stdout.write('H5P isolated content-host listening on port ' + config.port + '\\n');
   });
 }
 void main().catch(error => {
-  process.stderr.write((error instanceof Error ? error.message : 'h5p_content_host_start_failed') + '\n');
+  process.stderr.write((error instanceof Error ? error.message : 'h5p_content_host_start_failed') + '\\n');
   process.exitCode = 1;
 });
