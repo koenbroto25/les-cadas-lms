@@ -7043,17 +7043,6 @@
       }
     },
     "/api/owner/admins/{adminId}": {
-      "parameters": [
-        {
-          "name": "adminId",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string",
-            "format": "uuid"
-          }
-        }
-      ],
       "patch": {
         "operationId": "owner_update_admin",
         "tags": [
@@ -7176,6 +7165,17 @@
           {
             "cookieAuth": []
           }
+        ],
+        "parameters": [
+          {
+            "name": "adminId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
         ]
       },
       "delete": {
@@ -7245,21 +7245,21 @@
           {
             "cookieAuth": []
           }
+        ],
+        "parameters": [
+          {
+            "name": "adminId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
         ]
       }
     },
     "/api/owner/admins/{adminId}/password": {
-      "parameters": [
-        {
-          "name": "adminId",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string",
-            "format": "uuid"
-          }
-        }
-      ],
       "post": {
         "operationId": "owner_reset_admin_password",
         "tags": [
@@ -7352,21 +7352,21 @@
           {
             "cookieAuth": []
           }
+        ],
+        "parameters": [
+          {
+            "name": "adminId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
         ]
       }
     },
     "/api/owner/admins/{adminId}/revoke-sessions": {
-      "parameters": [
-        {
-          "name": "adminId",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string",
-            "format": "uuid"
-          }
-        }
-      ],
       "post": {
         "operationId": "owner_revoke_admin_sessions",
         "tags": [
@@ -7434,21 +7434,21 @@
           {
             "cookieAuth": []
           }
+        ],
+        "parameters": [
+          {
+            "name": "adminId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
         ]
       }
     },
     "/api/owner/admins/{adminId}/deactivate": {
-      "parameters": [
-        {
-          "name": "adminId",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string",
-            "format": "uuid"
-          }
-        }
-      ],
       "post": {
         "operationId": "owner_deactivate_admin",
         "tags": [
@@ -7516,21 +7516,21 @@
           {
             "cookieAuth": []
           }
+        ],
+        "parameters": [
+          {
+            "name": "adminId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
         ]
       }
     },
     "/api/owner/admins/{adminId}/reactivate": {
-      "parameters": [
-        {
-          "name": "adminId",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string",
-            "format": "uuid"
-          }
-        }
-      ],
       "post": {
         "operationId": "owner_reactivate_admin",
         "tags": [
@@ -7597,6 +7597,17 @@
         "security": [
           {
             "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "adminId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ]
       }
