@@ -155,7 +155,7 @@ test('Owner can manage the full Admin account lifecycle from the Owner workspace
   await expect(createEmail).toBeVisible();
   await createEmail.fill('admin.lifecycle@example.invalid');
   await page.getByLabel('Password sementara').fill('Admin-Lifecycle-Password-2027!');
-  await page.getByRole('button', { name: 'Buat Admin' }).click();
+  await page.getByRole('button', { name: 'Buat Admin', exact: true }).click();
   await expect(page.getByText('Admin Lifecycle', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Edit' }).click();
