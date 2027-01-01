@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: les-cadas-main-ci-${{ github.sha }}
   cancel-in-progress: true
@@ -38,6 +38,18 @@ jobs:
           retention-days: 7
       - name: Audit resolved workspace dependencies
         run: npm audit --workspaces --include-workspace-root --audit-level=high
+      - name: Commit generated workspace lockfile on main
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "Workspace lockfile is already current."
+          else
+            git commit -m "chore: add reproducible npm workspace lockfile"
+            git push origin HEAD:main
+          fi
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Validate Vercel SPA workspace and Owner rewrites
