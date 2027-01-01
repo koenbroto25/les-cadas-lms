@@ -7583,3 +7583,35 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - Then perform authenticated Tutor dashboard and H5P upload/preview UAT. A 200 SPA shell is routing acceptance only, not authenticated dashboard acceptance.
 
 **Disposition:** P0 deep-link routing defect observed in the old Production artifact; source fix and CI regression guard committed to main; Production verification remains pending deployment approval.
+
+## 13.100 — Owner portal and role-simulation acceptance package (2027-01-01)
+
+### Decision confirmed by operator
+- Owner is the operator's real account and is created only by the operator through the one-time Owner bootstrap. **There is no Owner simulation/demo account.**
+- Role simulation is limited to operational roles that need workspace validation: Admin LES, Tutor, Siswa, and Wali Siswa.
+- Simulation fixtures must never be seeded into Neon Production or presented as real user credentials. Production account provisioning and bootstrap remain explicit operator actions.
+
+### Source implementation committed on main
+- [x] Added `frontend/src/OwnerPortal.tsx` with a dedicated Owner sign-in form at `/owner` and first-Owner bootstrap form at `/owner/bootstrap`.
+- [x] Owner sign-in uses the shared session endpoint and rejects/logs out any authenticated account whose server-returned role is not `owner`.
+- [x] Bootstrap submits the name, email, password and secret token to the existing `POST /api/auth/owner/bootstrap`; it does not create a browser session. After successful bootstrap, the operator returns to the Owner login page.
+- [x] Added route dispatch in `frontend/src/App.tsx` and responsive CADAS styling in `frontend/src/styles.css`.
+- [x] Documented the Owner portal and strict simulation boundary in `docs/API_AUTH.md` and `README.md`.
+- [x] Added `frontend/tests/owner-and-role-simulation.spec.ts`: mocked browser acceptance for Owner bootstrap form payload, Owner-only login rejection, Owner login/workspace access, accessibility scan, and synthetic login/workspace fixtures for Admin, Tutor, Siswa and Wali Siswa.
+- [x] Backend bootstrap route already exists in `backend/src/auth.ts`; it checks `OWNER_BOOTSTRAP_TOKEN` (minimum 32 characters), uses constant-time token comparison, validates payload, hashes the password, calls `public.app_auth_bootstrap_first_owner`, and is rate-limited in `backend/src/app.ts`. No new backend database behavior or migration was introduced in this package.
+
+### Exact source commits
+- `27b62197bc42116a25c59fa2f17b95f1f7d667a6` — Owner portal UI.
+- `f27047a68833e423da3c61f1817d280d96d64e56` — Owner route dispatch.
+- `b2fa0e23988e4b56d23b321ed2931165b45b9996` — Owner portal styling.
+- `047e5fd5661d575a6065a0e4f4fa610245423559` — Owner portal and four-role simulation browser tests.
+- `1b6c2d31efe14bda983e27695cadd602441b8cd1` — Auth contract documentation.
+- `1b22482e3b3f80ba158ecf9ca36adb840b6b034c` — README clarification.
+
+### Acceptance boundaries / remaining gaps
+- [~] Frontend implementation and browser tests are committed; exact-SHA CI execution/result has not yet been verified in this session. Do not mark the package fully accepted until typecheck, frontend tests, Playwright, and production build pass on the final exact SHA.
+- [!] Owner bootstrap status is not exposed as a public status endpoint. The form is intentionally available at `/owner/bootstrap`; the database function is the authoritative one-time guard and rejects subsequent attempts. A preflight status endpoint would require a separately reviewed database function/migration and is not necessary for safe one-time operation.
+- [!] Synthetic role identities exist only as Playwright test fixtures with mocked API responses. They validate login/workspace UX contracts, **not interactive demo credentials for a human operator** and not real backend authentication or live Neon authorization.
+- [!] No real Owner bootstrap was performed, no Owner/Admin/Tutor/Student/Guardian account was provisioned, no Production database was mutated, and no deployment was performed. The operator must configure the secret securely and execute the real Owner bootstrap.
+- [!] Live Owner login, role isolation against Neon/RLS, and real operational role acceptance remain unverified. CI mocks cannot close these gates.
+- Existing governance remains unchanged: GitHub `main` only, Neon Production `main` only, no alternate branches/databases, no synthetic Production data, and no Vercel deployment without explicit approval.
