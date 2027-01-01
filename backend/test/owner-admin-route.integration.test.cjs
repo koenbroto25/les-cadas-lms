@@ -112,11 +112,12 @@ test('Owner can list Admin accounts and create a new Admin with normalized email
 
   const created = await request('post', '/api/owner/admins', {
     email: ' NewAdmin@Example.Invalid ', fullName: ' New Admin ',
-    password: 'Integration-Admin-Password-2027!',
+    password: 'Integration-Admin-Password-2027!', role: 'owner',
   });
   assert.equal(created.status, 201);
   assert.equal(created.body.admin.email, 'newadmin@example.invalid');
   assert.equal(created.body.admin.is_active, true);
+  assert.equal(pool.users.at(-1).role, 'admin', 'request payload cannot elevate the created account to Owner');
   assert.equal(pool.audit.at(-1).actor, OWNER_ID);
   assert.equal(pool.audit.at(-1).action, 'owner.admin_created');
 });
