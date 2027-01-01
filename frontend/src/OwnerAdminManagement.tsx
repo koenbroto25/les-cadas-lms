@@ -39,8 +39,9 @@ export default function OwnerAdminManagement() {
 
   async function createAdmin(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
+    const values = new FormData(event.currentTarget);
     try {
-      await apiPost('/api/owner/admins', { fullName: form.fullName.trim(), email: form.email.trim(), password: form.password });
+      await apiPost('/api/owner/admins', { fullName: String(values.get('fullName') ?? '').trim(), email: String(values.get('email') ?? '').trim(), password: String(values.get('password') ?? '') });
       setCreateOpen(false); setForm(emptyForm); setNotice('Akun Admin berhasil dibuat.'); setRevision(value => value + 1);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Akun Admin gagal dibuat.'); }
     finally { setBusy(false); }
@@ -49,8 +50,9 @@ export default function OwnerAdminManagement() {
   async function saveEdit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!editing) return;
     setBusy(true); setError(''); setNotice('');
+    const values = new FormData(event.currentTarget);
     try {
-      await apiPatch('/api/owner/admins/' + encodeURIComponent(editing.id), { fullName: form.fullName.trim(), email: form.email.trim() });
+      await apiPatch('/api/owner/admins/' + encodeURIComponent(editing.id), { fullName: String(values.get('fullName') ?? '').trim(), email: String(values.get('email') ?? '').trim() });
       setEditing(null); setNotice('Identitas Admin diperbarui.'); setRevision(value => value + 1);
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Perubahan gagal disimpan.'); }
     finally { setBusy(false); }
@@ -109,17 +111,17 @@ export default function OwnerAdminManagement() {
 
     <Modal opened={createOpen} onClose={() => setCreateOpen(false)} title="Buat akun Admin" centered>
       <form onSubmit={createAdmin}><Stack>
-        <TextInput label="Nama lengkap" value={form.fullName} onChange={event => setForm(value => ({ ...value, fullName: event.currentTarget.value }))} required maxLength={160} />
-        <div className="mantine-InputWrapper-root"><label className="mantine-InputWrapper-label" htmlFor="owner-admin-create-email">Email login</label><input className="mantine-Input-input" id="owner-admin-create-email" name="email" aria-label="Email login" type="email" autoComplete="off" value={form.email} onChange={event => setForm(value => ({ ...value, email: event.currentTarget.value }))} required maxLength={254} /></div>
-        <PasswordInput label="Password sementara" description="Minimal 12 karakter. Sampaikan melalui kanal aman, bukan audit log." autoComplete="new-password" value={form.password} onChange={event => setForm(value => ({ ...value, password: event.currentTarget.value }))} minLength={12} required />
+        <TextInput name="fullName" label="Nama lengkap" defaultValue={form.fullName} required maxLength={160} />
+        <div className="mantine-InputWrapper-root"><label className="mantine-InputWrapper-label" htmlFor="owner-admin-create-email">Email login</label><input className="mantine-Input-input" id="owner-admin-create-email" name="email" aria-label="Email login" type="email" autoComplete="off" defaultValue={form.email} required maxLength={254} /></div>
+        <PasswordInput name="password" label="Password sementara" description="Minimal 12 karakter. Sampaikan melalui kanal aman, bukan audit log." autoComplete="new-password" minLength={12} required />
         <Group justify="flex-end"><Button variant="default" onClick={() => setCreateOpen(false)}>Batal</Button><Button type="submit" loading={busy}>Buat Admin</Button></Group>
       </Stack></form>
     </Modal>
 
     <Modal opened={Boolean(editing)} onClose={() => setEditing(null)} title="Ubah identitas Admin" centered>
       <form onSubmit={saveEdit}><Stack>
-        <TextInput label="Nama lengkap" value={form.fullName} onChange={event => setForm(value => ({ ...value, fullName: event.currentTarget.value }))} required maxLength={160} />
-        <div className="mantine-InputWrapper-root"><label className="mantine-InputWrapper-label" htmlFor="owner-admin-edit-email">Email login</label><input className="mantine-Input-input" id="owner-admin-edit-email" name="email" aria-label="Email login" type="email" value={form.email} onChange={event => setForm(value => ({ ...value, email: event.currentTarget.value }))} required maxLength={254} /></div>
+        <TextInput name="fullName" label="Nama lengkap" defaultValue={form.fullName} required maxLength={160} />
+        <div className="mantine-InputWrapper-root"><label className="mantine-InputWrapper-label" htmlFor="owner-admin-edit-email">Email login</label><input className="mantine-Input-input" id="owner-admin-edit-email" name="email" aria-label="Email login" type="email" defaultValue={form.email} required maxLength={254} /></div>
         <Group justify="flex-end"><Button variant="default" onClick={() => setEditing(null)}>Batal</Button><Button type="submit" loading={busy}>Simpan perubahan</Button></Group>
       </Stack></form>
     </Modal>
