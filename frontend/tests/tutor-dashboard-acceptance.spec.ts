@@ -68,8 +68,9 @@ test('Tutor can open a canonical deep link, refresh it, and is redirected away f
     material_count: 0,
     subjects: [],
   }] });
-  await page.goto('/workspace/teacher/my-classes');
+  await page.goto('/login');
   await session.login();
+  await page.goto('/workspace/teacher/my-classes');
   const nav = page.getByRole('navigation', { name: 'Navigasi utama' });
   await expect(page).toHaveURL(/\/workspace\/teacher\/my-classes$/);
   await expect(nav.getByRole('button', { name: 'Kelas saya', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -88,7 +89,7 @@ test('Tutor can open a canonical deep link, refresh it, and is redirected away f
 
 test('Tutor workspace gives a safe empty state when no class is assigned', async ({ page }) => {
   const session = await tutorSession(page, { classes: [] });
-  await page.goto('/');
+  await page.goto('/login');
   await session.login();
   await page.getByRole('button', { name: 'Kelas saya', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Kelas dan materi' })).toBeVisible();
@@ -106,7 +107,7 @@ test('Tutor dashboard reports a metrics API error and recovers on retry', async 
     material_count: 3,
     subjects: [],
   }] });
-  await page.goto('/');
+  await page.goto('/login');
   await session.login();
   await expect.poll(() => session.getApiCalls()).toBeGreaterThanOrEqual(2);
   await expect(page.getByText('Coba lagi', { exact: true })).toBeVisible();
@@ -128,7 +129,7 @@ test('Tutor class list distinguishes loading from empty and retries a failed ass
     material_count: 0,
     subjects: [],
   }] });
-  await page.goto('/');
+  await page.goto('/login');
   await session.login();
   await expect(page.locator('.topbar-role')).toHaveText('Tutor');
   await page.getByRole('button', { name: 'Kelas saya', exact: true }).click();
