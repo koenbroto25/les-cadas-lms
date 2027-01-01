@@ -281,3 +281,31 @@ test('H5P bearer signer is registered before session authentication and delegate
   assert.match(runtime, /redirect: 'error'/);
   assert.match(runtime, /h5p_blob_integrity_mismatch/);
 });
+
+
+test('H5P student grant is bound to the requesting enrolled student and published active class', () => {
+  const source = read('backend/src/learning.ts');
+  const start = source.indexOf("router.post('/student/materials/:materialId/h5p-grant'");
+  const end = source.indexOf("router.get('/student/materials/:materialId/h5p-content/*'", start);
+  const route = source.slice(start, end);
+  assert.match(route, /lm\.publication_status='published'/);
+  assert.match(route, /c\.is_active=true/);
+  assert.match(route, /ce\.student_id=\$2 AND ce\.status='active'/);
+  assert.match(route, /subjectId: actor\(request\)\.id/);
+  assert.match(route, /published_enrolled_h5p_package_not_found/);
+});
+
+test('H5P Tutor preview grant is bound to an assigned Tutor draft and revocation enforces grant ownership', () => {
+  const source = read('backend/src/learning.ts');
+  const start = source.indexOf("router.post('/teacher/materials/:materialId/h5p-grant'");
+  const end = source.indexOf("router.post('/student/materials/:materialId/h5p-grant'", start);
+  const route = source.slice(start, end);
+  assert.match(route, /lm\.publication_status='draft'/);
+  assert.match(route, /\$3='admin' OR ct\.teacher_id=\$2/);
+  assert.match(route, /subjectId: actor\(request\)\.id/);
+  const revokeStart = source.indexOf("router.post('/h5p-grants/revoke'");
+  const revokeEnd = source.indexOf("router.post('/student/materials/:materialId/h5p-grant'", revokeStart);
+  const revoke = source.slice(revokeStart, revokeEnd);
+  assert.match(revoke, /grant\.subjectId !== actor\(request\)\.id/);
+  assert.match(revoke, /await revocations\.revoke\(grant\.jti, grant\.expiresAt\)/);
+});
