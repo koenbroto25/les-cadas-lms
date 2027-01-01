@@ -57,8 +57,14 @@ test('Owner governance API is mounted separately and denies non-Owner roles', ()
   assert.match(auth, /app_auth_bootstrap_first_owner/);
   assert.match(app, /app\.use\('\/api\/auth\/owner\/bootstrap', adminBootstrapLimiter\)/);
   assert.match(owner, /app_owner_governance_overview\(\)/);
-  assert.doesNotMatch(owner, /FROM public\.(app_users|classes|learning_materials|audit_events)|password_hash|invitation_token_hash|consent_verified|SELECT \*/i,
-    'Owner route must delegate to the aggregate-only function and never query learner-level tables directly');
+  const governanceReadModels = owner.slice(
+    owner.indexOf("ownerRouter.get('/overview'"),
+    owner.indexOf("const ADMIN_UUID"),
+  );
+  assert.doesNotMatch(governanceReadModels, /FROM public\.(app_users|classes|learning_materials|audit_events)|password_hash|invitation_token_hash|consent_verified|SELECT \*/i,
+    'Owner overview/audit must delegate to aggregate-only functions and never query learner-level tables directly');
+  assert.match(owner, /ownerRouter.get\('\/admins'/, 'Owner Admin lifecycle is a separately guarded capability');
+  assert.match(owner, /WHERE role = 'admin'/, 'Admin management must be restricted to Admin rows');
   const migration = fs.readFileSync(path.join(__dirname, '../../database/migrations/011_owner_role_rls.sql'), 'utf8');
   assert.ok(migration.includes("'total', count(id)::int"));
   assert.match(migration, /ORDER BY recent\.created_at DESC, recent\.id DESC/);
