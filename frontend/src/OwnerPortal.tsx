@@ -62,6 +62,7 @@ export default function OwnerPortal() {
       const messages: Record<string, string> = {
         invalid_email_or_password: 'Email atau password tidak sesuai.',
         owner_bootstrap_not_authorized: 'Token bootstrap tidak valid atau belum dikonfigurasi.',
+        http_404: 'Endpoint bootstrap tidak ditemukan pada deployment ini. Perbarui deployment backend sebelum mencoba kembali.',
         owner_already_exists: 'Akun Owner pertama sudah dibuat. Bootstrap tidak dapat diulang.',
         invalid_owner_bootstrap_payload: 'Periksa nama, email, dan password. Password minimal 12 karakter.',
         database_unavailable: 'Database belum dapat dihubungi.',
