@@ -8075,3 +8075,89 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - **Release:** **IN PROGRESS / NOT PRODUCTION-READY**.
 
 No branch was created. No Vercel deployment, Neon Production mutation, migration application, secret/DNS change, storage provisioning or real Owner bootstrap was performed.
+
+
+## 13.116 — Pre-deployment completion plan and release gates (2027-01-01)
+
+**Objective:** move LES CADAS from a green automated source baseline to a defensible deployment candidate, without deploying or mutating Production until the operator explicitly approves the final release gate.
+
+**Repository:** `koenbroto25/les-cadas-lms`  
+**Branch policy:** `main` only; no feature/release branches.  
+**Current HEAD at planning time:** `e9615f92b88761b7a249e67c8acec0bd2f376db6`.  
+**Current deployment control:** `vercel.json` has `git.deploymentEnabled: false`.
+
+### Execution order
+
+#### Gate A — Stabilize source and exact-SHA CI
+- [ ] Confirm CI for current HEAD `e9615f9...` reaches terminal SUCCESS on both Linux and Windows.
+- [ ] Reconcile roadmap status statements so older pending notes do not contradict latest exact-SHA evidence; preserve historical entries but label their date/scope.
+- [ ] Re-run API/OpenAPI/route inventory consistency checks and ensure no route/schema/security inventory drift.
+- [ ] Review dependency lockfiles, production build output, environment-variable inventory, error handling, logging and secret-redaction.
+- **Exit evidence:** current main SHA, both CI jobs terminal SUCCESS, no unresolved source-level P0/P1 defect.
+
+#### Gate B — Complete H5P security isolation (release-critical)
+- [ ] Specify and implement a genuinely separate H5P content origin, isolated from LMS cookies and application origin.
+- [ ] Enforce signed, short-lived, material/version/user-scoped grants; verify expiry, revocation, replay resistance and cross-instance consistency.
+- [ ] Implement private Blob read path and verify no public or guessable asset URL bypasses grant checks.
+- [ ] Define strict CSP, CORS allowlist, frame policy, MIME/nosniff and safe response headers for the content origin.
+- [ ] Add real two-origin browser tests: valid grant, wrong origin, missing/expired/revoked grant, cross-user/material/version access, tampered path, replay, private asset and xAPI return path.
+- [ ] Keep `isH5PContentIsolationReady()` fail-closed until all evidence passes. Never flip it to true as a configuration-only workaround.
+- **Exit evidence:** threat model and source review; positive/negative tests against two distinct origins; private Blob proof; independent security review. Synthetic single-origin tests are insufficient.
+
+#### Gate C — Database, migration and authorization acceptance
+- [ ] Review migration 016 and its dependency/order/rollback implications against the existing migration chain; do not apply it yet.
+- [ ] Produce a route-to-SQL/RLS evidence map for all 77 OpenAPI operations, marking non-database routes separately and identifying exact function/table/policy/grant for database-backed routes.
+- [ ] Prepare positive and negative tests for Owner/Admin/Tutor/Student/Guardian boundaries, tenant/class/enrollment scoping, object ownership, privilege escalation and unauthenticated access.
+- [ ] Verify transaction atomicity, concurrent updates, idempotency and audit-event behavior.
+- [ ] Obtain explicit operator approval and a confirmed target before any live Neon connection, migration or Production data test. Do not create a database branch or second Production source of truth.
+- **Exit evidence:** reviewed migration plan, successful authorized DB/RLS test report, rollback/restore evidence and no cross-role data leakage.
+
+#### Gate D — Backup, restore and operational recovery
+- [ ] Define database and private H5P storage backup scope, retention, encryption, access control and recovery-point/recovery-time targets.
+- [ ] Execute a restore rehearsal only in an explicitly authorized target; verify relational integrity, object checksums, references and application startup.
+- [ ] Document incident response, credential rotation, grant/revocation recovery, failed deployment rollback and Owner lockout recovery.
+- **Exit evidence:** timestamped restore rehearsal, integrity checks and documented recovery steps. A backup existing without a restore test is not acceptance.
+
+#### Gate E — Role-based product UAT and accessibility
+- [ ] Confirm Tutor dashboard is accessible and complete Tutor authoring, upload, draft, preview and publication workflow before requesting any genuine Lumi export.
+- [ ] Run Owner/Admin lifecycle UAT: create/edit/deactivate/reactivate/reset password/revoke sessions; prove Owner remains distinct from Admin LES.
+- [ ] Run Admin academic UAT for users, classes, teachers, students, subjects and enrollment.
+- [ ] Run Tutor and Student UAT for class scoping, material visibility, H5P launch, progress and error/empty states; include Guardian UAT if Guardian remains in release scope.
+- [ ] Conduct keyboard-only, screen-reader, contrast, responsive and supported-browser/device checks; record defects and retest.
+- [ ] After Tutor dashboard access is confirmed, use a genuine Lumi-produced package for interoperability acceptance.
+- **Exit evidence:** signed UAT checklist by role, test identity provenance, defect disposition and accessibility report.
+
+#### Gate F — Deployment readiness rehearsal (without deploying)
+- [ ] Inventory required Vercel project settings, domains, runtime variables, H5P origin, Blob signer, public verification key, revocation store and health checks.
+- [ ] Verify secrets are configured through the approved secret manager and never committed or printed in logs.
+- [ ] Prepare deployment order, smoke tests, observability/alerts, rollback trigger and rollback owner.
+- [ ] Verify deployment protection and domain/origin ownership; keep automatic deployment disabled until explicit approval.
+- [ ] Prepare a release checklist tied to exact commit SHA and migration/storage versions.
+- **Exit evidence:** complete deployment runbook, environment checklist and rollback rehearsal plan. This gate does not authorize deployment.
+
+#### Gate G — Final release authorization
+- [ ] All Gates A–F have evidence and no unresolved release-blocking defect.
+- [ ] Exact final main SHA has terminal Linux and Windows CI SUCCESS.
+- [ ] Final security, database, backup/restore, UAT and accessibility evidence is reviewed.
+- [ ] Operator explicitly approves the exact SHA, deployment target, domain/origin changes, secrets/resources and any migration to be applied.
+- [ ] Only after approval: execute approved deployment steps, smoke tests and post-deploy monitoring; do not bootstrap a real Owner until the deployed service is verified and the operator authorizes it.
+
+### Critical path and parallel work
+
+Work that can proceed in parallel without touching Production:
+- A: source/CI and API inventory consistency.
+- B: H5P isolation design, implementation and local/CI two-origin tests.
+- C: migration/RLS source review and test harness preparation (no live connection).
+- D: backup/restore runbook and rehearsal design.
+- E: UAT scripts, role test cases and accessibility review preparation.
+- F: deployment runbook and configuration inventory (read-only).
+
+Integrate sequentially: each verified batch goes directly to `main`, then test its exact SHA. Do not create alternate branches. Gates B and C are release-critical; Gate G cannot pass while either is open.
+
+### Current status and boundaries
+- [x] Automated CI on prior exact SHA `9721ca0...` — #1461 SUCCESS (Linux + Windows).
+- [~] CI for current planning HEAD `e9615f9...` — must be checked before treating current HEAD as green.
+- [ ] Gates B–F — not yet accepted; work must be executed and evidenced.
+- [ ] Gate G — not authorized / not ready.
+
+**Release decision:** **NO-GO for deployment at this stage.** The next engineering priority is Gate B (H5P isolation) in parallel with Gate C source/RLS mapping and Gate A exact-SHA stabilization. Deployment remains disabled. No Vercel deployment, Neon Production mutation, migration application, DNS/secret change, storage provisioning or real Owner bootstrap is authorized by this roadmap update.
