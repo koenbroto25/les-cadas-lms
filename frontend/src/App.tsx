@@ -119,7 +119,7 @@ function Login({ onLogin, onBack }: { onLogin: (user: User) => void; onBack: () 
               <Button type="submit" fullWidth loading={busy} size="md" mt="sm">Masuk ke LMS <span aria-hidden="true">→</span></Button>
             </form>
             <div className="login-divider"><span>AKSES PENGGUNA</span></div>
-            <Text className="login-footnote">Akun diberikan oleh Admin LES CADAS. <Anchor href="/admin">Masuk khusus Admin</Anchor>.</Text>
+            <Text className="login-footnote">Akun diberikan oleh Admin LES CADAS. <Anchor href="/admin">Masuk khusus Admin</Anchor> · <Anchor href="/owner">Masuk Owner</Anchor>.</Text>
           </Stack>
         </Paper>
         <div className="login-panel-foot"><span>© LES CADAS</span><span>Belajar cerdas, tumbuh percaya diri.</span></div>
