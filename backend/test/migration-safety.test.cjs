@@ -340,3 +340,15 @@ test('Owner Admin lifecycle migration is role-scoped, least-privilege, audited a
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.app_owner_delete_admin\(uuid\) TO les_cadas_runtime/i);
   assert.doesNotMatch(sql, /\b(DROP\s+TABLE|DROP\s+SCHEMA|TRUNCATE)\b/i);
 });
+
+
+test('migration filenames have unique numeric sequence prefixes and H5P cutover keeps its historical ledger key', () => {
+  const files = fs.readdirSync(base).filter(name => /^\\d{3}_.*\\.sql$/.test(name));
+  const prefixes = files.map(name => name.slice(0, 3));
+  assert.equal(new Set(prefixes).size, prefixes.length, 'migration sequence prefixes must be unique');
+  assert.ok(files.includes('016_owner_admin_account_lifecycle.sql'));
+  assert.ok(files.includes('017_h5p_metadata_blob_cutover.sql'));
+  const h5p = fs.readFileSync(path.join(base, '017_h5p_metadata_blob_cutover.sql'), 'utf8');
+  assert.match(h5p, /VALUES \\(\s*'016_h5p_metadata_blob_cutover'/i,
+    'preserve the historical schema_migrations key so already-recorded H5P cutovers are not replayed');
+});
