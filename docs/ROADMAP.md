@@ -7829,3 +7829,35 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - Mocked browser tests tetap bukan bukti live PostgreSQL/RLS, H5P isolated-origin Production, genuine Lumi compatibility, atau real-account UAT.
 
 **Status:** [~] Selector diperbaiki; CI #1423–#1430 menunggu hasil. Release **IN PROGRESS / NOT PRODUCTION-READY**. Tidak ada deploy Vercel atau mutasi Neon Production.
+
+
+### 13.109 — Audit CI #1421–#1433: selector regression sweep dan deep-link test setup
+**Tanggal:** 2027-01-01  
+**Branch:** `main` (tanpa branch tambahan)
+
+**Hasil run dan akar masalah:**
+- CI #1421 dan #1422 gagal pada browser suite; rangkuman selector awal ada pada §13.107.
+- CI #1426 (SHA `8d9637bf52b6bb0484f2da184cfa35167e468158`) gagal pada Linux Playwright: **67 passed, 15 failed**. Selain password-input strict-mode collision yang masih tertinggal di `guardian-workspace.spec.ts`, dua test `role-routing.spec.ts` mencoba membuka workspace deep link saat belum login lalu mengisi Email pada halaman yang bukan login. Ada assertion CTA landing yang regex-nya cocok ke dua tombol (laporan run sebelumnya).
+- CI #1426: H5P fixtures/archive safety, SPA rewrites, workspace dan H5P function typecheck, backend pure contract tests, frontend unit tests seluruhnya PASS. Production build Linux di-skip akibat browser step gagal. Windows clean-clone/typecheck/tests/build PASS.
+- Run #1423–#1430 adalah hasil commit bertahap dari batch selector; beberapa run gagal karena selector password belum konsisten di seluruh suite. Jangan memakai hasil run perantara untuk acceptance akhir.
+
+**Perbaikan source pada `main`:**
+- [x] `frontend/tests/guardian-workspace.spec.ts`: ganti kedua `getByLabel('Kata sandi')` yang tersisa menjadi `getByRole('textbox', { name: 'Kata sandi' })`.
+- [x] `frontend/tests/role-routing.spec.ts`: test pertama mulai dari `/login`, login Owner, kemudian menguji redirect/deep-link guard; test legacy query tetap menguji migrasi URL setelah autentikasi yang benar.
+- [x] `frontend/tests/admin-portal.spec.ts`: assertion tombol CTA pada landing memakai nama eksplisit `Masuk ke LMS`, bukan regex ambigu `/Masuk LMS/`.
+- [x] File-file tersebut di-fetch ulang dari `main` setelah update; verifikasi menemukan nol pemakaian selector password lama pada tiga file yang disentuh.
+
+**CI terbaru saat update ini:**
+- CI #1431 menguji SHA roadmap sebelumnya; Windows job PASS, Linux Playwright sedang berjalan ketika diperiksa.
+- CI #1432 menguji perubahan Guardian; status masih berjalan saat pencatatan.
+- CI #1433 menguji perubahan urutan login deep-link; status masih berjalan saat pencatatan.
+- Push terakhir untuk assertion CTA landing memicu CI berikutnya; tunggu hasil exact-SHA paling baru dan jangan menyebut browser/build PASS sebelum job Linux selesai.
+
+**Acceptance berikutnya:**
+1. Pastikan exact-HEAD CI Linux browser suite lulus seluruh test dan production build Linux lulus; Windows job harus SUCCESS pada SHA yang sama.
+2. Jika ada kegagalan, ambil log run terbaru dan perbaiki hanya akar masalah terbukti, lalu tunggu exact-SHA CI berikutnya.
+3. Setelah batch selesai, pertimbangkan rapikan workflow agar perubahan cepat berturut-turut tidak memicu banyak run redundan; jangan menonaktifkan coverage browser atau mengurangi acceptance test demi mendapatkan CI hijau.
+
+**Gate yang tidak berubah:** migration 016 dan perubahan Neon Production tetap menunggu persetujuan eksplisit; deployment Vercel tetap tidak dilakukan; Owner nyata/bootstrap hanya setelah deployment yang disetujui. Genuine Lumi H5P/interoperability, live isolated-origin, PostgreSQL/RLS/transaction/concurrency, backup/restore, dan real-role/manual accessibility UAT belum diterima live.
+
+**Status:** [~] test harness diperbaiki; CI exact-SHA masih pending. Release **IN PROGRESS / NOT PRODUCTION-READY**. Tidak ada perubahan Neon, deploy Vercel, Owner bootstrap, atau pembuatan branch.
