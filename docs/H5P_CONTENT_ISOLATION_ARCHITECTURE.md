@@ -58,3 +58,26 @@ A .h5p package is untrusted active HTML/JavaScript. It must never execute in the
 - [ ] Security review and operator UAT pass before enabling publication/delivery.
 
 Release rule: until every item is evidenced, H5P delivery and publication stay disabled. Genuine Lumi interoperability remains a later operator acceptance gate after Tutor UX is accessible.
+
+
+## Runtime reconciliation — 2027-01-01
+
+This section supersedes the historical "Current implementation" and provisioning statements above where they conflict with the later deployment evidence. The earlier sections remain as the threat model and design requirements.
+
+### Verified deployment state
+- The separate H5P content-host Vercel project is deployed to Production at `https://h5p.lescadas.site`.
+- Latest verified deployment: `dpl_4sZXkv9Qx9AWMFvGayNqnNCXppjw`, READY, source SHA `dd719c6808c48c151dd52216ff936249f65de3ae`.
+- Live GET checks return HTTP 200 for `/api/h5p/health` and `/api/h5p/ready`.
+- Live responses include `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Resource-Policy: cross-origin`, no-store caching, and CSP with `frame-ancestors https://les-cadas-lms-apphubsite.vercel.app`.
+- Prior live negative-path checks returned 403 for fake grants on nested HTML/CSS asset paths and 400 for literal and encoded traversal paths.
+
+### Acceptance still open
+- The 200 `/ready` response proves the content-host's configured dependency probe passed; it does **not** prove end-to-end H5P authorization, successful private Blob delivery, browser isolation, or complete product readiness.
+- CORS preflight with a real OPTIONS request and the exact Origin / Access-Control-Request-* headers is not yet verified.
+- A valid signed grant, successful private Blob asset delivery, byte/hash integrity and revocation denial have not been proven with a real positive-path request.
+- Two-origin browser acceptance (iframe sandbox, exact-origin/source postMessage, cookie non-disclosure and authenticated API isolation) remains open.
+- `backend/src/h5p-isolation.ts` still returns false unconditionally. This is intentional; real Tutor/Student grant issuance, preview and publication must remain fail-closed.
+- LMS Production is currently deployed from SHA `b955b9beda8c6a75b21485eb7c1c9cbbf5a86f17`, while GitHub `main` is at `3d7c668fcaced2129a963514fed358a5b6fd3a9d` (17 commits ahead). Do not infer that current LMS source is live. Any LMS Production deployment remains a separate explicit approval gate.
+- Genuine Lumi interoperability remains pending until the Tutor dashboard and upload/preview workflow are accessible; do not request exports before then.
+
+**Disposition:** separate H5P host deployment and limited health/readiness/negative-path checks are verified. Full active-content isolation and H5P playback acceptance remain **NOT READY / FAIL-CLOSED**.
