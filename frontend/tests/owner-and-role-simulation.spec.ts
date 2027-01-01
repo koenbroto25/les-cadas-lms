@@ -144,7 +144,7 @@ test('Owner can manage the full Admin account lifecycle from the Owner workspace
   await page.getByLabel('Email Owner').fill(owner.email);
   await page.getByLabel('Password').fill('Owner-Test-Password-2027!');
   await page.getByRole('button', { name: 'Masuk ke Owner Console' }).click();
-  await expect(page).toHaveURL(/\\/workspace\\/owner$/);
+  await expect(page).toHaveURL(url => url.pathname === '/workspace/owner');
   await page.getByRole('button', { name: 'Manajemen Admin' }).click();
 
   await page.getByRole('button', { name: 'Tambah Admin' }).click();
