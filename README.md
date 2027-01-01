@@ -71,6 +71,7 @@ Pada `NODE_ENV=production`, server memvalidasi `PORT` dan `DATABASE_URL`, lalu m
 
 
 - Dedicated Owner portal: `/owner` for real Owner sign-in and `/owner/bootstrap` for the one-time first-Owner bootstrap. Owner is never a simulated/demo account.
+- Owner Admin lifecycle: Owner can list/create/edit Admin accounts, reset passwords, revoke sessions, deactivate/reactivate accounts, and permanently delete an Admin only when no retained operational record references it. Migration 016 is source-only pending explicit Production approval.
 - Simulated role identities are test fixtures only; they are not seeded into Neon Production and must not be treated as real login credentials.
 
 ## Kebijakan pengujian
