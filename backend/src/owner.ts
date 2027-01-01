@@ -186,7 +186,7 @@ ownerRouter.patch('/admins/:adminId', async (request, response, next) => {
 
 ownerRouter.post('/admins/:adminId/password', async (request, response, next) => {
   try {
-    const adminId = request.params.adminId;
+    const adminId = adminIdParam(request);
     const password = typeof request.body?.password === 'string' ? request.body.password : '';
     if (!ADMIN_UUID.test(adminId)) { response.status(400).json({ error: 'invalid_admin_id' }); return; }
     if (password.length < 12 || password.length > 256) { response.status(400).json({ error: 'invalid_password' }); return; }
@@ -211,7 +211,7 @@ ownerRouter.post('/admins/:adminId/password', async (request, response, next) =>
 
 ownerRouter.post('/admins/:adminId/revoke-sessions', async (request, response, next) => {
   try {
-    const adminId = request.params.adminId;
+    const adminId = adminIdParam(request);
     if (!ADMIN_UUID.test(adminId)) { response.status(400).json({ error: 'invalid_admin_id' }); return; }
     const revoked = await withUserContext(ownerActor(request), async client => {
       const exists = await client.query("SELECT id FROM app_users WHERE id = $1 AND role = 'admin'", [adminId]);
@@ -230,7 +230,7 @@ ownerRouter.post('/admins/:adminId/revoke-sessions', async (request, response, n
 
 async function setAdminActive(request: Parameters<RequestHandler>[0], response: Parameters<RequestHandler>[1], next: Parameters<RequestHandler>[2], active: boolean) {
   try {
-    const adminId = request.params.adminId;
+    const adminId = adminIdParam(request);
     if (!ADMIN_UUID.test(adminId)) { response.status(400).json({ error: 'invalid_admin_id' }); return; }
     const changed = await withUserContext(ownerActor(request), async client => {
       const result = await client.query(
@@ -255,7 +255,7 @@ ownerRouter.post('/admins/:adminId/reactivate', (request, response, next) => set
 
 ownerRouter.delete('/admins/:adminId', async (request, response, next) => {
   try {
-    const adminId = request.params.adminId;
+    const adminId = adminIdParam(request);
     if (!ADMIN_UUID.test(adminId)) { response.status(400).json({ error: 'invalid_admin_id' }); return; }
     const deleted = await withUserContext(ownerActor(request), async client => {
       const result = await client.query('SELECT public.app_owner_delete_admin($1) AS deleted', [adminId]);
