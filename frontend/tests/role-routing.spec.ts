@@ -32,7 +32,7 @@ async function setup(page: Page, role: Role) {
     login: async () => {
       await page.goto('/login');
       await page.getByLabel('Email').fill(role+'@example.invalid');
-      await page.getByLabel('Password').fill('Integration-Password-2026!');
+      await page.getByLabel('Kata sandi').fill('Integration-Password-2026!');
       await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
     },
     expireUsers: () => { expireAdminUsers = true; },
@@ -42,7 +42,7 @@ test('role route metadata guards cross-role paths and preserves authenticated de
   await setup(page, 'owner');
   await page.goto('/workspace/admin/users');
   await page.getByLabel('Email').fill('owner@example.invalid');
-  await page.getByLabel('Password').fill('Integration-Password-2026!');
+  await page.getByLabel('Kata sandi').fill('Integration-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   await expect(page).toHaveURL(/\/workspace\/owner$/);
   await expect(page.locator('.topbar-role')).toHaveText('Owner');
@@ -59,7 +59,7 @@ test('legacy section query migrates to canonical path and browser history restor
   await setup(page, 'admin');
   await page.goto('/?section=Pengguna');
   await page.getByLabel('Email').fill('admin@example.invalid');
-  await page.getByLabel('Password').fill('Integration-Password-2026!');
+  await page.getByLabel('Kata sandi').fill('Integration-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   await expect(page).toHaveURL(/\/workspace\/admin\/users$/);
   await expect(page.getByRole('button', { name: 'Pengguna' })).toHaveAttribute('aria-current', 'page');
@@ -99,7 +99,7 @@ test('API error envelope is normalized and surfaced without rendering stale dash
   });
   await page.goto('/login');
   await page.getByLabel('Email').fill('admin@example.invalid');
-  await page.getByLabel('Password').fill('Integration-Password-2026!');
+  await page.getByLabel('Kata sandi').fill('Integration-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   await expect(page.getByRole('alert')).toContainText('database_unavailable');
 });
