@@ -10,7 +10,7 @@ Each route must ultimately identify: HTTP route → authentication → role/owne
 
 ## Current source inventory
 
-- OpenAPI 3.1: 77 operations across 63 paths (verified against `docs/openapi.json` on 2027-01-01).
+- OpenAPI 3.1: 77 operations across 69 paths (verified against `docs/openapi.json` on 2027-01-01).
 - Role annotations are present on all 77 operations; `/api/h5p/blob-read-url` is intentionally public at the route layer and requires its own signed-grant authorization.
 - All 77 operations declare endpoint-specific request/response schema status in OpenAPI; schema completeness is still checked per operation.
 - All 77 operations now have endpoint-specific success envelopes; nested raw-row field schemas remain under refinement.
