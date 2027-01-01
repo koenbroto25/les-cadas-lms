@@ -7678,11 +7678,12 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - `dd220cbfec9f1170de05961d29310e503b7e926b` — update protected-role matrix to 67 operations.
 - `831eb181927635a31bdd4be5ee42ce8625fb89ea` — update Owner route count to 10 and total route count to 77.
 - `bec64a783dc9f822e480d4047b4f7cad3d193b49` — scope aggregate-only assertion to Owner overview/audit read models while explicitly covering Admin management.
-- Latest source SHA at this checkpoint: `bec64a783dc9f822e480d4047b4f7cad3d193b49`.
+- `382f8c88ca7a9ed80a9fc366ae8e8a75cf06cdad` — correct the remaining B4 workstream acceptance contract, which still expected 69 OpenAPI operations.
+- Latest source SHA at this checkpoint: `382f8c88ca7a9ed80a9fc366ae8e8a75cf06cdad`.
 
 ### Acceptance status
 - [x] Root causes of the six backend test failures identified from Linux and Windows job logs.
-- [x] Stale route-count and role-matrix assertions corrected on `main`.
+- [x] Stale route-count and role-matrix assertions corrected on `main`, including the B4 workstream acceptance contract.
 - [x] Owner aggregate-only test corrected without weakening the intended restriction on overview/audit read models.
 - [ ] Re-run CI on the exact latest SHA and verify both Linux and Windows backend suites, frontend unit tests, Playwright/H5P browser tests, and production build.
 - [ ] Migration 016 remains source-only and requires explicit operator approval before applying to Neon Production `main`.
