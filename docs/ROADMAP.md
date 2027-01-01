@@ -7531,3 +7531,34 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 7. Keep `isH5PContentIsolationReady()` false and H5P publication/grant issuance fail-closed until all required security proofs pass.
 
 **Disposition:** technical baseline and CI are green; H5P content-host is deployed and limited route checks pass. The LMS Production deployment is stale by 17 commits, and full H5P isolation, positive Blob delivery, live RLS/storage, real xAPI persistence, Tutor UAT and Lumi interoperability are still open. Project status remains **IN PROGRESS / NOT PRODUCTION-READY**.
+
+
+## 14.10 — CI #1324 verification and follow-on acceptance work (2027-01-01)
+
+### CI #1324 — verified PASS
+- Run: #1324, ID `53071523304`.
+- Exact tested SHA: `52eb9ad2cb3fd8999054775ae753ffa4aae8e0f1`; verified equal to GitHub `main` at the time of inspection.
+- Overall conclusion: **SUCCESS**.
+- Linux job `Static, browser, typecheck and build verification`: SUCCESS. H5P fixture/archive validation, workspace install, Chromium, all-workspace typecheck, isolated H5P function typecheck, backend pure contract tests, frontend unit tests, mocked H5P browser playback/xAPI forwarding and production build all passed.
+- Windows job `Windows clean-clone, typecheck, tests and build`: SUCCESS. Install, typechecks, backend/frontend tests and production build all passed.
+- This CI does not exercise live Neon, real user accounts, a real valid H5P grant/Blob asset, or a deployed two-origin browser session.
+
+### Additional source-level audit
+- Neon BYTEA adapter source computes archive and per-asset SHA-256, checks immutable insert conflicts and verifies asset hash on read. Transactional correctness and actual Production row/RLS state remain unverified without an approved DB preflight and safe transaction harness.
+- Private Blob source validates deterministic paths, manifest hashes and byte counts; content-host source checks the fetched bytes against the signer-provided SHA-256 and byte count. These are source-level contracts, not proof of a successful live private Blob request.
+- Grant signer verifies grant scope and shared revocation before issuing a short-lived private Blob URL. Operations documentation still records that real shared Redis revocation, restricted-token and multi-instance/restart acceptance have not been executed.
+- xAPI source normalizes scores and updates attempts/progress with event idempotency. Current CI tests are pure/mock; real DB persistence and Tutor/Student reconciliation remain open.
+- Existing `frontend/tests/h5p-two-origin.spec.ts` exercises a local simulated content host and cookie non-disclosure; it does not prove the deployed `h5p.lescadas.site` + deployed LMS origin pair. Production browser acceptance remains open.
+- Documentation discrepancy identified: `docs/H5P_CONTENT_HOST_OPERATIONS.md` describes the grant as HMAC, while current implementation `backend/src/h5p-grants.ts` uses Ed25519 signatures. Documentation must be reconciled before operational handoff.
+- `docs/H5P_CONTENT_HOST_OPERATIONS.md` also contains historical statements about no production storage adapter/service provisioning that conflict with later runtime/deployment records. Those passages need a dated superseding status update, not silent deletion of historical evidence.
+
+### OPTIONS probe limitation
+- Attempted a direct external OPTIONS preflight from the available execution environment using exact parent Origin, `Access-Control-Request-Method: GET` and allowlisted request headers. The execution environment could not resolve external DNS (`Temporary failure in name resolution`); no HTTP response was received.
+- Therefore CORS OPTIONS remains **NOT VERIFIED**, not passed or failed. No alternate infrastructure was provisioned to work around this limitation.
+
+### Authorization and user acceptance boundary
+- LMS Production is still observed on SHA `b955b9beda8c6a75b21485eb7c1c9cbbf5a86f17`; current `main` is `52eb9ad2cb3fd8999054775ae753ffa4aae8e0f1`. A manual deployment is **not performed** in this step. Explicit operator approval is required before triggering it.
+- Dashboard/Tutor upload-preview and Admin/Tutor/Student real-account UAT cannot be truthfully marked passed from static HTML or mocked tests. They require the current LMS release to be deployed and an operator-provisioned test cohort/session. Do not create production users or modify live records without approval.
+- No Neon Production query/write/migration, role/grant/RLS mutation, new infrastructure, branch creation, or deployment was performed.
+
+**Current disposition:** CI #1324 **PASS**. Source-level storage/xAPI contracts reviewed. Production deployment, positive H5P delivery, CORS preflight, deployed browser isolation, live storage/RLS transaction acceptance and real-user UAT remain open.
