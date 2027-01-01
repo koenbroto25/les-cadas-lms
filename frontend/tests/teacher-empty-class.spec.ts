@@ -27,7 +27,7 @@ test('Tutor workspace explains clearly when no class has been assigned', async (
     return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'unmocked_api_' + url.pathname }) });
   });
 
-  await page.goto('/');
+  await page.goto('/login');
   await page.getByLabel('Email').fill(tutor.email);
   await page.getByLabel('Password').fill('Tutor-Empty-Class-Test-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
