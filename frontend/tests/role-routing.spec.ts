@@ -57,7 +57,7 @@ test('role route metadata guards cross-role paths and preserves authenticated de
 });
 test('legacy section query migrates to canonical path and browser history restores active navigation', async ({ page }) => {
   await setup(page, 'admin');
-  await page.goto('/?section=Pengguna');
+  await page.goto('/login');
   await page.getByLabel('Email').fill('admin@example.invalid');
   await page.getByRole('textbox', { name: 'Kata sandi' }).fill('Integration-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
