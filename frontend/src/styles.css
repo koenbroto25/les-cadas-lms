@@ -172,3 +172,117 @@ footer {
 /* Keep the primary LMS sign-in action above WCAG AA contrast even when Mantine applies runtime button variables. */
 .cadas-login-card .mantine-Button-root{background-color:#172b70!important;background-image:none!important;color:#fff!important}
 .cadas-login-card .mantine-Button-root:hover{background-color:#10245f!important}
+
+
+/* Public CADAS experience: expressive, student-friendly, logo-first. */
+.public-site{min-height:100vh;background:#fffdf7;color:#252044;overflow:hidden}
+.public-header{height:94px;padding:0 clamp(22px,6vw,88px);display:flex;align-items:center;justify-content:space-between;gap:28px;background:#fffdf7;position:relative;z-index:3;border-bottom:1px solid #f1ecdf}
+.public-logo{width:min(265px,36vw);max-height:76px;object-fit:contain;object-position:left center}
+.public-header nav{display:flex;align-items:center;gap:clamp(16px,3vw,38px)}
+.public-header nav>a{font-size:13px;font-weight:800;color:#514b6d}
+.public-header nav>a:hover{color:#6845d8}
+.public-header .public-header-cta{height:44px;padding:0 22px;border-radius:999px;background:#6845d8;color:white;font-weight:900;box-shadow:0 5px 0 #4b2eac}
+.public-header .public-header-cta:hover{background:#5634c1}
+.public-hero{min-height:650px;padding:clamp(45px,7vw,95px) clamp(22px,7vw,105px) 80px;display:grid;grid-template-columns:1.02fr .98fr;align-items:center;gap:25px;position:relative;isolation:isolate;background:linear-gradient(118deg,#fff0b7 0%,#ffdae0 47%,#e6ddff 100%)}
+.public-hero:before{content:"";position:absolute;z-index:-1;width:650px;height:650px;border-radius:50%;right:-170px;top:-140px;background:linear-gradient(145deg,#ffe45d,#ff9b75);opacity:.42}
+.public-hero:after{content:"";position:absolute;z-index:-1;left:-130px;bottom:-250px;width:460px;height:460px;border-radius:50%;background:#b8f1df;opacity:.48}
+.public-hero-copy{max-width:650px;position:relative;z-index:1}
+.public-kicker{display:inline-flex;align-items:center;gap:9px;color:#6349b3;font-size:10px;font-weight:1000;letter-spacing:.15em}
+.public-kicker i{width:8px;height:8px;border-radius:50%;background:#ff6d8f;box-shadow:0 0 0 5px #ff6d8f24}
+.public-hero-copy h1{font-family:'Baloo 2','Nunito',sans-serif;font-size:clamp(58px,7vw,94px);line-height:.94;letter-spacing:-.055em;color:#252044;margin:24px 0 10px;font-weight:800}
+.public-hero-copy h1 em{font-style:normal;color:#6845d8;position:relative;z-index:0;white-space:nowrap}
+.public-hero-copy h1 em:after{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:4px;height:11px;border-radius:99px;background:#ffd84d;transform:rotate(-2deg)}
+.public-tagline{font-family:'Baloo 2','Nunito',sans-serif;font-size:clamp(17px,2vw,22px);font-weight:800;color:#3c315f;margin:17px 0 13px}
+.public-intro{max-width:490px;color:#5e5875;font-size:15px;line-height:1.8;font-weight:650;margin:0}
+.public-actions{display:flex;align-items:center;gap:25px;flex-wrap:wrap;margin-top:29px}
+.public-actions .public-primary{height:53px;padding:0 26px;border:0;border-radius:999px;background:#6845d8;color:#fff;font-size:14px;font-weight:900;box-shadow:0 7px 0 #4b2eac}
+.public-actions .public-primary:hover{background:#5634c1;transform:translateY(2px);box-shadow:0 5px 0 #4b2eac}
+.public-actions .public-primary span{margin-left:12px;font-size:18px}
+.public-secondary{color:#4f3a9c;font-size:13px;font-weight:900}
+.public-secondary span{margin-left:5px;font-size:19px}
+.public-proof{display:flex;align-items:center;gap:10px;margin-top:35px;color:#645c7c;font-size:11px;font-weight:800}
+.proof-star{font-size:23px;color:#ff8d4b}
+.public-hero-art{height:480px;position:relative;display:grid;place-items:center;isolation:isolate}
+.public-orbit{position:absolute;left:50%;top:50%;border:2px dashed rgba(104,69,216,.28);border-radius:50%;transform:translate(-50%,-50%) rotate(-18deg)}
+.orbit-one{width:min(37vw,420px);aspect-ratio:1}.orbit-two{width:min(29vw,330px);aspect-ratio:1;border-color:rgba(255,113,144,.27);transform:translate(-50%,-50%) rotate(24deg)}
+.public-mascot{width:205px;height:205px;border-radius:47% 53% 56% 44% / 48% 42% 58% 52%;background:linear-gradient(145deg,#9d82ff,#6845d8);box-shadow:inset -15px -16px 0 #4e34b3,0 25px 45px #6845d83b;display:grid;place-items:center;position:relative;transform:rotate(-7deg)}
+.public-mascot:before{content:"";position:absolute;inset:13px;border:2px solid #ffffff2b;border-radius:inherit}
+.mascot-eyes{position:absolute;top:70px;color:#fff;font-size:23px;letter-spacing:4px}
+.mascot-smile{position:absolute;top:105px;color:#fff;font-size:39px;font-weight:900;transform:rotate(2deg)}
+.public-mascot>b{position:absolute;right:-22px;top:10px;color:#ffd84d;font-size:48px}
+.public-equation-card,.public-sticker,.public-progress-card{position:absolute;background:#fff;border-radius:22px;box-shadow:0 18px 45px #38285b20}
+.public-equation-card{left:1%;top:10%;width:220px;padding:19px 20px;transform:rotate(-7deg)}
+.public-equation-card small{display:block;color:#89839e;font-size:9px;font-weight:1000;letter-spacing:.12em}
+.public-equation-card strong{display:block;color:#6845d8;font-family:'Baloo 2';font-size:45px;line-height:1.3}
+.public-equation-card span{display:inline-block;background:#e5fbf2;color:#188866;border-radius:99px;padding:6px 10px;font-size:10px;font-weight:900}
+.public-sticker{padding:12px 15px;font-size:11px;font-weight:1000}
+.sticker-yellow{right:2%;top:13%;background:#ffdc5e;transform:rotate(9deg)}
+.sticker-pink{left:4%;bottom:12%;background:#ffb8c8;color:#6e3150;transform:rotate(-9deg);font-size:16px;letter-spacing:4px}
+.public-progress-card{right:1%;bottom:12%;width:205px;padding:17px 18px;transform:rotate(5deg)}
+.public-progress-card span{display:block;color:#8d87a0;font-size:8px;letter-spacing:.12em;font-weight:1000}
+.public-progress-card b{display:block;font-size:12px;margin:5px 0 11px}
+.public-progress-card i{height:9px;border-radius:99px;background:#eeeaf7;display:block;overflow:hidden}
+.public-progress-card u{display:block;width:73%;height:100%;border-radius:99px;background:#5ed8b2}
+.public-subjects{padding:90px clamp(22px,7vw,105px) 100px;background:#fff}
+.public-section-heading{text-align:center;max-width:650px;margin:0 auto 38px}
+.public-section-heading h2,.public-how h2{font-family:'Baloo 2','Nunito',sans-serif;font-size:clamp(38px,4.6vw,58px);line-height:1;letter-spacing:-.04em;margin:13px 0;color:#252044}
+.public-section-heading>p{color:#68627c;font-size:14px;line-height:1.7;font-weight:650}
+.public-subject-grid{max-width:1120px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.public-subject-card{min-height:220px;border:1px solid #ebe7f2;border-radius:23px;padding:20px 18px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.math-subject{background:linear-gradient(145deg,#fff0b4,#ffdfc9);border-color:#ffe2a0}
+.coming-subject{background:#f8f6fb}
+.subject-emoji{font-size:35px}
+.public-subject-card small{font-size:8px;letter-spacing:.12em;font-weight:1000;color:#6e5caa}
+.coming-subject small{color:#817b91}
+.public-subject-card h3{font-family:'Baloo 2';font-size:23px;margin:7px 0 4px;color:#282144}
+.public-subject-card p{font-size:11px;line-height:1.6;color:#6a647b;font-weight:700;margin:0}
+.subject-arrow{position:absolute;right:17px;top:17px;color:#6845d8;font-size:19px}
+.public-how{padding:80px clamp(22px,7vw,105px);background:linear-gradient(120deg,#e9e2ff,#e6f8f2);display:grid;grid-template-columns:.8fr 1.2fr;align-items:center;gap:55px}
+.public-how h2 em{font-style:normal;color:#6845d8}
+.public-how>div:first-child>p{max-width:390px;color:#5f5976;font-size:13px;line-height:1.8;font-weight:700}
+.public-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.public-steps article{background:#fff;border-radius:20px;padding:20px 17px;min-height:160px;box-shadow:0 10px 25px #38285b0d}
+.public-steps article>b{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#ffdc5e;color:#44336d;font-family:'Baloo 2';font-size:17px}
+.public-steps article:nth-child(2)>b{background:#b8f1df}.public-steps article:nth-child(3)>b{background:#ffbdcf}
+.public-steps h3{font-family:'Baloo 2';font-size:20px;margin:13px 0 4px}.public-steps p{font-size:11px;line-height:1.55;color:#6b657d;font-weight:700;margin:0}
+.public-footer{min-height:100px;padding:22px clamp(22px,7vw,105px);display:flex;align-items:center;justify-content:space-between;gap:20px;background:#fff}
+.public-footer-logo{width:170px;max-height:55px;object-fit:contain;object-position:left center}
+.public-footer>span{font-size:11px;color:#6d6780;font-weight:800}
+.public-footer .mantine-Button-root{color:#6845d8;font-weight:900}
+.cadas-login-page{min-height:100svh;display:grid;grid-template-columns:1fr 1fr;background:#fffdf8}
+.cadas-login-visual{min-height:100svh;position:relative;overflow:hidden;padding:clamp(28px,5vw,70px) clamp(26px,7vw,100px);display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(145deg,#fff0b7,#ffdce2 52%,#e6ddff)}
+.cadas-login-visual:before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;right:-220px;bottom:-170px;background:linear-gradient(145deg,#ffe15a,#ff9b75);opacity:.55}
+.cadas-login-visual:after{content:"";position:absolute;width:330px;height:330px;border-radius:50%;left:-160px;top:42%;background:#b8f1df;opacity:.55}
+.login-back-link{position:relative;z-index:2;align-self:flex-start;border:0;background:#ffffffa8;color:#4e3a91;border-radius:99px;padding:11px 16px;font-size:11px;font-weight:900}
+.cadas-login-logo{position:relative;z-index:2;width:min(320px,72%);max-height:110px;object-fit:contain;object-position:left center}
+.login-visual-copy{position:relative;z-index:2;margin:35px 0}
+.login-visual-copy h1{font-family:'Baloo 2';font-size:clamp(50px,6vw,78px);line-height:.98;letter-spacing:-.05em;color:#252044;margin:18px 0}
+.login-visual-copy h1 em{font-style:normal;color:#6845d8}
+.login-visual-copy>p:last-child{font-family:'Baloo 2';font-size:19px;font-weight:800;color:#51416f}
+.login-visual-decoration{position:absolute;right:9%;bottom:17%;width:180px;height:180px;border-radius:50%;background:linear-gradient(145deg,#9d82ff,#6845d8);box-shadow:inset -13px -15px 0 #4e34b3;transform:rotate(-12deg);display:grid;place-items:center;z-index:1}
+.login-visual-decoration span{font-size:54px;color:#fff;position:absolute;left:30px;top:28px}.login-visual-decoration b{font-size:48px;color:#ffdc5e}.login-visual-decoration i{position:absolute;right:30px;bottom:25px;color:#fff;font-size:42px;font-style:normal}
+.login-visual-foot{position:relative;z-index:2;color:#5c527a;font-size:9px;font-weight:1000;letter-spacing:.16em}
+.cadas-login-panel{display:grid;place-items:center;padding:clamp(25px,5vw,75px);background:radial-gradient(circle at 90% 5%,#f1edff 0,transparent 38%),#fff}
+.cadas-login-inner{width:min(100%,450px)}
+.login-panel-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;color:#6f668b;font-size:9px;letter-spacing:.14em;font-weight:1000}
+.login-panel-top>span:first-child{display:flex;align-items:center;gap:9px}.login-panel-top i{width:8px;height:8px;border-radius:50%;background:#59c936;box-shadow:0 0 0 4px #59c93620}
+.cadas-login-page .cadas-login-card{width:100%;padding:clamp(26px,3.5vw,42px);border:1px solid #eee9f4;border-radius:24px;box-shadow:0 24px 65px #38285b13;background:#fff}
+.cadas-login-page .login-heading .public-kicker{font-size:9px}
+.cadas-login-page .cadas-login-card h2{font-family:'Baloo 2';font-size:36px;letter-spacing:-.03em;color:#252044;margin:8px 0}
+.cadas-login-page .cadas-login-card .muted{font-size:13px;line-height:1.7;color:#68627c}
+.cadas-login-page .cadas-login-form{display:grid;gap:16px;margin-top:12px}
+.cadas-login-page .cadas-login-form label{color:#433765;font-size:12px;font-weight:900}
+.cadas-login-page .cadas-login-form .mantine-Input-input{height:49px;border:1.5px solid #e8e2f0;border-radius:12px}
+.cadas-login-page .cadas-login-form .mantine-Input-input:focus{border-color:#6845d8;box-shadow:0 0 0 3px #6845d81a}
+.cadas-login-page .cadas-login-form .mantine-Button-root{height:51px;border:0;border-radius:12px;background:#6845d8;color:#fff;font-weight:1000;box-shadow:0 6px 0 #4b2eac}
+.cadas-login-page .cadas-login-form .mantine-Button-root:hover{background:#5634c1}
+.cadas-login-page .cadas-login-form .mantine-Button-root:disabled,.cadas-login-page .cadas-login-form .mantine-Button-root[data-disabled]{background:#6845d8;color:#fff;opacity:1}
+.login-divider{display:flex;align-items:center;gap:12px;margin-top:8px;color:#716a83;font-size:8px;font-weight:1000;letter-spacing:.15em}
+.login-divider:before,.login-divider:after{content:"";height:1px;flex:1;background:#eee9f4}
+.cadas-login-page .login-footnote{font-size:11px;line-height:1.8;color:#625c74;margin:0}
+.cadas-login-page .login-footnote a{color:#5634b8;font-weight:1000}
+.login-panel-foot{display:flex;justify-content:space-between;gap:12px;margin-top:22px;color:#777087;font-size:9px}
+@media(max-width:1050px){.public-subject-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.public-how{grid-template-columns:1fr;gap:28px}.public-hero-art{transform:scale(.9)}}
+@media(max-width:760px){.public-header{height:78px;padding:0 20px}.public-logo{width:190px;max-height:60px}.public-header nav{gap:10px}.public-header nav>a{display:none}.public-header .public-header-cta{height:40px;padding:0 15px;font-size:11px}.public-hero{grid-template-columns:1fr;min-height:auto;padding:52px 23px 50px;gap:0}.public-hero-copy h1{font-size:clamp(56px,12vw,76px)}.public-intro{font-size:13px}.public-hero-art{height:360px;transform:scale(.88);margin:-10px -25px -15px}.public-equation-card{left:0;top:7%}.public-progress-card{right:0;bottom:7%}.public-sticker{font-size:9px}.public-subjects{padding:65px 20px}.public-subject-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.public-subject-card{min-height:190px;padding:16px 14px;border-radius:18px}.public-subject-card h3{font-size:20px}.public-how{padding:62px 22px}.public-steps{grid-template-columns:1fr;gap:10px}.public-steps article{min-height:0;display:grid;grid-template-columns:38px 1fr;column-gap:12px;align-items:center;padding:14px}.public-steps article>b{grid-row:span 2}.public-steps h3{margin:0}.public-steps p{margin-top:2px}.public-footer{padding:22px;flex-wrap:wrap}.public-footer-logo{width:140px}.public-footer>span{order:3;width:100%}.cadas-login-page{grid-template-columns:1fr}.cadas-login-visual{min-height:390px;padding:24px 24px 25px}.cadas-login-logo{width:min(245px,65%);max-height:80px}.login-visual-copy{margin:25px 0}.login-visual-copy h1{font-size:clamp(45px,10vw,60px);margin:12px 0}.login-visual-copy>p:last-child{font-size:15px}.login-visual-decoration{width:115px;height:115px;right:8%;bottom:15%}.login-visual-decoration span{font-size:35px;left:20px;top:15px}.login-visual-decoration b{font-size:34px}.login-visual-decoration i{font-size:29px;right:17px;bottom:13px}.cadas-login-panel{padding:34px 20px 28px}.cadas-login-page .cadas-login-card{padding:25px 22px}.login-panel-foot{font-size:8px}}
+@media(max-width:420px){.public-subject-grid{grid-template-columns:1fr 1fr}.public-subject-card{min-height:178px}.public-hero-art{transform:scale(.76);margin:-25px -48px -35px}.public-header .public-header-cta{padding:0 12px}.cadas-login-visual{min-height:350px}.login-visual-decoration{width:90px;height:90px;right:7%;bottom:15%}.login-visual-decoration span{font-size:27px}.login-visual-decoration b{font-size:27px}.login-visual-decoration i{font-size:23px}}
+@media(prefers-reduced-motion:no-preference){.public-hero-copy,.public-hero-art,.cadas-login-inner{animation:cadas-enter .55s ease-out both}@keyframes cadas-enter{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}}
