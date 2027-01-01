@@ -74,12 +74,13 @@ class OwnerAdminPool {
           return { rows: user ? [{ id: user.id }] : [], rowCount: user ? 1 : 0 };
         }
         if (sql.includes('app_auth_revoke_user_sessions')) return { rows: [{ app_auth_revoke_user_sessions: true }], rowCount: 1 };
-        if (sql.startsWith("DELETE FROM app_users")) {
+        if (sql.includes('app_owner_delete_admin')) {
           if (pool.referenced) { const error = new Error('foreign key violation'); error.code = '23503'; throw error; }
           const index = pool.users.findIndex(item => item.id === params[0] && item.role === 'admin');
-          if (index < 0) return { rows: [], rowCount: 0 };
+          if (index < 0) return { rows: [{ deleted: false }], rowCount: 1 };
           pool.users.splice(index, 1);
-          return { rows: [{ id: params[0] }], rowCount: 1 };
+          pool.audit.push({ actor: OWNER_ID, action: 'owner.admin_deleted', entityId: params[0] });
+          return { rows: [{ deleted: true }], rowCount: 1 };
         }
         if (sql.startsWith('INSERT INTO audit_events')) {
           pool.audit.push({ actor: params[0], action: params[1], entityId: params[3], metadata: params[4] });
