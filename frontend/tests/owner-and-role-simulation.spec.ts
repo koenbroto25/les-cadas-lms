@@ -151,14 +151,16 @@ test('Owner can manage the full Admin account lifecycle from the Owner workspace
 
   await page.getByRole('button', { name: 'Tambah Admin' }).click();
   await page.getByLabel('Nama lengkap').fill('Admin Lifecycle');
-  await page.getByLabel('Email login').fill('admin.lifecycle@example.invalid');
+  const createEmail = page.locator('#owner-admin-create-email');
+  await expect(createEmail).toBeVisible();
+  await createEmail.fill('admin.lifecycle@example.invalid');
   await page.getByLabel('Password sementara').fill('Admin-Lifecycle-Password-2027!');
   await page.getByRole('button', { name: 'Buat Admin' }).click();
   await expect(page.getByText('Admin Lifecycle', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Edit' }).click();
   await page.getByLabel('Nama lengkap').last().fill('Admin Updated');
-  await page.getByLabel('Email login').last().fill('admin.updated@example.invalid');
+  await page.locator('#owner-admin-edit-email').fill('admin.updated@example.invalid');
   await page.getByRole('button', { name: 'Simpan perubahan' }).click();
   await expect(page.getByText('Admin Updated', { exact: true })).toBeVisible();
 
