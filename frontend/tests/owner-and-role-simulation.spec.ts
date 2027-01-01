@@ -101,3 +101,79 @@ for (const account of simulatedAccounts) {
     await expect(page.getByText(account.fullName, { exact: true })).toBeVisible();
   });
 }
+
+
+test('Owner can manage the full Admin account lifecycle from the Owner workspace', async ({ page }) => {
+  const admins: Array<{ id: string; email: string; full_name: string; is_active: boolean; created_at: string; updated_at: string }> = [];
+  const adminId = '22000000-0000-4000-8000-000000000002';
+  await page.route('**/api/**', async route => {
+    const url = new URL(route.request().url());
+    const path = url.pathname;
+    if (path === '/api/auth/me') return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'authentication_required' }) });
+    if (path === '/api/auth/login') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: owner }) });
+    if (path === '/api/owner/overview') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ overview: { users: { total: 1, active_admins: 0, active_tutors: 0, active_students: 0, active_guardians: 0 }, classes: { total: 0, active: 0 }, materials: { total: 0, published: 0 }, recentAudit: [] } }) });
+    if (path === '/api/owner/admins' && route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ admins }) });
+    if (path === '/api/owner/admins' && route.request().method() === 'POST') {
+      const body = route.request().postDataJSON() as { email: string; fullName: string };
+      admins.push({ id: adminId, email: body.email, full_name: body.fullName, is_active: true, created_at: '2027-01-01T00:00:00.000Z', updated_at: '2027-01-01T00:00:00.000Z' });
+      return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ admin: admins[0] }) });
+    }
+    if (path === '/api/owner/admins/' + adminId && route.request().method() === 'PATCH') {
+      const body = route.request().postDataJSON() as { email: string; fullName: string };
+      admins[0].email = body.email; admins[0].full_name = body.fullName;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ admin: admins[0] }) });
+    }
+    if (path === '/api/owner/admins/' + adminId + '/password') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'password_reset', sessionsRevoked: true }) });
+    if (path === '/api/owner/admins/' + adminId + '/revoke-sessions') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'sessions_revoked' }) });
+    if (path === '/api/owner/admins/' + adminId + '/deactivate') {
+      admins[0].is_active = false;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'admin_deactivated' }) });
+    }
+    if (path === '/api/owner/admins/' + adminId + '/reactivate') {
+      admins[0].is_active = true;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'admin_reactivated' }) });
+    }
+    if (path === '/api/owner/admins/' + adminId && route.request().method() === 'DELETE') {
+      admins.splice(0, 1);
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'admin_deleted' }) });
+    }
+    return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'not_found' }) });
+  });
+
+  await page.goto('/owner');
+  await page.getByLabel('Email Owner').fill(owner.email);
+  await page.getByLabel('Password').fill('Owner-Test-Password-2027!');
+  await page.getByRole('button', { name: 'Masuk ke Owner Console' }).click();
+  await expect(page).toHaveURL(/\\/workspace\\/owner$/);
+  await page.getByRole('button', { name: 'Manajemen Admin' }).click();
+
+  await page.getByRole('button', { name: 'Tambah Admin' }).click();
+  await page.getByLabel('Nama lengkap').fill('Admin Lifecycle');
+  await page.getByLabel('Email login').fill('admin.lifecycle@example.invalid');
+  await page.getByLabel('Password sementara').fill('Admin-Lifecycle-Password-2027!');
+  await page.getByRole('button', { name: 'Buat Admin' }).click();
+  await expect(page.getByText('Admin Lifecycle', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByLabel('Nama lengkap').last().fill('Admin Updated');
+  await page.getByLabel('Email login').last().fill('admin.updated@example.invalid');
+  await page.getByRole('button', { name: 'Simpan perubahan' }).click();
+  await expect(page.getByText('Admin Updated', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Reset password' }).click();
+  await page.getByLabel('Password baru').fill('Admin-Reset-Password-2027!');
+  await page.getByRole('button', { name: 'Simpan password baru' }).click();
+  await expect(page.getByRole('status')).toContainText('Password direset');
+
+  await page.getByRole('button', { name: 'Cabut sesi' }).click();
+  await expect(page.getByRole('status')).toContainText('Seluruh sesi Admin dicabut');
+
+  page.on('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: 'Nonaktifkan' }).click();
+  await expect(page.getByRole('button', { name: 'Aktifkan' })).toBeVisible();
+  await page.getByRole('button', { name: 'Aktifkan' }).click();
+  await expect(page.getByText('Admin diaktifkan kembali')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Hapus permanen' }).click();
+  await expect(page.getByText('Belum ada akun Admin')).toBeVisible();
+});
