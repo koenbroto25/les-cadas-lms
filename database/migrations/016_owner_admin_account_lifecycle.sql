@@ -56,6 +56,14 @@ BEGIN
       USING ERRCODE = '23503';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM public.finance_audit_events
+    WHERE actor_user_id = p_admin_id
+  ) THEN
+    RAISE EXCEPTION 'Admin finance audit history prevents permanent deletion; deactivate the account instead'
+      USING ERRCODE = '23503';
+  END IF;
+
   DELETE FROM public.app_users
   WHERE id = p_admin_id AND role = 'admin'
   RETURNING id INTO v_deleted_id;
