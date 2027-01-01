@@ -15,6 +15,10 @@ All endpoints are same-origin. State-changing requests pass the global Origin gu
 
 - POST /api/auth/owner/bootstrap — one-time Owner provisioning. Requires OWNER_BOOTSTRAP_TOKEN configured server-side (minimum 32 characters) plus email, fullName and password (12–256 characters). The database function serializes concurrent requests and refuses creation after an Owner exists. The endpoint is rate-limited and returns no session; the new Owner signs in through POST /api/auth/login.
 - GET /api/owner/overview — Owner-only aggregate account/class/material counts and a short audit activity list. It does not return password hashes, invitation tokens or learner-level records.
+- GET /api/owner/admins; POST /api/owner/admins; PATCH /api/owner/admins/:adminId — Owner-only Admin list/create/edit. The create endpoint always assigns role `admin`; callers cannot supply another role.
+- POST /api/owner/admins/:adminId/password; POST /api/owner/admins/:adminId/revoke-sessions — Owner-only password reset and session revocation; password reset revokes all existing Admin sessions.
+- POST /api/owner/admins/:adminId/deactivate; POST /api/owner/admins/:adminId/reactivate — Owner-only activation controls; deactivation revokes sessions.
+- DELETE /api/owner/admins/:adminId — permanently deletes only an Admin account. PostgreSQL foreign-key restrictions prevent deletion when operational records still reference the account; in that case the Owner should deactivate it instead. Each successful lifecycle mutation appends an audit event.
 - Owner is not an alias for Admin LES. Owner routes require the owner role; Admin routes continue to require admin. Owner accounts cannot be created or elevated through Admin user management.
 - Keep OWNER_BOOTSTRAP_TOKEN only in the backend environment. After the first Owner is created, remove the bootstrap token from the runtime environment.
 
