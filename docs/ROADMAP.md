@@ -8161,3 +8161,78 @@ Integrate sequentially: each verified batch goes directly to `main`, then test i
 - [ ] Gate G — not authorized / not ready.
 
 **Release decision:** **NO-GO for deployment at this stage.** The next engineering priority is Gate B (H5P isolation) in parallel with Gate C source/RLS mapping and Gate A exact-SHA stabilization. Deployment remains disabled. No Vercel deployment, Neon Production mutation, migration application, DNS/secret change, storage provisioning or real Owner bootstrap is authorized by this roadmap update.
+
+
+---
+
+## 13.117 — Execution checkpoint: Gates A–G evidence reconciliation (2027-01-01)
+
+### Verified exact-SHA evidence
+
+- [x] Current canonical branch remains `main`; no alternate branch was created.
+- [x] HEAD at this checkpoint: `ce946dde83b91a9a16cae9abecf8f15393b7e57c`.
+- [x] CI #1463 / run `53153089202` completed with conclusion `success` on that exact SHA.
+- [x] Linux job `164596497515`: SUCCESS. Steps include H5P archive validation, dependency installation, Playwright Chromium, Vercel rewrite validation, workspace typecheck, isolated H5P function typecheck, backend/frontend tests and production build.
+- [x] Windows clean-clone job `164596497714`: SUCCESS. Steps include dependency installation, workspace and isolated H5P typecheck, backend/frontend tests and production build.
+- [x] `vercel.json` still has `git.deploymentEnabled=false`; no deployment was performed by this checkpoint.
+
+### Gate A — source, API and CI
+
+- [x] Exact-SHA Linux and Windows automated CI is green at the checkpoint above.
+- [x] OpenAPI operation inventory is 77 operations across 69 paths; supplemental traceability rows reconcile the count.
+- [ ] Endpoint-by-endpoint SQL/RLS mapping remains incomplete. The traceability document itself marks exact function/policy proof as OPEN for H5P grants and several Owner operations.
+- [ ] Dependency audit is not fully closed: root package declares workspaces but no root lockfile was found at the expected `pnpm-lock.yaml` path. CI installation must be checked against the actual workflow/package-manager lock strategy before asserting reproducible dependency locking.
+- [ ] Environment and secret review is source-level only. `.env.example` documents server-side key separation and read-only H5P-host revocation token, but no live Vercel secret inventory or rotation evidence is available in this checkpoint.
+- [ ] Logging review is not a full red-team proof of secret/PII redaction across every route and provider failure path.
+- **Gate A disposition:** automated CI PASS; source/contract inventory substantially reconciled; full security/dependency/environment audit remains OPEN.
+
+### Gate B — H5P active-content isolation
+
+- [x] Dedicated-origin architecture and threat model are documented; `backend/src/h5p-isolation.ts` intentionally returns false.
+- [x] Grant signing, content-host, Blob storage and revocation modules plus synthetic two-origin browser test exist in source.
+- [ ] Do not enable H5P delivery or publication: readiness is fail-closed.
+- [ ] The current two-origin test uses an in-process local HTTP server and a stubbed `readAsset`; it proves a limited cross-origin request/cookie-omission contract, not a real private Vercel Blob read, real shared revocation store, production TLS/DNS, or complete LMS-to-content-host grant lifecycle.
+- [ ] The acceptance suite must add and prove valid grant delivery through the deployed private Blob adapter, wrong-user/material/version denial, expiry, revocation propagation, replay/tampering, exact CORS preflight, exact postMessage origin+source, CSP/frame policy and browser cookie/storage isolation.
+- [ ] Architecture documentation contains historical and later runtime-reconciliation statements that must be reconciled against current source and current deployment evidence before the gate can pass.
+- **Gate B disposition:** architecture/source components exist; end-to-end security acceptance NOT PASS.
+
+### Gate C — database and RLS
+
+- [!] **Migration numbering collision found:** both `database/migrations/016_h5p_metadata_blob_cutover.sql` and `database/migrations/016_owner_admin_account_lifecycle.sql` claim migration number 016. Their schema_migrations version strings differ, but numeric migration ordering/runner behavior must be resolved before either is applied. Do not rename or apply either migration without checking the migration runner, ledger conventions, downstream dependencies and an explicit migration plan.
+- [ ] Review both migration files as separate change sets, verify dependencies and rollback/forward-fix strategy, and assign unique canonical migration identities before application.
+- [ ] Complete the 77-operation matrix with exact handler → query/function → table → policy/grant → positive/negative test mapping.
+- [ ] Live RLS/role tests for Owner, Admin, Tutor, Student and Guardian, transaction atomicity, concurrency and audit events remain unverified in this checkpoint.
+- [ ] No migration was applied and no Neon Production data was changed.
+- **Gate C disposition:** source review found a release-blocking migration identity issue; live RLS/transaction acceptance OPEN.
+
+### Gate D — backup and recovery
+
+- [x] Backup/recovery runbook and backup script exist; source test asserts archive metadata/checksum handling and prevents destructive restore commands.
+- [ ] The repository test explicitly treats the restore check as archive-list-only. It is not a full restore rehearsal and cannot certify database recovery.
+- [ ] No timestamped authorized restore drill, measured RPO/RTO, or verified restoration of H5P private objects and references is evidenced here.
+- **Gate D disposition:** preparation/source checks exist; restore acceptance NOT VERIFIED.
+
+### Gate E — UAT and accessibility
+
+- [x] Role UX/accessibility acceptance documentation and automated browser/accessibility checks exist.
+- [ ] No signed human UAT evidence for Owner/Admin/Tutor/Student/Guardian is established by CI #1463.
+- [ ] Manual keyboard-only, screen-reader, zoom, physical-device and full supported-browser acceptance remain open.
+- [ ] Tutor workflow must be human-verified accessible before requesting genuine Lumi packages. Do not request Lumi exports yet.
+- **Gate E disposition:** automated preparation exists; human UAT/accessibility acceptance OPEN.
+
+### Gate F — deployment rehearsal
+
+- [x] Vercel Git auto-deployment remains disabled in repository configuration.
+- [x] Source environment template separates LMS private signing key from content-host public key and read-only revocation token.
+- [ ] Current Vercel project/domain settings, exact environment-variable presence, secret values/rotation, DNS/TLS ownership and private Blob project configuration have not been independently verified in this checkpoint.
+- [ ] Smoke-test, monitoring and rollback runbook rehearsal remains pending.
+- [ ] No deploy, DNS update, secret mutation or storage provisioning was performed.
+- **Gate F disposition:** source-level preparation only; operational rehearsal OPEN.
+
+### Gate G — release authorization
+
+- [ ] Gate G cannot pass while B–F remain open and Gate C has a migration-number collision.
+- [ ] CI #1463 is green on the checkpoint SHA, but a later source commit will require a new exact-SHA CI result.
+- [ ] No deployment authorization is inferred from this checkpoint.
+
+**Overall release decision: NO-GO.** Continue repository-only work on `main`. First resolve the migration 016 collision and reconcile H5P architecture/test evidence; then complete endpoint RLS traceability and real two-origin acceptance. Production migration, Neon writes, DNS/secrets/storage changes, Vercel deployment and real Owner bootstrap remain separately approval-gated.
