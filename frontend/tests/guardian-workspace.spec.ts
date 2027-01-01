@@ -60,7 +60,7 @@ test('Guardian accepts a one-time invitation, reads linked progress, and can rev
 
   await page.goto('/login');
   await page.getByLabel('Email').fill(guardian.email);
-  await page.getByLabel('Password').fill('Guardian-Journey-Password-2026!');
+  await page.getByLabel('Kata sandi').fill('Guardian-Journey-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   await page.getByRole('button', { name: 'Anak saya' }).click();
 
@@ -133,7 +133,7 @@ test('Guardian selection clears the previous child detail while the next child l
 
   await page.goto('/login');
   await page.getByLabel('Email').fill(guardian.email);
-  await page.getByLabel('Password').fill('Guardian-Journey-Password-2026!');
+  await page.getByLabel('Kata sandi').fill('Guardian-Journey-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
   await page.getByRole('button', { name: 'Anak saya' }).click();
 
