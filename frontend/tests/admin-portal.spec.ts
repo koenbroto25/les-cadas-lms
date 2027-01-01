@@ -153,7 +153,7 @@ test('main LMS homepage presents CADAS identity and remains accessible on mobile
   await expect(logo).toBeVisible();
   await expect(logo).toHaveAttribute('src', '/brand/CADAS%20Cara%20Cerdas%20Logo-1.png');
   expect(await logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-  await expect(page.getByRole('button', { name: 'Masuk ke LMS' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Masuk LMS' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Mulai belajar/ })).toBeVisible();
 
   const desktopA11y = await new AxeBuilder({ page }).analyze();
