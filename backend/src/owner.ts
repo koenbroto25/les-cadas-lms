@@ -254,13 +254,8 @@ ownerRouter.delete('/admins/:adminId', async (request, response, next) => {
     const adminId = request.params.adminId;
     if (!ADMIN_UUID.test(adminId)) { response.status(400).json({ error: 'invalid_admin_id' }); return; }
     const deleted = await withUserContext(ownerActor(request), async client => {
-      const result = await client.query("DELETE FROM app_users WHERE id = $1 AND role = 'admin' RETURNING id", [adminId]);
-      if (!result.rowCount) return false;
-      await client.query(
-        'INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, metadata) VALUES ($1, $2, $3, $4, $5)',
-        [ownerActor(request).id, 'owner.admin_deleted', 'app_user', adminId, JSON.stringify({ role: 'admin' })],
-      );
-      return true;
+      const result = await client.query('SELECT public.app_owner_delete_admin($1) AS deleted', [adminId]);
+      return result.rows[0]?.deleted === true;
     });
     if (!deleted) { response.status(404).json({ error: 'admin_not_found' }); return; }
     response.json({ status: 'admin_deleted' });
