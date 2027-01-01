@@ -7861,3 +7861,31 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 **Gate yang tidak berubah:** migration 016 dan perubahan Neon Production tetap menunggu persetujuan eksplisit; deployment Vercel tetap tidak dilakukan; Owner nyata/bootstrap hanya setelah deployment yang disetujui. Genuine Lumi H5P/interoperability, live isolated-origin, PostgreSQL/RLS/transaction/concurrency, backup/restore, dan real-role/manual accessibility UAT belum diterima live.
 
 **Status:** [~] test harness diperbaiki; CI exact-SHA masih pending. Release **IN PROGRESS / NOT PRODUCTION-READY**. Tidak ada perubahan Neon, deploy Vercel, Owner bootstrap, atau pembuatan branch.
+
+
+### 13.110 — Audit CI #1435–#1440: Owner password label, landing CTA, legacy routing, dan logout transition
+**Tanggal:** 2027-01-01  
+**Branch:** `main` saja.
+
+**Bukti CI #1435 (SHA `82264d45f42c899da332c880c89cdfdee29b4f6b`):**
+- Windows clean-clone/typecheck/backend tests/frontend unit tests/production build: PASS.
+- Linux static checks, H5P fixture/archive safety, SPA rewrite checks, typechecks, backend contract tests, frontend unit tests: PASS.
+- Linux Playwright: **76 passed, 6 failed**; Linux production build di-skip karena browser gate gagal.
+- Failure log membuktikan: (1) landing CTA accessible name adalah `Masuk LMS`, bukan `Masuk ke LMS`; (2) OwnerPortal login PasswordInput berlabel `Password`, bukan `Kata sandi`; (3) legacy query test membuka `/?section=Pengguna` sebelum autentikasi dan kemudian mencari form login pada landing; (4) tutor-student journey langsung mengisi form login setelah klik logout tanpa menunggu route login.
+
+**Perbaikan diterapkan di `main`:**
+- [x] `frontend/tests/owner-and-role-simulation.spec.ts`: empat password textbox Owner diubah ke accessible name `Password` sesuai implementasi OwnerPortal.
+- [x] `frontend/tests/admin-portal.spec.ts`: landing CTA diuji dengan accessible name `Masuk LMS` sesuai komponen Hero.
+- [x] `frontend/tests/role-routing.spec.ts`: legacy query sekarang diuji setelah login valid; navigasi ke `/?section=Pengguna` dilakukan dalam sesi terautentikasi untuk menguji canonical redirect yang sebenarnya.
+- [x] `frontend/tests/tutor-student-journey.spec.ts`: menunggu pathname `/login` setelah logout sebelum mengisi kredensial Student.
+- [x] File di-fetch ulang dari branch `main` untuk verifikasi perubahan.
+
+**CI batch terbaru saat pencatatan:**
+- #1436–#1438 sedang berjalan untuk commit perbaikan Owner/routing/landing.
+- #1439 queued untuk perubahan logout journey.
+- #1440 queued untuk koreksi legacy query dan logout assertion.
+- Belum ada bukti exact-HEAD CI hijau. Wajib menunggu Linux browser suite lengkap dan Linux production build, serta Windows job sukses pada SHA terbaru.
+
+**Tidak berubah:** tidak menjalankan migration 016, tidak mengubah Neon Production, tidak deploy Vercel, tidak membuat Owner sungguhan/bootstrap, tidak membuat branch tambahan. Live PostgreSQL/RLS, storage restore, isolated-origin/Lumi genuine package compatibility, dan manual real-role/accessibility acceptance tetap belum selesai.
+
+**Status:** [~] enam failure #1435 telah dianalisis dan test harness diperbaiki; exact-HEAD CI #1440 dan berikutnya menunggu hasil. Release **IN PROGRESS / NOT PRODUCTION-READY**.
