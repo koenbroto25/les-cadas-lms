@@ -30,7 +30,7 @@ async function setup(page: Page, role: Role) {
   });
   return {
     login: async () => {
-      await page.goto('/');
+      await page.goto('/login');
       await page.getByLabel('Email').fill(role+'@example.invalid');
       await page.getByLabel('Password').fill('Integration-Password-2026!');
       await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
@@ -97,7 +97,7 @@ test('API error envelope is normalized and surfaced without rendering stale dash
     if (url.pathname === '/api/admin/users' || url.pathname === '/api/admin/classes') return route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"database_unavailable"}' });
     return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
-  await page.goto('/');
+  await page.goto('/login');
   await page.getByLabel('Email').fill('admin@example.invalid');
   await page.getByLabel('Password').fill('Integration-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
