@@ -7768,3 +7768,25 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - [ ] Populated PostgreSQL/RLS/transaction/concurrency acceptance, storage/backup restore and manual accessibility/device UAT.
 
 **Disposition:** CI #1394 and #1395 confirm Windows and all pre-browser Linux checks pass, but browser test collection was blocked by a second malformed URL regex. That second assertion is now corrected in source; exact-SHA CI is pending. LMS remains **IN PROGRESS / NOT PRODUCTION-READY**. No Vercel deployment, Neon mutation, migration application, Owner bootstrap or branch creation was performed.
+
+### 13.106 — Audit CI #1396–#1397 setelah perbaikan assertion Owner URL
+**Tanggal:** 2027-01-01  
+**Branch:** `main` (tidak membuat branch tambahan)  
+**Commit yang diperiksa:**
+- CI #1396 — `c0b6cf7f6b6e18c151b0fde2ea5bf1813b66adb2`
+- CI #1397 — `5942d2b1172c663c180596d4c65676d531a239a5`
+
+**Hasil terverifikasi pada saat audit:**
+- Kedua run telah menyelesaikan validasi fixture H5P/archive safety, SPA rewrites, typecheck semua workspace, typecheck fungsi H5P Vercel, backend pure contract tests, dan frontend unit tests dengan status SUCCESS.
+- Job Windows clean-clone pada kedua run telah selesai SUCCESS, termasuk typecheck, backend/frontend tests, dan production build.
+- Job Linux masih IN PROGRESS pada langkah `H5P browser playback and xAPI forwarding with mocked API`; langkah production build belum dimulai. Karena itu kedua workflow belum dapat dinyatakan PASS.
+- Perbaikan regex URL Owner pada `frontend/tests/owner-and-role-simulation.spec.ts` telah masuk commit `c0b6cf7`. Run #1397 menguji source yang sama dengan tambahan perubahan dokumentasi roadmap.
+- Browser tests tersebut adalah mocked API/fixture acceptance; bukan bukti H5P genuine Lumi compatibility, H5P separate-origin Production, PostgreSQL/RLS, atau real-account UAT.
+
+**Tindakan lanjutan:**
+1. Tunggu hasil terminal langkah Playwright pada CI #1396/#1397. Jika gagal/timeout, ambil job log, identifikasi test yang macet/gagal, perbaiki akar masalah pada `main`, lalu verifikasi exact-SHA CI baru.
+2. Setelah Linux browser step lulus, pastikan Linux production build juga lulus dan kedua workflow selesai. Jangan menandai CI DONE sebelum status run terminal SUCCESS.
+3. Pertahankan status release **IN PROGRESS / NOT PRODUCTION-READY** sampai semua acceptance gate live dan manual di bawah roadmap terpenuhi.
+
+**Status:** [~] CI Linux browser/build verification masih berjalan pada saat pencatatan; Windows verification [x] DONE. Tidak ada deployment Vercel, perubahan Neon Production, migration, atau Owner bootstrap yang dilakukan.
+
