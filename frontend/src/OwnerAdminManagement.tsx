@@ -110,7 +110,7 @@ export default function OwnerAdminManagement() {
     <Modal opened={createOpen} onClose={() => setCreateOpen(false)} title="Buat akun Admin" centered>
       <form onSubmit={createAdmin}><Stack>
         <TextInput label="Nama lengkap" value={form.fullName} onChange={event => setForm(value => ({ ...value, fullName: event.currentTarget.value }))} required maxLength={160} />
-        <TextInput id="owner-admin-create-email" aria-label="Email login" name="email" label="Email login" type="email" autoComplete="off" value={form.email} onChange={event => setForm(value => ({ ...value, email: event.currentTarget.value }))} required maxLength={254} />
+        <div className="mantine-InputWrapper-root"><label className="mantine-InputWrapper-label" htmlFor="owner-admin-create-email">Email login</label><input className="mantine-Input-input" id="owner-admin-create-email" name="email" aria-label="Email login" type="email" autoComplete="off" value={form.email} onChange={event => setForm(value => ({ ...value, email: event.currentTarget.value }))} required maxLength={254} /></div>
         <PasswordInput label="Password sementara" description="Minimal 12 karakter. Sampaikan melalui kanal aman, bukan audit log." autoComplete="new-password" value={form.password} onChange={event => setForm(value => ({ ...value, password: event.currentTarget.value }))} minLength={12} required />
         <Group justify="flex-end"><Button variant="default" onClick={() => setCreateOpen(false)}>Batal</Button><Button type="submit" loading={busy}>Buat Admin</Button></Group>
       </Stack></form>
@@ -119,7 +119,7 @@ export default function OwnerAdminManagement() {
     <Modal opened={Boolean(editing)} onClose={() => setEditing(null)} title="Ubah identitas Admin" centered>
       <form onSubmit={saveEdit}><Stack>
         <TextInput label="Nama lengkap" value={form.fullName} onChange={event => setForm(value => ({ ...value, fullName: event.currentTarget.value }))} required maxLength={160} />
-        <TextInput id="owner-admin-edit-email" aria-label="Email login" name="email" label="Email login" type="email" value={form.email} onChange={event => setForm(value => ({ ...value, email: event.currentTarget.value }))} required maxLength={254} />
+        <div className="mantine-InputWrapper-root"><label className="mantine-InputWrapper-label" htmlFor="owner-admin-edit-email">Email login</label><input className="mantine-Input-input" id="owner-admin-edit-email" name="email" aria-label="Email login" type="email" value={form.email} onChange={event => setForm(value => ({ ...value, email: event.currentTarget.value }))} required maxLength={254} /></div>
         <Group justify="flex-end"><Button variant="default" onClick={() => setEditing(null)}>Batal</Button><Button type="submit" loading={busy}>Simpan perubahan</Button></Group>
       </Stack></form>
     </Modal>
