@@ -1,4 +1,4 @@
-import { Router, type RequestHandler } from 'express';
+import { Router, type Request, type RequestHandler } from 'express';
 import { requireAuth } from './auth';
 import { withUserContext } from './db';
 import { hashPassword } from './security';
@@ -96,6 +96,10 @@ ownerRouter.get('/audit', async (request, response, next) => {
 
 
 const ADMIN_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const adminIdParam = (request: Request): string => {
+  const value = request.params.adminId;
+  return Array.isArray(value) ? value[0] ?? '' : value;
+};
 const validAdminEmail = (value: unknown): value is string =>
   typeof value === 'string' && value.trim().length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
@@ -151,7 +155,7 @@ ownerRouter.post('/admins', async (request, response, next) => {
 
 ownerRouter.patch('/admins/:adminId', async (request, response, next) => {
   try {
-    const adminId = request.params.adminId;
+    const adminId = adminIdParam(request);
     if (!ADMIN_UUID.test(adminId)) { response.status(400).json({ error: 'invalid_admin_id' }); return; }
     const fullName = request.body?.fullName === undefined ? null
       : typeof request.body.fullName === 'string' ? request.body.fullName.trim() : '';
