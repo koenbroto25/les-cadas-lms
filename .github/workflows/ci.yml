@@ -55,6 +55,7 @@ jobs:
       - name: Validate Vercel SPA workspace and Owner rewrites
         run: |
           node <<'NODE'
+          const fs = require('node:fs');
           const config = require('./vercel.json');
           const required = ['/workspace/:path*', '/owner', '/owner/:path*'];
           for (const source of required) {
@@ -62,11 +63,17 @@ jobs:
               throw new Error(`SPA rewrite missing: ${source}`);
             }
           }
+          const ownerBootstrapRoute = 'api/auth/owner/bootstrap.ts';
+          if (!fs.existsSync(ownerBootstrapRoute) || !fs.readFileSync(ownerBootstrapRoute, 'utf8').includes("from '../../../backend/src/app'")) {
+            throw new Error('Explicit Vercel Owner bootstrap API route is missing or miswired.');
+          }
           NODE
       - name: Typecheck all workspaces
         run: npm run typecheck
       - name: Typecheck isolated Vercel H5P function
         run: npx tsc --noEmit --target ES2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --types node 'api/h5p/[...path].ts'
+      - name: Typecheck explicit Owner bootstrap function
+        run: npx tsc --noEmit --target ES2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --types node 'api/auth/owner/bootstrap.ts'
       - name: Backend typecheck and pure contract tests (no database)
         run: npm run test --workspace @les-cadas/backend
       - name: Frontend unit tests (no database)
