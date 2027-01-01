@@ -8039,3 +8039,39 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 **Product/security acceptance is not closed by this CI.** It does not run against live PostgreSQL/Neon, prove RLS under real roles, validate backup/restore, or perform real-account UAT. The H5P browser job uses mocked API and the H5P isolation gate intentionally remains fail-closed. Those operator/live acceptance gates remain OPEN and must not be represented as P7 CI failures or as passed production acceptance.
 
 **Release status:** automated CI green; overall release remains **IN PROGRESS / NOT PRODUCTION-READY** pending the explicitly listed live/operator acceptance gates. No deployment or production database mutation was performed.
+
+
+## 13.115 — Latest exact-HEAD test progress and remaining acceptance gates (2027-01-01)
+
+**Repository:** `koenbroto25/les-cadas-lms`  
+**Branch:** `main` only  
+**Verified HEAD:** `9721ca0e3a0e0e820cb9a695a7da97ff360e396e`  
+**CI:** [#1461](https://github.com/koenbroto25/les-cadas-lms/actions/runs/53152074686) — terminal **SUCCESS**.
+
+### Exact-SHA automated test result
+- [x] Linux static/browser/typecheck/build job — SUCCESS.
+- [x] Windows clean-clone/typecheck/tests/build job — SUCCESS.
+- [x] H5P fixture and archive safety tests — SUCCESS.
+- [x] SPA rewrite validation — SUCCESS.
+- [x] Workspace and isolated Vercel H5P function typechecks — SUCCESS.
+- [x] Backend pure contract tests (no database) — SUCCESS.
+- [x] Frontend unit tests (no database) — SUCCESS.
+- [x] H5P browser playback and xAPI forwarding with mocked API — SUCCESS.
+- [x] Linux and Windows production builds — SUCCESS.
+
+### Remaining gates — not executable/closable from CI alone
+1. **H5P content isolation:** `backend/src/h5p-isolation.ts` intentionally returns `false`. The source explicitly states that current authenticated-origin asset routes are not a security boundary. Do not enable delivery until a separate cookie-isolated content origin, grant validation, CSP/CORS, private Blob delivery and cross-origin browser tests are implemented and verified.
+2. **Database/RLS:** live PostgreSQL/Neon positive and negative role tests, transaction/concurrency checks and migration 016 remain unverified. Do not apply migration or mutate Neon Production without explicit approval and an authorized target.
+3. **Real-account UAT:** Owner/Admin/Tutor/Student workflows require approved test identities and a deployed/test environment. Mocked tests are not a substitute.
+4. **Backup/restore:** requires an authorized database/storage backup and restore exercise; no production data operation is authorized here.
+5. **Genuine Lumi interoperability:** not verified by synthetic H5P fixtures. Do not request Lumi exports until the Tutor dashboard is accessible to the operator.
+6. **Manual accessibility/device acceptance:** requires human review across target browsers/devices and assistive technology.
+7. **Runtime deployment acceptance:** `vercel.json` keeps `git.deploymentEnabled: false`; no Vercel deployment, DNS, secrets or storage provisioning was performed.
+
+### Final disposition
+- **Automated CI regression:** [x] CLOSED / PASS on exact HEAD above.
+- **Source-level P1–P7 work:** completed to the extent recorded in §§13.112–13.114; API inventory reconciliation and H5P archive preflight hardening are applied.
+- **Production/security/operator acceptance:** [!] OPEN. These are real external/security gates, not tasks that can responsibly be marked complete by source inspection or mocked CI.
+- **Release:** **IN PROGRESS / NOT PRODUCTION-READY**.
+
+No branch was created. No Vercel deployment, Neon Production mutation, migration application, secret/DNS change, storage provisioning or real Owner bootstrap was performed.
