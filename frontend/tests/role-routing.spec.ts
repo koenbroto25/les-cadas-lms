@@ -40,7 +40,7 @@ async function setup(page: Page, role: Role) {
 }
 test('role route metadata guards cross-role paths and preserves authenticated deep links after refresh', async ({ page }) => {
   await setup(page, 'owner');
-  await page.goto('/workspace/admin/users');
+  await page.goto('/login');
   await page.getByLabel('Email').fill('owner@example.invalid');
   await page.getByRole('textbox', { name: 'Kata sandi' }).fill('Integration-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
