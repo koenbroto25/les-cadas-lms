@@ -7596,6 +7596,7 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - [x] Owner sign-in uses the shared session endpoint and rejects/logs out any authenticated account whose server-returned role is not `owner`.
 - [x] Bootstrap submits the name, email, password and secret token to the existing `POST /api/auth/owner/bootstrap`; it does not create a browser session. After successful bootstrap, the operator returns to the Owner login page.
 - [x] Added route dispatch in `frontend/src/App.tsx` and responsive CADAS styling in `frontend/src/styles.css`.
+- [x] Added `vercel.json` SPA rewrites for `/owner` and `/owner/*` so direct navigation to the portal/bootstrap routes resolves to the frontend app; deployment remains disabled/unperformed.
 - [x] Documented the Owner portal and strict simulation boundary in `docs/API_AUTH.md` and `README.md`.
 - [x] Added `frontend/tests/owner-and-role-simulation.spec.ts`: mocked browser acceptance for Owner bootstrap form payload, Owner-only login rejection, Owner login/workspace access, accessibility scan, and synthetic login/workspace fixtures for Admin, Tutor, Siswa and Wali Siswa.
 - [x] Backend bootstrap route already exists in `backend/src/auth.ts`; it checks `OWNER_BOOTSTRAP_TOKEN` (minimum 32 characters), uses constant-time token comparison, validates payload, hashes the password, calls `public.app_auth_bootstrap_first_owner`, and is rate-limited in `backend/src/app.ts`. No new backend database behavior or migration was introduced in this package.
@@ -7607,6 +7608,7 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - `047e5fd5661d575a6065a0e4f4fa610245423559` — Owner portal and four-role simulation browser tests.
 - `1b6c2d31efe14bda983e27695cadd602441b8cd1` — Auth contract documentation.
 - `1b22482e3b3f80ba158ecf9ca36adb840b6b034c` — README clarification.
+- `1aae8b78715760e85855d3a2a9c2ab9e49835143` — Vercel SPA rewrites for `/owner` and `/owner/bootstrap` (source config only; no deployment).
 
 ### Acceptance boundaries / remaining gaps
 - [~] Frontend implementation and browser tests are committed; exact-SHA CI execution/result has not yet been verified in this session. Do not mark the package fully accepted until typecheck, frontend tests, Playwright, and production build pass on the final exact SHA.
