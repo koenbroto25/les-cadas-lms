@@ -49,10 +49,11 @@ test('Owner portal accepts only Owner sessions and rejects an Admin account', as
 });
 
 test('Owner portal allows a real Owner session and is accessible', async ({ page }) => {
+  let authenticated = false;
   await page.route('**/api/**', async route => {
     const url = new URL(route.request().url());
-    if (url.pathname === '/api/auth/me') return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'authentication_required' }) });
-    if (url.pathname === '/api/auth/login') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: owner }) });
+    if (url.pathname === '/api/auth/me') return authenticated ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: owner }) }) : route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'authentication_required' }) });
+    if (url.pathname === '/api/auth/login') { authenticated = true; return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: owner }) }); }
     if (url.pathname === '/api/owner/overview') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ overview: { users: { total: 1, active_admins: 0, active_tutors: 0, active_students: 0, active_guardians: 0 }, classes: { total: 0, active: 0 }, materials: { total: 0, published: 0 }, recentAudit: [] } }) });
     return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'not_found' }) });
   });
@@ -95,7 +96,7 @@ for (const account of simulatedAccounts) {
 
     await page.goto('/login');
     await page.getByLabel('Email').fill(account.email);
-    await page.getByLabel('Kata sandi').fill(account.password);
+    await page.getByRole('textbox', { name: 'Kata sandi' }).fill(account.password);
     await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
     await expect(page).toHaveURL(new RegExp('/workspace/' + account.role));
     await expect(page.getByText(account.fullName, { exact: true })).toBeVisible();
@@ -104,13 +105,14 @@ for (const account of simulatedAccounts) {
 
 
 test('Owner can manage the full Admin account lifecycle from the Owner workspace', async ({ page }) => {
+  let authenticated = false;
   const admins: Array<{ id: string; email: string; full_name: string; is_active: boolean; created_at: string; updated_at: string }> = [];
   const adminId = '22000000-0000-4000-8000-000000000002';
   await page.route('**/api/**', async route => {
     const url = new URL(route.request().url());
     const path = url.pathname;
-    if (path === '/api/auth/me') return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'authentication_required' }) });
-    if (path === '/api/auth/login') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: owner }) });
+    if (path === '/api/auth/me') return authenticated ? route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: owner }) }) : route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'authentication_required' }) });
+    if (path === '/api/auth/login') { authenticated = true; return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: owner }) }); }
     if (path === '/api/owner/overview') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ overview: { users: { total: 1, active_admins: 0, active_tutors: 0, active_students: 0, active_guardians: 0 }, classes: { total: 0, active: 0 }, materials: { total: 0, published: 0 }, recentAudit: [] } }) });
     if (path === '/api/owner/admins' && route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ admins }) });
     if (path === '/api/owner/admins' && route.request().method() === 'POST') {
