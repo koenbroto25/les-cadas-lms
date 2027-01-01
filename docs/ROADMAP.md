@@ -8007,3 +8007,35 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 - `6f192e8` — correct OpenAPI path count; verified 77 unique matrix rows, no missing/extra operations.
 
 **Disposition:** P1 inventory reconciliation complete; P2 source hardening applied pending exact-SHA CI; P3–P6 source audit/contract evidence recorded but live acceptance remains open; P7 exact-SHA CI pending. Release remains **IN PROGRESS / NOT PRODUCTION-READY**. No branch, Neon Production mutation, Vercel deployment, DNS/secret change or Owner bootstrap.
+
+
+## 13.114 — P7 exact-SHA regression closeout (2027-01-01)
+
+**Result:** GitHub Actions CI **#1460 — SUCCESS** on the exact current `main` HEAD.  
+**SHA:** `2a205a25f3de4de3f5b38b2df2a0cefd537bebfe`  
+**Run:** https://github.com/koenbroto25/les-cadas-lms/actions/runs/53150979718
+
+### Verified job outcomes
+- [x] Linux — Static, browser, typecheck and build verification: SUCCESS.
+  - H5P fixture/archive safety validation.
+  - Workspace install and Playwright Chromium setup.
+  - SPA rewrite validation.
+  - Workspace and isolated H5P function typechecks.
+  - Backend pure contract tests (no database).
+  - Frontend unit tests.
+  - H5P browser playback/xAPI forwarding using mocked API.
+  - Production build.
+- [x] Windows — clean-clone, typecheck, tests and build: SUCCESS.
+  - Clean dependency install.
+  - Workspace and isolated H5P function typechecks.
+  - Backend pure contract tests (no database).
+  - Frontend unit tests.
+  - Production build.
+- [x] All steps in both jobs completed successfully; no skipped/failing test/build step reported by the run.
+
+### P7 disposition
+**CI regression gate: PASS.** The source changes from the P1–P2 batch and roadmap/traceability updates are verified on the exact current SHA. P7 is closed for automated Linux/Windows CI regression.
+
+**Product/security acceptance is not closed by this CI.** It does not run against live PostgreSQL/Neon, prove RLS under real roles, validate backup/restore, or perform real-account UAT. The H5P browser job uses mocked API and the H5P isolation gate intentionally remains fail-closed. Those operator/live acceptance gates remain OPEN and must not be represented as P7 CI failures or as passed production acceptance.
+
+**Release status:** automated CI green; overall release remains **IN PROGRESS / NOT PRODUCTION-READY** pending the explicitly listed live/operator acceptance gates. No deployment or production database mutation was performed.
