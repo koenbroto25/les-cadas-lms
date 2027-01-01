@@ -48,7 +48,7 @@ async function tutorSession(page: Page, options: { classes?: unknown[]; failFirs
   return {
     login: async () => {
       await page.getByLabel('Email').fill(tutor.email);
-      await page.getByLabel('Kata sandi').fill('Tutor-Acceptance-Password-2026!');
+      await page.getByRole('textbox', { name: 'Kata sandi' }).fill('Tutor-Acceptance-Password-2026!');
       await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
     },
     getApiCalls: () => apiCalls,
