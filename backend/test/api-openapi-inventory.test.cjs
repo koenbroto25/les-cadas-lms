@@ -46,7 +46,7 @@ test('OpenAPI operation identifiers are unique and all 77 endpoint envelopes are
  const spec = JSON.parse(fs.readFileSync(path.join(root,'docs/openapi.json'),'utf8'));
  const operations = Object.entries(spec.paths).flatMap(([path, methods]) => Object.entries(methods).map(([method, operation]) => ({ path, method, operation })));
  const ids = operations.map(({ operation }) => operation.operationId);
- assert.equal(ids.length, 69)
+ assert.equal(ids.length, 77)
  assert.equal(new Set(ids).size, ids.length, 'operationId values must be unique for generated clients and traceability');
  const inventoryOnly = operations.filter(({ operation }) => operation['x-schema-status'] === 'inventory-only; endpoint-specific request/response schemas remain to be completed');
  const responsePending = operations.filter(({ operation }) => operation['x-schema-status'] === 'request-defined-response-pending');
