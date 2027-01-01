@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, Group, Modal, PasswordInput, Stack, Table, Text, TextInput, Title } from '@mantine/core';
-import { apiGet, apiPatch, apiPost } from './services/api-client';
+import { apiDelete, apiGet, apiPatch, apiPost } from './services/api-client';
 
 type AdminAccount = { id: string; email: string; full_name: string; is_active: boolean; created_at: string; updated_at: string };
 type AdminListResponse = { admins: AdminAccount[] };
@@ -71,7 +71,7 @@ export default function OwnerAdminManagement() {
         <Text c="dimmed" size="sm" mt={4}>Kelola akun Administrator LES. Menu ini hanya tersedia untuk Owner.</Text></div>
       <Button onClick={() => { setForm(emptyForm); setCreateOpen(true); }}>Tambah Admin</Button>
     </Group>
-    <Alert color="blue" title="Batas kewenangan" mb="md">Owner dapat membuat, mengubah identitas, mengatur ulang password, mencabut sesi, dan menonaktifkan Admin. Akun Owner tidak ditampilkan dan tidak dapat diubah dari halaman ini. Penghapusan permanen tidak disediakan agar riwayat transaksi dan audit tetap utuh.</Alert>
+    <Alert color="blue" title="Batas kewenangan" mb="md">Owner dapat membuat, mengubah identitas, mengatur ulang password, mencabut sesi, dan menonaktifkan Admin. Akun Owner tidak ditampilkan dan tidak dapat diubah dari halaman ini. Penghapusan permanen tersedia hanya jika tidak ada relasi data operasional yang mengunci akun; jika masih ada referensi, nonaktifkan akun agar histori tetap utuh.</Alert>
     {error && <Alert color="red" role="alert" mb="md">{error}{' '}<Button variant="subtle" size="compact-sm" onClick={() => setRevision(value => value + 1)}>Coba lagi</Button></Alert>}
     {notice && <Alert color="green" role="status" mb="md">{notice}</Alert>}
     <Card withBorder radius="md">
@@ -90,7 +90,17 @@ export default function OwnerAdminManagement() {
               <Button size="compact-xs" variant="light" onClick={() => startEdit(admin)}>Edit</Button>
               <Button size="compact-xs" variant="default" onClick={() => { setResetTarget(admin); setNewPassword(''); }}>Reset password</Button>
               <Button size="compact-xs" variant="default" disabled={busy} onClick={() => void action('/api/owner/admins/' + encodeURIComponent(admin.id) + '/revoke-sessions', undefined, 'Seluruh sesi Admin dicabut.')}>Cabut sesi</Button>
-              {admin.is_active && <Button size="compact-xs" color="red" variant="light" disabled={busy} onClick={() => { if (window.confirm('Nonaktifkan ' + admin.full_name + '? Sesi aktif akan dicabut dan akun tidak dapat login.')) void action('/api/owner/admins/' + encodeURIComponent(admin.id) + '/deactivate', undefined, 'Admin dinonaktifkan dan sesi dicabut.'); }}>Nonaktifkan</Button>}
+              {admin.is_active
+                ? <Button size="compact-xs" color="red" variant="light" disabled={busy} onClick={() => { if (window.confirm('Nonaktifkan ' + admin.full_name + '? Sesi aktif akan dicabut dan akun tidak dapat login.')) void action('/api/owner/admins/' + encodeURIComponent(admin.id) + '/deactivate', undefined, 'Admin dinonaktifkan dan sesi dicabut.'); }}>Nonaktifkan</Button>
+                : <Button size="compact-xs" color="green" variant="light" disabled={busy} onClick={() => void action('/api/owner/admins/' + encodeURIComponent(admin.id) + '/reactivate', undefined, 'Admin diaktifkan kembali.')}>Aktifkan</Button>}
+              <Button size="compact-xs" color="red" variant="subtle" disabled={busy} onClick={() => {
+                if (!window.confirm('Hapus permanen akun ' + admin.full_name + '? Penghapusan hanya berhasil jika tidak ada data operasional yang masih merujuk akun ini.')) return;
+                setBusy(true); setError(''); setNotice('');
+                void apiDelete('/api/owner/admins/' + encodeURIComponent(admin.id))
+                  .then(() => { setNotice('Akun Admin dihapus permanen.'); setRevision(value => value + 1); })
+                  .catch(cause => setError(cause instanceof Error ? cause.message : 'Akun Admin gagal dihapus.'))
+                  .finally(() => setBusy(false));
+              }}>Hapus permanen</Button>
             </Group></Table.Td>
           </Table.Tr>)}</Table.Tbody>
         </Table>
