@@ -18,7 +18,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.134
+- Versi: 1.135
+- Update dokumentasi: 2027-01-02. Section 13.127 mencatat perbaikan jalur Owner bootstrap setelah operator melaporkan `http_404`: token `OWNER_BOOTSTRAP_TOKEN` terkonfirmasi ada pada Vercel Production (nilai tidak dibaca/ditampilkan); deployment Production READY yang baru dibuat setelah token ditambahkan masih memakai source SHA `a19ad63605649030af4c2afba832bce9491802af`. Source handler POST `/api/auth/owner/bootstrap` tersedia di Express, tetapi Vercel sebelumnya hanya memiliki API catch-all. Ditambahkan explicit function route `api/auth/owner/bootstrap.ts` yang meneruskan request ke app backend, pesan frontend yang jelas untuk `http_404`, serta CI guard dan isolated typecheck untuk route eksplisit. CI #1493 / run `53178181972` **SUCCESS** pada exact main SHA `107c7b5bfb14d061f2d3ae9987301eb7172cdc63` (Windows + Linux). Perbaikan source sudah masuk `main`, tetapi belum dideploy; runtime acceptance masih menunggu deployment baru dan percobaan ulang operator. Tidak ada pembacaan nilai secret, perubahan environment, DB write/migration/bootstrap, atau deployment oleh sesi ini.
 - Update dokumentasi: 2027-01-02. Section 13.126 diperbarui setelah CI #1492 / run `53174649568` **SUCCESS** pada exact SHA `f12197ebcd3c6fc46ada673e380fa4895bb1af44` (Windows clean-clone, typecheck, backend/frontend tests/build; Linux H5P fixture/archive safety, dependency audit, Playwright, SPA/Owner rewrite, typechecks, backend/frontend tests, mocked H5P playback/xAPI, production build). Main HEAD saat audit adalah `f12197e`; tidak ada perubahan source code pada checkpoint ini. CI membuktikan source/fixture checks saja. Live HTTP route matrix tetap belum dapat diverifikasi karena DNS resolution dari execution network gagal; login nyata, cookie/session persistence, role redirects, database readiness, dan real API authorization tetap NOT VERIFIED. Stage 0/P0 belum dapat ditutup sebagai acceptance end-to-end; tidak ada source-level defect yang terbukti, sehingga tidak dilakukan speculative code changes, deployment, account bootstrap, atau operasi database.
 - Update dokumentasi: 2027-01-02. Section 13.125 menetapkan urutan eksekusi tercepat berbasis critical path dan acceptance slice: akses/login → Owner/Admin lifecycle → Tutor authoring → Student/Guardian → H5P isolation → integrated release. Paralel hanya untuk audit dan test independen; perubahan shared auth/router/API diintegrasikan berurutan agar tidak saling menimpa.
 - Update dokumentasi: 2027-01-02. Section 13.123 records CI #1488 SUCCESS on exact SHA `a19ad63605649030af4c2afba832bce9491802af` (Windows clean-clone/typecheck/tests/build and Ubuntu static/browser/typecheck/build); Vercel Production deployment `dpl_6r491Uod5iyqYXs5hhq6A7f1fpCu` is READY on the same SHA at `https://les-cadas-cvl3ebnhe-apphubsite.vercel.app`; no runtime error clusters were reported in the selected 24-hour window. This confirms deployment and CI, not full human role UAT, live database/RLS integrity or H5P security acceptance. Section 13.122 records the deployment-first instruction and approval. Section 13.121 records the accelerated end-to-end completion program and reconciles current GitHub main HEAD `a3b0a5260e73f6798648cb3dc8d82ed4bbd89fc9` with CI #1481 SUCCESS on that exact SHA. All implementation work remains evidence-gated; the release is not declared complete. It supersedes the stale “latest CI queued/running” status in §13.119 for the current HEAD only; historical CI statements remain historical. It also corrects execution sequencing: Tutor dashboard/authentication and the complete Tutor authoring/upload/draft/preview workflow under Gate E must be proven before asking for genuine Lumi exports; Gate B H5P isolation remains fail-closed until real private-Blob, revocation, distinct-origin and security acceptance evidence exists. Synthetic fixtures are internal test inputs only and do not satisfy Tutor access, Lumi interoperability or production playback acceptance. No deployment, migration, Neon Production mutation, DNS/secret change, storage provisioning or account creation is recorded by this checkpoint.
@@ -8736,3 +8737,29 @@ This checkpoint executes **P0 in the current critical path (§13.125): make the 
 - No Vercel deployment, promotion, rollback, secret/environment change, domain/DNS change, storage provisioning or share-link bypass was performed.
 - No Lumi packages were installed; no H5P runtime was enabled; no Lumi export was requested.
 - **Next P0 action (single remaining acceptance slice):** run the route matrix from a network that resolves the existing Vercel deployment, then verify login, session persistence and role redirects using already-authorized real accounts. If this environment cannot access the hostname, the operator can open the existing deployment URL and provide the observed result or a screenshot; no credentials need to be shared in chat. Only a reproduced source/config defect should trigger a minimal `main` fix. After the live P0 gate passes, proceed directly to Owner/Admin lifecycle (§13.125 order 1–2).
+
+
+## 13.127 — Owner bootstrap HTTP 404 repair (2027-01-02)
+
+### Evidence and diagnosis
+
+- [x] Operator screenshot showed the Owner bootstrap form and a generic `http_404` error. The frontend API client surfaces this when a non-JSON/platform 404 is returned rather than an application JSON error.
+- [x] Confirmed Vercel Production environment variable `OWNER_BOOTSTRAP_TOKEN` exists and targets **Production**. Its secret value was not decrypted, read, copied, or displayed.
+- [x] Latest Production deployment `dpl_HPTbNJBUdkRgu2zcjAoUBhhjyuPU` is **READY** but was created from the older app source SHA `a19ad63605649030af4c2afba832bce9491802af`. Source inspection at that SHA confirms the Express POST handler exists; missing token/password was not the cause of the reported 404.
+- [x] Existing deployment API architecture relied on root `api/[...path].ts` catch-all for auth routes. Added an explicit Vercel function for the critical bootstrap path.
+
+### Changes and verification
+
+- [x] Added `api/auth/owner/bootstrap.ts`, forwarding to the same `backend/src/app` and reusing the existing auth handler.
+- [x] Updated `frontend/src/OwnerPortal.tsx` to explain `http_404` as an endpoint/deployment routing issue rather than showing an opaque error.
+- [x] Updated `.github/workflows/ci.yml` to assert the explicit route exists and typecheck the isolated function.
+- [x] CI #1493 / run `53178181972`: **SUCCESS** on exact main SHA `107c7b5bfb14d061f2d3ae9987301eb7172cdc63`. Both Windows and Linux jobs passed, including workspace typecheck, backend/frontend tests, explicit Owner route typecheck, Vercel route guard, browser tests and production build.
+
+### Remaining acceptance and safety
+
+- [ ] Deploy the fixed `main` build to Vercel Production after explicit operator authorization; the existing Production deployment does not yet contain commit `107c7b5`.
+- [ ] Verify `GET /api/health` and a non-mutating route check on the new deployment, then retry the Owner bootstrap form. Do not submit the form repeatedly while the deployment is old.
+- [ ] Only after route reachability is confirmed, operator may submit the one-time Owner bootstrap with the existing token and a self-created password (minimum 12 characters). No account was created by this work.
+- No secret value was exposed or changed. No Neon Production query/write/migration/seed/bootstrap, no branch creation, and no deployment/promotion/rollback were performed.
+
+**Disposition:** source-level repair committed and CI-verified; Owner bootstrap is **NOT YET RUNTIME-VERIFIED** until the fixed build is deployed and the endpoint is reached. Historical P0 Stage 0 runtime acceptance remains open until the real route/session matrix is proven.
