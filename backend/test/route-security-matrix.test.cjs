@@ -275,9 +275,11 @@ test('H5P bearer signer is registered before session authentication and delegate
   assert.match(signerSource, /Date\.now\(\) \+ 30_000/);
   const runtime = read('backend/src/h5p-content-host-runtime.ts');
   assert.doesNotMatch(runtime, /createVercelPrivateBlobStore|BLOB_READ_WRITE_TOKEN|VERCEL_OIDC_TOKEN|H5P_GRANT_PRIVATE_KEY|UPSTASH_REDIS_REST_TOKEN/);
-  assert.match(runtime, /H5P_GRANT_PUBLIC_KEY/);
-  assert.match(runtime, /UPSTASH_REDIS_REST_READ_ONLY_TOKEN/);
-  assert.match(runtime, /H5P_BLOB_SIGNER_URL/);
+  const hostConfig = read('backend/src/h5p-content-host-config.ts');
+  assert.match(hostConfig, /H5P_GRANT_PUBLIC_KEY/);
+  assert.match(hostConfig, /KV_REST_API_READ_ONLY_TOKEN/);
+  assert.match(hostConfig, /UPSTASH_REDIS_REST_READ_ONLY_TOKEN/);
+  assert.match(hostConfig, /H5P_BLOB_SIGNER_URL/);
   assert.match(runtime, /redirect: 'error'/);
   assert.match(runtime, /h5p_blob_integrity_mismatch/);
 });
