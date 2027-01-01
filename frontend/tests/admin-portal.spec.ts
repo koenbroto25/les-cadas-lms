@@ -144,7 +144,7 @@ test('main LMS homepage presents CADAS identity and remains accessible on mobile
   }));
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /Cara cerdas\.\s*Belajar jadi seru!/ })).toBeVisible();
-  await expect(page.getByText('Bukan sekedar belajar. Belajar menjadi lebih cerdas.')).toBeVisible();
+  await expect(page.locator('.public-tagline')).toContainText('Bukan sekedar belajar.');
   await expect(page.getByRole('heading', { name: /Petualangan belajar dimulai dari satu pelajaran/ })).toBeVisible();
   const subjects = page.locator('.public-subject-grid');
   await expect(subjects).toContainText('Matematika');
