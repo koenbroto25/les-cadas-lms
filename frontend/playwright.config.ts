@@ -4,6 +4,7 @@ export default defineConfig({
   testDir: './tests',
   timeout: 30000,
   expect: { timeout: 10000 },
+  workers: process.env.CI ? 4 : undefined,
   use: { baseURL: 'http://127.0.0.1:4173', headless: true },
   webServer: {
     command: 'node scripts/playwright-server.mjs',
