@@ -7923,3 +7923,36 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 4. Migration 016, real-account UAT, live PostgreSQL/RLS, H5P genuine Lumi/two-origin acceptance, positive private Blob/revocation, backup/restore, and manual accessibility remain open gates.
 
 **Disposition:** CI #1453 is **PASS** on exact main SHA. The source/CI baseline is green; the LMS release remains **IN PROGRESS / NOT PRODUCTION-READY** pending the live and operator-controlled acceptance gates above.
+
+
+## 13.112 — Re-baseline finalisasi P1–P7 (2027-01-01)
+
+**Branch:** `main` saja  
+**Baseline exact SHA:** `f6a50dca786a27dad6c4cfcc3fde50f22d674b97`  
+**CI:** #1454 — terminal SUCCESS pada exact SHA tersebut (Linux dan Windows).
+
+### Status baseline terverifikasi
+- [x] Linux static/browser/typecheck/build job PASS: H5P fixture/archive safety, SPA rewrites, workspace dan isolated H5P function typecheck, backend pure contract tests, frontend unit tests, mocked H5P playback/xAPI, production build.
+- [x] Windows clean-clone/typecheck/tests/build job PASS.
+- [x] OpenAPI inventory pada `docs/openapi.json`: 77 operations.
+- [x] H5P archive validator suite mencakup 17 kasus termasuk traversal, symlink, compression ratio, CRC, truncated/encrypted/duplicate entries dan data descriptor.
+- [!] `docs/API_ROUTE_TRACEABILITY_2026-12-30.md` masih menyebut 65 operations; mismatch dokumentasi terhadap OpenAPI 77 harus direkonsiliasi berdasarkan route dan handler aktual.
+- [!] CI dan source contract tidak membuktikan live PostgreSQL/RLS, real-role UAT, production Blob/revocation, atau cross-registrable-domain H5P isolation.
+
+### Paket finalisasi P1–P7
+1. **P1 — API/security traceability:** reconcile seluruh 77 OpenAPI operations dengan route source, auth/role, handler, test evidence, SQL/RLS mapping. Hanya mapping yang dapat dibuktikan dari source/migration yang boleh dinyatakan; sisanya OPEN.
+2. **P2 — H5P/storage:** audit ZIP limits, safe resource paths, immutable version/checksum/atomic storage, signed grant, private Blob, expiry dan revocation. Pertahankan fail-closed cross-origin isolation.
+3. **P3 — Owner/Admin:** audit Owner-only Admin lifecycle (create/list/update/delete/deactivate/reactivate/password/session revoke), audit events, role separation dan negative authorization.
+4. **P4 — Admin academic operations:** audit users/classes/teachers/students/subjects/enrollment contracts dan browser workflows; mock tidak dihitung sebagai live acceptance.
+5. **P5 — Tutor/Student:** audit Tutor material authoring/upload/preview dan Student enrollment-scoped content/progress; jangan meminta Lumi export sebelum Tutor dashboard dapat diakses operator.
+6. **P6 — Runtime readiness:** audit Vercel configuration, health/ready, environment/secret requirements, H5P host/TLS/CORS, rollback dan deployment plan tanpa deploy atau mengubah resource.
+7. **P7 — Final regression/acceptance:** exact-SHA Linux+Windows CI, regression dan accessibility checks; live DB/RLS, genuine Lumi/two-origin, real-account UAT serta backup/restore tetap acceptance gate tersendiri.
+
+### Execution controls
+- Kerjakan audit source-level P1–P7 paralel bila tidak ada dependency; integrasikan perubahan ke `main` secara serial dan verifikasi exact SHA setelah setiap batch.
+- Jangan membuat branch, database, environment atau dokumen baru.
+- Jangan menerapkan migration, mengubah Neon Production, membuat Owner nyata, mengubah DNS/secrets, atau deploy Vercel tanpa persetujuan eksplisit.
+- Jangan menurunkan test coverage untuk memperoleh CI hijau.
+- Status release tetap **IN PROGRESS / NOT PRODUCTION-READY** sampai live/operator acceptance gates benar-benar terpenuhi.
+
+**Disposition:** baseline CI hijau; P1–P7 ditetapkan sebagai paket finalisasi. Tidak ada klaim production acceptance dari mocked CI.
