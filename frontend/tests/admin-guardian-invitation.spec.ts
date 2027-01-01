@@ -67,7 +67,7 @@ test('Admin creates a Guardian account and issues a consent invitation only afte
     return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'unmocked_api_' + url.pathname }) });
   });
 
-  await page.goto('/');
+  await page.goto('/login');
   await page.getByLabel('Email').fill(admin.email);
   await page.getByLabel('Password').fill('Admin-Guardian-Journey-Password-2026!');
   await page.getByRole('button', { name: 'Masuk ke LMS' }).click();
