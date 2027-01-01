@@ -74,3 +74,17 @@ No live monitoring, alert destination, deployment artifact, traffic switch, or r
 - The local-only runner does not wire a production dependency probe; it must not be treated as production-ready.
 - OPTIONS preflight is limited to the asset route, exact configured parent origin, GET and allowlisted request headers.
 - CI #1224 (SHA `407b289d1dc4ae70aff669f39760b1de1b7ce9ec`) passed Linux and Windows, including 74 Playwright browser tests. This is repository evidence only, not production-origin acceptance.
+
+
+## Runtime status reconciliation — 2027-01-01
+
+This dated section supersedes earlier provisioning/status statements above where they conflict with the deployed runtime and later roadmap evidence. The historical runbook notes are retained for traceability.
+
+- The production content host is deployed at `https://h5p.lescadas.site`; latest verified deployment `dpl_4sZXkv9Qx9AWMFvGayNqnNCXppjw`, source SHA `dd719c6808c48c151dd52216ff936249f65de3ae`, state READY.
+- Live GET health and readiness checks returned HTTP 200. Negative-path tests returned 403 for fake grants on nested HTML/CSS asset paths and 400 for literal/encoded traversal.
+- **Grant cryptography correction:** current `backend/src/h5p-grants.ts` uses Ed25519 public/private key signatures, not HMAC. Any older HMAC wording in this runbook is obsolete and must not be used for key generation or operational configuration.
+- Content-host source verifies signed grant scope and checks shared revocation; the host fetches a short-lived private Blob URL from the LMS signer and verifies downloaded byte count and SHA-256. These source-level checks have not yet been proven through a valid live grant and real private Blob request.
+- The configured `/ready` response is HTTP 200, but this alone does not establish positive-path asset delivery, revocation acceptance, CORS preflight or browser isolation.
+- CORS OPTIONS preflight, valid grant/private Blob delivery, byte/hash integrity in production, real revocation denial, and deployed two-origin browser cookie isolation remain **NOT VERIFIED**.
+- `backend/src/h5p-isolation.ts` remains fail-closed. Do not enable Tutor/Student grant issuance, preview or publication until the required security acceptance is complete.
+- The H5P Content Host deployment is not the LMS deployment. The observed LMS Production SHA remains `b955b9beda8c6a75b21485eb7c1c9cbbf5a86f17`, behind current `main`. A manual LMS Production deployment requires explicit operator approval.
