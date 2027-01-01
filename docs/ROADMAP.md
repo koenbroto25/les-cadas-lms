@@ -7789,4 +7789,24 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 3. Pertahankan status release **IN PROGRESS / NOT PRODUCTION-READY** sampai semua acceptance gate live dan manual di bawah roadmap terpenuhi.
 
 **Status:** [~] CI Linux browser/build verification masih berjalan pada saat pencatatan; Windows verification [x] DONE. Tidak ada deployment Vercel, perubahan Neon Production, migration, atau Owner bootstrap yang dilakukan.
+### 13.107 — Browser CI #1409–#1411: login field mismatch and test fixture correction
+**Tanggal:** 2027-01-01  
+**Branch:** `main`
 
+**Hasil CI terverifikasi:**
+- CI #1409, #1410, dan #1411 gagal pada job Linux browser; job Windows clean-clone, typecheck, backend/frontend unit tests, dan production build lulus.
+- Browser job menjalankan 82 Playwright tests. Hasil #1411: 67 failed, 15 passed.
+- Akar kegagalan mayoritas: Playwright tests masih mencari field `getByLabel('Password')`, sedangkan UI login aktif menggunakan label `Kata sandi`. Karena selector tidak menemukan input, test berhenti pada `locator.fill` timeout 30 detik. Ini kegagalan selector test, bukan bukti bahwa API login atau semua role workspace gagal.
+- Satu assertion landing page memakai `getByText` yang cocok dengan dua elemen tagline (hero dan footer), sehingga gagal karena strict-mode violation.
+
+**Perbaikan yang diterapkan pada `main`:**
+- Seluruh selector stale `getByLabel('Password')` pada file Playwright telah diganti ke label UI aktual `Kata sandi`. Audit pencarian ulang menemukan nol selector stale yang tersisa.
+- Assertion tagline landing page dibatasi ke `.public-tagline` agar tidak ambigu.
+- Perbaikan sebelumnya tetap dipertahankan: route login `/login`, sesi Owner mock yang persisten, Playwright parallel workers, dan penghapusan response-body diagnostic listener yang menghambat browser run.
+
+**Verifikasi berikutnya:**
+- CI #1412–#1421 terpicu oleh commit berurutan pada perubahan test di atas. Status exact-SHA CI terminal masih harus diperiksa; belum ada dasar untuk menandai browser suite PASS.
+- Prioritas: tunggu browser suite selesai, baca failure log terbaru, perbaiki sisa mismatch yang benar-benar terbukti, dan pastikan production build Linux ikut lulus.
+- Playwright menggunakan mocked API; kelulusan browser suite tidak menggantikan acceptance live PostgreSQL/RLS, isolated H5P origin, real Lumi package compatibility, dan real-account UAT.
+
+**Status:** [~] Browser suite re-run menunggu hasil CI #1421 dan run terkait; Windows checks pada CI #1409–#1411 [x] PASS. Release tetap **IN PROGRESS / NOT PRODUCTION-READY**. Tidak ada deploy Vercel atau mutasi Neon Production.
