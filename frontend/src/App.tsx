@@ -39,7 +39,7 @@ function Hero({ onLogin }: { onLogin: () => void }) {
       <div className="public-hero-copy">
         <span className="public-kicker"><i aria-hidden="true"/> RUANG BELAJAR LES CADAS</span>
         <h1 id="public-hero-title">Cara cerdas.<br/><em>Belajar jadi seru!</em></h1>
-        <p className="public-tagline">Cerdas • Aktif • Disiplin • Antusias • Semangat</p>
+        <p className="public-tagline">Bukan sekedar belajar. Belajar menjadi lebih cerdas.</p>
         <p className="public-intro">Temukan pengalaman belajar yang membuatmu aktif mencoba, disiplin berlatih, dan semakin percaya diri menguasai Matematika.</p>
         <div className="public-actions"><Button onClick={onLogin} className="public-primary">Mulai belajar <span aria-hidden="true">→</span></Button><a className="public-secondary" href="#mata-pelajaran">Lihat pelajaran <span aria-hidden="true">↘</span></a></div>
         <div className="public-proof"><span className="proof-star">✳</span><span>Pelan-pelan paham. Selangkah demi selangkah makin CADAS.</span></div>
@@ -67,7 +67,7 @@ function Hero({ onLogin }: { onLogin: () => void }) {
       <div><span className="public-kicker">BELAJAR DENGAN LANGKAH YANG JELAS</span><h2>Pahami dulu.<br/><em>Lalu kuasai.</em></h2><p>Setiap materi mengajakmu membangun pemahaman, mencoba strategi, dan menerapkannya pada tantangan baru.</p></div>
       <div className="public-steps"><article><b>01</b><h3>Pahami</h3><p>Kenali konsep dan contoh dasarnya.</p></article><article><b>02</b><h3>Latih</h3><p>Kerjakan soal untuk menguatkan pemahaman.</p></article><article><b>03</b><h3>Terapkan</h3><p>Gunakan kemampuanmu pada soal baru.</p></article></div>
     </section>
-    <footer className="public-footer"><BrandLogo className="public-footer-logo"/><span>Cerdas • Aktif • Disiplin • Antusias • Semangat</span><Button variant="subtle" onClick={onLogin}>Masuk LMS ↗</Button></footer>
+    <footer className="public-footer"><BrandLogo className="public-footer-logo"/><span>Bukan sekedar belajar. Belajar menjadi lebih cerdas.</span><Button variant="subtle" onClick={onLogin}>Masuk LMS ↗</Button></footer>
   </main>;
 }
 
@@ -93,7 +93,7 @@ function Login({ onLogin, onBack }: { onLogin: (user: User) => void; onBack: () 
     <section className="cadas-login-visual">
       <button className="login-back-link" onClick={onBack}>← Kembali ke beranda</button>
       <BrandLogo className="cadas-login-logo"/>
-      <div className="login-visual-copy"><span className="public-kicker">SELAMAT DATANG DI LES CADAS</span><h1>Siap belajar<br/><em>lebih cerdas?</em></h1><p>Cerdas • Aktif • Disiplin • Antusias • Semangat</p></div>
+      <div className="login-visual-copy"><span className="public-kicker">SELAMAT DATANG DI LES CADAS</span><h1>Siap belajar<br/><em>lebih cerdas?</em></h1><p>Bukan sekedar belajar. Belajar menjadi lebih cerdas.</p></div>
       <div className="login-visual-decoration" aria-hidden="true"><span>＋</span><b>✳</b><i>÷</i></div>
       <span className="login-visual-foot">RUANG BELAJAR · BALIKPAPAN</span>
     </section>
