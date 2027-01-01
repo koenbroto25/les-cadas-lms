@@ -289,14 +289,14 @@ Current catalog evidence: 32/32 public tables RLS-enabled, 15 FORCE RLS, 78 poli
 
 ## OpenAPI route inventory — 2026-12-27
 - Machine-readable inventory: docs/openapi.json, OpenAPI 3.1.0.
-- Coverage: 65 Express route declarations across 59 unique paths, verified against source by backend/test/api-openapi-inventory.test.cjs.
+- Coverage: 77 Express route declarations across 69 unique paths, verified against source by backend/test/api-openapi-inventory.test.cjs.
 - Cookie session security and x-required-roles annotations are included.
 - The specification deliberately marks request/response schemas as inventory-only. Endpoint-specific schemas and generated client compatibility remain P1 work.
 
 
 ## Machine-readable OpenAPI inventory
 
-See [docs/openapi.json](openapi.json), OpenAPI 3.1.0. It inventories all 77 route declarations across 69 paths, includes cookie-session security and role annotations, and defines request schemas for Auth login/bootstrap/password and Finance write/decision operations. Other request schemas and endpoint-specific response schemas remain explicitly marked pending; do not treat the inventory as a complete generated client contract.
+See [docs/openapi.json](openapi.json), OpenAPI 3.1.0. It inventories all 77 route declarations across 69 paths, includes cookie-session security and role annotations, and defines success response envelopes and request schemas for Auth, Finance, and the new Owner Admin lifecycle endpoints. Several legacy request schemas still use GenericObject and should be expanded before treating the document as a fully typed generated-client contract.
 
 
 ## Current schema and traceability debt — 2026-12-30
