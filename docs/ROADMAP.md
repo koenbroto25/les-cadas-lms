@@ -8300,3 +8300,30 @@ This checkpoint records additional source inspection after section 13.117. It do
 - Gate G: **NO-GO**.
 
 No migration, Neon Production query/write, restore, Vercel deployment, DNS update, secret change, storage provisioning, or real Owner bootstrap was performed in this checkpoint.
+
+
+## 13.119 — Batch 1–3 follow-through: API security mapping, H5P negative tests, CI diagnosis (2027-01-01)
+
+### Changes committed on main
+
+- Migration sequence collision was resolved by moving the H5P metadata/blob cutover file to `017_h5p_metadata_blob_cutover.sql`, while retaining the historical schema ledger key `016_h5p_metadata_blob_cutover`. Added a migration-prefix uniqueness regression test.
+- CI #1469 (SHA `3feb3cc3a8bf8f3255b4ecb127411531a0d43655`) failed on a syntax error in that new migration test. The defect was identified from both Linux and Windows logs and corrected in commit `660ad2b`.
+- Added H5P manifest tampering tests: forged storage key is rejected; forged asset hash fails integrity verification.
+- Added H5P route security contract assertions: Student grants require published H5P material, active class and the requesting Student's active enrollment; Tutor grants require assigned-class scope and draft state; grant revocation requires signed subject ownership.
+- Expanded `docs/API_ROUTE_SECURITY_MATRIX.md` with route-family source-to-SQL/RLS boundaries, current negative-test evidence and explicit remaining acceptance gaps.
+
+### CI status
+
+- CI for `3feb3cc` FAILED due to the migration test's malformed regular expression; this was a test defect, not a production migration failure.
+- CI for `660ad2b`, `aa9a157`, `fde5756` and `a87a561` was queued/running at the time of this update. Do not treat any of those SHAs as passing until both Linux and Windows jobs complete successfully.
+- The latest code SHA at this checkpoint is `a87a561a840e08157bcdc8e5837c1912df721d72`.
+
+### Remaining blockers — do not mark batch complete
+
+1. API matrix: the 77 route declarations are inventoried, and route-family security boundaries are mapped. Exact per-operation handler SQL → table → RLS policy/function → grant mapping and two-user populated-row negative coverage remain open.
+2. Dependency reproducibility: root `package-lock.json` is absent and CI still uses `npm install`. Lockfile generation could not be completed in this execution environment because GitHub/network access from the local shell was unavailable. Do not switch CI to `npm ci` until a valid committed workspace lockfile is generated and verified.
+3. Dependency vulnerability audit: not complete; no current lockfile-backed audit report was produced.
+4. H5P: local contract tests were expanded for manifest tampering, expiry, revocation and actor ownership. These do not replace live private Blob, shared revocation, cross-registrable-origin/TLS, or deployed cross-user acceptance.
+5. Production RLS, restore rehearsal, human UAT, provider secret/permission review and deployment rehearsal remain separate gates. No Neon Production mutation, migration, credential read, DNS change, Vercel LMS deployment or destructive restore was performed.
+
+**Disposition:** meaningful source and regression-test progress; Batch 1–3 remain PARTIAL. Release authorization remains NO-GO pending exact-SHA CI and the remaining live/operational evidence.
