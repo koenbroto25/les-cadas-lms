@@ -7656,3 +7656,37 @@ The previous statement that Upstash was not connected to Personal / that no Pers
 4. Continue the previously open H5P isolated-origin, genuine Lumi compatibility, CORS, live storage/RLS, and real role UAT gates. Do not mark LMS production-ready while these remain open.
 
 **Disposition:** Owner Admin lifecycle implementation is now present in source and automated route tests have been added. Overall LMS remains **IN PROGRESS / NOT PRODUCTION-READY** pending exact-SHA CI, migration approval/application, and real operational acceptance.
+
+
+## 13.102 — CI #1384 failure analysis and inventory-test correction (2027-01-01)
+
+### Exact CI evidence
+- CI #1384, run ID `53100833557`, tested SHA `6820af96222ef7f3d91f2baea0a65cf5779092b9`: **FAILURE** on both Linux and Windows.
+- Workspace typecheck and isolated Vercel H5P function typecheck passed on both platforms. H5P fixture/archive safety and Vercel SPA rewrite validation also passed on Linux.
+- Backend suite executed 248 tests: **242 passed, 6 failed**. Frontend tests, H5P browser test and production build were skipped because the backend step failed.
+- The six failures were stale source-test expectations, not a TypeScript compiler failure:
+  1. Owner governance test applied its aggregate-only SQL restriction to the entire Owner router, incorrectly rejecting the newly added Admin lifecycle capability. The assertion is now scoped to the overview/audit read-model section and separately asserts the Admin lifecycle route and role filter.
+  2. OpenAPI complete-contract test expected 69 operations instead of 77.
+  3. OpenAPI role-denial matrix expected 59 protected operations from the old 69-operation inventory; current inventory contains 67 protected operations.
+  4. Route security matrix expected 2 Owner routes rather than 10.
+  5. Full API route inventory expected 69 rather than 77 declarations.
+  6. OpenAPI inventory contract had an outdated 69-operation assertion (reported in the backend test output); source/OpenAPI declaration reconciliation remains 77 routes.
+- The existing OpenAPI source reconciliation test already confirms all 77 source route declarations match the 77 OpenAPI operations; the route-family count in source is Owner 10, Admin 11, Catalog 4, Tutor 1, Learning 17, xAPI 3, Guardian 4, Finance 18 and Auth 9.
+
+### Corrections committed to main
+- `c1ca3120102e255d1d0af5e1474183e716afd831` — update OpenAPI complete-contract count to 77.
+- `dd220cbfec9f1170de05961d29310e503b7e926b` — update protected-role matrix to 67 operations.
+- `831eb181927635a31bdd4be5ee42ce8625fb89ea` — update Owner route count to 10 and total route count to 77.
+- `bec64a783dc9f822e480d4047b4f7cad3d193b49` — scope aggregate-only assertion to Owner overview/audit read models while explicitly covering Admin management.
+- Latest source SHA at this checkpoint: `bec64a783dc9f822e480d4047b4f7cad3d193b49`.
+
+### Acceptance status
+- [x] Root causes of the six backend test failures identified from Linux and Windows job logs.
+- [x] Stale route-count and role-matrix assertions corrected on `main`.
+- [x] Owner aggregate-only test corrected without weakening the intended restriction on overview/audit read models.
+- [ ] Re-run CI on the exact latest SHA and verify both Linux and Windows backend suites, frontend unit tests, Playwright/H5P browser tests, and production build.
+- [ ] Migration 016 remains source-only and requires explicit operator approval before applying to Neon Production `main`.
+- [ ] Real Owner bootstrap, real Admin lifecycle UAT, live PostgreSQL/RLS acceptance, H5P two-origin positive delivery and Lumi interoperability remain open.
+- [ ] No Vercel deployment, Neon mutation, migration, account provisioning, branch creation or alternate database was performed.
+
+**Disposition:** The previous CI failure is understood and the stale tests have been corrected. The corrections are **not yet CI-verified** at this checkpoint. LMS remains **IN PROGRESS / NOT PRODUCTION-READY**.
