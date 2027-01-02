@@ -8778,3 +8778,30 @@ This checkpoint executes **P0 in the current critical path (§13.125): make the 
 - [ ] Operator to reopen the deployed LMS and retry Owner bootstrap. Confirm the endpoint no longer returns `http_404`; only then perform the one-time bootstrap using the existing secret and a self-created password.
 
 **Disposition:** Production deployment is **READY** on the repaired source. Build is successful; public endpoint reachability and Owner account creation remain operator/runtime acceptance items. No database write, migration, seed, bootstrap, secret/environment change, branch creation, or account creation was performed by this deployment action.
+
+
+## 13.129 — Owner bootstrap-to-login routing repair and Production state reconciliation (2027-01-02)
+
+### Confirmed Production state (read-only)
+- [x] Inspected only the Neon Production `main` branch using read-only catalog and aggregate queries; no account identifiers, email addresses, password hashes, session tokens or secret values were retrieved.
+- [x] Confirmed migration records `002_auth_sessions_rls`, `003_auth_session_lookup`, `007_auth_session_table_isolation`, and `011_owner_role_rls` are present.
+- [x] Confirmed the required Owner bootstrap, user lookup, session creation, and session lookup database functions exist.
+- [x] Confirmed exactly one Owner row exists and it is active. This supports the operator's report that bootstrap completed; it does not prove the supplied password or a browser login session.
+- [x] Confirmed the currently deployed Production deployment `dpl_7ECch7NeJkTrqwGQYjataupy7wkh` was built from SHA `41a2bd539825ebe4025829d069e731932cec2654`, before the auth namespace catch-all repair. Therefore the current Production build does not contain the newly added `api/auth/[...path].ts` route.
+
+### Root cause and source repair
+- [x] The previous repair routed only `/api/auth/owner/bootstrap`; it did not explicitly route the rest of `/api/auth/*`. Owner login calls `/api/auth/login` and initial session detection calls `/api/auth/me`, so a successful bootstrap could still be followed by a platform-level 404 at login/session lookup.
+- [x] Added `api/auth/[...path].ts` to forward the complete authentication namespace to the existing Express app. The exact Owner bootstrap route remains explicit.
+- [x] Corrected the Owner portal 404 message so login endpoint failures are no longer described as bootstrap failures.
+- [x] Added CI guard and isolated typecheck for the auth catch-all route.
+- [x] CI #1501 / run `53224757321`: **SUCCESS** on `df11eec27fb8d5d935eb2c2e55454d6a7241149e`; Linux and Windows jobs passed, including workspace typecheck, backend/frontend tests, browser tests, route guards, and production build.
+
+### Remaining acceptance
+- [ ] Redeploy exact latest `main` SHA to Vercel Production after fresh explicit operator authorization. Existing Production deployment is stale for this repair.
+- [ ] Verify non-mutating `GET /api/health` and `GET /api/auth/me` routing on the new deployment; unauthenticated `/api/auth/me` should return application JSON `401 authentication_required`, not platform 404.
+- [ ] Operator to test login using the existing Owner credentials. Do not reset password or create a second Owner unless a separately authorized recovery path is chosen.
+- [ ] If login returns an application error after routing is confirmed, diagnose that exact error against runtime logs and database function permissions without exposing credentials.
+
+**Safety:** No Production database writes, migrations, seeds, password resets, session creation, bootstrap retries, secret reads/changes, branch creation, or account changes were performed. The database inspection was read-only and returned aggregate Owner count only. Vercel runtime log query was unavailable because the Hobby plan retention window rejected the requested range; no absence-of-errors claim is made.
+
+**Disposition:** Source repair and CI are **PASS**. Owner account presence is confirmed. The bootstrap-to-login path is **not yet runtime-accepted** because the latest route repair has not been deployed and tested against the live Production endpoint.
