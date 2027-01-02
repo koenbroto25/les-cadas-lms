@@ -4,6 +4,8 @@ LMS Basic untuk kegiatan belajar LES CADAS, Balikpapan.
 
 ## Dokumen acuan utama
 
+**[Current Execution Baseline — 2027-01-02](docs/CURRENT_EXECUTION_BASELINE_2027-01-02.md)** — status terkini dan urutan eksekusi; mengatasi baseline historis yang bertentangan.
+
 **[Master Roadmap F0–F9](docs/ROADMAP.md)** — sumber kebenaran fase, checklist, workstream paralel, acceptance gates, evidence, dan kriteria MVP final. Baca Bagian 0.0 sebelum setiap sesi: hanya GitHub `main` dan NeonDB production `main`; branch baru dilarang.
 
 **[Open-Source Development & Brand Guide](docs/OPEN_SOURCE_DEVELOPMENT_GUIDE.md)** — keputusan Mantine UI, kandidat open-source yang ditunda, dan identitas visual CADAS.
@@ -73,7 +75,7 @@ Pada `NODE_ENV=production`, server memvalidasi `PORT` dan `DATABASE_URL`, lalu m
 
 
 - Dedicated Owner portal: `/owner` for real Owner sign-in and `/owner/bootstrap` for the one-time first-Owner bootstrap. Owner is never a simulated/demo account.
-- Owner Admin lifecycle: Owner can list/create/edit Admin accounts, reset passwords, revoke sessions, deactivate/reactivate accounts, and permanently delete an Admin only when no retained operational record references it. Migration 016 is source-only pending explicit Production approval.
+- Owner Admin lifecycle: Owner can list/create/edit Admin accounts, reset passwords, revoke sessions, deactivate/reactivate accounts, and permanently delete an Admin only when no retained operational record references it. Migration 016 was applied to Neon Production main on 2027-01-02 and postflight-verified. Migration 017 remains unapplied and unauthorized.
 - Simulated role identities are test fixtures only; they are not seeded into Neon Production and must not be treated as real login credentials.
 
 ## Kebijakan pengujian
@@ -103,7 +105,7 @@ Use only the committed original logo: [CADAS Cara Cerdas Logo-1.png](CADAS%20Car
 
 ## Current verification boundary
 
-> **Current operating baseline — 2026-12-27.** GitHub `main` source SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` passed CI #1013 on Linux and Windows: backend 193/193, frontend unit 11/11, Playwright 68/68, production build 771 modules. Neon migrations 001–015 are applied on canonical `main`; 32/32 public tables have RLS, 15 FORCE RLS, 78 policies, and all 26 SECURITY DEFINER functions have fixed search_path with no PUBLIC EXECUTE. Owner audit function is runtime-only executable; non-Owner roles are denied. One pre-migration snapshot remains; a new snapshot was rejected by the plan snapshot limit. Logical backup script is prepared but not executed; restore drill remains blocked. H5P delivery/publication stays fail-closed pending a separate registrable-domain content origin. Vercel deployment remains excluded. See the [Neon migration/RLS audit](docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md), [full application audit](docs/FULL_APPLICATION_AUDIT_2026-12-27.md), [OpenAPI inventory](docs/openapi.json), and [local handoff](docs/LOCAL_DEVELOPMENT_HANDOFF.md).
+> **Historical baseline — 2026-12-27 (superseded).** GitHub `main` source SHA `59e39e7350ed4d37ead0da897b2f753dd75ad123` passed CI #1013 on Linux and Windows: backend 193/193, frontend unit 11/11, Playwright 68/68, production build 771 modules. Neon migrations 001–015 are applied on canonical `main`; 32/32 public tables have RLS, 15 FORCE RLS, 78 policies, and all 26 SECURITY DEFINER functions have fixed search_path with no PUBLIC EXECUTE. Owner audit function is runtime-only executable; non-Owner roles are denied. One pre-migration snapshot remains; a new snapshot was rejected by the plan snapshot limit. Logical backup script is prepared but not executed; restore drill remains blocked. H5P delivery/publication stays fail-closed pending a separate registrable-domain content origin. Vercel deployment status must be read from the latest dated roadmap entry; READY deployment is not equivalent to full runtime/UAT acceptance. See the [Neon migration/RLS audit](docs/NEON_MAIN_READ_ONLY_AUDIT_2026-12-27.md), [full application audit](docs/FULL_APPLICATION_AUDIT_2026-12-27.md), [OpenAPI inventory](docs/openapi.json), and [local handoff](docs/LOCAL_DEVELOPMENT_HANDOFF.md).
 
 
 See [Master Roadmap](docs/ROADMAP.md) and [Application Engineering Readiness](docs/APP_READINESS_CHECKLIST.md) for exact-SHA CI status, implementation evidence, and external acceptance gates. A successful CI run is not evidence of live Neon connectivity, real account role acceptance, genuine Lumi interoperability, or production deployment.
