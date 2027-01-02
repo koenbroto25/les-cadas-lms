@@ -8991,3 +8991,37 @@ Komponen minimum:
 - No new Neon project/database/branch. Existing Neon Production `main` remains unchanged and is outside this H5P-only execution scope.
 - Do not request genuine Lumi Desktop exports until the Tutor dashboard is accessible and the deployment/approval workflow is authorized.
 - H5P active content remains isolated from the authenticated LMS origin; publishing/learner delivery remains fail-closed until the isolated-origin gate is accepted.
+
+
+## 13.131 — Reconciliation and execution order — 2027-01-02
+
+This entry is the latest authoritative execution sequence and supersedes older active-status statements where they conflict. Historical entries remain unchanged as audit trail.
+
+### 13.131.1 Current baseline
+- Current source baseline at reconciliation: GitHub `main` SHA `426d8ad190e9289a20b79f46b4ecc3577d7fb487`.
+- Migration 016 `016_owner_admin_account_lifecycle` has been applied to Neon Production main and postflight-verified: migration record, Owner-only Admin management policy, guarded delete function, runtime app_users INSERT privilege, and audit_events INSERT privilege all present.
+- Migration 017 is not approved/applied.
+- Existing Owner account is to be reused. Five persistent role test accounts and minimum relational data are approved as the test objective; actual provisioning and login evidence must be recorded separately.
+- Production deployment READY entries are deployment evidence only, not proof of all-role live UAT.
+- H5P preview/learner delivery/publication remains fail-closed until isolated-origin security acceptance.
+- No alternate GitHub branch or Neon branch/database. No further Production migration, secret/environment/DNS change, or deploy operation without the applicable explicit approval.
+
+### 13.131.2 Open-source adoption status
+- React 19, TypeScript, Vite, Express, Mantine v8.3, H5P Standalone 3.8.2, Playwright and axe-core are present in the source/dependency stack.
+- Mantine is the selected primary UI component system, but its migration is partial. Dependency presence and initial provider/theme/login integration do not equal complete role-workspace adoption.
+- Lumi upstream local demo evidence is limited to the synthetic reference activity. It does not prove CADAS integration, durable restart persistence, real export compatibility, or isolated production playback.
+- BlockNote, eXeLearning, Adapt, React Flow, PixiJS, Phaser, Three.js, ECharts and Motion remain deferred candidates, not committed requirements.
+
+### 13.131.3 Execution order
+1. **Documentation alignment:** reconcile README, roadmap, role traceability, readiness, open-source guide, API/security matrices, auth contract and H5P isolation docs. Mark old snapshots as historical and use evidence-class labels.
+2. **Role/authentication:** audit and repair Owner/Admin/Tutor/Student/Guardian login, bootstrap, session, logout, password lifecycle, inactive/revoked sessions, backend role guards, RLS and cross-role data isolation. Verify real persistent test accounts; do not infer from mocks.
+3. **Mantine foundation:** consolidate provider/theme/tokens, typography, colors, spacing, breakpoints, accessibility and shared interaction patterns.
+4. **Role UX migration:** migrate Owner, Admin, Tutor, Student and Guardian screens systematically, retaining API/auth contracts and responsive behavior.
+5. **Workflow acceptance:** complete Owner/Admin, Tutor authoring, Student learning/progress, Guardian and Finance journeys using persistent data.
+6. **H5P/Lumi:** implement isolated content origin and complete security gate; then validate genuine Lumi exports once Tutor authoring workflow is accessible.
+7. **Release:** exact-SHA CI, runtime smoke, live DB/RLS, backup/recovery, human UAT and GO/NO-GO.
+
+### 13.131.4 Acceptance labels
+Use DONE—SOURCE, PASS—AUTOMATED (state mocked/fixture vs real integration), PASS—LIVE, PASS—HUMAN UAT, BLOCKED, or NOT STARTED. Never merge source implementation and runtime acceptance into one status.
+
+**Overall disposition:** IN PROGRESS. The next execution wave is documentation alignment, then role/authentication hardening, then Mantine-wide UX adoption. H5P isolation and all-role live acceptance remain open.
