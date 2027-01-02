@@ -35,20 +35,30 @@ authRouter.post('/login', async (request: Request, response: Response, next: Nex
     if (!email || !password || email.length > 254 || password.length > 256) {
       return response.status(400).json({ error: 'invalid_credentials_format' });
     }
-    const result = await pool.query(
-      'SELECT id, email, full_name, password_hash, role FROM app_auth_lookup_user($1)',
-      [email],
-    );
+    let result;
+    try {
+      result = await pool.query(
+        'SELECT id, email, full_name, password_hash, role FROM app_auth_lookup_user($1)',
+        [email],
+      );
+    } catch (queryError) {
+      return response.status(503).json({ error: 'database_unavailable' });
+    }
     const account = result.rows[0] as { id: string; email: string; full_name: string; password_hash: string; role: AuthUser['role'] } | undefined;
     const valid = account ? await verifyPassword(password, account.password_hash) : false;
     if (!account || !valid) return response.status(401).json({ error: 'invalid_email_or_password' });
 
     const token = createSessionToken();
     const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-    const created = await pool.query(
-      'SELECT app_auth_create_session($1, $2, $3) AS created',
-      [account.id, hashSessionToken(token), expiresAt],
-    );
+    let created;
+    try {
+      created = await pool.query(
+        'SELECT app_auth_create_session($1, $2, $3) AS created',
+        [account.id, hashSessionToken(token), expiresAt],
+      );
+    } catch (queryError) {
+      return response.status(503).json({ error: 'database_unavailable' });
+    }
     if (created.rows[0]?.created !== true) return response.status(401).json({ error: 'account_inactive' });
     setSessionCookie(response, token);
     return response.status(200).json({
@@ -62,17 +72,21 @@ export async function requireAuth(request: Request, response: Response, next: Ne
     if (!pool) { response.status(503).json({ error: 'database_unavailable' }); return; }
     const token = readCookie(request.headers.cookie, COOKIE_NAME);
     if (!token || token.length > 128) { response.status(401).json({ error: 'authentication_required' }); return; }
-    // app_users has RLS enabled. Resolve the session through the narrow SECURITY DEFINER
-    // function instead of joining app_users without a transaction-local identity context.
-    const result = await pool.query(
-      'SELECT id, email, full_name, role FROM app_auth_lookup_session($1)',
-      [hashSessionToken(token)],
-    );
+    let result;
+    try {
+      result = await pool.query(
+        'SELECT id, email, full_name, role FROM app_auth_lookup_session($1)',
+        [hashSessionToken(token)],
+      );
+    } catch (queryError) {
+      response.status(503).json({ error: 'authentication_unavailable' });
+      return;
+    }
     const row = result.rows[0] as { id: string; email: string; full_name: string; role: AuthUser['role'] } | undefined;
     if (!row) { response.clearCookie(COOKIE_NAME, { path: '/' }); response.status(401).json({ error: 'session_expired' }); return; }
     request.authUser = { id: row.id, email: row.email, fullName: row.full_name, role: row.role };
     next();
-  } catch { response.status(503).json({ error: 'authentication_unavailable' }); }
+  } catch (error) { response.status(503).json({ error: 'authentication_unavailable' }); }
 }
 
 

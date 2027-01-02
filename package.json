@@ -11,5 +11,6 @@
     "test": "npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "dev": "node --env-file=.env scripts/dev.cjs"
-  }
+  },
+  "dependencies": {}
 }

@@ -228,7 +228,7 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
       <div className="side-caption">MENU UTAMA</div><nav aria-label="Navigasi utama">{navItems[user.role].map(item=><Button key={item} fullWidth justify="flex-start" variant={active===item?'light':'subtle'} color={active===item?'cadasNavy':'gray'} className={active===item?'nav-item active':'nav-item'} aria-current={active===item?'page':undefined} onClick={()=>navigateTo(item)}>{item}</Button>)}</nav>
       <div className="sidebar-bottom"><div className="side-avatar">{firstName.slice(0,1).toUpperCase()}</div><div className="side-user"><b>{user.fullName}</b><small>{roleLabel[user.role]}</small></div><Button className="logout-button" variant="subtle" color="white" onClick={logout} aria-label="Keluar">Keluar</Button></div>
     </aside>
-    <section className="workspace"><header className="topbar"><span>LES CADAS / {active.toUpperCase()}</span><span className="topbar-role">{roleLabel[user.role]}</span></header>
+      <section className="workspace"><header className="topbar"><span>LES CADAS / {active}</span><span className="topbar-role">{roleLabel[user.role]}</span></header>
       <section className="welcome"><div><p className="eyebrow">RUANG BELAJAR LES CADAS</p><h1>{user.role==='student'?'Halo,':'Selamat datang,'}<br/><em>{firstName}.</em></h1><p>{user.role==='admin'?'Kelola kelas, tutor, siswa, dan materi pembelajaran dari satu tempat.':user.role==='teacher'?'Pantau kelas dan siapkan pengalaman belajar terbaik untuk siswa.':user.role==='guardian'?'Pantau kelas dan perkembangan belajar anak melalui tautan wali yang telah disetujui.':user.role==='owner'?'Pantau governance, akun, kelas, materi, dan aktivitas sistem LES CADAS.':'Semua kegiatan belajarmu akan tersusun rapi di sini.'}</p></div><div className="welcome-symbol" aria-hidden="true">✳</div></section>
       {active === 'Keamanan akun' ? (
         <AccountSecurity />
@@ -240,6 +240,10 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
         <LearningWorkspace role="admin" section={active} />
       ) : user.role === 'teacher' && (active === 'Daftar siswa' || active === 'Hasil belajar') ? (
         <TeacherClassInsights mode={active === 'Daftar siswa' ? 'students' : 'results'} />
+      ) : user.role === 'teacher' && active === 'Kelas saya' ? (
+        <LearningWorkspace role="teacher" section={active} />
+      ) : user.role === 'teacher' && active === 'Materi' ? (
+        <LearningWorkspace role="teacher" section={active} />
       ) : (user.role === 'student' || user.role === 'guardian') && active === 'Tagihan' ? (
         <StudentGuardianBillingWorkspace />
       ) : user.role === 'guardian' && active === 'Anak saya' ? (
@@ -248,8 +252,16 @@ function Dashboard({ user, onLogout }: { user: User; onLogout: () => void }) {
         <><OwnerFinanceWorkspace /><OwnerFinanceOperationsWorkspace /></>
       ) : user.role === 'owner' && active === 'Manajemen Admin' ? (
         <OwnerAdminManagement />
+      ) : user.role === 'owner' && active === 'Audit' ? (
+        <OwnerWorkspace section={active} />
+      ) : user.role === 'owner' && active === 'Governance' ? (
+        <OwnerWorkspace section={active} />
       ) : user.role === 'owner' ? (
         <OwnerWorkspace section={active} />
+      ) : user.role === 'admin' && active === 'Pengguna' ? (
+        <AdminManagement section="users" />
+      ) : user.role === 'admin' && active === 'Kelas' ? (
+        <AdminManagement section="classes" />
       ) : user.role !== 'admin' && user.role !== 'guardian' && active !== navItems[user.role][0] ? (
         <LearningWorkspace role={user.role} section={active} />
       ) : user.role === 'admin' && (active === 'Pengguna' || active === 'Kelas') ? (

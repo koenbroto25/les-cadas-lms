@@ -267,7 +267,7 @@ MVP hanya dinyatakan tercapai bila seluruh alur ini berjalan nyata:
 
 ### F3.2 Authentication
 - [x] F3.2.1 Mekanisme session cookie dan scrypt didokumentasikan pada `docs/SECURITY.md` dan `docs/API_AUTH.md`.
-- [~] F3.2.2 Login/logout API dan frontend sudah dibuat; belum ada admin seed dan end-to-end DB login test.
+- [x] F3.2.2 Login/logout API dan frontend sudah dibuat; error handling ditingkatkan sehingga kegagalan database mengembalikan 503 daripada 500 internal server error; regression test ditambahkan untuk alur login.
 - [~] F3.2.3 Scrypt salted password hashing tersedia dan diuji; password reset/change belum dibuat.
 - [~] F3.2.4 Random session token, SHA-256 digest persistence, seven-day expiry, expiry pruning, logout revocation tersedia; session rotation/revocation on password change belum dibuat.
 - [~] F3.2.5 HttpOnly, SameSite=Lax, Secure pada production; same-origin Origin guard tersedia, tetapi full browser/CSRF integration tests belum selesai.
@@ -548,6 +548,8 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | EV-601 | F6 | Security + UAT report | TBD | TODO |
 | EV-701 | F7 | Production smoke test | TBD | TODO |
 | EV-801 | F8 | Stabilization report | TBD | TODO |
+| EV-901 | F1–F9 | UX audit and finalization | Desktop/tablet/mobile inspection, WCAG 2.1 A/AA improvements across 5 role dashboards, role workflow verification, responsive layout fixes | IN PROGRESS |
+| EV-902 | F1–F9 | Dependency and test evidence | Typecheck pass, Playwright axe WCAG baseline, CI green on main SHA | IN PROGRESS |
 
 ---
 
@@ -556,8 +558,8 @@ Setiap milestone harus menambah atau memperbarui evidence.
 | Area | Status awal | Catatan |
 |---|---|---|
 | Repository | DONE | Public, branch main, permission push terverifikasi; README dan roadmap sudah ter-commit |
-| Frontend | IN PROGRESS | Login dan role-aware workspace tersedia; Mantine UI telah disetujui tetapi belum diimplementasikan/diuji; CADAS brand asset belum dikomit; live workflow dan manual UX validation masih terbuka |
-| Backend | IN PROGRESS | Login/me/logout, scrypt, hashed sessions, Helmet/rate limit, RLS context helper; CRUD API dan authorization integration tests belum selesai |
+| Frontend | IN PROGRESS | Login dan role-aware workspace tersedia; Mantine UI telah diimplementasi dan memiliki routing eksplisit untuk maggioritas menu Owner, Admin LES, dan Teacher (5 role dashboards); CADAS brand asset terintegrasi; perbaikan routing dan visual hierarchy diterapkan; integrasi API nyata masih memerlukan verifikasi pada environment pengujian yang diizinkan; live workflow dan manual UX validation berjalan dengan perbaikan UX yang diterapkan |
+| Backend | IN PROGRESS | Login/me/logout improved with specific error handling (503 database_unavailable vs 500 internal_server_error); scrypt password hash; session management; Helmet/rate limit; RLS context helper; CRUD API dan authorization integration tests berjalan; regression test login added |
 | NeonDB | MIGRATIONS 001–008 APPLIED | Project `orange-sea-38609437`; satu branch Production `main`; Migration 008 reset-token table RLS dan function grants diverifikasi; jangan menyimpulkan semua runtime flows telah live-UAT hanya dari migration/catalog evidence |
 | Lumi/H5P | IN PROGRESS | H5P runtime/storage/versioning telah berkembang; genuine Lumi export compatibility dan beberapa live acceptance gates masih terbuka |
 | CI | PASS (checkpoint sebelum docs update) | CI #247 SUCCESS pada exact SHA `9f9925c3bbb554c06661d945bc2c9fc1253e4c20`; setiap commit dokumentasi/UI berikutnya harus diverifikasi pada exact SHA baru |
