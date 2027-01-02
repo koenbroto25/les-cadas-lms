@@ -9001,7 +9001,7 @@ This entry is the latest authoritative execution sequence and supersedes older a
 - Current source baseline at reconciliation: GitHub `main` SHA `426d8ad190e9289a20b79f46b4ecc3577d7fb487`.
 - Migration 016 `016_owner_admin_account_lifecycle` has been applied to Neon Production main and postflight-verified: migration record, Owner-only Admin management policy, guarded delete function, runtime app_users INSERT privilege, and audit_events INSERT privilege all present.
 - Migration 017 is not approved/applied.
-- Existing Owner account is to be reused. Five persistent role test accounts and minimum relational data are approved as the test objective; actual provisioning and login evidence must be recorded separately.
+- **Owner:** jalur login Owner yang sudah ada dan dapat digunakan tetap menjadi baseline; tidak perlu akun simulasi, provisioning ulang, atau pengulangan UAT login Owner.\n- **Role yang menjadi target penyelesaian dan test account:** hanya empat role non-Owner — Admin LES, Tutor, Student, dan Guardian. Provisioning akun persisten dan data relasional minimum untuk empat role tersebut harus dibuktikan terpisah; persetujuan tujuan pengujian bukan bukti akun sudah dibuat.
 - Production deployment READY entries are deployment evidence only, not proof of all-role live UAT.
 - H5P preview/learner delivery/publication remains fail-closed until isolated-origin security acceptance.
 - No alternate GitHub branch or Neon branch/database. No further Production migration, secret/environment/DNS change, or deploy operation without the applicable explicit approval.
@@ -9014,9 +9014,9 @@ This entry is the latest authoritative execution sequence and supersedes older a
 
 ### 13.131.3 Execution order
 1. **Documentation alignment:** reconcile README, roadmap, role traceability, readiness, open-source guide, API/security matrices, auth contract and H5P isolation docs. Mark old snapshots as historical and use evidence-class labels.
-2. **Role/authentication:** audit and repair Owner/Admin/Tutor/Student/Guardian login, bootstrap, session, logout, password lifecycle, inactive/revoked sessions, backend role guards, RLS and cross-role data isolation. Verify real persistent test accounts; do not infer from mocks.
+2. **Role/authentication:** fokuskan audit, perbaikan, dan test acceptance pada Admin LES, Tutor, Student, dan Guardian: login/portal yang sesuai, session, logout, password lifecycle, inactive/revoked sessions, backend role guards, RLS dan cross-role data isolation. Owner dikecualikan dari simulasi/provisioning ulang; pertahankan jalur Owner yang sudah berfungsi sebagai baseline dan jangan menghambat empat role lain. Verifikasi akun persisten nyata; jangan menyimpulkan dari mocks.
 3. **Mantine foundation:** consolidate provider/theme/tokens, typography, colors, spacing, breakpoints, accessibility and shared interaction patterns.
-4. **Role UX migration:** migrate Owner, Admin, Tutor, Student and Guardian screens systematically, retaining API/auth contracts and responsive behavior.
+4. **Role UX migration:** prioritaskan migrasi workspace Admin, Tutor, Student, dan Guardian ke Mantine; jalur Owner yang sudah berfungsi dipertahankan tanpa menjadi blocker. Pertahankan kontrak API/auth dan perilaku responsif.
 5. **Workflow acceptance:** complete Owner/Admin, Tutor authoring, Student learning/progress, Guardian and Finance journeys using persistent data.
 6. **H5P/Lumi:** implement isolated content origin and complete security gate; then validate genuine Lumi exports once Tutor authoring workflow is accessible.
 7. **Release:** exact-SHA CI, runtime smoke, live DB/RLS, backup/recovery, human UAT and GO/NO-GO.
@@ -9025,3 +9025,18 @@ This entry is the latest authoritative execution sequence and supersedes older a
 Use DONE—SOURCE, PASS—AUTOMATED (state mocked/fixture vs real integration), PASS—LIVE, PASS—HUMAN UAT, BLOCKED, or NOT STARTED. Never merge source implementation and runtime acceptance into one status.
 
 **Overall disposition:** IN PROGRESS. The next execution wave is documentation alignment, then role/authentication hardening, then Mantine-wide UX adoption. H5P isolation and all-role live acceptance remain open.
+
+
+### 13.132 — Klarifikasi target role dan strategi eksekusi paralel — 2027-01-02
+
+Klarifikasi ini mengikat dan mengoreksi setiap wording pada histori roadmap yang masih menyebut lima akun uji atau simulasi Owner.
+
+- Owner sudah memiliki jalur login sendiri dan dapat masuk. **Tidak dibuat akun simulasi Owner, tidak dilakukan provisioning ulang, dan tidak ada acceptance task yang mensyaratkan simulasi Owner.**
+- Empat target role yang harus dituntaskan: **Admin LES, Tutor, Student, Guardian**.
+- Akun uji persisten yang perlu disiapkan/dibuktikan hanya empat role tersebut, beserta data relasional minimum yang aman.
+- Owner tetap dipertahankan sebagai baseline yang sudah berjalan. Owner boleh tetap berada dalam regression suite jika test existing tersedia, tetapi bukan target akun uji baru dan bukan dependency untuk menutup role acceptance empat role lain.
+- Strategi maraton paralel: (A) dokumentasi dan traceability; (B) auth/session/role guards; (C) data-scope/RLS contract dan negative tests; (D) Mantine theme/shared shell; (E) workspace Admin/Tutor/Student/Guardian. Jalankan audit dan implementasi yang tidak saling mengubah file secara paralel. Integrasikan dalam batch kecil, jalankan exact-SHA CI, lalu lanjut batch berikutnya. Hindari dua worker menulis file yang sama.
+- Urutan dependency: dokumentasi baseline → auth/authorization contract → role data-scope → Mantine foundation (dapat berjalan paralel dengan audit auth setelah kontrak dibekukan) → empat workspace → workflow acceptance → H5P isolation → release.
+- Tidak ada Production deploy, perubahan secret/environment/DNS, atau migrasi database baru tanpa otorisasi terpisah. Migration 016 tetap applied; migration 017 tetap tidak diterapkan.
+
+**Exit criteria empat role:** tiap role berhasil login lewat portal/jalur yang sesuai, menerima identitas/session yang benar, hanya dapat mengakses route dan data yang diizinkan, ditolak pada endpoint lintas-role, dapat logout dan menangani session expiry/revocation, serta menyelesaikan workflow utama pada workspace. Pisahkan bukti source, automated mock, live database/runtime, dan human UAT.
