@@ -17,6 +17,9 @@ import { financeRouter } from './finance';
 import { safeErrorLog } from './error-logging';
 
 export const app = express();
+// Vercel terminates TLS and forwards the original client address. Trust the
+// single platform proxy so express-rate-limit can safely key requests by IP.
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(express.json({ limit: '1mb' }));
