@@ -63,6 +63,10 @@ jobs:
               throw new Error(`SPA rewrite missing: ${source}`);
             }
           }
+          const authCatchAllRoute = 'api/auth/[...path].ts';
+          if (!fs.existsSync(authCatchAllRoute) || !fs.readFileSync(authCatchAllRoute, 'utf8').includes("from '../../backend/src/app'")) {
+            throw new Error('Explicit Vercel auth API catch-all route is missing or miswired.');
+          }
           const ownerBootstrapRoute = 'api/auth/owner/bootstrap.ts';
           if (!fs.existsSync(ownerBootstrapRoute) || !fs.readFileSync(ownerBootstrapRoute, 'utf8').includes("from '../../../backend/src/app'")) {
             throw new Error('Explicit Vercel Owner bootstrap API route is missing or miswired.');
@@ -72,6 +76,8 @@ jobs:
         run: npm run typecheck
       - name: Typecheck isolated Vercel H5P function
         run: npx tsc --noEmit --target ES2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --types node 'api/h5p/[...path].ts'
+      - name: Typecheck explicit Vercel auth API function
+        run: npx tsc --noEmit --target ES2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --types node 'api/auth/[...path].ts'
       - name: Typecheck explicit Owner bootstrap function
         run: npx tsc --noEmit --target ES2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --types node 'api/auth/owner/bootstrap.ts'
       - name: Backend typecheck and pure contract tests (no database)
