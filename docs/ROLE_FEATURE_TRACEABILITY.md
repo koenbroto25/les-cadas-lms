@@ -255,3 +255,20 @@ Implemented on GitHub `main`:
 ### Exact acceptance boundary
 - Windows CI previously passed typecheck, backend/frontend tests and production build on the earlier Owner portal commit. The new Owner lifecycle test and migration require a fresh exact-SHA CI run.
 - Mock/fake-Pool tests do not replace PostgreSQL RLS/function/FK integration. Live Owner login and populated Admin account UAT remain unverified.
+
+
+## 12. Current execution reconciliation — 2027-01-02
+
+This section supersedes conflicting status statements in earlier sections while preserving them as historical audit records.
+
+- Migration 016 `016_owner_admin_account_lifecycle` is applied to Neon Production main. Postflight checks passed for migration ledger, policy presence, `app_owner_delete_admin(uuid)`, runtime INSERT privilege on `app_users`, and runtime INSERT privilege on `audit_events`.
+- Migration 017 is not applied.
+- Owner/Admin lifecycle endpoints and UI exist in source. Migration 016 being applied removes the previously documented schema gate, but does not prove the deployed Owner UI, real login, CRUD, audit persistence, or RLS behavior against populated records.
+- Five persistent test identities and minimum relational fixtures are an approved testing objective; do not report them as provisioned until actual database records and successful logins are verified. Reuse the existing Owner account.
+- Current role acceptance remains OPEN for all five roles until login, session lifecycle, role-specific dashboard, positive permissions, negative cross-role permissions, and data-scope tests pass with real accounts and live runtime.
+- Canonical route registry and shared API transport exist in source. Client route guards are not authorization; backend middleware and database RLS/data scopes remain authoritative.
+- Mantine v8.3 is present and partially integrated. Full theme/token consolidation and role-workspace migration remain OPEN.
+- H5P preview/playback/publication remains fail-closed pending isolated content-origin acceptance. Genuine Lumi interoperability remains unverified in CADAS.
+- Production deployment READY evidence, where recorded in the roadmap, is not equivalent to complete role UAT or database-backed feature acceptance.
+
+**Disposition:** source foundation PARTIAL; live role acceptance NOT CLOSED; Mantine UX migration IN PROGRESS.
