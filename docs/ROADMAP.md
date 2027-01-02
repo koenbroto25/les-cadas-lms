@@ -18,7 +18,8 @@
 
 **Dokumen acuan utama proyek dari Fase 0 hingga MVP final.** Semua implementasi, pengujian, audit, perubahan scope, dan laporan progres wajib merujuk dokumen ini.
 
-- Versi: 1.136
+- Versi: 1.137
+- Update dokumentasi: 2027-01-02. Section 13.130 records the operator laptop Lumi reference-demo trial and the revised H5P Production implementation sequence. The upstream demo on Node.js 22.24.0/npm 10.9.9 completed dependency installation and setup, opened the H5P NodeJS Demo, installed Multiple Choice, created/edited/saved/reloaded/played one synthetic item, and exported an H5P package. This is local upstream-demo evidence only; it does not prove CADAS app integration, process-restart persistence, security isolation, or production readiness. The trial checkout used upstream commit `a68e203b833e92420ed3c9553523039497c35cf3` and workspace packages `11.0.47`, whereas the previously audited CADAS candidate is Lumi `11.0.46`; do not treat the 11.0.46 P0 audit as covering 11.0.47. npm reported 91 vulnerabilities in the full upstream demo install; triage the actual selected consuming dependency graph before adoption and do not run `npm audit fix --force`. H5P Production remains the sole focus; LMS/CADAS Material integration, Neon changes, Vercel deployment and paid/cloud provisioning are out of scope and unauthorized by this checkpoint.
 - Update dokumentasi: 2027-01-02. Section 13.128 records authorized Vercel Production redeploy of the fixed `main` build. Deployment `dpl_7ECch7NeJkTrqwGQYjataupy7wkh` reached **READY** on source SHA `41a2bd539825ebe4025829d069e731932cec2654` (includes Owner bootstrap route fix `107c7b5b`); production aliases include `les-cadas-lms-apphubsite.vercel.app`. Vercel build completed successfully (773 frontend modules; backend TypeScript build and Vite production build). Selected 1-hour runtime error scan returned no error clusters. Public HTTP smoke from the available web/execution network remains inaccessible, so endpoint response and actual Owner bootstrap are not claimed verified; operator must retry the Owner setup form on the newly deployed app. No DB writes/migrations/bootstrap, secret changes, or account creation were performed.
 - Update dokumentasi: 2027-01-02. Section 13.127 mencatat perbaikan jalur Owner bootstrap setelah operator melaporkan `http_404`: token `OWNER_BOOTSTRAP_TOKEN` terkonfirmasi ada pada Vercel Production (nilai tidak dibaca/ditampilkan); deployment Production READY yang baru dibuat setelah token ditambahkan masih memakai source SHA `a19ad63605649030af4c2afba832bce9491802af`. Source handler POST `/api/auth/owner/bootstrap` tersedia di Express, tetapi Vercel sebelumnya hanya memiliki API catch-all. Ditambahkan explicit function route `api/auth/owner/bootstrap.ts` yang meneruskan request ke app backend, pesan frontend yang jelas untuk `http_404`, serta CI guard dan isolated typecheck untuk route eksplisit. CI #1493 / run `53178181972` **SUCCESS** pada exact main SHA `107c7b5bfb14d061f2d3ae9987301eb7172cdc63` (Windows + Linux). Perbaikan source sudah masuk `main`, tetapi belum dideploy; runtime acceptance masih menunggu deployment baru dan percobaan ulang operator. Tidak ada pembacaan nilai secret, perubahan environment, DB write/migration/bootstrap, atau deployment oleh sesi ini.
 - Update dokumentasi: 2027-01-02. Section 13.126 diperbarui setelah CI #1492 / run `53174649568` **SUCCESS** pada exact SHA `f12197ebcd3c6fc46ada673e380fa4895bb1af44` (Windows clean-clone, typecheck, backend/frontend tests/build; Linux H5P fixture/archive safety, dependency audit, Playwright, SPA/Owner rewrite, typechecks, backend/frontend tests, mocked H5P playback/xAPI, production build). Main HEAD saat audit adalah `f12197e`; tidak ada perubahan source code pada checkpoint ini. CI membuktikan source/fixture checks saja. Live HTTP route matrix tetap belum dapat diverifikasi karena DNS resolution dari execution network gagal; login nyata, cookie/session persistence, role redirects, database readiness, dan real API authorization tetap NOT VERIFIED. Stage 0/P0 belum dapat ditutup sebagai acceptance end-to-end; tidak ada source-level defect yang terbukti, sehingga tidak dilakukan speculative code changes, deployment, account bootstrap, atau operasi database.
@@ -8855,3 +8856,138 @@ Close the one-activity Lumi vertical slice with real browser evidence for **Crea
 - Keep all H5P content execution isolated from the authenticated LES CADAS origin.
 
 **Disposition:** HP-P2 and HP-P3 are **not complete**. This session records the exact blocker and implementation order; it does not convert synthetic validator/storage tests into authoring acceptance. The next engineering session must start at step 1 above and continue through the browser E2E before any PASS decision.
+
+
+## 13.130 — Catatan uji coba Lumi di laptop dan rancangan lanjutan H5P Production (2027-01-02)
+
+### 13.130.1 — Tujuan dan batas uji
+
+Uji coba dilakukan untuk memastikan apakah upstream Lumi H5P Node.js library/demo dapat dipasang, dijalankan, dipakai membuat aktivitas, mengedit, menyimpan, memuat ulang, memainkan dan mengekspor paket H5P pada laptop operator. Uji ini adalah **reference-demo feasibility trial**, bukan implementasi aplikasi CADAS H5P Production.
+
+Batas yang dipertahankan:
+- Uji dijalankan lokal pada Windows PowerShell 5.1, folder terpisah `D:\cadas-h5p-lumi-trial`; bukan di repository CADAS H5P Production.
+- Tidak memakai Neon, kredensial LMS, data siswa, akun nyata, atau layanan Production.
+- Tidak ada deployment, domain/DNS, layanan berbayar, cloud/storage/worker provisioning, atau perubahan database.
+- Checkout upstream tetap merupakan sumber eksternal; perubahan sementara untuk menghindari auto-switch `.nvmrc` dilakukan saat proses setup/start dan file upstream dipulihkan kembali. Jangan mengubah `.nvmrc` upstream secara permanen.
+- Jangan menganggap demo upstream yang menampilkan peringatan “debugging and demonstration purposes only and not suitable for production use” sebagai aplikasi siap produksi.
+
+### 13.130.2 — Lingkungan dan provenance uji
+
+| Item | Bukti |
+|---|---|
+| OS / shell | Windows 11; Windows PowerShell 5.1 |
+| Node.js aktif saat instalasi/setup | `v22.24.0` melalui NVM shim |
+| npm aktif saat instalasi/setup | `10.9.9` |
+| Git Bash | Git for Windows; `sh.exe` tersedia melalui PATH |
+| Upstream repository | `Lumieducation/H5P-Nodejs-library` |
+| Upstream checkout SHA | `a68e203b833e92420ed3c9553523039497c35cf3` |
+| Root monorepo | `@lumieducation/h5p-monorepo@7.0.1` |
+| Workspace package yang terlihat saat build | `@lumieducation/*@11.0.47` |
+| Install | Berhasil: 1.597 packages ditambahkan; audit memeriksa 1.611 packages |
+| npm audit pada install demo | 91 temuan dilaporkan: 3 low, 29 moderate, 37 high, 22 critical |
+
+**Peringatan dependency:** laporan 91 vulnerabilities berasal dari dependency graph upstream demo yang terpasang, bukan otomatis sembilan package kandidat yang sudah diaudit di CADAS. Temuan harus ditriase dari dependency graph yang benar-benar akan dipakai aplikasi consuming. Jangan jalankan `npm audit fix --force` atau mengubah lockfile upstream untuk menyembunyikan temuan. Audit Lumi CADAS P0 sebelumnya berlaku untuk kandidat sembilan package versi **11.0.46** dengan override wajib `underscore@1.13.8`; uji lokal ini memakai checkout/workspace **11.0.47**. Kedua bukti versi tidak boleh dicampur. Versi yang akan diadopsi di CADAS harus ditetapkan ulang melalui pinning, audit registry/provenance, dependency/SBOM/advisory, kompatibilitas dan review lisensi pada graph consuming yang sebenarnya.
+
+### 13.130.3 — Hasil uji lokal yang terbukti
+
+| Pengujian | Hasil | Batas bukti |
+|---|---|---|
+| `npm install` | PASS | Install upstream demo selesai; 91 vulnerability findings tetap terbuka untuk triase |
+| `npm run setup` | PASS | Log menunjukkan build beberapa workspace Lumi selesai dan contoh konten diunduh; output menyebut 52 file selesai diunduh dari 53 paket yang ditemukan |
+| `npm start` dan halaman browser | PASS | H5P NodeJS Demo terbuka di `http://localhost:8080` |
+| Content type Multiple Choice | PASS | UI melaporkan Multiple Choice berhasil diinstal |
+| Create konten | PASS | Item `hihu....` terlihat pada Existing content |
+| Edit konten | PASS | Pertanyaan diubah menjadi “Kalau kita ingin nakutin orang kita akan teriak...” |
+| Save dan browser reload | PASS pada demo lokal | Setelah browser di-refresh dan item dibuka kembali lewat Edit, teks terbaru tetap terlihat |
+| Preview / Play | PASS | Player menampilkan opsi/jawaban dan skor 1/1 pada screenshot operator |
+| Export paket | PASS sebagai aksi demo | Operator menghasilkan file `1238150495.h5p`; keberhasilan export bukan bukti penerimaan semua paket/library |
+| Persistence setelah proses server restart | NOT TESTED | Bukti yang tersedia adalah browser reload ketika demo masih berjalan; belum ada stop/start server lalu readback |
+| CADAS integration / authorization / immutable version / isolated origin | NOT TESTED | Tidak ada kode CADAS Production yang dijalankan oleh demo |
+| Production readiness | NO-GO | Demo secara eksplisit bukan untuk production dan kontrol keamanan/persistensi produksi belum diuji |
+
+Screenshot operator membuktikan halaman demo, instalasi content type, editor dengan konten yang diubah, dan player dengan feedback/skor. File ekspor merupakan artefak hasil uji operator. Bukti ini cukup untuk menyatakan **upstream Lumi demo dapat menjalankan alur authoring lokal dasar**, tetapi tidak cukup untuk menyatakan HP-P2/HP-P3 CADAS Production selesai.
+
+### 13.130.4 — Rekonsiliasi terhadap status H5P Production
+
+- H5P Production repository tetap `koenbroto25/cadas-h5p-production`, branch `main`; baseline yang sebelumnya diverifikasi pada sesi ini adalah `bbbd572b5966072408d35d4a5dc939e2ec34c4ac`, CI #40 / run `52588187645` SUCCESS pada exact SHA tersebut.
+- Package manifest H5P Production yang diperiksa masih `@cadas/h5p-production@0.1.0`, Node `>=22 <23`, dengan scripts check/test; manifest itu belum memuat dependency Lumi.
+- Fondasi H5P Production yang sudah ada meliputi defensive H5P archive validator, immutable content-version metadata contract, test-only local object-store adapter, synthetic fixtures, dan DB-free CI. Itu bukan pengganti engine integration atau durable production storage.
+- Uji lokal operator dijalankan di repository upstream terpisah, sehingga tidak menambahkan dependency, source code, editor, player, atau browser harness ke repository CADAS H5P Production.
+- P0 supply-chain acceptance sebelumnya PASS untuk kandidat sembilan package Lumi 11.0.46; mandatory consuming-app override `underscore@1.13.8` tetap harus diterapkan pada manifest dan committed lockfile aplikasi CADAS, lalu audit ulang graph aktual. Trial 11.0.47 bukan bukti tambahan untuk P0 11.0.46 dan bukan dasar otomatis untuk menaikkan versi.
+
+### 13.130.5 — Rancangan target H5P Production
+
+H5P Production tetap aplikasi CADAS tersendiri. Lumi diperlakukan sebagai **engine/library authoring dan runtime**, bukan aplikasi demo Express yang disalin mentah. CADAS harus mengendalikan lifecycle konten, authorization boundary, metadata, storage, validasi, versioning, dan publication.
+
+Komponen minimum:
+1. **CADAS authoring frontend** — workspace authoring yang menyematkan/mengintegrasikan editor H5P yang didukung, daftar draft, status penyimpanan, validasi, preview dan riwayat versi.
+2. **Lumi engine adapter** — lapisan server-side yang membungkus API engine untuk editor load/save, library resolution, H5P AJAX, render/player dan import/export. Jangan mengikat UI CADAS langsung ke detail API upstream.
+3. **Library/content-type manager** — allowlist library yang dipin, dependency closure, metadata versi, instalasi/update terkontrol, dan pemeriksaan license/security setiap content type.
+4. **Package pipeline** — import/export `.h5p`, inspeksi ZIP defensif tanpa unsafe extraction, manifest/schema/dependency validation, checksum, MIME/size limits, dan structured validation report.
+5. **Content lifecycle service** — draft → validated → approved → published → withdrawn; versi published immutable dan perubahan menghasilkan versi baru.
+6. **Persistence boundary** — pisahkan relational metadata dari package/media binaries; storage interface provider-neutral; test adapter lokal tetap test-only. Durable storage provider baru dipilih setelah benchmark/compatibility dan persetujuan provisioning.
+7. **Preview/runtime delivery** — render hanya exact saved version; active H5P content harus berada pada origin terisolasi, tidak pada authenticated LMS origin. Sampai isolated-origin security gate lulus, learner delivery tetap fail-closed.
+8. **Audit and operations** — actor/action/time/content/version/checksum events, bounded jobs, idempotency, retry/cancellation, health/diagnostics dan recovery.
+
+### 13.130.6 — Batas adopsi upstream yang tidak boleh dilompati
+
+- Jangan menyalin demo Express upstream sebagai deployment CADAS atau menganggap demo database/storage default cocok untuk target.
+- Jangan mengadopsi MongoDB/Redis/ClamAV/S3 atau layanan lain hanya karena muncul di upstream demo; tentukan setiap adapter berdasarkan kebutuhan, threat model, runtime constraint dan keputusan arsitektur. Tidak ada provisioning.
+- Jangan masukkan semua sembilan Lumi packages secara otomatis; pilih minimal compatible package set yang memang diperlukan editor/runtime dan library management. Pin versi exact.
+- Terapkan `underscore@1.13.8` override dalam consuming app dan lockfile untuk graph kandidat 11.0.46 yang sudah diaudit; verifikasi tidak ada override yang merusak kompatibilitas. Bila kandidat versi berubah, audit ulang graph versi baru.
+- Sembilan package kandidat 11.0.46 tercatat GPL-3.0-or-later; legal review notice/source/redistribution obligations tetap release gate. Uji lokal bukan legal clearance.
+- Uji demo melaporkan 91 vulnerabilities pada graph 11.0.47 upstream; triase direct/transitive, exploitability dan apakah dependency masuk consuming production graph sebelum adopsi. Jangan menyatakan graph CADAS memiliki 91 temuan tanpa audit aktual.
+- Tidak ada H5P package aktif yang boleh dijalankan pada authenticated LES CADAS origin.
+
+### 13.130.7 — Urutan implementasi baru untuk H5P Production
+
+**Fokus tunggal: CADAS H5P Production.** Integrasi operasional LES CADAS dan alur CADAS Material tidak dikerjakan dalam workstream ini; kontrak antarsistem tetap mengikuti keputusan master roadmap yang sudah ada. Tidak ada perubahan repository LMS selain pencatatan roadmap ini.
+
+| Urutan | Paket | Status awal setelah trial laptop | Exit criteria |
+|---|---|---|---|
+| 1 | P1 — Pin dan integrate minimal Lumi consuming application | NOT STARTED | Exact package matrix, registry integrity/provenance, license, Node runtime, mandatory override, committed lockfile, repeat npm audit/SBOM on actual graph, CI clean install |
+| 2 | P2 — Engine adapter + browser authoring/player | NOT STARTED | Real editor/player embedded in CADAS H5P Production; one synthetic activity create/edit/save/reload/preview/play; no upstream demo server as product |
+| 3 | P3 — Library/content-type lifecycle | NOT STARTED | Minimal pinned library set, install/import/export, dependency closure, compatibility tests and library metadata |
+| 4 | P4 — Package validation and content contracts | PARTIAL PoC | Retain existing validator; run known-good genuine H5P package corpus plus adversarial ZIP tests; schema/dependency checks and structured errors |
+| 5 | P5 — Persistence and immutable versions | PARTIAL PoC | Real editor-created content stored through an adapter; fresh process restart/readback; checksum; atomic immutable version create/conflict; metadata and package lifecycle consistency |
+| 6 | P6 — Authoring workflow and approval | NOT STARTED | Draft/list/edit/preview/validate/approve/publish/withdraw UX; version history; server-side authorization contract, synthetic identity first |
+| 7 | P7 — Security isolation | BLOCKED | Separate registrable content origin, TLS, CSP, cookie separation, short-lived grants, origin/source validation, browser positive/negative tests |
+| 8 | P8 — Production acceptance pack | NOT STARTED | Exact-SHA CI, browser E2E, import/export corpus, license/advisory report, performance/resource metrics, recovery evidence, limitations and GO/NO-GO |
+| 9 | Later — batch generation and AI authoring | DEFERRED | Only after one real activity fully passes P1–P8; draft-only agent outputs and mandatory human review |
+
+**Implementation sequence detail:**
+1. Reconcile candidate 11.0.46 audit against upstream trial findings; determine whether CADAS should consume 11.0.46 or a newer fully audited aligned release. No install before version and license decision.
+2. Build the minimal consuming-app manifest with only required packages, exact versions, `underscore@1.13.8` override where applicable, and committed lockfile. Run npm install in CI clean clone; audit actual graph and inspect transitive SBOM/advisories/licenses.
+3. Build Lumi adapter and server lifecycle using the officially supported integration pattern. Keep the engine behind CADAS-owned interfaces.
+4. Build the smallest usable browser authoring route and player using one pinned content type (Multiple Choice is the local reference example, but production selection must include library license and schema review).
+5. Connect content save/load to CADAS persistence contracts and prove save/reload after process restart, not just browser refresh.
+6. Run package import/export round-trip; compare SHA/manifests/dependencies and validate both valid and malformed archives.
+7. Add draft/version/approval/publish lifecycle and audit events. Published version immutable.
+8. Complete isolated origin and browser security acceptance before enabling learner-facing playback.
+9. Expand supported types and only later batch/AI production.
+
+### 13.130.8 — Acceptance gates and current decision
+
+- **Local upstream Lumi reference demo:** PASS for install/setup/start, Multiple Choice authoring, editing, browser reload/readback, player interaction/score and demo export, based on operator console output and screenshots on 2027-01-02.
+- **Server-process restart persistence:** NOT TESTED.
+- **CADAS H5P Production editor/player integration:** NOT STARTED / NOT PASSED.
+- **Actual consuming-app dependency/provenance/security closure:** NOT STARTED; must use exact selected graph and resolve vulnerability findings before adoption.
+- **Package validation with real H5P corpus:** PARTIAL PoC; synthetic validator tests do not establish full real-package compatibility.
+- **Production/durable storage:** NOT STARTED; local test adapter is not accepted as production persistence.
+- **Immutable published lifecycle:** CONTRACT PoC only; no editor-created real content lifecycle integrated.
+- **Isolated-origin security:** BLOCKED / NOT TESTED.
+- **Deployment, LMS integration, Neon schema/write, domain/DNS, cloud/storage/worker provisioning and paid services:** NOT AUTHORIZED by this checkpoint.
+- **Overall H5P Production release:** NO-GO.
+
+**Next immediate action:** start H5P Production P1 on its existing `main`: inspect/pin the minimal exact Lumi package set and actual consuming dependency graph, apply the mandatory override for the audited candidate, and obtain clean CI/audit evidence before coding the editor adapter. The upstream 11.0.47 laptop trial is retained as feasibility evidence only; do not use its `node_modules` as a dependency source or copy demo configuration into CADAS.
+
+### 13.130.9 — Controls
+
+- Sole authoritative roadmap remains LES CADAS LMS `docs/ROADMAP.md`, Section 13.103; the H5P repository must not create a competing roadmap or independent status tracker.
+- H5P repository remains `koenbroto25/cadas-h5p-production`, branch `main` only. No branch, PR branch or temporary branch.
+- H5P commits are serialized: wait for terminal CI on the exact SHA before the next commit.
+- Keep CI DB-free. No PostgreSQL service/container, DATABASE_URL, migrations, seeds or Production DB writes.
+- No Vercel deployment, domain/DNS/TLS changes, cloud/storage/worker provisioning, paid activation or credential creation without separate explicit operator approval.
+- No new Neon project/database/branch. Existing Neon Production `main` remains unchanged and is outside this H5P-only execution scope.
+- Do not request genuine Lumi Desktop exports until the Tutor dashboard is accessible and the deployment/approval workflow is authorized.
+- H5P active content remains isolated from the authenticated LMS origin; publishing/learner delivery remains fail-closed until the isolated-origin gate is accepted.
