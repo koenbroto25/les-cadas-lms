@@ -8805,3 +8805,53 @@ This checkpoint executes **P0 in the current critical path (§13.125): make the 
 **Safety:** No Production database writes, migrations, seeds, password resets, session creation, bootstrap retries, secret reads/changes, branch creation, or account changes were performed. The database inspection was read-only and returned aggregate Owner count only. Vercel runtime log query was unavailable because the Hobby plan retention window rejected the requested range; no absence-of-errors claim is made.
 
 **Disposition:** Source repair and CI are **PASS**. Owner account presence is confirmed. The bootstrap-to-login path is **not yet runtime-accepted** because the latest route repair has not been deployed and tested against the live Production endpoint.
+
+
+## 13.103.25 — HP-P2/HP-P3 execution session checkpoint (2027-01-02)
+
+### Session objective
+Close the one-activity Lumi vertical slice with real browser evidence for **Create → Edit → Save → Reload/Restart → Preview/Play**, and update the authoritative roadmap only after inspecting the exact repository state.
+
+### Verified starting point
+- H5P Production repository: `koenbroto25/cadas-h5p-production`, branch `main`.
+- H5P Production HEAD at audit: `bbbd572b5966072408d35d4a5dc939e2ec34c4ac`; latest recorded H5P CI #40 / run `52588187645`: SUCCESS on that exact SHA.
+- The repository contains only the DB-free baseline, H5P archive validator, immutable content-version contract, test-only local object-store adapter, synthetic tests, architecture/integration documentation, and Lumi supply-chain audit scripts.
+- P0 Lumi 11.0.46 supply-chain gate remains PASS, subject to the mandatory `underscore@1.13.8` override in the actual consuming application's manifest/lockfile and repeat audit of the actual dependency graph.
+- P1 engine/editor/player integration is not implemented. No Lumi dependency is present in the H5P Production `package.json`; no editor/player frontend, H5P HTTP application, content-type libraries, or browser acceptance harness exists.
+- `docs/POC-EVIDENCE.md` explicitly confirms that no genuine H5P activity has been authored, imported or rendered, and that the local filesystem adapter is test-only.
+
+### Execution result and evidence boundary
+- The Lumi v11.0.46 official documentation and upstream REST example were inspected. They confirm that the packages are integration components, not a turnkey authoring application: CADAS must implement server endpoints, editor/player callbacks, content persistence and custom views.
+- The current execution environment could not clone the H5P repository because outbound DNS/network access to GitHub was unavailable. No Node dependency installation, server startup, browser session or Playwright run could therefore be executed here.
+- No H5P Production source code was changed in this session. No editor/player E2E evidence was generated. No claim of HP-P2 or HP-P3 acceptance is made.
+- This is an execution-environment blocker, not evidence that the Lumi engine itself is incompatible or that the user must perform the work manually.
+
+### Corrected gate snapshot
+| Gate | Status | Evidence / next action |
+|---|---|---|
+| P0 Lumi 11.0.46 provenance and supply-chain candidate | PASS | H5P audit evidence recorded in 13.103.20 and H5P repository `docs/LUMI-SUPPLY-CHAIN-AUDIT.md` |
+| P1 actual dependency integration and patched lockfile | NOT STARTED | Add exact pinned package set and `underscore@1.13.8` override; audit actual dependency graph |
+| HP-P2 editor/player integration | NOT STARTED | Implement the H5P server, editor/player callbacks, core/editor assets, content-type/library management and minimal Tutor UI |
+| HP-P2 Create/Edit/Save/Reload/Preview/Play | NOT PASSED | Must run a real browser E2E against the integrated application |
+| HP-P3 persistence contract | PARTIAL PoC ONLY | Existing local adapter and immutable metadata contract pass synthetic tests; no production/durable provider |
+| HP-P3 restart/readback with real H5P content | NOT PASSED | Persist one editor-created activity, restart the server, reload and verify content checksum/render |
+| Isolated content origin/security | BLOCKED | Separate origin, CSP, signed access, cookie/session isolation and browser security tests remain open |
+| H5P release / Tutor production use | NO-GO | No deployment, Production DB change or paid/cloud provisioning authorized |
+
+### Required execution sequence
+1. Create the minimal Lumi 11.0.46 consuming application on the existing H5P `main`, with the mandatory Underscore override and exact lockfile; do not install an unpatched graph.
+2. Implement a local-only Node server using the upstream REST integration pattern, with synthetic user identity only for the isolated trial; no LMS/Neon credentials or student data.
+3. Integrate the H5P editor and player with the documented load/save callbacks and server-side `render` / `saveOrUpdateContentReturnMetaData` lifecycle.
+4. Add the smallest viable content-type/library bootstrap and pin its exact dependency closure. Do not claim a content type is usable until the editor can create and the player can render it.
+5. Implement durable local trial persistence for the H5P engine's required library/content/temporary-file stores, clearly separated from the existing test-only object-store contract. Verify restart/readback.
+6. Add automated browser E2E for Create → Edit → Save → Reload/Restart → Preview/Play, plus server/API tests and exact-SHA CI evidence.
+7. Only after the vertical slice passes, close the remaining HP-P3 provider adapter requirements and update the relevant acceptance rows with exact commit/run evidence.
+
+### Controls retained
+- Existing `main` branch only; serialize commits and wait for terminal CI on each exact SHA.
+- No Neon Production schema/write/migration/seed, no new database/project/branch.
+- No Vercel deployment, domain/DNS/TLS changes, cloud/object-storage provisioning or paid activation.
+- No genuine Lumi Desktop export request until Tutor dashboard access and deployment approval are established.
+- Keep all H5P content execution isolated from the authenticated LES CADAS origin.
+
+**Disposition:** HP-P2 and HP-P3 are **not complete**. This session records the exact blocker and implementation order; it does not convert synthetic validator/storage tests into authoring acceptance. The next engineering session must start at step 1 above and continue through the browser E2E before any PASS decision.
