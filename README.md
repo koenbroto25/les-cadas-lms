@@ -18,6 +18,8 @@ LMS Basic untuk kegiatan belajar LES CADAS, Balikpapan.
 
 **[Frontend API Route Matrix](docs/FRONTEND_API_ROUTE_MATRIX.md)** — pemetaan workspace, endpoint, dan kontrak role.
 
+**[Akun Simulasi](akun-simulasi.md)** — daftar identitas fixture lima role dan batas aktivasi review lokal; kredensial belum aktif dan tidak boleh digunakan pada Production.
+
 ## Stack
 
 - Frontend: React 19 + TypeScript + Vite + Mantine v8 (`frontend/`)
