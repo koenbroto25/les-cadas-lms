@@ -12,7 +12,7 @@ Dokumen ini menjadi ringkasan status operasional terkini. Roadmap tetap menjadi 
 - Tidak membuat branch/database alternatif.
 - Migration 016 `016_owner_admin_account_lifecycle` **sudah diterapkan** pada Neon Production main dan postflight verifikasi PASS: migration ledger, Owner-only Admin policy, delete function, runtime INSERT privilege, dan audit INSERT privilege terdeteksi.
 - Migration 017 **belum disetujui dan tidak diterapkan**.
-- Lima akun uji persisten (Owner yang sudah ada, Admin, Tutor, Student, Guardian) dan data relasional minimum telah disetujui sebagai tujuan pengujian; provisioning dan bukti login masing-masing masih harus dilaporkan terpisah. Jangan menganggap persetujuan sebagai bukti akun sudah dibuat.
+- Owner sudah memiliki jalur login sendiri dan dapat masuk; Owner bukan target simulasi/provisioning ulang. Fokus role-authentication acceptance adalah empat role lain: Admin LES, Tutor, Student, dan Guardian. Akun uji persisten dan data relasional minimum untuk empat role tersebut harus dibuktikan terpisah; jangan menganggap persetujuan sebagai bukti akun sudah dibuat.
 - Deployment Production yang tercatat dalam roadmap sudah mencapai READY pada build yang disebut di catatan deployment. Itu bukan bukti bahwa semua role login, database-backed workflows, atau UAT manusia telah lulus.
 - Jangan melakukan deploy/promote/rollback, perubahan secret/environment/DNS, migrasi lain, atau operasi data di luar akun uji dan data minimum yang secara eksplisit disetujui.
 - H5P learner delivery dan publication tetap fail-closed sampai isolated content-origin security acceptance lulus.
@@ -44,7 +44,7 @@ Kandidat BlockNote, eXeLearning, Adapt, React Flow, PixiJS, Phaser, Three.js, EC
 1. Audit bootstrap/login/logout/session/password lifecycle dan Owner/Admin separation.
 2. Audit canonical route registry, role guards, backend middleware, and data-scope enforcement.
 3. Pastikan redirect, 401/403/404, session expiry/revocation, inactive account, dan cross-role denial.
-4. Lengkapi dan jalankan test matrix untuk Owner, Admin, Tutor, Student, Guardian.
+4. Lengkapi dan jalankan test matrix untuk Admin LES, Tutor, Student, dan Guardian. Owner hanya dipertahankan sebagai baseline terverifikasi, bukan dibuatkan akun simulasi.
 5. Buktikan akun uji dan workflow nyata; jangan menyebut role accepted hanya dari mocked tests.
 
 ### Wave C — Mantine and UX foundation
@@ -56,7 +56,7 @@ Kandidat BlockNote, eXeLearning, Adapt, React Flow, PixiJS, Phaser, Three.js, EC
 6. Hapus CSS lama hanya setelah parity terbukti.
 
 ### Wave D — Product workflows
-1. Owner/Admin lifecycle dan operasi akademik.
+1. Admin lifecycle dan operasi akademik; Owner tetap menggunakan jalur yang sudah berjalan dan tidak masuk paket simulasi role.
 2. Tutor authoring workflow, H5P import/validation/version/preview.
 3. Student learning journey, xAPI, progress persistence.
 4. Guardian linked-child and progress workflow.
